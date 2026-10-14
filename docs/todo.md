@@ -12,11 +12,11 @@
   **NOT ALL PASS**（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
   - 收尾动作：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；
     异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
-- **GP-MSF（几何配对多尺度 fusion）已替换 F1 槽位，排在 A2-R 后**（§97/§98；2026-10-13 12:00:27 UTC重新armed，PID/PGID3066450）：
-  - 审查后流程：CPU 门 → 真实 train/val preflight → 同配方 B0/GP-MSF 两次 450-iter DDP 冒烟 → S0 硬门 → 24e。
-  - GPU 查询/等待超时、数值、缺测回退、真实接线/梯度/DDP、资源 ≤1.20× 任一失败均不自动开正式训练。
-  - ep6 完整双方六轮检查：低于 B0 超过2 AP 则停并复查；ep16 只出成熟窗口报告，epoch24 真正成功退出且全曲线齐全后才 DONE。
-  - 本轮 CPU 审查已完成；真实 GPU S0 / AP **仍未完成**。F1 实现、预登记保留，**当前没有 F1 待启动队列**；它是后续同位置门控对照，不是几何 fusion。
+- **GP-MSF bs4/BPTT0直接续训准备完成**（2026-10-14，§104.12）：用户明确要求直接开始，覆盖旧「先450-iter配对S0」启动前提；bs4 S0 **未运行、未通过**，bs2短测不能替代。
+  - GPU5/6/7，N4，bs4/rank，普通OptimizerHook（无累积），effective batch=12，anomaly off，active_cells_only=True；保留三尺度/高度候选/camera-only fallback。
+  - 从旧epoch4保留权重/Adam/epoch续训至ep24；新目录 `fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0`，按真实group sampler换算iter。
+  - 独立入口 `me_rssm/sanity/run_gpmsf_bs4_resume.sh`；旧队列不启动。异常/日志非有限值只停自有进程组，不自动缩batch重启。
+  - 无新val/AP；跨BPTT/BN/debug协议，不算严格单变量24e对照。待启动实测、ep5–24完整曲线及同协议B0对照。
 
 ## 训练补充
 
@@ -128,8 +128,9 @@
     N=4 默认 `rssm_bptt_steps=1` 使 t0/t1 burn-in、**t2 历史 + t3 当前共 2 个有梯度 forward**（非两次 optimizer update；`cumulative_iters=2`）。
     `rssm_bptt_steps=0` 只删 t2 反向图（保留 4 帧前向），预计中等收益、非数量级。探针 config 已建（arm/b0 × bptt1/bptt0，probe-only）。
     150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
-  - [ ] **BPTT0 版本化配对 S0（2026-10-14，§104.11）**：使用共享 `rssm_bptt_steps=0` 的 B0 reference 与 GP-MSF arm，arm 仅额外改变 `RCFusion`；anomaly off、N4/bs2/DDP3、GPU 5/6/7、450 iter。时间与显存均须 ≤1.20×，否则不自动开长训。
-  - **S0 后续计划**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
+  - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.12）**：未运行、未通过，不记完成。
+  - [ ] **bs4/BPTT0续训实测与AP证据（§104.12）**：直接启动ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
+  - **旧S0后续计划（已被§104.12覆盖）**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
   - **后续优化候选（S0 未通过才执行）**：在 **S1 候选压缩**（只对有效 (view,candidate) 取证；数学精确等价、
     但放弃逐位相同、需新等价契约）、**S2 逐头 GEMM 合并**（§102 已证有退化风险）、**S3 减 DtoD/memset**、
     **S4 重审候选基数**（k/n_h/level 稠密组合 = 语义变更，须预登记）之间选择；**不得**缩 N4、砍尺度、删 fallback。

@@ -19511,3 +19511,30 @@ S0 通过后，从旧段 `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpms
 #### 104.11.4 若 S0 未通过
 
 不启动长训。优先按资源证据执行等价优化：去除 active path 的全 Q `argsort`、缓存 chunk 外几何量、合并 image depth 均值/熵采样、缩小 checkpoint 重算范围。不得以缩 N4、降低 batch、删除尺度、删除 camera-only fallback 或 GT 路由换门。若仍不能过门，重新预登记候选基数/语义变更，再决定是否放弃当前密集取证方案。
+
+### 104.12 用户授权bs4 / BPTT0直接续训（2026-10-14）
+
+#### 104.12.1 授权、变量与边界
+
+用户明确要求「直接bs4开始训练」，本次覆盖§104.11先完成450-iter配对S0的启动前提，**不修改旧门禁，不写S0 PASS**。bs4 S0未运行，bs2的150-iter速度/显存不能替代bs4实测。
+
+BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅当前帧有梯度。旧bs2/cum2与新bs4/noGA effective batch都为12，每epoch Adam更新数基本一致。没有当前栈干净AP对照，不能将「两个时刻反向导致AP峰值不稳」当已证实因果。bs4改变BN微批，不是数值等价优化。
+
+#### 104.12.2 固定配方与恢复
+
+- B0：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_bs4.py`。
+- Arm：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4.py`。两者data/solver相同，model唯一差异仍为RCFusion。
+- GPU5/6/7 DDP3，seed0 deterministic，N4四帧前向，BPTT0，bs4/rank，无GA，anomaly off；active_cells_only=True；保留三尺度/高度候选/camera-only fallback，无GT路由。
+- `_delete_=True`彻底替换旧GradientCumulativeOptimizerHook为普通OptimizerHook，无残留cumulative_iters。AdamW lr=0.00015、betas=(0.95,0.99)、weight_decay=0.01、grad clip=35；epoch-based cosine及epoch-based KL调度不变。val每epoch、checkpoint每2epoch、终点epoch24。
+- 来源：`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0/epoch_4.pth`，meta epoch=4 / iter=7608，optimizer有674个参数、541个已有Adam状态项。
+- 新目录：`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0`。
+- `gpmsf_prepare_bs4_resume.py`使用真实dataset/DistributedGroupSampler算新旧epoch长度；副本仅改meta.iter、新config和来源，模型tensor与Adam对象不动；拒绝缺optimizer/非epoch4/非epoch边界。原checkpoint不改。使用 `--resume-from`，不以load_from重置Adam，不承诺RNG连续。epoch-based LR/KL相位保留。
+- `run_gpmsf_bs4_resume.sh`仅管理自己setsid进程组，检查GPU空闲，记录源码冻结/commit/runtime hash；每30秒检查异常/日志非有限值、采集GPU显存和利用率。失败停自有组，不降batch、不自动重启。结束须正常退出、epoch24 val及权重存在，再生成新段曲线报告。旧段原目录保留。
+
+#### 104.12.3 验证、口径与后续
+
+代码提交 `ddc8a9f`；CPU回归 `test_gpmsf_bs4_resume.py` + `test_gpmsf_queue_checks.py` + `test_gpmsf_wiring.py` **43 passed**。bash语法/Python编译通过。旧bs2/BPTT1配置和旧450-iter门禁未修改。
+
+新段区间均值（fixed window ep12–16五轮等权）：**暂无，无新val，n=0**；新段全轮峰值：**暂无，无新val，epoch不适用**；best saved：暂无。原段背景区间均值 **30.3739（实际ep1–4，n=4；成熟窗口不完整）**，全轮峰值 **37.1528 @ ep4**，best saved **37.1528 @ ep4**。不用于新协议性能排名。
+
+旧ep1–4为BPTT1+bs2/cum2+anomaly-on，新ep5–24为BPTT0+bs4/noGA+anomaly-off。完整轨迹必须分段展示，不能冒充干净单配方24e AP对照。后续完整逐epoch曲线、窗口逐项均值、逐类别、loss/KL/recon与机制诊断不可省略；同协议B0完整对照仍待运行，旧bs2 AP只作背景。
