@@ -119,6 +119,22 @@ def cmd_summary(args):
     return 0
 
 
+def cmd_gate(args):
+    """Exit 4 when a pre-registered early-epoch AP floor is violated."""
+    rules = {int(k): float(v) for k, v in
+             (item.split(":") for item in args.rules.split(","))}
+    for record in val_records(Path(args.work_dir)):
+        epoch = int(record.get("epoch", -1))
+        value = record.get(KEY)
+        floor = rules.get(epoch)
+        if value is None or floor is None:
+            continue
+        if value < floor:
+            print(f"GATE_TRIPPED epoch={epoch} value={value} floor={floor}")
+            return 4
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +150,11 @@ def main():
     summ.add_argument("--stop-utc", default="")
     summ.add_argument("--out", default="")
     summ.set_defaults(func=cmd_summary)
+    gate = sub.add_parser("gate")
+    gate.add_argument("--work-dir", required=True)
+    gate.add_argument("--rules", required=True,
+                      help='e.g. "1:5.0,2:10.0" (epoch:AP floor)')
+    gate.set_defaults(func=cmd_gate)
     args = parser.parse_args()
     return args.func(args)
 
