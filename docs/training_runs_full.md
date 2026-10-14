@@ -19653,3 +19653,46 @@ ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较�
 本次证明：恢复副本/当前推理路径没有直接将模型降至7AP，**异常在恢复后的训练更新阶段出现**。参数恢复/active-cell前向/val单帧误接并非现有证据支持的主要根因。尚未分离BN buffer更新与参数更新，更没有证据判定BPTT0理论错误。
 
 完整结果 `ep4_full_val_audit.json` 已纳入 `docs/gpmsf_bs4_collapse_audit_20261014.json`，预测 `ep4_current_active_predictions.pkl` 保留；单GPU前向530.98秒，CPU全部bbox/bev/3d指标评价506.10秒。本段是单点checkpoint审计，n=1/epoch4，不计入新训练段ep5曲线；新段区间均值7.4085（ep5,n=1，成熟窗口不完整）、全轮峰值7.4085 @ ep5、best saved无仍不变。
+
+
+### 104.16 从最佳 no2d_igdr 可保存权重初始化 bs4/BPTT0 GP-MSF（2026-10-14；训练已启动）
+
+#### 104.16.1 用户修正与起点选择
+
+用户明确修正：不要从普通 pretrained no2d_igdr 栈另起，而要从最好的 no2d_igdr 那次网络权重出发，再叠加 GP-MSF。已核对全量日志：
+
+- `fgfull_N4_no2d_igdr_2x4_24e_seed1` 全轮峰值 **43.1449 @ ep15**，但该 epoch 权重未保存。
+- 该 run 的 **best saved 是 ep16 = 42.2904**；目录仅保留 `epoch_16.pth` 与 `epoch_20.pth`。
+- 因此本次可审计起点为 **seed1 `epoch_16.pth`（42.2904）**，不是无法恢复的 43.1449 权重。使用 `load_from` 做模型权重初始化，optimizer 与 24e schedule 从 epoch 1 重新开始；这不是随机初始化，也不是从旧 optimizer 续训。
+
+#### 104.16.2 固定协议
+
+| 项目 | 值 |
+| --- | --- |
+| 初始化 | `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth`，sha256 `5fef10ba...6283` |
+| 新融合 | `GeometryPairedMultiScaleFusion`，`active_cells_only=True`，`require_geo=True` |
+| temporal | `rssm_bptt_steps=0`，N=4 仍完整前向，只有当前帧反向 |
+| batch / accumulation | `samples_per_gpu=4`，普通 `OptimizerHook`，无 GA |
+| debug | `--detect-anomaly off` |
+| distributed | DDP3，GPU 5/6/7，seed 0，deterministic |
+| schedule | epoch 1-24，epoch-based cosine 与 KL warmup 保持 no2d_igdr 24e 配方 |
+| checkpoint | 每 epoch 保存，便于早期异常归因；保存策略不影响训练结果 |
+| config | `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromseed1ep16.py` |
+| controller | `me_rssm/sanity/run_gpmsf_bs4_fromseed1ep16.sh` |
+
+`load_from` 日志确认旧 `cross_attention.fusion_conv.*` 基线融合权重成功加载；missing keys 仅列出 GP-MSF 新增子模块，符合预期。
+
+#### 104.16.3 启动事实与首窗口
+
+- 2026-10-14 **14:56:27 UTC** controller 启动；训练进程组 PID/PGID **463946**，rank PID 463966/463967/463968。controller PID/PGID 463910。
+- work dir：`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_seed1ep16_gpmsf_active_bptt0_bs4_fromscratch_seed0`。
+- 代码提交：`56a2c76 feat(gpmsf): initialize bs4 BPTT0 from best noigdr checkpoint`。
+- 首批训练日志 `Epoch [1][50/951]`：`time=3.138 s`，`memory=19630 MiB`，`loss=5.7186`，`grad_norm=39.0559`，非有限值为 0；日志 ETA 初始为 19:51:10。
+- 这不是“从无权重随机训练”；是新 optimizer/schedule 从 epoch 1 开始的 fine-tune。正式比较时仍须补同起点、同 bs4/BPTT0、同 anomaly-off 的 **ConcatConv B0 control**，否则不能把后续增益归因给 GP-MSF。
+
+#### 104.16.4 统一记录口径
+
+- 区间均值（fixed window ep12-16 五轮等权）：**暂无，n=0**。
+- 全轮峰值：**暂无，epoch 不适用**。
+- best saved：**暂无**。
+- 起点参考：seed1 no2d_igdr ep16 best saved **42.2904**；该 run 全轮峰值 **43.1449 @ ep15** 但无对应权重。上述均不是本次新 run 的性能口径。
