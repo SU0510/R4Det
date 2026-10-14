@@ -7,9 +7,10 @@
 
 ## 进行中（GPU 5/6/7）
 
-- **GP-MSF no2d_igdr 结构从 pretrained 从头训中（用户修正）**（2026-10-14，§104.17/§104.18）：不加载 best-run checkpoint，`load_from=checkpoints/pretrained_tj4d.pth`；no2d_igdr 架构 + GP-MSF active cells，BPTT0、bs4/noGA、anomaly-off、DDP3 GPU5/6/7、seed0。controller 503175，训练组 503479；首日志 ep1/50 finite，time 3.148s，memory 19631 MiB。§104.16 的 seed1-ep16 fine-tune 已停止且 N/A。
-  - **ep1 val（16:07:38 UTC，§104.18）Overall 3D moderate 0.4622**；2D moderate 1.2493、BEV 0.7551 同步近零；`loss_cls` ep1 it900→ep2 it300 基本不降（0.827→0.833）。同 epoch 参照：seed1 架构 run 17.9825、gpmsf_seed0 16.7038。判定为 §104.15 同签名的塌缩（`bs4+active+BPTT0` 两次全开两次失败），**单变量 bs4 / active_cells_only / BPTT0 仍未隔离**，BN buffer 与参数更新未分离。
-  - **待用户决策**：建议受控停止并做单变量 ep1-only 隔离探针（各约 52 分钟）；若不停止，无早停门，将跑满 24e（剩余约 19 h）。区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1。尚未补同起点 B0 control。
+- **GP-MSF 塌缩归因：单变量 ep1 探针进行中（2026-10-14，§104.19；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」。bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；最后日志 ep2 it800/951；GPU 已释放）。
+  - 已停止 run 的 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**，2D moderate 1.2493、BEV 0.7551，`loss_cls` ep1 it900→ep2 it300 停滞在 0.827→0.833。口径：区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1（`epoch_1.pth` 在盘）。同 epoch 参照：seed1 17.9825、gpmsf_seed0 16.7038。
+  - 探针（16:59:25 UTC 起顺序执行，各自只跑到 ep1 val 即受控停止）：① `bs2_active_bptt0`（−bs4/noGA）② `bs2_active_bptt1`（active-only）③ `bs2_dense_bptt0`（BPTT0-only）。三份配置相对参考配方的展开差异已 fail-closed 审计 PASS（`docs/gpmsf_ep1_probe_contract_20261014.json`）；驱动 `me_rssm/sanity/run_gpmsf_ep1_probes.sh`，代码提交 `2028025`。
+  - 判读/重启规则（预登记）：健康 ≈ ep1 16.7038/17.9825，塌缩 ≈ 0.4622；取 ep1 健康且保留优化项最多者作为正式 24e 配置；三探针全健康则判定交互效应并追加成对探针。**重启后必办：同起点、同协议 B0 对照。**
 
 - **A2-R ep6→ep16 续训中**（2026-10-13 03:14:49 起，训练记录 §88）：`queue_semA2R_resume.sh` 从
   `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为

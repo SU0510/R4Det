@@ -19888,3 +19888,48 @@ ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较�
 - **边界**：本节为只读审查 + 记录，不能据此宣布 GP-MSF 本身无效——塌缩发生在训练更新阶段的三变量组合下，且仍未与同协议 B0 做 AP 配对。
 
 本节统一口径：**区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1（n=1）；best saved 0.4622 @ ep1**。逐 epoch 曲线/逐类别拆解见 §104.18.3–104.18.4，随训练继续由现役日志补全。
+
+### 104.19 受控停止现役 bs4/active/BPTT0 run 与单变量 ep1 隔离探针（2026-10-14；用户授权，进行中）
+
+#### 104.19.1 用户指令
+
+用户批准采用 §104.18.7 的推荐：「现在受控停止，改做单变量 ep1-only 隔离探针（① bs4-only ② active-only ③ BPTT0-only），定位致因后再重启正式 24e」，并要求本会话持续监控、推进与决策（用户睡眠期间）。
+
+#### 104.19.2 受控停止事实（只动自有进程组）
+
+| 项目 | 值 |
+| --- | --- |
+| 停止时刻 | 2026-10-14 **16:45:20 UTC** |
+| 信号范围 | 自有训练组 PGID **503479**（rank 503491/503492/503493）+ 自有 controller PGID **503175**；未触碰他人 GPU 进程 |
+| 最后训练日志 | 16:44:24 UTC `Epoch [2][800/951]`（该 run 无 ep2 val） |
+| 保留产物 | `epoch_1.pth`（sha256 `712eb6a1…fab8`）、`latest.pth → epoch_1.pth`、完整 train.log/log.json/gpu_telemetry.csv |
+| 释放确认 | 停止后 GPU 5/6/7 显存 7 MiB、利用率 0% |
+| 记录 | 该 run 目录 `handoff.log` 追加 `controlled_stop user_authorized last_iter=ep2/800` |
+
+该 run 最终口径：**区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1（n=1）；best saved 0.4622 @ ep1**（同 §104.18，不因停止而变）。
+
+#### 104.19.3 探针设计：单变量 + fail-closed 契约
+
+参照配方 = `gpmsf_seed0` 已证正常协议：bs2 + `GradientCumulativeOptimizerHook(cumulative_iters=2)`、dense GP-MSF、BPTT1（默认）、`load_from=checkpoints/pretrained_tj4d.pth`、24e cosine、KL 0→10、seed0/deterministic/DDP3。
+all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps=0`（§104.17/§104.18）。
+
+| 探针 | config | 相对参照配方 | 相对 all-on | 作用 |
+| --- | --- | --- | --- | --- |
+| ① `bs2_active_bptt0` | `..._gpmsf_probe_ep1_bs2_active_bptt0.py` | +active +BPTT0 | −bs4/noGA | 批协议（bs4+去GA）是否为致因 |
+| ② `bs2_active_bptt1` | `..._gpmsf_probe_ep1_bs2_active_bptt1.py` | +active | −bs4/noGA −BPTT0 | active-cell 开关单独检验 |
+| ③ `bs2_dense_bptt0` | `..._gpmsf_probe_ep1_bs2_dense_bptt0.py` | +BPTT0 | −bs4/noGA −active | BPTT0 单独检验 |
+
+设计约束（诚实口径）：三探针都跑在 bs2 上，这是显存强制的取舍——bs4 只有与 `active_cells_only=True + BPTT0` 同时开启才装得下（§104.13 实测 bs4+active+BPTT0 nvidia-smi 峰值 23.6/24.5 GB；bs4+BPTT1 或 bs4+dense 预计超限，未实测）。因此「纯 bs4-only（bs4+dense+BPTT1）」不可运行，bs4 的作用只能通过「all-on 失败 vs bs2 版对照」推断。
+
+每探针协议：从 pretrained 干净起点跑满 epoch 1（`max_epochs=24` 不缩短，保证 ep1 的 LR/KL 相位与正式配方一致）→ 保存 `epoch_1.pth`（评测用途，不参与训练）→ 完成 ep1 val → 立即受控停止自有进程组。不做第二次 optimizer 更新。
+
+- 契约审计（fail-closed）：`me_rssm/sanity/gpmsf_ep1_probe_audit.py` 断言三份配置相对参照配置的展开差异 ⊆ {`model.RCFusion.active_cells_only`, `model.rssm_bptt_steps`} + 记录项（`checkpoint_config.interval=1`、work_dir、meta_info），并断言 bs=2/GA cum2/GP-MSF/require_geo/pretrained 初始化/无 resume/24e/AdamW lr=1.5e-4/clip 35。三探针全部 PASS，凭据 `docs/gpmsf_ep1_probe_contract_20261014.json`。
+- 驱动：`me_rssm/sanity/run_gpmsf_ep1_probes.sh`（顺序执行；30 秒健康检查 Traceback/OOM/非有限；每探针超时 P1/P2 150 min、P3 240 min；每 30 秒 GPU telemetry；结束写 `probe_summary.json` 与 `probes_summary.json`；只停自有进程组，不自动重启）。
+- 代码提交：`2028025 feat(gpmsf): add ep1 single-variable isolation probes`。
+
+#### 104.19.4 启动事实与判读规则
+
+- 2026-10-14 **16:59:25 UTC** 驱动启动；探针 ① `bs2_active_bptt0` 同时启动（pgid 606900）；**17:01:16 UTC ep1 it50/1902**：`time=1.809 s`、`memory=10396 MiB`、`lr=1.500e-04`、`loss_rssm_kl=0.0000`（预登记 warmup），1902 iter/epoch 与 cum2/bs2 一致；GPU 5/6/7 正常占用。
+- 判读参照（ep1，同 pretrained 起点/同数据/seed0）：健康 ≈ `gpmsf_seed0` **16.7038**、seed1 架构 run **17.9825**；塌缩 ≈ all-on **0.4622**。辅助判据：`loss_cls` 轨迹（健康参照 ep1 末约 0.43–0.47 且继续下降；all-on 停滞在约 0.83）。
+- 重启规则（预先约定，避免事后挑选）：在 ep1 健康的探针配置中，选**保留优化项最多**的版本作为正式 24e 配置，优先序 `active+BPTT0` > 仅 active 或仅 BPTT0 > 全关（≤ 参照配方）；同时登记「同起点、同协议 B0 对照」为后续必办项。若三探针 ep1 全部健康，则判定为交互效应，追加成对探针（active×BPTT0、bs4×active、bs4×BPTT0 中可运行者）后再重启。
+- 本段统一口径（三个探针各自，随 ep1 val 落地补记）：区间均值 ep12-16 **暂无（n=0）**；全轮峰值/best saved **待 ep1 val**。本段**不产出**任何 AP 排名结论，探针也不构成 S0 PASS。
