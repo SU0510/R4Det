@@ -12,11 +12,10 @@
   **NOT ALL PASS**（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
   - 收尾动作：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；
     异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
-- **GP-MSF bs4/BPTT0已直接续训至ep5**（2026-10-14，§104.14）：用户明确要求直接开始，覆盖旧「先450-iter配对S0」启动前提；bs4 S0 **未运行、未通过**，bs2短测不能替代。
-  - GPU5/6/7，N4，bs4/rank，普通OptimizerHook（无累积），effective batch=12，anomaly off，active_cells_only=True；保留三尺度/高度候选/camera-only fallback。
-  - 从旧epoch4保留权重/Adam/epoch续训至ep24；新目录 `fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0`，按真实group sampler换算iter。
-  - 独立入口 `me_rssm/sanity/run_gpmsf_bs4_resume.sh`；旧队列不启动。异常/日志非有限值只停自有进程组，不自动缩batch重启。
-  - 无新val/AP；跨BPTT/BN/debug协议，不算严格单变量24e对照。已过ep5/100（loss/grad norm有限）；当前窗口2.6946s/iter，实际显存23646/24564MiB，余918MiB。待完整epoch实测、ep5–24完整曲线及同协议B0对照。
+- **GP-MSF bs4/BPTT0续训已受控停止，AP退化诊断中**（2026-10-14，§104.15）：ep5 Overall 3D moderate **7.4085**，旧ep4 **37.1528**；最后ep6/250，13:45:26 UTC停自有训练组，原ep4保留。
+  - GPU5零更新完整val与GPU6一步配对诊断均已完成；没有重开长训。不是val程序异常，BN/BPTT因果未定。
+  - 已核对参数/Adam顺序与shape、旧冻结vs当前融合真实batch输出；完整来源AP已核验；短更新AP与单变量BS4/BPTT0仍待。
+  - ep5未存权重，不能对坏权重直接替换BN；需可回放的逐步checkpoint取证。详见 `docs/gpmsf_bs4_collapse_audit_20261014.json`。
 
 ## 训练补充
 
@@ -129,7 +128,7 @@
     `rssm_bptt_steps=0` 只删 t2 反向图（保留 4 帧前向），预计中等收益、非数量级。探针 config 已建（arm/b0 × bptt1/bptt0，probe-only）。
     150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
   - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.14）**：未运行、未通过，不记完成。
-  - [ ] **bs4/BPTT0续训实测与AP证据（§104.14）**：直接启动ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
+  - [ ] **bs4/BPTT0异常归因与重启门（§104.15）**：ep5严重退化已停，不自动完成ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
   - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.14）**：
     `samples_per_gpu=4`、去 `cumulative_iters`、BPTT0、GP-MSF+active，resume ep4，anomaly off，N4/DDP3，iter50/100/150。
     **无 OOM**但显存逼近上限：mmdet **19,642 MiB**、nvidia-smi 峰值 **≈23,646 / 24,576 MiB（~96%）**，headroom ~1 GB。

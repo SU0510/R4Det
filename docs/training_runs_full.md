@@ -19619,3 +19619,37 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 - 边界限制：`idx<3`时当前实现统一把历史无效，最开始idx1/idx2没有利用可用的短历史；此逻辑train/val共用。连续性只检查数字image_idx，不显式核对scene_id/时间戳；本次不热修，不能把代码连续判据写成额外核验过真实timestamp。
 - 证据 `docs/gpmsf_val_temporal_audit_20261014.json`。结论：当前val是N4窗口评估，绝大多数样本真的有连续前三帧；非连续边界不保证四个真实有效帧。
 - AP口径不变：新段fixed ep12–16区间均值暂无、n=0，全轮峰值暂无、epoch不适用；best saved暂无。旧段背景30.3739（ep1–4,n=4）/37.1528 @ ep4/best saved37.1528 @ ep4。本项为输入契约审计，不产出AP结论。
+
+### 104.15 bs4/BPTT0续训ep5严重AP退化：受控停止与因果排查（2026-10-14）
+
+#### 104.15.1 事实与止损
+
+ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较旧段37.1528 @ ep4下降 **29.7443 AP**；不是val程序抛异常。逐类：Car strict5.2168/loose7.3550，Truck strict1.1525/loose5.4719，Ped strict0.0177/loose6.1521，Cyclist strict9.9189/loose17.1128。新段fixed ep12–16窗口未形成；实际ep5 n=1区间均值7.4085，全轮峰值7.4085 @ ep5；best saved **无（新段ep5未保存权重，只有来源ep4恢复副本）**。完整val明细/全部train日志保留，证据 `docs/gpmsf_bs4_collapse_audit_20261014.json`。
+
+收到用户异常报告后验证进程归属，只向controller361048发送SIGTERM，由其清理自有DDP组361348；13:45:26 UTC退出143。最后日志ep6/250；ep6/200出现loss10.89263、grad_norm669.87802，说明风险已经不只是ep5的一次尖峰。日志grad_norm是裁剪前值，不能直接称为未裁剪的爆炸；没有NaN也不证明AP安全。GPU5/6/7训练资源释放；原epoch4完整保留，没有恢复坏的ep5/ep6权重，没有重启24e。
+
+#### 104.15.2 已完成的反证与边界
+
+1. 参数/Adam复核：674个当前参数名与旧checkpoint参数顺序一致；旧冻结GP-MSF与当前GP-MSF参数顺序一致；已有Adam exp_avg形状全部匹配。§104.14.5磁盘原/副本2812 tensor逐位相同、686 scalar相同，meta epoch4与LR/KL epoch相位正确。**未发现迭代换算错误、丢失Adam、参数顺序错配**；不是仅凭同shape宣称正确。
+2. 从旧phase source SHA定位GP-MSF冻结版本 `1188acf`，不修改工作区生产文件，用进程内独立类加载旧实现。同ep4权重、真实val idx50–53四序列：当前稠密与旧冻结实现head逐位一致；active vs旧head最大绝对差0.001003、最坏相对L2约1.49e-5，四样本检测数/最高分相同。BS1 vs BS4差异较大（最坏相对L2约1.00%），不能称任意batch推理逐位等价；该样本没有直接复现整体塌陷，不能代替完整AP。
+3. 单GPU真实四序列一步反向重放：BPTT0/BS4、BPTT0/BS2-cum2、BPTT1/BS2-cum2、冻结GP-MSF/BPTT1/BS2-cum2。后两臂loss/梯度范数近似一致（grad_norm10.520085 vs10.520102）；BPTT0 vs BPTT1同bs2当前detection各项loss相同，说明BPTT标志在该输入下不改当前帧前向，而改历史梯度/辅助loss。
+4. 独立干预：仅执行训练forward更新BN、不做optimizer更新，也改变eval head输出；bs4 max_abs66.49，bs2 max_abs47.58。**旧BPTT1控制也有大变化**，因此这证明BN影响存在，不证明本次AP塌陷由BN单独造成；原/更新BN替换只有单batch head诊断，没有AP证据，不用于因果定案。
+5. 上述一步重放非DDP3，KL默认1而现役epoch5为0.4，四样本相关且随机样本分组有差异；其loss不能当完全配方复现。所有限制已写JSON，不拿局部反证宣布整轮等价。
+
+#### 104.15.3 判断与下一步
+
+`paired_bs4_s0_passed=false`与`rng_continuity=false`记录的是证据缺口，不是致因；450iter S0本来无val，即使资源S0通过也不能保证AP。anomaly off已有等价梯度证据，不能与BN/BPTT一起列为已证明的四个破坏变量。「无NaN故必为表示/归一化坏掉」推断不成立。
+
+当前首要因果门是**零optimizer更新、旧epoch4在当前代码上的完整val**，已完成GPU5只读执行（2040样本预测及完整metric已落盘）；保留预测供交叉评估。它区分「模型更新之后才坏」与「来源/加载/推理口径已不一致」，不可跳过。旧evalhook与离线评估已有§51约2.2AP偏差记录，需注明来源，不以小差异误判恢复失败。
+
+后续不接这条bs4/BPTT0坏段：从原epoch4保留bs2/cum2/BPTT1，只用已验证anomaly-off/等价active-cell优化作为安全参考；先验证原权重AP并做短更新/AP门，不自动长训。BS4或BPTT0必须各自独立变量检查，发现问题时保留可比较权重；至少每epoch存权重直到恢复诊断完成。不是直接降LR、冻BN、换结构掩盖原因。若BN单独替换恢复AP才考虑BN修复；若权重/Adam更新造成退化，使用相同输入的短更新控制定位，再定是否采用BPTT0/BS4。
+
+前文「能合法续checkpoint」只证明张量与optimizer兼容，不等于训练性能安全；首次开训没有前置零更新完整val、前几步梯度有限便继续长训、隔轮保存导致丢失ep5直接归因权重，是本次执行缺口。明确承认并补诊断，不把AP退化归咎用户选bs4。
+
+#### 104.15.4 决定性零更新完整val结果（2026-10-14）
+
+**旧epoch4在当前active-cell/bs4验证路径，零optimizer更新，2040样本完整Overall 3D moderate = 37.1528。** 原训练内ep4为37.1528，绝对差0.0000 AP，处于已记录离线/训练内评估口径差量级；不能把离线值直接混入正式曲线。其各类仍保持正常量级，和更新一轮后的7.4085不是同一水平。
+
+本次证明：恢复副本/当前推理路径没有直接将模型降至7AP，**异常在恢复后的训练更新阶段出现**。参数恢复/active-cell前向/val单帧误接并非现有证据支持的主要根因。尚未分离BN buffer更新与参数更新，更没有证据判定BPTT0理论错误。
+
+完整结果 `ep4_full_val_audit.json` 已纳入 `docs/gpmsf_bs4_collapse_audit_20261014.json`，预测 `ep4_current_active_predictions.pkl` 保留；单GPU前向530.98秒，CPU全部bbox/bev/3d指标评价506.10秒。本段是单点checkpoint审计，n=1/epoch4，不计入新训练段ep5曲线；新段区间均值7.4085（ep5,n=1，成熟窗口不完整）、全轮峰值7.4085 @ ep5、best saved无仍不变。
