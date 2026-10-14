@@ -237,6 +237,14 @@
 
 ## 已完成
 
+
+### GP-MSF现役版本深度核验（2026-10-14，§104.17.5）
+
+- [x] 核实实际进程已切换到no2d_igdr架构+GP-MSF、标准pretrained起点、BPTT0、bs4/noGA、DDP3 GPU5/6/7；不是继续加载seed1-ep16权重。
+- [x] 对照历史43点run、共享B0与展开配置；847项冻结源码匹配；CPU重建1129项共享tensor逐位一致、1069项pretrained加载一致、四项新残差全零、optimizer覆盖全部可训练参数；6项旧head-v2 shape警告与历史一致。审计`docs/gpmsf_live_config_audit_20261014.json`。
+- 仅配置/启动审计完成；首轮val、完整AP曲线、同协议B0和旧塌陷因果仍待。controller无早期AP自动停门，不能把本次核验标成AP/S0 PASS。
+
+
 ### 方向 1：几何多尺度 fusion 的设计论证（2026-10-13，§91）
 
 - [x] 核验旧 `Cross_Modal_Fusion` 是同位置互乘空间掩码，不是几何 deformable；重读完整历史日志，区分旧同栈 −0.4113 与跨栈参照 −1.3019。

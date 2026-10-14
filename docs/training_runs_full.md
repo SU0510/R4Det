@@ -19743,3 +19743,48 @@ ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较�
 - best saved：**暂无**。
 - 旧 §104.16 seed1-ep16 fine-tune：**无 val，N/A**，不纳入排名。
 - 后续若要证明 GP-MSF 相对 no2d_igdr 网络的真实贡献，仍需同 pretrained 起点、同 bs4/BPTT0/anomaly-off 的 **B0 ConcatConv control**；不能把 43.1449 的历史峰值与本次训练直接做单变量比较。
+
+
+#### 104.17.5 现役版本深度核验（2026-10-14 15:36 UTC；只读，不热改训练）
+
+用户要求确认“43点几那次网络结构 + BPTT0 + 新 fusion + bs4/noGA”，避免配置接错浪费整轮。核查期间发现另一线程已于15:15 UTC切换训练，故本审计**以新现役PGID503479/rank503491–503493为准**，不把已停的seed1-ep16微调当作现役。
+
+**结论：网络结构/协议按上述要求生效；不加载43点那次的训练权重。** 本次`load_from=checkpoints/pretrained_tj4d.pth`，`resume_from=None`、无auto-resume；optimizer和24e调度从epoch1重建。43.1449 @ ep15是历史seed1全轮峰值，未保存；该run ep12–16均值41.9185（n=5）、best saved42.2904 @ ep16。这些数字只说明架构来源，**不是新run起点AP，也不是本次性能成绩**。
+
+**证据链**：现役三个`/proc/<pid>/cmdline/environ`、work dir落盘展开配置、三rank runtime receipt、启动checkpoint加载日志、历史43点run checkpoint内配置、当前共享B0配置、冻结源文件哈希；所有参数对照见`docs/gpmsf_live_config_audit_20261014.json`。
+
+- 现役model相对历史43点run配置，训练行为差异只在`RCFusion`和`rssm_bptt_steps`；`meta_info`仅输出路径/项目名。backbone、head-v2、MotionAlignedRSSMFusion容量、损失设置、数据增强等未发现额外改动；2D RPN/ROI仍为None。同协议共享B0与arm的model行为差异只在`RCFusion`。
+- `rssm_bptt_steps=0`、model/train/val/test N=4。前三个有效历史帧no-grad burn-in，当前帧反向；无历史时走既有有效性处理。**BPTT1从来不是两次optimizer更新**；它是当前loss经最近历史帧展开反向。普通OptimizerHook每训练iter更新一次。
+- train per-rank bs4、DDP3、effective batch12、无`cumulative_iters`、普通OptimizerHook；val per-rank bs4，train/val分别是原TJ4D训练/验证split，没有换数据。实际GPU环境5,6,7、seed0、deterministic；重复`--seed 0`值相同，无冲突。
+- AdamW `lr=1.5e-4, betas=(0.95,0.99), weight_decay=0.01`；裁剪max_norm35/norm_type2；automatic LR scaling disabled。epoch-based cosine、24e、KL scheduler 0到10零基epoch线性0到1均沿用历史recipe。**ep1 KL loss为0是预登记warmup，不是KL断线**；ep2系数0.1，ep11及以后1.0。`warmup=None`说明没有额外LR warmup，遗留`warmup_iters=500`不生效，不误认成正在warmup。无fp16 hook。
+- GP-MSF实际类型`GeometryPairedMultiScaleFusion`，`active_cells_only=True, require_geo=True, query_chunk=4096, grad_checkpoint=True`；64维/4heads/4offsets、3原生radar尺度0.32/0.64/1.28m、P2/P3/P4、3高度均保留。BEV248×216/0.32m与原生radar496×432/0.16m等沿用既有几何契约；未删camera-only fallback。源码接线仍传当前帧原生image/radar、预测depth、标定/增广矩阵和输入点云，非GT路由。`collect_stats`默认False，没有开启逐chunk调试同步。
+- 三rank receipt均`detect_anomaly_effective=false`；847项冻结research源码/config全部哈希匹配。本次仅更新审计文档，没有停止/重启训练、修改模型/配置或占用GPU做前向。
+
+**比只读配置更强的CPU启动重建**（与正式入口一致的`build_model + init_weights + load_checkpoint`，seed0）：
+
+1. B0与arm全部参数均assert在CPU；CUDA仅对仓库import-time检查可见，结束`torch.cuda.is_initialized()==False`，未创建CUDA context。
+2. 两臂各有1069项可兼容pretrained tensor成功加载，加载后逐位相等；**两臂1129项共享state_dict tensor全部逐位相同**（包括随机初始化的既有head/RSSM与BN buffers）。
+3. arm额外57项state_dict均属于GP-MSF，新增177726个可训练参数；`proj_r2c/proj_i2r`的weight/bias四项仍全零，未被统一`init_weights`覆盖。
+4. 新建optimizer state=0；所有可训练参数都在optimizer param groups，没有漏掉新增fusion参数。
+5. pretrained加载确实有**6项head-v2输出层shape不匹配**：`pts_bbox_head.conv_cls/conv_reg/conv_dir_cls`各weight/bias。历史43点run原始日志同样6项，B0与arm完全相同；它们沿用新head初始化，不是此次错误加载。旧2D/已删除分支unexpected keys也是B0同一加载路径；没有把整套新head误宣称成功加载。
+
+重建脚本与输出保存在现役目录`ops_config_audit/gpmsf_current_deep_audit.py`及`cpu_startup_audit.log`，路径/sha256/命令纳入JSON审计。该重建证明启动兼容与初始化，不冒充从正在运行的GPU进程提取权重，也不证明AP。
+
+**首轮日志快照**（截至15:36 UTC ep1/400；尚无val）：
+
+| epoch/iter | s/iter | loss | grad_norm（裁剪前） | KL raw | recon loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1/50 | 3.1475 | 6.22550 | 30.41935 | 18.33664 | 0.77594 |
+| 1/100 | 2.6862 | 4.10622 | 24.99028 | 17.37531 | 0.25417 |
+| 1/150 | 2.7120 | 3.79404 | 23.45356 | 15.13265 | 0.11238 |
+| 1/200 | 2.7631 | 3.66393 | 19.32221 | 14.04340 | 0.07773 |
+| 1/250 | 2.7443 | 3.62293 | 21.63906 | 13.66297 | 0.05383 |
+| 1/300 | 2.7547 | 3.51447 | 18.70327 | 16.95847 | 0.04309 |
+| 1/350 | 2.7703 | 3.52898 | 18.10933 | 16.64697 | 0.03029 |
+| 1/400 | 2.7540 | 3.92018 | 26.14675 | 19.53285 | 0.02381 |
+
+最新ep1/400：torch memory19632MiB，无非有限日志/OOM/Traceback。剔除首50iter的已记录窗口约2.74s/iter，纯训练约43–44min/epoch；首轮尚未结束，**不把此数当包含保存/val的实测epoch时长**。GPU显存仍接近24GB卡上限，不能宣称余量充裕。
+
+**边界与后续**：本审计未发现配置/启动加载/优化器覆盖错误，当前可按正确协议继续观察；但之前AP塌陷根因仍未因这份配置审计而解决。本次从pretrained重新训练，首轮AP不应要求立即保持历史42/43点。现役controller只检查异常/非有限值/最终产物，**没有早期AP退化自动停止门**；每epoch保存与val已正确配置，首轮val及逐类结果必须审查，不能拿有限loss保证AP健康。同pretrained、同BPTT0/bs4/anomaly-off的B0 AP配对尚未跑，不能宣称单变量GP-MSF优于历史43点run，亦不能把本次标为S0 PASS。
+
+本节统一口径：**区间均值ep12–16暂无（n=0）；全轮峰值暂无（epoch不适用）；best saved暂无**。当前没有完成的val epoch，故完整逐epoch/逐类别AP曲线暂为空，而不是省略已有成绩；后续由现役日志补全。审计任务完成，正式训练/AP验证、异常因果归因、同协议B0对照均仍未完成。
