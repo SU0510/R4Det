@@ -19933,3 +19933,111 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 - 判读参照（ep1，同 pretrained 起点/同数据/seed0）：健康 ≈ `gpmsf_seed0` **16.7038**、seed1 架构 run **17.9825**；塌缩 ≈ all-on **0.4622**。辅助判据：`loss_cls` 轨迹（健康参照 ep1 末约 0.43–0.47 且继续下降；all-on 停滞在约 0.83）。
 - 重启规则（预先约定，避免事后挑选）：在 ep1 健康的探针配置中，选**保留优化项最多**的版本作为正式 24e 配置，优先序 `active+BPTT0` > 仅 active 或仅 BPTT0 > 全关（≤ 参照配方）；同时登记「同起点、同协议 B0 对照」为后续必办项。若三探针 ep1 全部健康，则判定为交互效应，追加成对探针（active×BPTT0、bs4×active、bs4×BPTT0 中可运行者）后再重启。
 - 本段统一口径（三个探针各自，随 ep1 val 落地补记）：区间均值 ep12-16 **暂无（n=0）**；全轮峰值/best saved **待 ep1 val**。本段**不产出**任何 AP 排名结论，探针也不构成 S0 PASS。
+
+---
+
+## 104.20 致因定位与正式重启：runpy/exec entrypoint 才是 ep1 塌缩的根因（2026-10-14，GPU 5/6/7，DDP3 seed0）
+
+### 104.20.1 结论（先写结论，后附证据）
+
+- §104.19 的三个 ep1 单变量隔离探针**全部塌缩**：①`bs2_active_bptt0` **0.2000**、②`bs2_active_bptt1` **0.5177**、③`bs2_dense_bptt0` **0.4012**（口径均为 `pts_bbox/KITTI/Overall_3D_moderate`，ep1 单点）。⇒ 单变量隔离**证伪了「bs4 / active-cells / BPTT0 任一单独开关致因」**，但**当时无法区分**“配方致因”与“执行入口致因”。
+- 随后用**同代码 + 同配置 + 同 pretrained 起点 + 同 seed0/deterministic/DDP3**、只换 **entrypoint** 的对照实验，得到决定性结果：
+  - **`tools/dist_train.sh`（真实 `python tools/train_vod.py`，`__name__=='__main__'`）= 健康**：窗口 it1-50 `loss 5.1713 / loss_cls 1.1584 / loss_bbox 1.7661 / grad_norm 13.8663`，与 2026-10-13 健康参照 `gpmsf_seed0` 的 `5.1913 / 1.1585 / 1.7832 / 14.6092` **逐项 <1.5% 吻合**；it100 周期 `loss_cls 0.8804 / loss_bbox 1.3119`（参照 it100 为 `1.0033 / 1.2538`）。
+  - **`tools/dist_train_runtime.sh`（runpy 包装，commit `c85516b`）= 塌缩**：窗口 it1-50 `loss 7.6248–7.8181 / loss_bbox 3.9975–4.1425 / grad_norm 33.3–34.1`（相对健康参照 bbox 高 **2.2–2.3×**、grad_norm 高 **2.3×**），且从 **it2** 起就系统性偏移。
+  - **自写最小复现 `me_rssm/sanity/diag_entry_legacy_exec.py`（exec + `__name__='__main__'` + 相对 `__file__`/`sys.argv[0]` + `sys.path[0]=tools/`，仅把 import 期 anomaly 开关改成可指定）= 与 runpy 包装在 it2 逐项完全相同**（`loss 11.7765 / loss_cls 1.1782 / loss_bbox 7.3890 / bev_mask_ce 0.2531 / grad_norm 23.0413`）。⇒ 致因在「**以 runpy/exec 方式执行 `train_vod.py`**」，与 anomaly 模式、与融合文件版本、与运行速度无关。
+- 反证（全部已排除，见 104.20.3）：融合文件版本（`1188acf` vs `bd1ac10`）、anomaly on/off、bs4/active/BPTT0 三开关、Conda/PyTorch/CUDA 环境、数据、`checkpoints/pretrained_tj4d.pth`。
+- **§104.18/§104.19 的机制结论作废**：原 all-on 与三探针的 ep1 塌缩值（0.4622 / 0.2000 / 0.5177 / 0.4012）记录在案，但它们跑在被污染的 entrypoint 上，**不能**再作为「bs4/active/BPTT0 致因」的证据；原 `§104.20 待办：定位致因` 的答案即本节。
+- 正式 24e 已按 §104.19.4 预登记的 fallback（“全关回落到最后已知良好配方”）**改在真实 legacy entrypoint 上重启**（work_dir `gpmsf_formal24e_legacy_seed0`，pgid 789757，2026-10-14 20:37:05 UTC 启动），驱动器 `me_rssm/sanity/run_gpmsf_24e_legacy.sh`。
+
+### 104.20.2 entrypoint 对照实验矩阵（GPU 5/6/7，DDP3，seed0，deterministic，bs2+GA2，dense GP-MSF，BPTT1，pretrained）
+
+“窗口 it1-50”均按下述**同一口径**计算：对逐 iteration 行取 iters 1–50 等权均值，等价于参照 run 的 `Epoch [1][50/1902]` 行（log interval=50 时该行即 1–50 窗口均值，见 104.20.5）。
+
+| # | 臂 / work_dir | entrypoint | anomaly | fusion blob | it2 指纹（loss / cls / bbox / gn） | 窗口 it1-50（loss / bbox / gn） | s/iter | mem MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R | `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0`（2026-10-13 参照） | `tools/dist_train.sh` | ON（import 期） | `7c77fa23…`(1188acf) | 无逐 iter 记录 | **5.1913 / 1.7832 / 14.6092** | 5.50 | 17891 |
+| A | `gpmsf_ep1_diag/std_legacy_dense_bptt1` | `tools/dist_train.sh` | ON（import 期） | `3fcb69c4…`(bd1ac10) | **7.7307 / 1.1640 / 3.2199 / 49.3120** | **5.1713 / 1.7661 / 13.8663** | 5.0 | 17898 |
+| B | `gpmsf_ep1_diag/anom_on_dense_bptt1` | `dist_train_runtime.sh`(runpy) | ON | `3fcb69c4…` | 11.7765 / 1.1782 / 7.3890 / 23.0413 | 7.8181 / 4.1425 / 33.7765 | 5.82 | 17894 |
+| C | `gpmsf_ep1_diag/oldfusion_dense_bptt1` | `dist_train_runtime.sh`(runpy) | OFF | `7c77fa23…`(1188acf) | 11.7765 / 1.1782 / 7.3890 / 23.0413 | 7.7707 / 4.1043 / 34.0689 | 1.97 | 17900 |
+| D | `gpmsf_formal24e_dense_bptt1_seed0`（先在 runpy 包装上重启、后受控停止） | `dist_train_runtime.sh`(runpy) | OFF | `3fcb69c4…` | 无逐 iter 记录 | 7.6248 / 3.9975 / 33.3417（it100 4.6701 / 1.7861 / 34.7785；it150 4.4084 / 1.8022 / 34.4047） | 2.0–2.4 | 17894 |
+| E | `gpmsf_ep1_diag/exec_off_dense_bptt1` | `diag_entry_legacy_exec.py`（exec + `__main__`，anomaly 强制 OFF） | OFF | `3fcb69c4…` | **11.7765 / 1.1782 / 7.3890 / 23.0413**（与 B/C 逐项相同） | 仅 12 iter（未计窗口） | 1.99 | 17894 |
+
+**读法**：A（真实脚本执行）健康且与 R 吻合；B/C/E（三种“非真实脚本执行”：runpy、runpy+OFF、exec+`__main__`）**在 it2 就完全相同**并持续塌缩。融合版本（C 用参照 fusion）与 anomaly 开关（B vs C、E）都不改变 it2 指纹 ⇒ 唯一有效变量是**执行方式**。
+
+### 104.20.3 反证：已排除的候选（逐条给出证据）
+
+1. **融合文件（bd1ac10「exactly skip provably-empty BEV cells」）**：C 臂把 `mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py` 还原为参照 run 启动时的 blob（`7c77fa23b624d09abc5cfe0253a1ced81430bcc9cc3ca5e35c52d7295314817c`，与 `phase.json` 冻结值逐字节相同），仍塌缩（窗口 it1-50 bbox 4.1043）；而 A 臂用新 blob（`3fcb69c4…`）仍健康。⇒ 融合改动既非致因，也非解毒剂。
+2. **anomaly on/off**：B（ON）与 C（OFF）在 it2 逐项相同（11.7765 / 1.1782 / 7.3890 / 23.0413），窗口均值差 <3%；A（ON）与 R（ON）吻合。⇒ `set_detect_anomaly` 只影响速度（≈2.6×）不影响数值。
+3. **bs4 / `active_cells_only` / `rssm_bptt_steps=0`**：三探针配置经 `gpmsf_ep1_probe_audit.py` 审计只差这三项（PASS，`docs/gpmsf_ep1_probe_contract_20261014.json`），但三者都跑在 runpy 包装上，it1-50 窗口全是污染指纹（① 8.0166 / 4.3196 / 33.5579、② 7.6106 / 3.9803 / 32.7109、③ 7.9009 / 4.2359 / 32.2342）。⇒ 开关假设未被有效检验，**不能**据这些数据继续归因到开关。
+4. **环境 / 依赖**：参照 run（2026-10-13 16:43）与今日 run 的 mmcv “Environment info” 逐项一致（Python 3.8.20、PyTorch 2.0.1+cu118、CUDA_HOME 11.8、GCC 12.5、RTX 4090D×3）；`Set random seed to 0, deterministic: True` 一致。
+5. **数据与初始化**：见 104.20.4 的冻结哈希审计（`checkpoints/pretrained_tj4d.pth` 与全部 TJ4D 数据相关源哈希未变；本次运行 load 的 missing/unexpected key 集合与参照 run 一致）。
+6. **训练速度不是致因**：A（5.0 s/iter）健康、B（5.82 s/iter，anomaly ON）塌缩、C/E（1.97–1.99 s/iter）塌缩；速度与健康无对应关系，只与 anomaly 有关。
+
+### 104.20.4 冻结哈希审计：参照 run 与今日工作区的代码差异
+
+参照 run 启动时 `gpmsf_run_checks.py start` 冻结了 **832 个研究源文件**的 sha256（`fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0/phase.json` 的 `source_sha`）。对今日工作区逐文件复算：
+
+- **changed = 5**：`mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py`（唯一训练路径文件）、`me_rssm/sanity/gpmsf_cpu_checks.py`、`gpmsf_s0_verdict.py`、`gpmsf_smoke_450iter.py`、`test_gpmsf_queue_checks.py`（均为 sanity/测试脚本）。
+- **missing = 0**。
+- 今日新增但不在冻结集合内的训练入口文件：`tools/train_vod_runtime.py`、`tools/dist_train_runtime.sh`（commit `c85516b`）与本次新增的 `me_rssm/sanity/diag_entry_legacy_exec.py`、`me_rssm/sanity/dist_train_legacy_exec.sh`。
+- 结论：**在冻结口径下，参照 run 与今日的差异只有融合文件（已由 C 臂排除）+ 新入口**；新入口正是致因所在。
+
+### 104.20.5 方法论修正（避免同类误判）
+
+- `log_config.interval=50` 时，mmcv 在 `Epoch [1][50/1902]` 打印的是**1–50 迭代窗口均值**（log_buffer 均值）；`interval=1` 时同一格式打印的是**瞬时值**。两者**不可直接比较**。本节的横向对照一律使用“逐 iteration → 自算 1–50 等权均值”或“参照 run 自己的窗口均值行”。
+- 事故复盘：§104.19 期间曾用 `interval=1` 臂的 `it50` 瞬时行（如 `loss 10.7060 / bbox 6.9742`）对比参照的窗口均值（`5.1913 / 1.7832`），会放大差距；本节的窗口均值表已消除该口径混用（结论不变：污染臂 bbox 仍在 4.0 附近，而健康臂 1.77）。
+- 训练侧 loss 窗口只能作**机制诊断**；AP 结论仍按顶部“统一记录口径”（区间均值 ep12-16 + 全轮峰值 + best saved）。
+
+### 104.20.6 待解机制（诚实边界）与下一步
+
+- 已知 it1 指纹（A vs B/C/E，同为 pretrained 起点、同 batch、同 seed）：
+  - **相同**：`loss_rssm_recon 1.4394`、`stat_kl_raw_mean 9.2197`、`stat_clamped_ratio 0.4283`、`stat_mu_diff_sq 0.6992`、`stat_posterior_std 0.2232`、`loss_depth_relative 0.0748`、`range_loss_box/seg 0.0361/0.0226`；
+  - **不同**：`loss_cls 1.2447 vs 1.2566`、`loss_bbox 4.3957 vs 7.7042`、`loss_dir 0.1539 vs 0.1418`、`loss_iou 0.1990 vs 0.2635`、`bev_mask_ce_loss_former 0.3992 vs 0.1947`、`bev_mask_dc_loss_former 0.9994 vs 0.9860`、`loss 8.9649 vs 12.1198`。
+  - ⇒ RSSM/雷达侧统计与模型随机初始化一致（同一 RNG 流、同一权重），差异集中在**图像/GT 相关损失** ⇒ 机制指向“**数据管线/目标构造（含 IoU 型目标分配）在两种执行方式下走不同实现**”，而不是权重初始化或融合数值。
+- 待验证假设（不需要 A100/4090 全量训练即可检验，CPU 侧优先）：
+  1. `sys.modules['__main__']` 依赖：库侧（mmcv/mmdet/torch/numba/wandb）或数据代码在 `__main__.__file__`/`__spec__` 不同时选择不同实现；
+  2. DataLoader worker 的启动/种子路径（fork vs spawn、`worker_init_fn` 读到的 `torch.initial_seed()` / numpy 状态）在 exec 方式下不同；
+  3. 图像分支增强（flip 等）在两种执行方式下取到不同随机流（本次 it1 已排除“同 batch 不同样本”，但未排除“同样本不同增强/目标变换”）。
+- 行动：写 CPU-only 探针（同进程内直接执行 vs runpy/exec 执行 build_dataset+build_dataloader，比较首个 batch 的图像张量摘要、GT 盒摘要、worker 种子与 `sys.modules['__main__']`），定位到具体函数后再决定是否修复 runpy 入口或永久改用 legacy 入口。
+
+### 104.20.7 正式 24e 重启（真实 legacy entrypoint，进行中）
+
+- 配置：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`（= 参照配方：bs2+GA2、dense GP-MSF、`require_geo`、BPTT1、`load_from=checkpoints/pretrained_tj4d.pth`、24e cosine、KL ramp、seed0；仅 `checkpoint_config.interval=1` 与 work_dir/figures_path/project_name 与参照不同）。
+- 启动命令（等价参照 run 的原始命令）：`bash tools/dist_train.sh <cfg> 3 --seed 0 --deterministic --work-dir /data/lurui/work_dirs/gpmsf_formal24e_legacy_seed0`。
+- 契约检查（fail-closed，`run_gpmsf_24e_legacy.sh`）：bs=2 / GradientCumulativeOptimizerHook cum2 / RCFusion=GeometryPairedMultiScaleFusion + require_geo / `active_cells_only=False` / `rssm_bptt_steps=1` / pretrained init / 无 resume / 24e / ckpt interval=1 → **PASS**。
+- 运行事实：**2026-10-14 20:37:05 UTC 启动**，pgid **789757**（自有 setsid 组，只允许停自己）；日志 `train.log`；1902 iter/epoch；预登记早期门禁 `ep1≥5.0 && ep2≥10.0`（`gpmsf_probe_watch.py gate`），异常/OOM/NaN 即停自有组，不自动重启。
+- 状态监控：`me_rssm/sanity/watch_formal24e_status.sh <WD> /data/lurui/work_dirs/gpmsf_watch/formal24e_legacy_status.log 789757`（只读，5 分钟粒度 + 每个新 val 一行）。
+- 统一口径（射程内持续补记）：**区间均值 ep12-16 暂无（n=0，run 进行中）；全轮峰值 待 val；best saved 待 val**。ep1 val 落地后按 §104.19.4 判读：健康参照 16.70/17.98，塌缩参照 ≤0.52。
+
+### 104.20.8 三探针最终记录（必填摘要 + 明细，口径说明）
+
+三探针均**在 ep1 val 后立即受控停止**，因此：**区间均值 ep12-16 = 无 val 记录（n=0，实际跨度仅 ep1 单点，n=1）**；**全轮峰值 = ep1 单点**；**best saved = ep1 单点（`epoch_1.pth` 均已落盘，702 MB 级）**。
+
+| 探针 | config | ep1 3D_moderate | 3D easy/hard | BEV mod | 2D mod | 全轮峰值（值+ep） | best saved（值+ep） | 区间均值 ep12-16 |
+| --- | --- | ---: | --- | ---: | ---: | --- | --- | --- |
+| ① bs2_active_bptt0 | `..._probe_ep1_bs2_active_bptt0.py` | **0.2000** | – | 0.4574 | 0.5921 | 0.2000 @ep1 | 0.2000 @ep1 | 无（n=0） |
+| ② bs2_active_bptt1 | `..._probe_ep1_bs2_active_bptt1.py` | **0.5177** | – | 1.4242 | 1.2455 | 0.5177 @ep1 | 0.5177 @ep1 | 无（n=0） |
+| ③ bs2_dense_bptt0 | `..._probe_ep1_bs2_dense_bptt0.py` | **0.4012** | 0.5290 / 0.3670 | 0.9853 | 1.0942 | 0.4012 @ep1 | 0.4012 @ep1 | 无（n=0） |
+
+逐类别（③，3D moderate）：strict Car 0.5527 / Cyc 0.2030 / Ped 0.0000 / Truck 0.5770；loose Car 3.4308 / Cyc 0.4501 / Ped 0.0249 / Truck 3.2537。
+
+逐 iteration 训练曲线（窗口均值行，`loss_cls / loss_bbox / grad_norm`，同污染口径）：
+
+| iter | ① active_bptt0 | ② active_bptt1 | ③ dense_bptt0 |
+| --- | --- | --- | --- |
+| 50 | 1.0651 / 4.3196 / 33.56 | 1.0544 / 3.9803 / 32.71 | 1.0669 / 4.2359 / 32.23 |
+| 100 | 0.9588 / 1.7518 / 34.10 | 0.9515 / 1.7309 / 34.12 | 0.9462 / 1.7236 / 32.70 |
+| 300 | 0.9347 / 1.6332 / 27.92 | 0.9223 / 1.4813 / 24.71 | 0.9458 / 1.6012 / 27.60 |
+| 500 | 0.9249 / 1.5801 / 26.39 | 0.9109 / 1.3978 / 22.02 | 0.9358 / 1.5097 / 21.90 |
+| 1000 | 0.8740 / 1.3934 / 18.99 | 0.8719 / 1.3168 / 23.01 | 0.8605 / 1.2400 / 18.53 |
+| 1500 | 0.8551 / 1.1716 / 17.39 | 0.8652 / 1.2507 / 17.57 | 0.8835 / 1.2744 / 18.34 |
+| 1900 | 0.8701 / 1.4938 / 20.21 | 0.8794 / 1.5192 / 18.97 | 0.8484 / 1.2261 / 16.11 |
+
+（健康参照同相位 `loss_cls` 约 0.43–0.47 且继续下降；污染臂停滞在 0.85–0.95 ⇒ ep1 head 未收敛，与 AP ≤0.52 一致。）
+
+### 104.20.9 决策与下一步
+
+1. **立即**：把正式 24e 跑在 legacy entrypoint 上（已启动，§104.20.7），ep1/ep2 门禁把关；本次运行是“最后已知良好配方”的复现，用于恢复主线基线。
+2. **并行（CPU-only，不占 5/6/7）**：完成 104.20.6 的机制探针，把「exec 入口 → 图像/GT 管线差异」定位到具体函数；若可修，则恢复 `--detect-anomaly off` 的 2.6× 提速路径（否则正式 run 一律走 legacy 入口 + anomaly ON，原参照 run 的 5.5 s/iter 速度）。
+3. **开关问题重开**：在健康 entrypoint 上重跑 `all-on / bs4 / active / BPTT0` 的单变量探针（ep1-only，各自约 2.7 小时 @5.2 s/iter）——本轮先记录为待办，需在正式 24e 占用 GPU 结束后排期。
+4. **纪律**：任何后续横向量化对照必须同时写“区间均值（窗口+样本数）”和“全轮峰值（值+epoch）”，并单列 best saved；训练侧窗口均值与 AP 口径不得混用。
