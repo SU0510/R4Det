@@ -1515,6 +1515,45 @@ MCI 冒烟 run，未纳入。
   run 中间 epoch 清理（MCI/DCRSSM/semA 族，约 30 GB）与已停止分支整目录删除
   （约 24 GB）均未执行。
 
+#### 17.5.5 第三轮删除：MCI / DCRSSM / semA 族中间 epoch（2026-10-14，51 个文件，33.11 GB）
+
+触发原因：`/data` 已用 86%。沿用该族既定口径（best saved + last + 显式依赖），
+删除前按"当前"日志状态全量重算（不沿用 2026-10-13 的计划值）：
+
+- **semA2R 状态已变化**：A2-R 续训队列已于 2026-10-13 13:26 完成（`merged_val_curve_report.json`
+  落盘 + QLOG `DONE`），目录从 ep6 扩到 ep16；best saved 由 ep6 变为 **ep16 = 39.4322**
+  （全轮峰值 ep11 39.4519 无权重）。保留集合因此修正为 `{ep6, ep16}`：ep16 为
+  best+last，ep6 为 `queue_semA2R_resume.sh` 与
+  `docs/rssm_z_evidence_contract_20261013.md`（"先固定 ep6 补证"）显式引用。
+- 其余 9 个 run 的 best saved 与 17.5.4 前盘点一致；每项均通过时间序合并日志
+  （每 epoch 取最后一次 val）+ 四类构成项重算 Overall 断言后才进入删除清单。
+- 依赖复核（含 2026-10-14 新增的 GP-MSF 工作）：本次删除的 epoch 无任何仓库引用；
+  `overnight_after_seed2.sh` → mci_seed0 ep16、`run_gpu4_measure12_queue.sh` →
+  dcrssm1 ep16 / dcrssm2 ep4、契约文档 → semA2R ep6 均为保留项；
+  `gpmsf_*_fromseed1ep16` 的 load_from 指向 `no2d_igdr_2x4_24e_seed1/epoch_16`（非本轮
+  目标）；bs4 续训源为 `gpmsf_seed0/epoch_4`（非本轮目标）。
+
+| run | 保留（值 = Overall 3D mod） | 删除 epoch | 释放 |
+|---|---|---|---:|
+| `mci_2x4_24e_seed0` | ep6 = 40.66（best）, ep16 = 39.75 | 2,4,8,10,12,14 | 3.91 GB |
+| `mci_2x4_24e_seed1` | ep6 = 42.14（best）, ep16 = 40.86 | 2,4,8,10,12,14 | 3.91 GB |
+| `mci_2x4_24e_seed2` | ep12 = 41.23（best）, ep16 = 40.19 | 2,4,6,8,10,14 | 3.91 GB |
+| `mci_v2_2x4_24e_seed0` | ep12 = 42.40（best）, ep16 = 33.93 | 2,4,6,8,10,14 | 3.91 GB |
+| `mci_pdrop10_2x4_24e_seed0` | ep12 = 42.66（best）, ep16 = 37.18 | 2,4,6,8,10,14 | 3.91 GB |
+| `dcrssm1_2x4_24e_seed0` | ep10 = 40.59（best）, ep16 = 39.15 | 2,4,6,8,12,14 | 3.91 GB |
+| `dcrssm2_2x4_24e_seed0` | ep4（依赖）, ep8 = 41.18（best）, ep16 = 39.30 | 2,6,10,12,14 | 3.26 GB |
+| `semA_seed0` | ep6 = 35.76（best+last） | 2,4 | 1.28 GB |
+| `semA2S_seed0` | ep6 = 34.97（best+last） | 2,4 | 1.28 GB |
+| `semA2R_seed0` | ep6（依赖）, ep16 = 39.43（best+last） | 2,4,8,10,12,14 | 3.91 GB |
+
+删除后复验全部通过：10/10 目录只剩预定保留集合且 `latest.pth` 全部可解析；全仓库
+`latest.pth` 悬挂 0 个；5 个依赖权重在位。`/data` 可用空间 78 GB -> 99 GB（86% -> 83%），
+`work_dirs` 102 GB -> 76 GB。删除时为 GP-MSF 训练进行中（§103/§104，写盘会使 df 净增量
+小于本表；本表冻结的是逐文件字节数）。
+
+遗留项（未动）：`c1valid_seed0`（已停在 ep16，best = ep16 = last，按同口径可再回收
+约 4.6 GB，等用户确认）、作废 INVALID run（552 MB）、已停止分支整目录（约 24 GB）。
+
 ---
 
 ## 18. 论文最终报告口径（定稿）
