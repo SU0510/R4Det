@@ -20009,7 +20009,18 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 - 契约检查（fail-closed，`run_gpmsf_24e_legacy.sh`）：bs=2 / GradientCumulativeOptimizerHook cum2 / RCFusion=GeometryPairedMultiScaleFusion + require_geo / `active_cells_only=False` / `rssm_bptt_steps=1` / pretrained init / 无 resume / 24e / ckpt interval=1 → **PASS**。
 - 运行事实：**2026-10-14 20:37:05 UTC 启动**，pgid **789757**（自有 setsid 组，只允许停自己）；日志 `train.log`；1902 iter/epoch；预登记早期门禁 `ep1≥5.0 && ep2≥10.0`（`gpmsf_probe_watch.py gate`），异常/OOM/NaN 即停自有组，不自动重启。
 - 状态监控：`me_rssm/sanity/watch_formal24e_status.sh <WD> /data/lurui/work_dirs/gpmsf_watch/formal24e_legacy_status.log 789757`（只读，5 分钟粒度 + 每个新 val 一行）。
-- 统一口径（射程内持续补记）：**区间均值 ep12-16 暂无（n=0，run 进行中）；全轮峰值 待 val；best saved 待 val**。ep1 val 落地后按 §104.19.4 判读：健康参照 16.70/17.98，塌缩参照 ≤0.52。
+- 统一口径（射程内持续补记）：**区间均值 ep12-16 暂无（n=0，run 进行中，截至 ep1 尚无窗口）；全轮峰值 17.1547 @ ep1（截至 ep1 的全轮最高单点）；best saved 17.1547 @ ep1（`epoch_1.pth` 在盘，`latest.pth` 指向）**。判读按 §104.19.4：健康参照 ep1 16.7038/ep2 17.98，塌缩参照 ≤0.52。
+
+#### 104.20.7.1 ep1 val 记录（2026-10-14 23:32:57 UTC）
+
+- **必填三口径**：区间均值 ep12-16 **n=0（run 进行中；截至 ep1 无窗口，跨度=不完整）**；全轮峰值 **17.1547 @ ep1**（截至 ep1）；best saved **17.1547 @ ep1**（`epoch_1.pth` 702,982,045 B，2026-10-14 23:20 UTC 落盘）。
+- **主指标**：`pts_bbox/KITTI/Overall_3D_moderate = 17.1547`（ep1）。
+- **逐类别（3D moderate，loose）**：Car **29.4915** / Truck **7.9195** / Pedestrian **13.9116** / Cyclist **17.2964**。
+- **对照（同起点/同配方 legacy 入口）**：2026-10-13 健康参照 ep1 = **16.7038**（Car 27.1852 / Truck 3.2925 / Ped 12.6310 / Cyc 23.7064）→ 本轮 ep1 高 **+0.4509**（Car +2.31、Truck +4.63、Ped +1.28、Cyc −6.41）；污染 entrypoint 的全部塌缩臂 ep1 ≤ **0.52**。⇒ 本轮已稳定落在健康区间。
+- **门禁**：预登记 `ep1≥5.0` → **PASS**（`gpmsf_probe_watch.py gate --rules 1:5.0,2:10.0` rc=0，gate.log 无 `GATE_TRIPPED` 行；该工具静默通过）。控制器继续运行，未触发任何受控停止。
+- **训练侧健康核对（与参照同相位）**：it1-50 窗口均值 `loss 5.1855 / cls 1.1598 / bbox 1.7945 / gn 15.6344` vs 参照 `5.1913 / 1.1585 / 1.7832 / 14.61`（逐项 <1.5%）；epoch 末 it1900 `loss 1.6013 / cls 0.3593 / gn 14.5927`；全程无 NaN/Inf、无 OOM、无 traceback；显存 5/6/7 = 21138/21816/21134 MiB（val 阶段 5350/19060/19054 MiB）。
+- **运行事实**：val 于 23:27:57 UTC 生效（watcher `VAL 1:17.1547`）；`train.log`/`*.log.json` 完整；ckpt cadence = 1 epoch。
+- **结论与下一步**：机制归因（§104.20.10）后首次正式 run 的 ep1 已排除塌缩；下一步 **ep2 门禁 ≥10.0**（ETA ≈ 03:00–03:15 UTC），ep6 止损复核（`gpmsf_run_checks.py curve --window 1-6 --early-stop`），ep12–16 五轮等权窗口（n=5）+ ep24 收尾（逐类别 + 机制诊断 + `merge_val_curves.py` 曲线报告）。
 
 ### 104.20.8 三探针最终记录（必填摘要 + 明细，口径说明）
 

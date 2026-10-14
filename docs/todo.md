@@ -17,6 +17,7 @@
   - [ ] **修复的 GPU 级验证（等 5/6/7 空出）**：用修复后的 `dist_train_runtime.sh --detect-anomaly off` 跑 ep1（同 pretrained/seed0/DDP3，唯一变量=入口），对照 legacy 24e 的 it1–50 窗口 + ep1 val + 逐类别；通过后才能把 anomaly-off 的 2.6× 提速路径重新纳入正式配方。
   - [ ] GPU-4 例外留痕已记录（§104.20.10：事前核实 idle、<10 分钟、自有 PID 全清、恢复 7 MiB/0%）；后续仍严格执行「只用 5/6/7」。
   - 正式 24e 已按预登记 fallback 在**真实 legacy entrypoint** 重启：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_legacy_seed0`，pgid 789757，2026-10-14 20:37:05 UTC 启动，驱动 `me_rssm/sanity/run_gpmsf_24e_legacy.sh`（gate ep1≥5.0 / ep2≥10.0，只停自有 PG；首个窗口 it1-50 已核对健康 5.1855/1.7945/15.63）。整夜自动监控，异常即受控停止+分析，不盲目重启。
+  - **ep1 val 完成（2026-10-14 23:32:57 UTC）：Overall 3D moderate 17.1547**（口径：区间均值 ep12-16 n=0，run 进行中；全轮峰值 17.1547 @ ep1；best saved 17.1547 @ ep1，`epoch_1.pth` 在盘）。逐类别 Car 29.4915 / Truck 7.9195 / Ped 13.9116 / Cyc 17.2964；对照 2026-10-13 健康参照 ep1 16.7038（+0.4509），塌缩臂 ≤0.52。门禁 ep1≥5.0 **PASS**（gate rc=0，无 tripped）。详见 §104.20.7.1。
   - **重启后必办（未完成）**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在**健康 legacy entrypoint** 上重跑（现结论仅在被污染入口上成立，不能作为配方结论）。
 
 - **A2-R ep6→ep16 续训中**（2026-10-13 03:14:49 起，训练记录 §88）：`queue_semA2R_resume.sh` 从
