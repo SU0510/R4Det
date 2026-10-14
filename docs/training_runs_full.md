@@ -19827,3 +19827,64 @@ ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较�
 **边界与后续**：本审计未发现配置/启动加载/优化器覆盖错误，当前可按正确协议继续观察；但之前AP塌陷根因仍未因这份配置审计而解决。本次从pretrained重新训练，首轮AP不应要求立即保持历史42/43点。现役controller只检查异常/非有限值/最终产物，**没有早期AP退化自动停止门**；每epoch保存与val已正确配置，首轮val及逐类结果必须审查，不能拿有限loss保证AP健康。同pretrained、同BPTT0/bs4/anomaly-off的B0 AP配对尚未跑，不能宣称单变量GP-MSF优于历史43点run，亦不能把本次标为S0 PASS。
 
 本节统一口径：**区间均值ep12–16暂无（n=0）；全轮峰值暂无（epoch不适用）；best saved暂无**。当前没有完成的val epoch，故完整逐epoch/逐类别AP曲线暂为空，而不是省略已有成绩；后续由现役日志补全。审计任务完成，正式训练/AP验证、异常因果归因、同协议B0对照均仍未完成。
+
+### 104.18 首轮 val 审查：ep1 = 0.4622，检出与 §104.15 同签名的塌缩（2026-10-14；只读审查 + 记录）
+
+#### 104.18.1 运行事实（截至 16:22 UTC，仍在训练）
+
+| 项目 | 值 |
+| --- | --- |
+| work dir | `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0` |
+| controller / 分片 | controller PGID **503479**；rank PID 503491/503492/503493（DDP3，GPU 5/6/7，seed 0，deterministic） |
+| 启动 | 2026-10-14 15:15:55 UTC（`handoff.log`：`old_controller_pgid=463910 old_child_pgid=463946 new_training_pgid=503479`；`source_commit.txt` = `e786aae60fb5982ed5dc4433fccdd404887f6d9b`） |
+| ep1 落盘 | 16:00:02 UTC `epoch_1.pth`（702,982,109 B，sha256 `712eb6a1100f49bf71aba01c04aacc3e56779abbada0e33d9a713f501729fab8`），`latest.pth -> epoch_1.pth` |
+| ep1 val 完成 | 16:07:38 UTC，val 170 iter（= 2040 样本全量，bs4×3 rank） |
+| 进度快照 | 16:21:41 ep2 it300/951 仍在跑；无 OOM / Traceback / 非有限值日志；`memory` 约 19.6 GB 计、nvidia-smi 约 23.5 GB/卡 |
+| 节奏 | 951 iter/epoch（bs4×3 rank×951 = 11412，与 gpmsf_seed0 的 1902×2×3 同数据量）；纯训练 2.68–3.2 s/iter；ep1 含保存+val 周期约 52 分钟 |
+
+#### 104.18.2 统一口径摘要（本 run，截至 ep1）
+
+- **区间均值（fixed window ep12-16 五轮等权）**：**暂无，n=0**（现役只有 ep1 一个 val 点，不做均值外推）。
+- **全轮峰值（所有有 val 记录 epoch 的单点最高）**：**0.4622 @ ep1**（n=1）。
+- **best saved（实际有权重 epoch 中 val 最高）**：**0.4622 @ ep1**（仅 checkpoint 可用性；`epoch_1.pth` 已在盘）。
+- 对照参照（只作同 epoch 参照，**不是本 run 成绩**）：架构来源 seed1 run ep1 = **17.9825**；GP-MSF bs2 run `gpmsf_seed0` ep1 = **16.7038**。
+
+#### 104.18.3 逐 epoch 曲线（主 Overall + BEV/2D）
+
+| epoch | 3D easy | 3D moderate | 3D hard | BEV moderate | 2D moderate |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.5545 | **0.4622** | 0.4452 | 0.7551 | 1.2493 |
+
+#### 104.18.4 逐类别拆解（ep1，3D moderate）
+
+| class | strict | loose |
+| --- | ---: | ---: |
+| Car | 0.8041 | 4.3492 |
+| Truck | 1.0064 | 4.1714 |
+| Pedestrian | 0.0000 | 0.0106 |
+| Cyclist | 0.0061 | 0.0277 |
+
+同 epoch 参照（ep1 strict）：seed1 Car 29.9372 / Truck 11.7141 / Ped 0.0460 / Cyc 9.6686；gpmsf_seed0 Car 27.1852 / Truck 3.2925 / Ped 0.0968 / Cyc 1.9818。现役 run 连 Car 都比参照低一个量级以上。
+
+#### 104.18.5 同 epoch 对照与变量表
+
+| run | per-rank bs | active_cells_only | rssm_bptt_steps | ep1 3D mod | ep1 2D mod | loss_cls（ep1 it900 → ep2 it200） |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| `fgfull_N4_no2d_igdr_2x4_24e_seed1`（架构来源） | 2 | 不适用（无 GP-MSF） | 1（默认） | 17.9825 | 25.9627 | 0.4517 → 0.3833 |
+| `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0` | 2 | False | 1（默认，config 未覆盖） | 16.7038 | 23.8825 | 0.4322 → 0.3278 |
+| 现役 `..._arch_gpmsf_active_bptt0_bs4_fromscratch_seed0` | 4 | True | 0 | **0.4622** | **1.2493** | **0.8270 → 0.8108** |
+
+#### 104.18.6 关键诊断
+
+1. **不只是 3D 定位退化**：2D AP 1.2493、BEV 0.7551 与 3D 0.4622 同量级塌陷，说明检测头整体输出退化，不是某一路 3D 回归分支的问题。
+2. **不是「学得慢」**：`loss_cls` 从 ep1 it900 到 ep2 it300 基本不降（0.827 → 0.831 → 0.833），`loss_bbox` 1.31 → 1.30 → 1.30；两个参照同窗口分别降到 0.38/0.33（cls）与 0.73/0.65（bbox）。当前配置下检测头没有进入正常学习轨迹。
+3. **与 §104.15 塌缩同签名**，变量组合层面已呈 2/2 + 2/2：`bs4 + active_cells_only=True + BPTT0` 两次全开两次失败（本 run ep1 = 0.4622；§104.14 续训段 ep5 = 7.4085），`bs2 + active=False + BPTT(默认1)` 两次全关两次正常（gpmsf_seed0 ep1 = 16.7038；seed1 架构 run ep1 = 17.9825）。
+4. **单变量仍未隔离**：bs4（步数减半、有效 batch 翻倍，且 lr 未随 batch 调整）/ `active_cells_only` / BPTT0 三者任一或其交互都可能致因；§104.15 遗留的 BN buffer 更新 vs 参数更新分离仍未做。
+
+#### 104.18.7 结论与下一步（待用户决策；本段没有停止/重启训练、没有占用 GPU）
+
+- **建议**：受控停止现役 run，改做单变量 ep1-only 隔离探针（均从 pretrained 同起点、DDP3、seed0，只在 ep1 末做一次 val，每条约 52 分钟）：① bs4-only（其余沿用 gpmsf_seed0 已知正常配置）② active-only ③ BPTT0-only。定位到致因变量后再重启正式 24e。
+- **若不停止**：现役 controller 只检查异常/非有限值/最终产物，**没有早期 AP 退化自动停止门**，将按 24e 跑完（剩余约 19 小时，占 GPU 5/6/7，且按现有曲线无恢复迹象）。
+- **边界**：本节为只读审查 + 记录，不能据此宣布 GP-MSF 本身无效——塌缩发生在训练更新阶段的三变量组合下，且仍未与同协议 B0 做 AP 配对。
+
+本节统一口径：**区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1（n=1）；best saved 0.4622 @ ep1**。逐 epoch 曲线/逐类别拆解见 §104.18.3–104.18.4，随训练继续由现役日志补全。
