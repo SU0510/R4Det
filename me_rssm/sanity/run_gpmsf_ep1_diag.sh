@@ -4,7 +4,7 @@
 # current code / current entrypoint?"
 #
 # Usage: run_gpmsf_ep1_diag.sh <tag> <iters> <config> <mode>
-#   mode = off | on | std
+#   mode = off | on | std | exec_off | exec_on
 #     off  runtime entrypoint, --detect-anomaly off   (the Oct-14 protocol)
 #     on   runtime entrypoint, --detect-anomaly on    (anomaly on, same wrapper)
 #     std  tools/dist_train.sh (original entrypoint; train_vod.py enables
@@ -48,6 +48,14 @@ case "$MODE" in
     ;;
   std)
     setsid bash tools/dist_train.sh "$CFG" 3 --seed 0 \
+      --deterministic --work-dir "$WD" --cfg-options log_config.interval=1 \
+      < /dev/null > "$WD/train.log" 2>&1 &
+    ;;
+  exec_off|exec_on)
+    # Legacy exec semantics (__name__ == "__main__") with an explicit anomaly
+    # mode: isolates "runpy wrapper" from "anomaly mode" (section 104.20).
+    setsid bash me_rssm/sanity/dist_train_legacy_exec.sh "$CFG" 3 \
+      --anomaly "${MODE#exec_}" --seed 0 \
       --deterministic --work-dir "$WD" --cfg-options log_config.interval=1 \
       < /dev/null > "$WD/train.log" 2>&1 &
     ;;
