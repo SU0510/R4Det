@@ -7,10 +7,14 @@
 
 ## 进行中（GPU 5/6/7）
 
-- **GP-MSF 塌缩归因：单变量 ep1 探针进行中（2026-10-14，§104.19；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」。bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；最后日志 ep2 it800/951；GPU 已释放）。
-  - 已停止 run 的 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**，2D moderate 1.2493、BEV 0.7551，`loss_cls` ep1 it900→ep2 it300 停滞在 0.827→0.833。口径：区间均值 ep12-16 暂无（n=0）；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1（`epoch_1.pth` 在盘）。同 epoch 参照：seed1 17.9825、gpmsf_seed0 16.7038。
-  - 探针（16:59:25 UTC 起顺序执行，各自只跑到 ep1 val 即受控停止）：① `bs2_active_bptt0`（−bs4/noGA）② `bs2_active_bptt1`（active-only）③ `bs2_dense_bptt0`（BPTT0-only）。三份配置相对参考配方的展开差异已 fail-closed 审计 PASS（`docs/gpmsf_ep1_probe_contract_20261014.json`）；驱动 `me_rssm/sanity/run_gpmsf_ep1_probes.sh`，代码提交 `2028025`。
-  - 判读/重启规则（预登记）：健康 ≈ ep1 16.7038/17.9825，塌缩 ≈ 0.4622；取 ep1 健康且保留优化项最多者作为正式 24e 配置；三探针全健康则判定交互效应并追加成对探针。**重启后必办：同起点、同协议 B0 对照。**
+- **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
+  - bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；GPU 已释放）。其 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**（口径：区间均值 ep12-16 n=0；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1，`epoch_1.pth` 在盘）。
+  - 三探针（16:59:25 UTC 起顺序执行，各自跑完 ep1 val 即受控停止）**全部塌缩**：①`bs2_active_bptt0` **0.2000** ②`bs2_active_bptt1` **0.5177** ③`bs2_dense_bptt0` **0.4012**（口径同上，各自 best saved = 同点，区间均值 n=0）。→ 单变量隔离**证伪**「bs4/active/BPTT0 任一单独致因」；但三探针与 104.18 现役 run **共用被污染 entrypoint**，故其致因归因**全部作废**（§104.19 结论 VOID）。
+  - 决定性对照：**唯一有效变量 = 执行方式**。`tools/dist_train.sh`（真实 `python tools/train_vod.py`）= 健康，窗口 it1-50 `loss 5.1713 / bbox 1.7661 / gn 13.87` 对 2026-10-13 参照 `5.1913 / 1.7832 / 14.61` 逐项 <1.5%；`dist_train_runtime.sh`（runpy 包装，commit `c85516b`）与自写 exec 最小复现（`diag_entry_legacy_exec.py`）**在 it2 逐项完全相同**并持续塌缩（窗口 `7.62–7.82 / 3.99–4.14 / 33.3–34.1`）。融合文件版本（arm C）、anomaly 开关（B/C/E）、数据、环境、pretrained、bs4/active/BPTT0 全部被反证排除。
+  - **未闭环的机制问题**：为什么 runpy/exec 会改变训练语义仍未定位（it1 RSSM/radar 统计逐位相同，仅 image/GT 相关损失差异 ⇒ 疑 data pipeline / GT 构建 / worker 播种差异）。CPU-only 探针待做（不得占用 GPU 5/6/7）。
+  - [ ] **CPU-only entrypoint 语义探针（未做；禁止占用 GPU 5/6/7）**：在 CPU 上对比 `build_dataset`+`build_dataloader` 首次迭代产物（image/GT 张量摘要、`sys.modules['__main__']` 内容、worker 播种/RNG 状态）在「直接 `python tools/train_vod.py` 导入路径」vs「runpy/exec 路径」下的差异，定位 why；产出机制归因后再决定是否修复 runtime 包装（修复后 future 实验可回到 2.6× 更快的包装路径）。
+  - 正式 24e 已按预登记 fallback 在**真实 legacy entrypoint** 重启：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_legacy_seed0`，pgid 789757，2026-10-14 20:37:05 UTC 启动，驱动 `me_rssm/sanity/run_gpmsf_24e_legacy.sh`（gate ep1≥5.0 / ep2≥10.0，只停自有 PG；首个窗口 it1-50 已核对健康 5.1855/1.7945/15.63）。整夜自动监控，异常即受控停止+分析，不盲目重启。
+  - **重启后必办（未完成）**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在**健康 legacy entrypoint** 上重跑（现结论仅在被污染入口上成立，不能作为配方结论）。
 
 - **A2-R ep6→ep16 续训中**（2026-10-13 03:14:49 起，训练记录 §88）：`queue_semA2R_resume.sh` 从
   `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为
