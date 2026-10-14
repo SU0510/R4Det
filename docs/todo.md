@@ -12,11 +12,11 @@
   **NOT ALL PASS**（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
   - 收尾动作：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；
     异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
-- **GP-MSF bs4/BPTT0已直接续训至ep5**（2026-10-14，§104.13）：用户明确要求直接开始，覆盖旧「先450-iter配对S0」启动前提；bs4 S0 **未运行、未通过**，bs2短测不能替代。
+- **GP-MSF bs4/BPTT0已直接续训至ep5**（2026-10-14，§104.14）：用户明确要求直接开始，覆盖旧「先450-iter配对S0」启动前提；bs4 S0 **未运行、未通过**，bs2短测不能替代。
   - GPU5/6/7，N4，bs4/rank，普通OptimizerHook（无累积），effective batch=12，anomaly off，active_cells_only=True；保留三尺度/高度候选/camera-only fallback。
   - 从旧epoch4保留权重/Adam/epoch续训至ep24；新目录 `fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0`，按真实group sampler换算iter。
   - 独立入口 `me_rssm/sanity/run_gpmsf_bs4_resume.sh`；旧队列不启动。异常/日志非有限值只停自有进程组，不自动缩batch重启。
-  - 无新val/AP；跨BPTT/BN/debug协议，不算严格单变量24e对照。已过ep5/50（loss/grad norm有限）；实际显存约23.6GB，余量约1GB。待稳态实测、ep5–24完整曲线及同协议B0对照。
+  - 无新val/AP；跨BPTT/BN/debug协议，不算严格单变量24e对照。已过ep5/100（loss/grad norm有限）；当前窗口2.6946s/iter，实际显存23646/24564MiB，余918MiB。待完整epoch实测、ep5–24完整曲线及同协议B0对照。
 
 ## 训练补充
 
@@ -128,14 +128,14 @@
     N=4 默认 `rssm_bptt_steps=1` 使 t0/t1 burn-in、**t2 历史 + t3 当前共 2 个有梯度 forward**（非两次 optimizer update；`cumulative_iters=2`）。
     `rssm_bptt_steps=0` 只删 t2 反向图（保留 4 帧前向），预计中等收益、非数量级。探针 config 已建（arm/b0 × bptt1/bptt0，probe-only）。
     150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
-  - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.13）**：未运行、未通过，不记完成。
-  - [ ] **bs4/BPTT0续训实测与AP证据（§104.13）**：直接启动ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
-  - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.13）**：
+  - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.14）**：未运行、未通过，不记完成。
+  - [ ] **bs4/BPTT0续训实测与AP证据（§104.14）**：直接启动ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
+  - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.14）**：
     `samples_per_gpu=4`、去 `cumulative_iters`、BPTT0、GP-MSF+active，resume ep4，anomaly off，N4/DDP3，iter50/100/150。
     **无 OOM**但显存逼近上限：mmdet **19,642 MiB**、nvidia-smi 峰值 **≈23,646 / 24,576 MiB（~96%）**，headroom ~1 GB。
     **不减半训练时间**：单 iter 2.72–3.13 s（约 bs2 的 2×），epoch 951 iter ⇒ s/epoch ≈45.3 min vs bs2+cum2 ≈49.9 min，只省 **~5–9%**。
     结论：**不采用 bs4+no-GA**（近 OOM + 边际收益 + BN 口径 2→4 成第二变量）；建议回 bs2+cum2+BPTT0 跑 450-iter 配对 S0。
-  - **旧S0后续计划（已被§104.13覆盖）**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
+  - **旧S0后续计划（已被§104.14覆盖）**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
   - **后续优化候选（S0 未通过才执行）**：在 **S1 候选压缩**（只对有效 (view,candidate) 取证；数学精确等价、
     但放弃逐位相同、需新等价契约）、**S2 逐头 GEMM 合并**（§102 已证有退化风险）、**S3 减 DtoD/memset**、
     **S4 重审候选基数**（k/n_h/level 稠密组合 = 语义变更，须预登记）之间选择；**不得**缩 N4、砍尺度、删 fallback。
@@ -1191,8 +1191,8 @@
 
 - [x] **预测级 z 因果诊断入口与闭环契约完成（2026-10-13，§96）**：四臂只读 runner、11 条 CPU 单测、真实 val/checkpoint/head 预检与 source SHA 齐全；仅分类残差开关的 bbox/dir/IoU 不变量、缺失历史的当前帧定位和异常恢复得到验证。真实 GPU 前向/AP/逐框归因与 z 修复仍待执行，不更改原训练队列。
 
-### 方向1：bs4/BPTT0受控续训启动（2026-10-14，§104.13）
+### 方向1：bs4/BPTT0受控续训启动（2026-10-14，§104.14）
 
 - [x] 建立bs4/noGA共享B0与arm配置；CPU回归43项通过；保持原N4/三尺度/fallback。
-- [x] 保留epoch4权重与Adam状态，按真实group sampler换算global iter，以resume-from另开目录；controller361048、DDP361348，ep5/50已有有限loss/grad norm。
+- [x] 保留epoch4权重与Adam状态，按真实group sampler换算global iter，以resume-from另开目录；controller361048、DDP361348，ep5/100已有有限loss/grad norm。
 - 正式训练/AP和同协议B0对照仍未完成，见正文待办；bs4配对S0未做，不记PASS。
