@@ -28,6 +28,17 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 ENTRY_REL = "tools/train_vod.py"
 
+# Legacy semantics include tools/train_vod.py's FIRST action: set the
+# repo-root training_old_version flag before anything imports mmdet3d.  Spawned
+# dataloader workers re-execute __main__.__file__ (this file) and would
+# otherwise leave the flag False, silently switching
+# mmdet3d.core.bbox.structures.* to the current box3d implementation
+# (docs/training_runs_full.md 104.20.10).
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import training_old_version  # noqa: E402
+training_old_version.use_old_version()
+
 
 def run_entry(argv=None):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)

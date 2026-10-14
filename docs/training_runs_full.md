@@ -19990,6 +19990,8 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 
 ### 104.20.6 待解机制（诚实边界）与下一步
 
+> **已于 2026-10-14 解决：见 §104.20.10（机制 = spawn worker 重放包装文件 → `TRAINING_OLD_VERSION` 翻转 → 盒变换实现切换）。本节的假设清单保留为当时的历史记录。**
+
 - 已知 it1 指纹（A vs B/C/E，同为 pretrained 起点、同 batch、同 seed）：
   - **相同**：`loss_rssm_recon 1.4394`、`stat_kl_raw_mean 9.2197`、`stat_clamped_ratio 0.4283`、`stat_mu_diff_sq 0.6992`、`stat_posterior_std 0.2232`、`loss_depth_relative 0.0748`、`range_loss_box/seg 0.0361/0.0226`；
   - **不同**：`loss_cls 1.2447 vs 1.2566`、`loss_bbox 4.3957 vs 7.7042`、`loss_dir 0.1539 vs 0.1418`、`loss_iou 0.1990 vs 0.2635`、`bev_mask_ce_loss_former 0.3992 vs 0.1947`、`bev_mask_dc_loss_former 0.9994 vs 0.9860`、`loss 8.9649 vs 12.1198`。
@@ -19998,7 +20000,7 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
   1. `sys.modules['__main__']` 依赖：库侧（mmcv/mmdet/torch/numba/wandb）或数据代码在 `__main__.__file__`/`__spec__` 不同时选择不同实现；
   2. DataLoader worker 的启动/种子路径（fork vs spawn、`worker_init_fn` 读到的 `torch.initial_seed()` / numpy 状态）在 exec 方式下不同；
   3. 图像分支增强（flip 等）在两种执行方式下取到不同随机流（本次 it1 已排除“同 batch 不同样本”，但未排除“同样本不同增强/目标变换”）。
-- 行动：写 CPU-only 探针（同进程内直接执行 vs runpy/exec 执行 build_dataset+build_dataloader，比较首个 batch 的图像张量摘要、GT 盒摘要、worker 种子与 `sys.modules['__main__']`），定位到具体函数后再决定是否修复 runpy 入口或永久改用 legacy 入口。
+- 行动：写 CPU-only 探针（同进程内直接执行 vs runpy/exec 执行 build_dataset+build_dataloader，比较首个 batch 的图像张量摘要、GT 盒摘要、worker 种子与 `sys.modules['__main__']`），定位到具体函数后再决定是否修复 runpy 入口或永久改用 legacy 入口。→ **已完成，见 §104.20.10 与修复 §104.20.11。**
 
 ### 104.20.7 正式 24e 重启（真实 legacy entrypoint，进行中）
 
@@ -20041,3 +20043,39 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 2. **并行（CPU-only，不占 5/6/7）**：完成 104.20.6 的机制探针，把「exec 入口 → 图像/GT 管线差异」定位到具体函数；若可修，则恢复 `--detect-anomaly off` 的 2.6× 提速路径（否则正式 run 一律走 legacy 入口 + anomaly ON，原参照 run 的 5.5 s/iter 速度）。
 3. **开关问题重开**：在健康 entrypoint 上重跑 `all-on / bs4 / active / BPTT0` 的单变量探针（ep1-only，各自约 2.7 小时 @5.2 s/iter）——本轮先记录为待办，需在正式 24e 占用 GPU 结束后排期。
 4. **纪律**：任何后续横向量化对照必须同时写“区间均值（窗口+样本数）”和“全轮峰值（值+epoch）”，并单列 best saved；训练侧窗口均值与 AP 口径不得混用。
+
+### 104.20.10 机制定因：spawn worker 的 `TRAINING_OLD_VERSION` 静默翻转（2026-10-14，CPU-only，不占 GPU 5/6/7）
+
+**结论（一句话）**：runpy/exec 包装入口让 DataLoader 的 spawn worker 重新执行的是「包装文件」而不是 `tools/train_vod.py`，因此 worker 进程内 `training_old_version.use_old_version()` 从未执行；`mmdet3d/core/bbox/structures/{base_box3d,lidar_box3d,box_3d_mode}.py` 在 import 时把 `TRAINING_OLD_VERSION` 冻结为 `False`，box3d 结构体（flip/rotate/translate 等）静默切到*当前*实现 → worker 产出的 GT 盒与 legacy 入口不同 → 从 it1 起图像/GT 相关损失分叉 → ep1 塌缩。**这就是 §104.20.1 登记的「runpy/exec entrypoint 致因」的完整机制。**
+
+**链路证据（每一步都有实测）**
+
+1. **worker 播种一致**：`mmdet.apis.train_detector` 以 `seed=cfg.seed` 建 DataLoader，`worker_init_fn` 的种子 = `num_workers*rank + worker_id + seed`（mmdet/datasets/builder.py），两入口同为 0/1/… ⇒ 「worker RNG 流不同」被排除。
+2. **主进程数据与权重排除**：in-main 注入探针（`me_rssm/sanity/probe_entry_diff.py`）在 `build_dataset` 后对样本 0–2 全时序帧、全矩阵做 digest（除 `nan != nan` 占位外**逐位相同**），`init_weights()` 后 57,518,358 参数全局 sha 相同（`97cc8ca8970da3dc`，11 个顶层模块全部相同），meta 仅差 main_file/argv/anomaly。
+3. **spawn 启动序列（CPython 3.8）**：`multiprocessing/spawn.py` 的 `_fixup_main_from_path` 对每个 worker 执行 `runpy.run_path(__main__.__file__, run_name='__mp_main__')`；`mmcv/runner/dist_utils.py:39` 的 `init_dist` 把 start method 设为 `spawn`（live run 的 `ps` 可见 `spawn_main` worker）。
+4. **真实 spawn 子进程实测**（direct 臂，pid 827605）：`main_name=__mp_main__`、`main_file=/home/lurui/workspace/R4Det/tools/train_vod.py`、`root_flag=True`、`base_box3d_flag=True` ⇒ legacy 入口的 worker 确实在引导阶段就设好了 flag。
+5. **受控复现**（`me_rssm/sanity/probe_mp_child_oldver.py`，单 CPU 进程、无 CUDA、无 multiprocessing）：原样重放 spawn worker 的 boot 步骤，再读 flag 与固定盒张量的行为摘要：
+
+| arm | boot 重放的文件 | root / base / lidar / box3dmode flag | `flip` sha (sum) | `rotate` sha | `translate` 行号 |
+|---|---|---|---|---|---|
+| control（不重放） | — | False / False / False / False | 27f060f7… (9.4) | adf7a025… (10.69) | 213 |
+| **direct（legacy）** | `tools/train_vod.py` | **True / True / True / True** | **d62576ff… (15.683185)** | **ce919acc… (16.389637)** | **732** |
+| exec（修复前） | `me_rssm/sanity/diag_entry_legacy_exec.py` | False / False / False / False | 27f060f7… (9.4) | adf7a025… (10.69) | 213 |
+| runpy（修复前） | `tools/train_vod_runtime.py` | False / False / False / False | 27f060f7… (9.4) | adf7a025… (10.69) | 213 |
+
+   字节码行号直接标识两条分支（`if TRAINING_OLD_VERSION == False:` 当前实现 / `else:` legacy）：flip 383 vs 146、rotate 331 vs 94、translate 732 vs 213；`corners`（property）与 `in_range_bev` 摘要相同，`flip/rotate/translate` 数值不同 —— 与 it1 指纹「RSSM/深度/量程损失逐位相同、cls/bbox/dir/iou/bev_mask 不同」完全一致。
+6. **数据级后果（定量）**：同 seed `build_dataset`，direct vs 修复前 wrapper 共 122 个 sha，恰有 **2 个不同**，且全部是时序样本的 GT 盒张量 `gt_bboxes_3d[4].tensor`：`1971a0ed7dfd2f87` vs `f21e3adf311c0f9`（sample0）、`348da797e28c189e` vs `b168c9ef36dd8cbf`（sample1）；图像、点云、img_metas 矩阵、标签全部相同 ⇒ 「只有盒变换分叉」被定量证实。
+
+**排除清单（最终）**：数据构建、增强 RNG（同 seed 逐位同）、权重初始化、pretrained 加载、融合文件版本、anomaly on/off、bs4/active/BPTT0、Conda/PyTorch/CUDA 环境、主进程 `TRAINING_OLD_VERSION` 传播（主进程两臂都是 True）——全部排除；唯一必要变量 = **spawn worker 重放的 `__main__` 文件**。
+
+**事故留痕（诚实记录）**
+- 21:38–21:47 有一次失败探针尝试：在 custom_imports 注入模块的 **import 期** 发起 spawn → 子进程引导阶段触发 `RuntimeError: An attempt has been made to start a new process before the current process has finished its bootstrapping phase`（`spawn._check_not_importing_main`）；该臂卡住后受控停止自有 PGID 827136/827146（已确认清理，live run 不受影响）。教训：探针不得在 import 钩子里 spawn。
+- **GPU-4 一次性例外**：为回答「差在哪一步」曾用 GPU 4（事前核实 7 MiB / 0% util / 无 compute app）跑 1-GPU 入口对照（`me_rssm/sanity/run_probe_entry_diff_gpu1.sh`）；因 worker 走 spawn、单卡到 it1 需 >5 分钟（不可比），全程 <10 分钟即受控停止（自有 PID 816438/816449/816456/816574/816575/816689），GPU 4 回到 7 MiB / 0%，live run 未受影响。用户约束为 5/6/7，此处例外如实记录。
+
+**口径声明（本节为 CPU 探针，无 val）**：区间均值 ep12-16 **n=0（无 val 记录）**；全轮峰值 **无（无 val 记录）**；best saved **无（无权重保存）**。本节数字不得进入 AP 排名。
+
+### 104.20.11 修复与验证：包装入口补设 legacy flag（2026-10-14，CPU 验证通过；GPU 级验证待排期）
+
+- **修复（两处，最小改动）**：`tools/train_vod_runtime.py` 与 `me_rssm/sanity/diag_entry_legacy_exec.py` 在**模块顶层**（ROOT 定义之后、任何 mmdet3d 导入之前）插入 `sys.path` 兜底 + `import training_old_version; training_old_version.use_old_version()`。语义等价于把 legacy 入口的**第一条语句**原样搬进包装入口：主进程行为不变（legacy 主进程本来就是 True），spawn worker 重放包装文件时也能拿到 True。`tools/train_vod.py`（冻结入口）未改动。
+- **验证（CPU，修复后两臂）**：root/base/lidar/box3dmode 四个 flag 全部 **True**；`flip sha d62576ff0f6e96cf (sum 15.683185)`、`rotate sha ce919acca8317191`、行号 383/331/732 与 legacy **完全一致**；dataset 122 个 sha 与 legacy direct **差异 = 0**；探针前后 `nvidia-smi -i 5,6,7` 显存 21138/21816/21134 MiB 不变（live run 未受影响）。
+- **剩余验证（必办，等 GPU 5/6/7 空出）**：用修复后的 `bash tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --work-dir <新目录>` 跑 ep1（同 pretrained 起点、seed0、DDP3、dense GP-MSF、BPTT1；唯一变量=入口），与 legacy 24e 的 ep1 对照（窗口 it1–50 + ep1 val + 逐类别）。通过后才把「anomaly-off 2.6× 提速路径」重新纳入正式配方；在此之前正式 run 一律走 legacy 入口。

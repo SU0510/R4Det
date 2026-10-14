@@ -23,6 +23,23 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY = ROOT / "tools/train_vod.py"
 
+# --- legacy-version flag, set EXACTLY like tools/train_vod.py does at import ---
+# mmcv's init_dist() forces the multiprocessing start method to "spawn", so every
+# dataloader worker is a fresh interpreter whose boot sequence re-executes
+# __main__.__file__ as __mp_main__ (CPython multiprocessing.spawn.
+# _fixup_main_from_path).  With the legacy entrypoint that file IS
+# tools/train_vod.py, so the worker runs `use_old_version()` before the dataset
+# modules import mmdet3d.core.bbox.structures.*; those modules freeze
+# `TRAINING_OLD_VERSION` into a module constant at import time and silently
+# switch to the *current* box3d implementation when it is False.  This wrapper
+# is __main__ in the worker, so it must set the flag itself, otherwise the
+# workers train on differently transformed boxes (see docs/training_runs_full.md
+# 104.20.10).  Nothing else changes: the parent still loads the frozen entry.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import training_old_version  # noqa: E402
+training_old_version.use_old_version()
+
 
 def sha256(path):
     digest = hashlib.sha256()
