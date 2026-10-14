@@ -7,7 +7,7 @@
 
 ## 进行中（GPU 5/6/7）
 
-- **GP-MSF bs4/BPTT0 从 best no2d_igdr seed1 ep16 fine-tune 中**（2026-10-14，§104.16）：起点是 **42.2904 @ ep16**（43.1449 @ ep15 无权重），配置含 GP-MSF active cells、BPTT0、bs4/noGA、anomaly-off、DDP3 GPU5/6/7。controller 463910，训练组 463946；首日志 ep1/50 finite，time 3.138s，memory 19630 MiB。尚未补同起点 B0 control；区间均值/全轮峰值/best saved 暂无。
+- **GP-MSF no2d_igdr 结构从 pretrained 从头训中（用户修正）**（2026-10-14，§104.17）：不加载 best-run checkpoint，`load_from=checkpoints/pretrained_tj4d.pth`；no2d_igdr 架构 + GP-MSF active cells，BPTT0、bs4/noGA、anomaly-off、DDP3 GPU5/6/7、seed0。controller 503175，训练组 503479；首日志 ep1/50 finite，time 3.148s，memory 19631 MiB。§104.16 的 seed1-ep16 fine-tune 已停止且 N/A。尚未补同起点 B0 control；区间均值/全轮峰值/best saved 暂无。
 
 - **A2-R ep6→ep16 续训中**（2026-10-13 03:14:49 起，训练记录 §88）：`queue_semA2R_resume.sh` 从
   `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为

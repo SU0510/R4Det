@@ -19696,3 +19696,50 @@ ep5验证正常执行完成，但Overall 3D moderate **7.4085 @ ep5**，相较�
 - 全轮峰值：**暂无，epoch 不适用**。
 - best saved：**暂无**。
 - 起点参考：seed1 no2d_igdr ep16 best saved **42.2904**；该 run 全轮峰值 **43.1449 @ ep15** 但无对应权重。上述均不是本次新 run 的性能口径。
+
+
+### 104.17 用户修正：不加载 best-run checkpoint，按 no2d_igdr 网络结构从 pretrained 从头训（2026-10-14；已无缝切换）
+
+#### 104.17.1 修正内容
+
+§104.16 对用户意图的解读错误：把“从最好的 no2d_igdr 那次网络修改”理解成了加载 seed1 ep16 权重。用户随后明确修正：
+
+- **不要加载 best no2d_igdr run 的 checkpoint**；
+- 使用产生 43.1449 @ ep15 的 **no2d_igdr 网络结构与 24e recipe**；
+- 在其上加入 GP-MSF；
+- 使用标准继承的 `checkpoints/pretrained_tj4d.pth` 初始化，optimizer/schedule **从 epoch 1 从头开始**。
+
+§104.16 的 seed1-ep16 fine-tune 在 2026-10-14 **15:15:54 UTC 受控停止**，只运行到 ep1 早期，无 val；其区间均值、全轮峰值、best saved 均为 **N/A**。它不再作为正式实验段。
+
+#### 104.17.2 正式新 run 配方
+
+| 项目 | 值 |
+| --- | --- |
+| 网络 | no2d_igdr 架构（与 seed1 43.1449@ep15 同一族），加 `GeometryPairedMultiScaleFusion` |
+| 新融合 | `active_cells_only=True`，`require_geo=True`，保留三尺度/三高度/camera-only fallback |
+| 初始化 | `checkpoints/pretrained_tj4d.pth`，**不加载 best-run checkpoint，不 resume** |
+| temporal / batch | `rssm_bptt_steps=0`，N=4；`samples_per_gpu=4`，普通 `OptimizerHook`，无 GA |
+| debug | `--detect-anomaly off` |
+| distributed / seed | DDP3，GPU 5/6/7，seed 0，deterministic |
+| schedule | epoch 1-24；epoch-based cosine 和 KL warmup 沿用 no2d_igdr 24e recipe |
+| checkpoint | 每 epoch 保存（保存策略不影响训练结果） |
+| work dir | `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0` |
+| config | `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py` |
+| handoff controller | `me_rssm/sanity/run_gpmsf_bs4_fromscratch_handoff.sh` |
+| code commit | `e786aae feat(gpmsf): prepare from-scratch noigdr fusion handoff` |
+
+#### 104.17.3 无缝切换事实
+
+- 旧 run 训练组 PGID **463946**、controller PGID **463910** 由 handoff 脚本按身份核验后停止；未触碰其他用户进程。
+- 新 controller PID/PGID **503175**；DDP 训练组 PID/PGID **503479**；rank PID **503491/503492/503493**。
+- 旧训练组停止后，脚本轮询到 GPU 5/6/7 显存低于 1 GiB，立即启动新 run；15:15:54 UTC 记录 handoff，15:16:14 新 run 已加载 `checkpoints/pretrained_tj4d.pth`。
+- 首日志 `Epoch [1][50/951]`：`time=3.148 s`，`memory=19631 MiB`，`loss=6.2255`，`grad_norm=30.4193`，无 NaN/OOM/Traceback；日志 ETA 约 19:54:42。
+- 缺失键只包含 GP-MSF 新子模块，以及本来就不在 `pretrained_tj4d.pth` 中的检测头/时序模块；**没有加载任何 best no2d_igdr 权重**。
+
+#### 104.17.4 统一记录口径
+
+- 区间均值（fixed window ep12-16 五轮等权）：**暂无，n=0**。
+- 全轮峰值：**暂无，epoch 不适用**。
+- best saved：**暂无**。
+- 旧 §104.16 seed1-ep16 fine-tune：**无 val，N/A**，不纳入排名。
+- 后续若要证明 GP-MSF 相对 no2d_igdr 网络的真实贡献，仍需同 pretrained 起点、同 bs4/BPTT0/anomaly-off 的 **B0 ConcatConv control**；不能把 43.1449 的历史峰值与本次训练直接做单变量比较。
