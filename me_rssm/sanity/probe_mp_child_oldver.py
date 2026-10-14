@@ -134,6 +134,46 @@ def _fingerprint():
     return info
 
 
+def _module_scalar_attrs():
+    """Scalar module-level constants of project namespaces (completeness check).
+
+    Catches any *other* import-time constant (beyond TRAINING_OLD_VERSION) that
+    the boot file could have flipped silently.  Only bool/int/float/str are
+    recorded, and only public names, so the payload stays small.
+    """
+    # Force the same import set in every arm before comparing, otherwise the
+    # comparison is unfair (the wrappers import far less at boot).
+    for forced in ("mmcv", "mmdet", "mmdet3d", "mmdet3d.apis", "mmdet3d.datasets",
+                   "mmdet3d.models", "mmdet3d.core.bbox.structures",
+                   "mmdet3d.training_old_version", "training_old_version",
+                   "me_rssm"):
+        try:
+            __import__(forced)
+        except Exception:
+            pass
+    out = {}
+    prefixes = ("mmdet3d", "mmdet.", "mmcv.", "me_rssm", "tools")
+    for name, mod in list(sys.modules.items()):
+        if not name.startswith(prefixes) or mod is None:
+            continue
+        mod_file = getattr(mod, "__file__", None)
+        if mod_file is None:
+            continue
+        vals = {}
+        for attr, val in sorted(vars(mod).items()):
+            if attr.startswith("_"):
+                continue
+            if isinstance(val, bool) or isinstance(val, (int, float, str)):
+                vals[attr] = val
+            elif isinstance(val, (tuple, frozenset, set)) and len(val) < 50 and \
+                    all(isinstance(x, (bool, int, float, str)) for x in val):
+                vals[attr] = sorted(val, key=repr)
+        if vals:
+            vals["__file__"] = mod_file
+            out[name] = vals
+    return out
+
+
 def _sample_digest(config_path, n):
     """Digest first N train-dataset items with fixed seeds (main-process build)."""
     import random as _random
@@ -197,6 +237,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--config", default=None)
     ap.add_argument("--samples", type=int, default=0)
+    ap.add_argument("--attrs", action="store_true",
+                    help="also record scalar module-level attrs of project namespaces")
     ap.add_argument("--path0", default=None,
                     help="value to force into sys.path[0] before the re-run, to "
                          "match the real spawn-child sys.path[0] (script dir of "
@@ -222,6 +264,13 @@ def main():
         payload["fingerprint"] = _fingerprint()
     except BaseException:  # pragma: no cover
         payload["fingerprint_error"] = traceback.format_exc()
+    if args.attrs:
+        try:
+            import torch
+            payload["module_attrs"] = _module_scalar_attrs()
+            payload["anomaly_enabled"] = bool(torch.is_anomaly_enabled())
+        except BaseException:
+            payload["module_attrs_error"] = traceback.format_exc()
     if args.samples and args.config:
         try:
             payload["dataset"] = _sample_digest(args.config, args.samples)
