@@ -1,0 +1,144 @@
+{
+  "reference": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf.py",
+  "all_on": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+  "probes": [
+    {
+      "name": "bs2_active_bptt0",
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_probe_ep1_bs2_active_bptt0.py",
+      "work_dir": "/data/lurui/work_dirs/gpmsf_ep1_probes/bs2_active_bptt0",
+      "expected_active": true,
+      "expected_bptt": 0,
+      "checks": {
+        "samples_per_gpu==2": true,
+        "workers_per_gpu==2": true,
+        "GA_hook": true,
+        "cumulative_iters==2": true,
+        "fusion_type": true,
+        "require_geo": true,
+        "active_cells_only": true,
+        "rssm_bptt_steps": true,
+        "pretrained_init": true,
+        "no_resume": true,
+        "max_epochs==24": true,
+        "ckpt_interval==1": true,
+        "adamw_lr": true,
+        "grad_clip35": true,
+        "work_dir": true,
+        "n4": true,
+        "diff_vs_reference_exact": true,
+        "diff_vs_all_on_exact": true
+      },
+      "failed": [],
+      "diff_vs_reference": [
+        "checkpoint_config.interval",
+        "model.RCFusion.active_cells_only",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "model.rssm_bptt_steps",
+        "work_dir"
+      ],
+      "diff_vs_all_on": [
+        "data.samples_per_gpu",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "optimizer_config.cumulative_iters",
+        "optimizer_config.type",
+        "work_dir"
+      ],
+      "unexpected_vs_reference": [],
+      "unexpected_vs_all_on": []
+    },
+    {
+      "name": "bs2_active_bptt1",
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_probe_ep1_bs2_active_bptt1.py",
+      "work_dir": "/data/lurui/work_dirs/gpmsf_ep1_probes/bs2_active_bptt1",
+      "expected_active": true,
+      "expected_bptt": 1,
+      "checks": {
+        "samples_per_gpu==2": true,
+        "workers_per_gpu==2": true,
+        "GA_hook": true,
+        "cumulative_iters==2": true,
+        "fusion_type": true,
+        "require_geo": true,
+        "active_cells_only": true,
+        "rssm_bptt_steps": true,
+        "pretrained_init": true,
+        "no_resume": true,
+        "max_epochs==24": true,
+        "ckpt_interval==1": true,
+        "adamw_lr": true,
+        "grad_clip35": true,
+        "work_dir": true,
+        "n4": true,
+        "diff_vs_reference_exact": true,
+        "diff_vs_all_on_exact": true
+      },
+      "failed": [],
+      "diff_vs_reference": [
+        "checkpoint_config.interval",
+        "model.RCFusion.active_cells_only",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "work_dir"
+      ],
+      "diff_vs_all_on": [
+        "data.samples_per_gpu",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "model.rssm_bptt_steps",
+        "optimizer_config.cumulative_iters",
+        "optimizer_config.type",
+        "work_dir"
+      ],
+      "unexpected_vs_reference": [],
+      "unexpected_vs_all_on": []
+    },
+    {
+      "name": "bs2_dense_bptt0",
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_probe_ep1_bs2_dense_bptt0.py",
+      "work_dir": "/data/lurui/work_dirs/gpmsf_ep1_probes/bs2_dense_bptt0",
+      "expected_active": false,
+      "expected_bptt": 0,
+      "checks": {
+        "samples_per_gpu==2": true,
+        "workers_per_gpu==2": true,
+        "GA_hook": true,
+        "cumulative_iters==2": true,
+        "fusion_type": true,
+        "require_geo": true,
+        "active_cells_only": true,
+        "rssm_bptt_steps": true,
+        "pretrained_init": true,
+        "no_resume": true,
+        "max_epochs==24": true,
+        "ckpt_interval==1": true,
+        "adamw_lr": true,
+        "grad_clip35": true,
+        "work_dir": true,
+        "n4": true,
+        "diff_vs_reference_exact": true,
+        "diff_vs_all_on_exact": true
+      },
+      "failed": [],
+      "diff_vs_reference": [
+        "checkpoint_config.interval",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "model.rssm_bptt_steps",
+        "work_dir"
+      ],
+      "diff_vs_all_on": [
+        "data.samples_per_gpu",
+        "model.RCFusion.active_cells_only",
+        "model.meta_info.figures_path",
+        "model.meta_info.project_name",
+        "optimizer_config.cumulative_iters",
+        "optimizer_config.type",
+        "work_dir"
+      ],
+      "unexpected_vs_reference": [],
+      "unexpected_vs_all_on": []
+    }
+  ]
+}
