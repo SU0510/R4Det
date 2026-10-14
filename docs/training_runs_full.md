@@ -19594,3 +19594,15 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 - 启动任务已完成，AP/正式长训未完成。新段窗口均值/全轮峰值仍无val，n=0；旧段背景口径见§104.14.3。等待完整曲线，后续同协议B0与BPTT消融仍不可省略。
 
 - **后续首个暖机后窗口ep5/100**：time=**2.69460 s/iter**，data_time=0.15486，torch memory=19647 MiB，loss=4.02459，grad_norm=23.63899，均有限；nvidia-smi最大 **23646 / 24564 MiB**，余918 MiB。按该50-iter窗口外推单epoch训练部分 `951×2.69460=2562.56s≈42.7min`；未计val/保存，不是完整epoch实测，也不是配对资源门。
+
+#### 104.14.5 batch变更恢复复核与包含val/落盘的耗时预算（2026-10-14 12:53 UTC）
+
+用户追问batch不同能否续epoch4及16轮总时长。本次只读复核，没有停训/改终点/改源配置。
+
+- 从磁盘重新加载原epoch4和恢复副本，递归比较全部state_dict与optimizer：**2812个tensor逐位相同、686个标量相同**；Adam已有state全部step=3804。原meta epoch4/iter7608，新meta epoch4/iter3804。证据 `docs/gpmsf_bs4_resume_timing_audit_20261014.json`。
+- 参数/Adam矩tensor不依赖batch维，允许更换微批后续训；本次两配方每更新都处理12个全局样本（bs2×3×累积2 vs bs4×3），每epoch均951次optimizer更新。没有必要仅因batch变更重置Adam或倍增LR。LR按epoch，ep5理论值0.000139952，实际日志约1.400e-4。BN微批、BPTT梯度范围、随机样本分组会改变后续轨迹，**合法恢复不等于原配方数值连续/严格AP对照**，不保证换协议后AP。
+- 截至ep5/250，剔除首50iter，取100/150/200/250四个日志窗口，time分别2.69460/2.67879/2.76491/2.76509s，均值 **2.7258475s/iter**；951iter外推纯训练 **43.20min/epoch**。loss/grad norm日志均有限，显存19647MiB torch口径稳定；仍是首epoch短窗口，不是完整epoch实测。
+- 历史同模型原段ep2/ep4「开始checkpoint至val结果落日志」分别 **744.272/746.595s（12.40/12.44min）**；保存约703MB文件开始日志到文件末次mtime仅 **0.675/0.649s**。mtime不是fsync证明，不能把旧§51的1.6min保存耗时套进此run。旧奇数epoch无保存的val估计也约12–13min。
+- 新段active-cell、anomaly-off的首次val尚未发生；取历史val约12–13min作保守预算，当前完整epoch约 **55–57min，排程按55–60min/epoch**，包含每轮val与隔轮checkpoint。不能声称新段val已实测。
+- 从已完成epoch4续至epoch16是 **12个新epoch（ep5–16）**，总预算 **11–12h**（自新段启动计，当前已经用掉约12min）；若用户指**重新/继续跑16个完整epoch**，则 **14h40min–16h**。脚本当前终点epoch24未改：ep5–24共20轮，约 **18h20min–20h**。当前节省来自debug/压缩/BPTT及batch合并组合，bs4自身不保证翻倍提速。
+- AP摘要：新段fixed window ep12–16区间均值暂无、n=0；全轮峰值暂无、epoch不适用；best saved暂无。旧段背景 **30.3739（ep1–4，n=4）** / **37.1528 @ ep4** / best saved **37.1528 @ ep4**，不参与新配方排名。完整后续曲线与逐类/机制证据继续等待。
