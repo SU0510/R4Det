@@ -19512,15 +19512,15 @@ S0 通过后，从旧段 `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpms
 
 不启动长训。优先按资源证据执行等价优化：去除 active path 的全 Q `argsort`、缓存 chunk 外几何量、合并 image depth 均值/熵采样、缩小 checkpoint 重算范围。不得以缩 N4、降低 batch、删除尺度、删除 camera-only fallback 或 GT 路由换门。若仍不能过门，重新预登记候选基数/语义变更，再决定是否放弃当前密集取证方案。
 
-### 104.12 用户授权bs4 / BPTT0直接续训（2026-10-14）
+### 104.13 用户授权bs4 / BPTT0直接续训（2026-10-14）
 
-#### 104.12.1 授权、变量与边界
+#### 104.13.1 授权、变量与边界
 
 用户明确要求「直接bs4开始训练」，本次覆盖§104.11先完成450-iter配对S0的启动前提，**不修改旧门禁，不写S0 PASS**。bs4 S0未运行，bs2的150-iter速度/显存不能替代bs4实测。
 
 BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅当前帧有梯度。旧bs2/cum2与新bs4/noGA effective batch都为12，每epoch Adam更新数基本一致。没有当前栈干净AP对照，不能将「两个时刻反向导致AP峰值不稳」当已证实因果。bs4改变BN微批，不是数值等价优化。
 
-#### 104.12.2 固定配方与恢复
+#### 104.13.2 固定配方与恢复
 
 - B0：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_bs4.py`。
 - Arm：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4.py`。两者data/solver相同，model唯一差异仍为RCFusion。
@@ -19531,7 +19531,7 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 - `gpmsf_prepare_bs4_resume.py`使用真实dataset/DistributedGroupSampler算新旧epoch长度；副本仅改meta.iter、新config和来源，模型tensor与Adam对象不动；拒绝缺optimizer/非epoch4/非epoch边界。原checkpoint不改。使用 `--resume-from`，不以load_from重置Adam，不承诺RNG连续。epoch-based LR/KL相位保留。
 - `run_gpmsf_bs4_resume.sh`仅管理自己setsid进程组，检查GPU空闲，记录源码冻结/commit/runtime hash；每30秒检查异常/日志非有限值、采集GPU显存和利用率。失败停自有组，不降batch、不自动重启。结束须正常退出、epoch24 val及权重存在，再生成新段曲线报告。旧段原目录保留。
 
-#### 104.12.3 验证、口径与后续
+#### 104.13.3 验证、口径与后续
 
 代码提交 `ddc8a9f`；CPU回归 `test_gpmsf_bs4_resume.py` + `test_gpmsf_queue_checks.py` + `test_gpmsf_wiring.py` **43 passed**。bash语法/Python编译通过。旧bs2/BPTT1配置和旧450-iter门禁未修改。
 
@@ -19581,3 +19581,14 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 - **显存逼近 24 GB 上限（~96%）**，24e 长跑有 OOM/fragmentation 风险。
 - 额外代价：BN 微批次口径 2→4，成为 BPTT0 之外的第二个协议变量，且无任何 AP 证据。
 - 结论：**不采用 bs4 + no-GA**。回到已过门的 `bs2 + cumulative_iters=2 + BPTT0` 协议跑 450-iter 配对 S0。
+
+#### 104.13.4 启动事实（2026-10-14 12:43 UTC）
+
+- 已启动，不是待排队：controller PID/PGID **361048**；DDP launcher PID/PGID **361348**；rank0/1/2 PID **361372/361373/361374**。12:40:36 UTC派发，12:40:56日志确认 `resumed epoch 4, iter 3804`，训练进入ep5。
+- 真实dataset=11412；group sampler旧1902 iter/epoch、新951 iter/epoch；meta.iter **7608改为3804**；Adam内step不改，每epoch更新数仍951。epoch4权重/optimizer原样保留。
+- 原checkpoint sha256 `167dcad8d954d898bcd33529e9621b5f2dbcd41f1ed448ff77d89d48ec277aea`；恢复副本sha256 `4b6227fd940d196cec90196f91fba087ad643ec5d686fc56531b695ab08a52f2`。恢复只报3个unexpected buffers：`offset_bounds/z_refs/_pos_enc`，这是旧persistent buffer与新非persistent派生buffer的序列化差别；CPU实测三项均torch.equal，证据 `nonpersistent_buffers_audit.json`，没有丢失训练参数。
+- 三rank runtime receipt均 `status=running`、`detect_anomaly_effective=false`；hook日志确认普通OptimizerHook。首个真实日志ep5/50：time=**3.13236 s/iter**，data_time=0.56918，torch memory=**19647 MiB**，loss=6.28888，grad_norm=38.16398，均有限。首窗口含启动/loader暖机，**不是稳态计时或资源门结论**。
+- nvidia-smi实际显存约23.4–23.6 GB / 24564 MiB，余量约1 GB；能启动不等于长期显存宽裕，不保证无OOM。不承诺bs4训练耗时减半；稳态、完整epoch、val/保存耗时仍需后续实测。
+- 运行证据目录含 `phase.json`、`source_commit.txt`、`runtime_source.sha256`、`resume_transition.json`、rank receipts、train.log、gpu_telemetry.csv。训练由独立controller持续管理，不依赖本对话进程。
+- 同时发现另一线程补录bs4短测及不采用建议（其§104.12）；不覆盖其证据/配置。**本节§104.13按用户随后明确直接开训的指令执行**；原bs2排程和probe配置均未改。
+- 启动任务已完成，AP/正式长训未完成。新段窗口均值/全轮峰值仍无val，n=0；旧段背景口径见§104.13.3。等待完整曲线，后续同协议B0与BPTT消融仍不可省略。
