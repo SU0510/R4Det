@@ -19606,3 +19606,16 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 - 新段active-cell、anomaly-off的首次val尚未发生；取历史val约12–13min作保守预算，当前完整epoch约 **55–57min，排程按55–60min/epoch**，包含每轮val与隔轮checkpoint。不能声称新段val已实测。
 - 从已完成epoch4续至epoch16是 **12个新epoch（ep5–16）**，总预算 **11–12h**（自新段启动计，当前已经用掉约12min）；若用户指**重新/继续跑16个完整epoch**，则 **14h40min–16h**。脚本当前终点epoch24未改：ep5–24共20轮，约 **18h20min–20h**。当前节省来自debug/压缩/BPTT及batch合并组合，bs4自身不保证翻倍提速。
 - AP摘要：新段fixed window ep12–16区间均值暂无、n=0；全轮峰值暂无、epoch不适用；best saved暂无。旧段背景 **30.3739（ep1–4，n=4）** / **37.1528 @ ep4** / best saved **37.1528 @ ep4**，不参与新配方排名。完整后续曲线与逐类/机制证据继续等待。
+
+#### 104.14.6 验证阶段N4时序输入实证（2026-10-14，CPU只读）
+
+用户询问val是否给当前帧查找时间连续的前三帧。本次只读核对当前resolved config、TJ4DDataset及R4Det.simple_test，并在真实val dataset读取一个完整CPU pipeline样本；没有改训练源码、数据或排程，不占用GPU。
+
+- resolved config：model/train dataset/val dataset/test dataset均 `seq_len=4`；val test_mode=True，samples_per_gpu=4。BPTT0仅影响训练反向范围，不将val改为单帧。
+- `TJ4D_dataset.py:321–379`：train/val共享同一个 `__getitem__`，仅prepare_train_data/prepare_test_data分支不同。历史从当前split的data_infos中取idx-3/idx-2/idx-1，逐相邻 `image_idx` 差=1判连续；出现gap则该位置及更早历史无效、补空占位，标记is_prev_frame_valid=False。不跨split、不过去磁盘补缺失历史，也不使用未来帧。
+- `R4Det.py:1335–1379`：每个窗口reset_state，有效历史按旧到新extract_feat、更新RSSM，无效历史按样本reset；最后当前帧前向并输出预测。不是依赖前一个val batch缓存的流式评估，batch/rank划分不负责找历史。
+- 真实val总2040个当前帧；按实际dataset编号连续判据：**2007个1111（98.38%，完整前三帧）**；10个0111（两历史）、10个0011（一历史）、13个0001（零历史）。相邻编号断点10处。
+- 真实CPU pipeline样本idx3：sample_idx=[0,1,2,3]，四个valid=True，image shape=(4,3,480,640)，radar点数=[1186,1225,1232,1236]。证明不是只在config写N4，val实际打包了四帧图像/雷达。
+- 边界限制：`idx<3`时当前实现统一把历史无效，最开始idx1/idx2没有利用可用的短历史；此逻辑train/val共用。连续性只检查数字image_idx，不显式核对scene_id/时间戳；本次不热修，不能把代码连续判据写成额外核验过真实timestamp。
+- 证据 `docs/gpmsf_val_temporal_audit_20261014.json`。结论：当前val是N4窗口评估，绝大多数样本真的有连续前三帧；非连续边界不保证四个真实有效帧。
+- AP口径不变：新段fixed ep12–16区间均值暂无、n=0，全轮峰值暂无、epoch不适用；best saved暂无。旧段背景30.3739（ep1–4,n=4）/37.1528 @ ep4/best saved37.1528 @ ep4。本项为输入契约审计，不产出AP结论。
