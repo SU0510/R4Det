@@ -130,6 +130,11 @@
     150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
   - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.12）**：未运行、未通过，不记完成。
   - [ ] **bs4/BPTT0续训实测与AP证据（§104.12）**：直接启动ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
+  - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.13）**：
+    `samples_per_gpu=4`、去 `cumulative_iters`、BPTT0、GP-MSF+active，resume ep4，anomaly off，N4/DDP3，iter50/100/150。
+    **无 OOM**但显存逼近上限：mmdet **19,642 MiB**、nvidia-smi 峰值 **≈23,646 / 24,576 MiB（~96%）**，headroom ~1 GB。
+    **不减半训练时间**：单 iter 2.72–3.13 s（约 bs2 的 2×），epoch 951 iter ⇒ s/epoch ≈45.3 min vs bs2+cum2 ≈49.9 min，只省 **~5–9%**。
+    结论：**不采用 bs4+no-GA**（近 OOM + 边际收益 + BN 口径 2→4 成第二变量）；建议回 bs2+cum2+BPTT0 跑 450-iter 配对 S0。
   - **旧S0后续计划（已被§104.12覆盖）**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
   - **后续优化候选（S0 未通过才执行）**：在 **S1 候选压缩**（只对有效 (view,candidate) 取证；数学精确等价、
     但放弃逐位相同、需新等价契约）、**S2 逐头 GEMM 合并**（§102 已证有退化风险）、**S3 减 DtoD/memset**、

@@ -19538,3 +19538,46 @@ BPTT1不是两次optimizer更新，而是一次反向覆盖t2/t3；新BPTT0仅�
 新段区间均值（fixed window ep12–16五轮等权）：**暂无，无新val，n=0**；新段全轮峰值：**暂无，无新val，epoch不适用**；best saved：暂无。原段背景区间均值 **30.3739（实际ep1–4，n=4；成熟窗口不完整）**，全轮峰值 **37.1528 @ ep4**，best saved **37.1528 @ ep4**。不用于新协议性能排名。
 
 旧ep1–4为BPTT1+bs2/cum2+anomaly-on，新ep5–24为BPTT0+bs4/noGA+anomaly-off。完整轨迹必须分段展示，不能冒充干净单配方24e AP对照。后续完整逐epoch曲线、窗口逐项均值、逐类别、loss/KL/recon与机制诊断不可省略；同协议B0完整对照仍待运行，旧bs2 AP只作背景。
+
+### 104.13 bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度可行性冒烟（2026-10-14，短测，GPU5/6/7）
+
+**本段没有训练。** 区间均值（fixed window ep12–16）**不适用**（无新 val）；引用可用读数：区间均值
+**30.3739（实测跨度 ep1–4，n=4）**，全轮峰值 = **37.1528 @ ep4**，best saved = **37.1528 @ ep4**。**不参与本段排名。**
+
+#### 104.13.1 动机
+
+用户假设：BPTT0 腾出显存后，可把 `samples_per_gpu=2 + cumulative_iters=2` 改成 `samples_per_gpu=4` 去掉 GA，
+有效 batch 仍 = 3×4 = 12，从而**减半训练时间**。先做只读冒烟验证显存与真实步时。
+
+#### 104.13.2 配置与口径
+
+- probe-only：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_noaccum_probe.py`
+  （`data.samples_per_gpu=4`；`optimizer_config` 去掉 `GradientCumulativeOptimizerHook`）。
+- 臂：GP-MSF + `active_cells_only=True` + `rssm_bptt_steps=0`；anomaly off；N4；DDP3；resume `epoch_4.pth`；iter 50/100/150。
+
+#### 104.13.3 结果
+
+| iter | time (s) | memory (mmdet) |
+| ---: | ---: | ---: |
+| 50 | 3.133 | 19,637 MiB |
+| 100 | 2.680 | 19,642 MiB |
+| 150 | 2.759 | 19,642 MiB |
+
+- 无 OOM；**epoch = 951 iter**（bs2 的 1902 一半；有效 batch 仍 12）。
+- **nvidia-smi 峰值 ≈ 23,646 MiB / 24,576 MiB（~96%）**，headroom 仅 ~1 GB。
+
+| | bs2 + cum2（BPTT0 arm） | bs4 + no-GA（BPTT0 arm） |
+| --- | ---: | ---: |
+| s/iter 稳态 | 1.435 | 2.720 |
+| s/iter 均值 | 1.573 | 2.857 |
+| iters/epoch | 1902 | 951 |
+| **s/epoch 均值口径** | **2992 s ≈ 49.9 min** | **2717 s ≈ 45.3 min** |
+| s/sample | 0.262 | 0.238 |
+| 显存 (mmdet) | 10,402 MiB | 19,642 MiB |
+
+#### 104.13.4 结论
+
+- **bs4 不减半训练时间**：单 iter 时间随 batch 近似翻倍（计算受限），wall-clock 只省 **~5–9%**。
+- **显存逼近 24 GB 上限（~96%）**，24e 长跑有 OOM/fragmentation 风险。
+- 额外代价：BN 微批次口径 2→4，成为 BPTT0 之外的第二个协议变量，且无任何 AP 证据。
+- 结论：**不采用 bs4 + no-GA**。回到已过门的 `bs2 + cumulative_iters=2 + BPTT0` 协议跑 450-iter 配对 S0。
