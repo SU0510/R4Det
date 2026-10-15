@@ -1225,6 +1225,13 @@
   且无 batch 间串扰、DDP per-rank 顺序不变。**结论：等效但收益有限**（纯前向 1.06x、端到端 workers=2 时 1.18x）。
   bs=6 OOM，故 4 为上限。
 
+- **val/eval「CPU 单核」根因（2026-10-15 完成，§104.27）**：GPU 只接了旋转 BEV IoU（`bc06162`，实测 201 part / 0.14 s）；
+  `image_box_overlap`、`d3_box_overlap_kernel`、`compute_statistics_jit`、`fused_compute_statistics` 的 `@numba.jit`
+  在 `256f0c8` 重写 `tools/eval_tools/TJ4D-eval.py` 时被删除，现为纯 Python，占 `kitti_eval` 的 **84–86%**
+  （现役 ep1/ep2 实测：val 653/711 s = 前向 231/235 s + 结果转换 7 s + kitti_eval 415/469 s，三条 IoU bar 仅 ~65 s）。
+  **待办（未实施）**：恢复这四个函数的 numba jit，先用历史 GT+dump 做 frozen fixture 等价验证（TP/FN 与 AP 逐位或 ≤1e-12），
+  再做重放计时与 A/B；预计每 epoch 省 ≥5–7 min（24e ≈ 2–2.6 h）。不改模型、不改指标口径，现役 run 不受影响。
+
 
 ### 六、z/AP 只读归因（2026-10-13）
 

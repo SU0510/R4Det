@@ -20683,3 +20683,99 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 4. **每轮 val+eval 11.5 min（占 epoch 17.5%）** —— CPU 单核 IoU/AP，见 §104.25。
 
 对应到可执行动作（详见 §104.25.G）：**要动墙钟就该先动第 4 项（零风险、不碰模型）**；**要动 GPU 时间只能动第 1 项（改 N，属机制变更）或第 2 项（改候选基数，也属机制变更）**；第 3 项已经压到 1 次反向，没有余量。
+
+
+---
+
+### 104.27 val/eval「为什么还在 CPU」根因定位：GPU 只接了一半，另一半连 numba 都没接（2026-10-15 05:55–06:25 UTC，只读）
+
+#### A. 口径与性质
+
+- **只读诊断**：未改现役源码/配置/队列，未触碰训练进程（PGID 995373）与 watcher；重放脚本在 `/tmp/rt/prof_kitti_eval.py`（未入库），使用 **idle GPU 0**（现役只用 5/6/7），单进程跑完即退。
+- **统一口径摘要（现役 GP-MSF 24e arm，截至本节写作时）**：
+  - 区间均值（fixed window ep12-16）：**n=0**（窗口未到，目前只有 ep1–ep2）
+  - 全轮峰值：**26.9294 @ ep2**
+  - best saved：**26.9294 @ `epoch_2.pth`（ep2）**
+- 本节其余数字全部是**耗时诊断**，不得进入 AP 排名。
+
+#### B. 现役 run 两次 val 的实测时间线（日志时间戳 + tqdm 自带 elapsed）
+
+| val | ckpt 写盘 → Epoch(val) 打印 | val 前向（2040 样本） | 结果转 KITTI | 余下 = kitti_eval |
+|---|---|---|---|---|
+| ep1 | 04:46:31 → 04:57:24 = **653 s** | **231 s**（8.8 sample/s） | 7 s | ≈ **415 s** |
+| ep2 | 05:51:28 → 06:03:19 = **711 s** | **235 s**（8.7 sample/s） | 7 s | ≈ **469 s** |
+
+`kitti_eval` 内部三条 IoU tqdm bar（两次 val 一致）：
+
+| bar | elapsed | 判读 |
+|---|---|---|
+| `IoU [bbox]`（2D 框） | **30–31 s** | 纯 Python 双循环 |
+| `IoU [bev]`（旋转 BEV） | **0.14 s**（1410–1500 part/s） | **GPU**（CUDA 扩展） |
+| `IoU [3d]` | **34–35 s** | GPU BEV 部分 0.14 s + 纯 Python 高度门控 |
+
+⇒ 三条 IoU 矩阵合计 ≈ **65 s（占 kitti_eval 14–16%）**；其余 **≈350–404 s（84–86%）** 全在 `eval_class` 的逐类别/逐难度循环里。
+
+#### C. 什么确实上了 GPU，什么根本没上
+
+**已上 GPU**（`bc06162` "IoU on CUDA"，2026-08-01）：`mmdet3d/core/evaluation/kitti_utils/rotate_iou.py` 改成调用 `mmdet3d/ops/iou3d` 的 CUDA 扩展（`boxes_iou_bev_gpu`）；`eval.py:267 bev_box_overlap`、`eval.py:302 d3_box_overlap` 都走它。证据：BEV bar 201 part / **0.14 s**，且 `iou3d_cuda*.so` 存在。
+
+**仍为纯 Python（既非 GPU，也无 numba）**：
+
+| 函数 | 现位置 | `256f0c8` 之前 |
+|---|---|---|
+| `image_box_overlap`（2D 框 IoU，metric=0） | `eval.py:236` | `@numba.jit(nopython=True)`（`f07c0a2:118`） |
+| `d3_box_overlap_kernel`（3D 高度门控） | `eval.py:272` | `@numba.jit(nopython=True, parallel=True)`（`f07c0a2:156`） |
+| `compute_statistics_jit`（TP/FN 匹配） | `eval.py:310` | `@numba.jit(nopython=True)`（`f07c0a2:196`） |
+| `fused_compute_statistics`（AP 累积） | `eval.py:439` | `@numba.jit(nopython=True)`（`f07c0a2:326`） |
+
+这四个 `@numba.jit` 是在 **`256f0c8`（2026-07-26，SU0510「rssm train ready」）** 重写该文件时消失的（同一次改动新增了自写的 `rotate_iou_cpu` 族，保留了 4 个 jit，但没覆盖上面四个）。
+
+⇒ **"已经把 IoU 放到 GPU 上"只覆盖了旋转 BEV IoU**；评测里最大的两块（TP/FN 匹配 + AP 累积）现在连 CPU jit 都没有，这才是"CPU 单核"的真正含义。
+
+对照与路径确认：
+
+- VOD 官方评测器 `mmdet3d/core/evaluation/vod_utils/kitti_official_evaluate.py` 的同名函数**仍带 jit**（118 / 156 / 190 / 345 行）。
+- 生效路径：`tools/train_vod.py:139` 启动时把 `tools/eval_tools/TJ4D-eval.py` 拷成 `mmdet3d/core/evaluation/kitti_utils/eval.py`（配置名以 `TJ4D` 开头 ⇒ 走这一支），`TJ4DDataset.evaluate`（`mmdet3d/datasets/TJ4D_dataset.py:515`）再调 `kitti_eval`；两份文件当前 md5 一致（`812e3150…`）。
+
+#### D. 只读重放（同一函数、同一数据规模）
+
+- 数据：`fgfull_N4_no2d_igdr_2x4_24e_seed0/c_failpred_ep14_dump.pkl`，2040 帧、原始 285.9 det/帧 → `bbox2result_kitti` 转换后 **235.4 det/帧**（Truck 48.3 / Car 55.3 / Pedestrian 55.2 / Cyclist 76.6），转换耗时 **7.5 s**，与现役 7 s 吻合 ⇒ 现役检测数量级相同。
+- 400 帧重放（200 part × 2 帧），`kitti_eval` 43.2 s，嵌套计时（可重复计数）：
+
+| 调用 | 累计 | 次数 | 占比 |
+|---|---|---|---|
+| `fused_compute_statistics` | **38.0 s** | 14,400 | 87.9% |
+| `compute_statistics_jit` | **37.9 s** | 424,800 | 87.7% |
+| `calculate_iou_partly`（三条 bar 合计） | 2.2 s | 3 | 5.0% |
+| ├ `image_box_overlap` | 1.0 s | 147,800 | 2.3% |
+| ├ `d3_box_overlap_kernel` | 1.0 s | 200 | 2.2% |
+| └ `bev_box_overlap`（GPU） | 0.2 s | 200 | 0.5% |
+| `_prepare_data` / `clean_data` / `get_thresholds` | 1.3 / 1.1 / 0.0 s | 36 / 14,400 / 72 | 3.0 / 2.5 / 0.0% |
+
+- 重放的 part 只有 2 帧，而现役是 **10 帧/part**（2040/201）。IoU 矩阵成本 ∝ `N_gt × N_dt`，故重放把 IoU 段**低估**：按重放实测 **~137 ns/pair** 折算到 10 帧/part 得 22–31 s，与现役 `IoU [bbox]` 30–31 s 吻合 ⇒ 两条证据链一致。
+
+#### E. 结论
+
+1. **不是"GPU 没开"**：BEV 旋转 IoU 确实在 GPU 上，且是三种 IoU 里唯一快的（0.14 s vs 30 s+）。
+2. **真正的大头是 KITTI AP 匹配（84–86%）与 2D/高度门控**：它们在当前 fork 里是纯 Python —— numba jit 在 `256f0c8` 被删除，既不在 GPU 也没有 CPU jit。
+3. 因此 §104.25.G 第 5 项（window-only IoU）**不是最优解**：恢复 jit 更便宜、更彻底，两者可叠加。
+
+#### F. 可行动作（未实施，需确认）
+
+1. 把 `@numba.jit(nopython=True)` 恢复到 `image_box_overlap` / `compute_statistics_jit` / `fused_compute_statistics`，`d3_box_overlap_kernel` 用 `parallel=True`（与 `f07c0a2` 一致）。
+2. **验收口径**：以历史 GT + dump 作 frozen fixture，比较 jit 前后逐类别/逐难度的 TP/FN 计数与 AP（要求逐位或 ≤1e-12 相对误差），再跑一次重放计时。
+3. 收益上界估计（保守）：`kitti_eval` 415–469 s → 数十秒量级，每 epoch 省 **≥5–7 min**，24e ≈ **2–2.6 h**；不动模型、不改指标口径。
+4. 注意：现役 run 用的是**启动时拷贝的 eval 副本**，改 `tools/eval_tools/` 不会影响正在跑的这一轮；不要为了提速中途重启现役 run。
+
+#### G. GP-MSF 结构/逻辑速查（回答"具体网络结构是什么"）
+
+- 入口：`mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py:860 forward(img_bev, radar_bev, geo)`；接线在 `mmdet3d/models/detectors/R4Det.py:724 _gpmsf_geometry()` 与 `:955`（`accepts_geometry_sources`）。
+- 查询画布：`img_bev`（B,256,248,216）逐 cell 的米制位置 `p`（`_build_context`，Q=53,568）；径向/切向基 `e_r/e_t` 相对 **BDA 平移后的原点** 建立。
+- 地址：`_addresses`（:364）`a = p + b∥·tanh(u)·e_r + b⊥·tanh(v)·e_t`，每 head K=4 个候选（第 0 个恒为 cell 本身），`offset_conv` 输入 `[p_cam, p_rad, pos]`。
+- 投影：`_project_candidates`（:401）对每个地址 × **3 个 train-only 高度先验**（-1.123/-0.300/0.660 m）做 `lidar2img`，反算增广前的图像坐标，得到 `cam_mask/grid_uv/depth`。
+- 雷达侧：`_radar_candidate_geometry`（:450）在 0.16 m 回波栅格上查 5×5 邻域（`_radar_support`，:520）得到 `m_hk`；再在 **原生 0.32/0.64/1.28 m 三层** 上采样，逐层打分后 softmax 成 `r_h`。
+- 图像侧：`_image_terms`（:644）在 **P2/P3/P4** 上按 (u,v) 采样，以 `q_ift = q_cam + m_parent·q_rad` 为 query，逐层打分 softmax 成 `i_h`；再加"预测深度 vs 期望深度/熵"的 `f_depth` 描述子。
+- 判据：`compat = <r_h, i_h>/√dk` 作双向兼容性；两个方向各带 **value=0 的 null 项**，radar 消息只在 `m_hk` 有回波时可得权重，图像消息在无回波时仍可非零（camera-only fallback）。
+- 输出：`C' = C + proj_r2c(M_R)·valid_r`、`R' = R + proj_i2r(M_I)·valid_i`，两个输出投影 **零初始化**（step0 ≡ 基线），最后走原 `fusion_conv`。
+- 资源开关：`active_cells_only` 用 `_active_cells`（:469）先判"两向消息是否必然为零"，只算活跃 cell，其余按可证明的零残差跳过（§104.9）。
+- 面向的问题：① 小目标在 BEV 已被混合、无法回读细尺度证据；② 旧 `ConcatConv` 只能在同一 cell 上调雷达强度，做不了跨模态空间对应；③ 雷达缺测时不该关闭视觉。**当前只有设计论证 + CPU 核验，AP 结论待现役 24e（ep2 已 26.9294）与 arm A 双 run 完成。**
