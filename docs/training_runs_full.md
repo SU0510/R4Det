@@ -21008,7 +21008,7 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 姊妹消融 Run 15（N2+hdim64+BPTT1）= 38.08（平台口径），仍低于 Run 10。**当年结论：truncated BPTT（1 步）是负收益。**
 
-⚠ **语义警告（不可直接外推到现在）**：Run 10 的「无 BPTT」= RSSM **随机状态完全不在计算图里**（零 recon/KL 梯度，见 §14 引言「唯一改动是把 RSSM 的随机状态接回计算图」）；现在的 `rssm_bptt_steps=0` = 3 帧 burn-in + **当前帧仍有梯度**。⇒ **Run 10 是比 BPTT0 更强的截断**，两者不等价；旧结论只能说「历史帧梯度不值得付」，不能直接断言「当前帧梯度也不值得付」。
+⚠ **语义警告 + 更正（2026-10-15 09:20 UTC，取证见 §104.29.4）**：本节初稿曾写「Run 10 的『无 BPTT』= RSSM 随机状态完全不在计算图里（零 recon/KL 梯度）」。**该描述与代码和运行日志都不符，现予更正。** `git show 094d663^:mmdet3d/models/detectors/R4Det.py` 显示：历史帧确实包在 `torch.no_grad()` 里，但**当前帧是 full-grad forward**（注释原文 "Current frame: full RSSM forward with gradients"），且 pre-image 第 1170–1172 行**已经在把 `rssm_kl` / `rssm_recon_loss` 写进 losses**；Run 10 自己的 train.log 也逐 epoch 打印 `loss_rssm_kl: 1.0000`（ep6 起）与 `loss_rssm_recon: 0.6449 → 0.0017`。⇒ Run 10 的真实语义 = **当前帧有梯度 + 帧间 state detach + `deterministic=True`（z 取后验均值，不重参数化采样）**，即 **≈「BPTT0 + 均值 z」**（不是"零梯度"，也不是"比 BPTT0 更强"）。
 
 ⚠ **配置漂移坑（已核查）**：在 HEAD 上 diff 这两个 config 会看到额外的 `pts_bbox_head.shared_stem=True / norm_cfg=GN` 差异，但该差异由 `b4fd7be`（**2026-09-15**）引入，**晚于 Run 14 的 2026-08-19 训练**；`rssm_bptt_steps` 本身由 `094d663`（2026-08-19 08:48，默认 1）引入。⇒ 当年运行期确实是单变量 BPTT，HEAD 差异属**事后漂移**，不是当年的混淆变量。
 
@@ -21072,6 +21072,59 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 **口径声明（本节无新 val）**：区间均值（ep12-16）**n=0**；全轮峰值 / best saved **本节不产生**。
 
+
+#### 104.29.4 历史训练路径取证：BPTT1 是怎么一路留在主线里的（用户质询续，2026-10-15 09:05–09:30 UTC，只读）
+
+**取证范围**：`/data/lurui/work_dirs/` 下 **98 个 run 的 config 快照**（每次训练 mmdet 都会把解析后的 config 落进 work_dir）+ 各 run 的 `train.log` 首段 config dump + `git show`/`git log -S`。
+
+**A. 全历史扫描结果（按 run 起始日）**
+
+| 时期 | 有 RSSM 分支的 run 数 | `rssm_bptt_steps` 显式 | 结果 |
+|---|---|---|---|
+| ≤ 08-13（08-11/08-12/08-13） | 4 | —（**该 key 还不存在**） | 走 pre-094d663 代码：历史帧 no_grad、当前帧 full-grad、state 每帧 detach、`deterministic=True` |
+| 08-19 ~ 08-28 | 8 | **1** ×6（`_bptt` ×2、`deterministic_latent`、`kl0`、`bptt_fixednoise`、`posterior_only_learnable_std`）+ **0** ×1（`temporal_baseline`）+ 0 不计（`no_temporal`） | 机制线**显式**钉 1 |
+| **08-29 ~ 10-13（主线）** | **76** | **全部 ABSENT** | **静默取类签名默认 = 1 ⇒ BPTT1** |
+| 10-14 ~ 10-15（GP-MSF 时代） | 12 | 0 ×7（`probe_armB0`/`probe_b0B0`/`probe_armB0bs4`、3 个 `gpmsf_active_bptt0_bs4*`、`formal24e_dense_bptt0`）+ 1 ×1（今天新钉的 `formal24e_dense_bptt1`，§104.29.3）+ ABSENT ×4 | ABSENT 的正是 `gpmsf_formal24e_legacy_seed0`、`gpmsf_formal24e_fast_seed0`、`gpmsf_formal24e_dense_bptt1_seed0`（10-14 因入口 bug 作废那次）、`probe_armB1`/`probe_b0B1` |
+
+**被静默默认值覆盖的主线 run（部分名单，全部有 `temporal_fusion=dict(...)` 却没有 `rssm_bptt_steps`）**：
+`fgfull_N4_2x4_24e_seed0`、`fgfull_N3_*`、**`fgfull_N4_no2d_igdr_2x4_24e_seed0/1/2`（含 43.1449 的 seed1）**、`..._2x4_18e_seed0`、`mai_seed0/1/2`、`mci_seed0/1/2`、`mci_pdrop10`、`mci_v2`、`dcrssm1/2`、`semA`、`semA2S`、`semA2R`、`c1valid`、`crossmodal_fusion`、`shared_stem`、`cyccls_branch`、`truck_tower`、`ped_refine`、`pedrot4`、`lowdim_z_*` 全家。
+
+**B. 关键更正：Run 10 不是「零梯度」**（推翻本节初稿的语义描述）
+
+| 证据 | 内容 |
+|---|---|
+| `git show 094d663^:...R4Det.py`（pre-image） | 历史帧 `with torch.no_grad(): extract_feat(..., feat_or_dict=0)`；**当前帧在 no_grad 之外**，注释 "Current frame: full RSSM forward with gradients" |
+| pre-image 第 1170–1172 行 | `if self.temporal_fusion is not None and rssm_kl is not None: losses['loss_rssm_kl'] = rssm_kl; losses['loss_rssm_recon'] = rssm_recon_loss` —— **KL / recon 早就在 loss 里** |
+| pre-image `rssm_fusion.py` | 每帧结尾 `self.h_state = h_t.detach(); self.z_state = z_t.detach()`（`detach_state` 参数此时**尚不存在**）；调用处 `deterministic=True` 是**硬编码** |
+| Run 10 自己的 train.log | ep1 it100 `loss_rssm_recon 0.2074`、ep6 起 `loss_rssm_kl 1.0000`、ep24 `0.0017 / 1.0000` —— **两个损失都在训** |
+
+⇒ **Run 10 语义 = 当前帧有梯度 + 帧间 state detach + z 取后验均值（不采样）≈ BPTT0 + 均值 z**；`094d663` 的实际改动是**三合一**：(a) 训练期开重参数化采样（`deterministic = not self.training`）、(b) 把 **1 个历史帧**折进图（t2 的 recon/KL 并入）、(c) loss 改为「历史帧 + 当前帧」平均。**当年 Run 10 vs Run 14 因此不是干净的单变量 BPTT 消融**，"历史帧梯度不值得付"这一结论从未被这个对照真正建立。
+
+**C. 当年记录下来的「下一步」也不是回到 0**
+
+- §14.6 原文：「如果继续沿 BPTT 方向实验，**建议优先改变的是「窗口长度」**…`rssm_bptt_steps=1` 的序列梯度窗口太小，可尝试 **2–4 步**」；
+- §14.5 第 5/7 条：posterior collapse 仍在（clamp 99.8%），结论是「Run 14 / BPTT 负收益，**主模型回退到 Run 10 head-v2 ep14**」——注意这是**选择 checkpoint**，不是把代码语义退回去；
+- 随后 §15（08-20）继续用 `rssm_bptt_steps=1` 跑 N2；§08-25~28 机制线（deterministic latent / KL=0 / fixed noise / learnable std）**显式**写 1，理由在 config 注释里：研究「随机状态是否可训练」时 z 必须留在图里。
+
+**D. 为什么它后来又"回到"主线（真正的机制）**
+
+1. **默认值 1 从 08-19 起从未改过**：`git log -S "rssm_bptt_steps" -- mmdet3d/models/detectors/R4Det.py` 只命中 `094d663` 一个提交；
+2. **主线 config 的物理血缘早于这个 flag**：`fgfull_N4`（09-20）的 `_base_` 是 `TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head.py`，其 base 链最终落在 **08-14 的 head-v2 配置**（`TJ4D-R4Det_motion_align_rssm_det3d_N4_2x4_24e_pretrained_v2_head.py`）。该文件**从来不含** `rssm_bptt_steps`（全仓 `grep -rn rssm_bptt_steps configs/` 可证）；
+3. 后代 config 只覆盖"自己想改的东西"，**flag 不在其中** ⇒ key 永远缺席 ⇒ 类签名默认值持续供数；
+4. 于是**每一次都是 BPTT1**，包括 43.1449 基线 `…no2d_igdr_2x4_24e_seed1`（09-23 05:39 启动；其 915 行合并快照里 `temporal_fusion=dict(...)` 完整存在、`rssm_bptt_steps` 全无，启动日志同样只打印 temporal_fusion 块）；
+5. §70.1（10-10）审计**记录过**这一事实（"未在 config 覆盖，取类签名默认 1"），但归类为**描述**而非风险；§104.10（10-14）只做计时/显存，**没有** AP 级 BPTT 对照。
+
+**E. 一句话回答用户质询**
+
+> 后面不是"又决定用 BPTT1"，而是 **BPTT1 从来没有离开过**：08-19 引入 flag 时默认值就是 1，当年唯一的对照又是三合一改动（采样开 + 1 帧历史入图 + 历史 loss 并入），结论被记成"BPTT 负收益、主模型回退到 Run 10"，而"回退"只发生在 checkpoint 选择上；此后主线 config 从 08-14 的老 base 繁衍，flag 从未被写进任何后代文件，类签名默认值就一路把 BPTT1 供到了 43.1449 那一版。
+
+**F. 对论文与方法学的含义**
+
+1. 主线上所有 noigdr / mai / mci / dcrssm / semA / c1valid / gpmsf-legacy 结果**都是 BPTT1**，写论文时必须说明这一点，不能声称"历史帧梯度已被排除"；
+2. 真正的 BPTT 消融只能是**同代码、同 seed、同 pretrained、唯一变量 = `rssm_bptt_steps`** 的现役 BPTT0 vs arm A BPTT1（§104.23），这也是今天补钉 arm A 配置的原因；
+3. "用默认值就是决策"是**反模式**：本项目已两次被它伤到（`training_old_version` 模块常量冻结 §104.20；`rssm_bptt_steps` 类签名默认本节）。凡机制语义相关 key，必须在 config 里显式且被 driver 断言。
+
+**口径声明（本节无新 val）**：区间均值（fixed window ep12-16）**n=0**；全轮峰值 / best saved **本节不产生**（引用的 Run 10 / Run 14 数字属各历史 run 自身口径，见 §14）。
 
 ### 104.30 RCFusion融合结构核对与Transformer方向判断（2026-10-15；文献/源码研究）
 
