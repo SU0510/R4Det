@@ -20659,6 +20659,63 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 **口径声明（截至 ep4）**：区间均值（fixed window ep12-16）**n=0**（窗口未到）；全轮峰值（本 run 至今）**36.5781 @ep4**；best saved **36.5781 @ep4**（`epoch_4.pth`）。**以上均不是终值**。
 
+#### 104.24.5 ep5 val = **33.95**（观察段，无触发项；2026-10-15 09:24:39 UTC）
+
+**运行事实**：ep4→ep5 墙钟 **67.7 min**（08:04:56 → 09:12:37Z 落盘），ep5 训练段 **1.708–1.755 s/iter**（it50 的 2.065 属 epoch 切换抖动）；`epoch_5.pth`（702,982,173 B）落盘，`latest.pth` → ep5；`gate.log` 仍 **0 字节**；无 NaN / traceback / OOM。**ep5 val 是现役 run 最后一个由未 jit（纯 Python）eval 产生的读数**；ep6 起 val 切到 numba jit 版 `kitti_eval`（§104.31 实施、§104.28 等价性证明）。
+
+**闸门判定**：观察段（规则 `1:5.0,2:10.0`），ep5 无触发项 ⇒ **继续**。
+
+**与 43.1449 基线（`…_no2d_igdr_2x4_24e_seed1`，BPTT1+ConcatConv）同 epoch**：
+
+| 指标 | 现役 BPTT0+GP-MSF ep5 | seed1 BPTT1 ep5 | Δ（现役−seed1） |
+|---|---|---|---|
+| Overall 3D moderate | **33.9500** | 36.2203 | **−2.2703** |
+| Overall 3D easy | 34.2746 | 37.8841 | −3.6095 |
+| Overall 3D hard | 32.8946 | 34.8181 | −1.9235 |
+| Overall BEV moderate | 42.2054 | 43.9169 | −1.7115 |
+| Overall 2D moderate | 43.7908 | 44.4951 | −0.7043 |
+
+**ep5 逐类别（3D / BEV moderate strict，含 ep4 对照）**：
+
+| 类别 | 现役 3D ep5 | 现役 3D ep4 | Δ(ep5−ep4) | 现役 BEV ep5 | 现役 BEV ep4 |
+|---|---|---|---|---|---|
+| Car | 39.1766 | 48.3684 | **−9.1918** | 55.3944 | 63.3432 |
+| Pedestrian | 0.1300 | 0.2757 | −0.1457 | 0.3070 | 0.4334 |
+| Cyclist | 26.0010 | 22.6955 | **+3.3055** | 36.2537 | 35.5100 |
+| Truck | 24.1665 | 20.1549 | **+4.0116** | 34.9828 | 35.9322 |
+
+**ep5 训练锚点**：
+
+| iter | loss | cls | bbox | gn | kl_loss | kl_eff | recon | post_std | clamp | s/iter |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 50 | 1.4489 | 0.2077 | 0.3993 | 6.68 | 0.4046 | 1.0115 | 0.0067 | 0.1395 | 0.9894 | 2.065 |
+| 500 | 1.4173 | 0.1992 | 0.4016 | 7.07 | 0.4010 | 1.0024 | 0.0059 | 0.1265 | 0.9962 | 1.734 |
+| 1000 | 1.4732 | 0.2102 | 0.4226 | 6.65 | 0.4014 | 1.0034 | 0.0063 | 0.1203 | 0.9957 | 1.708 |
+| 1500 | 1.3950 | 0.1888 | 0.3850 | 6.70 | 0.4024 | 1.0059 | 0.0061 | 0.1231 | 0.9936 | 1.755 |
+| 1900 | 1.3298 | 0.1784 | 0.3577 | 6.43 | 0.4022 | 1.0055 | 0.0058 | 0.1168 | 0.9955 | 1.749 |
+
+**ep1–ep5 曲线（与 seed1 基线同 epoch 对照）**：
+
+| epoch | 现役 BPTT0+GP-MSF | seed1 BPTT1（43.1449 基线） | Δ |
+|---|---|---|---|
+| ep1 | 16.4442 | 17.9825 | −1.5383 |
+| ep2 | 26.9294 | 25.1756 | +1.7538 |
+| ep3 | 33.2489 | 33.3100 | −0.0611 |
+| ep4 | 36.5781 | 34.4331 | **+2.1450** |
+| **ep5** | **33.9500** | 36.2203 | **−2.2703** |
+
+**关键诊断（诚实口径）**：
+
+- **ep4→ep5 回落 −2.6281，是现役 run 首次出现相邻 epoch 下降**；基线上行（34.4331 → 36.2203 → ep6 37.3254）⇒ ep4 的 +2.1450 反超在 ep5 被抹去并转为 −2.2703。**同类类别方差主导下，单 epoch 摆幅已达 ±2.3 AP 量级**。
+- 回落与 **Car 3D（48.3684 → 39.1766，−9.19）** 同步；同期 **Cyclist/Truck 反向上升（+3.31 / +4.01）** ⇒ 是类别间方差的再分配，不是全面退化。Truck 由 §104.24.4 的 −7.21 负项收敛到 ep5 的 24.1665（vs seed1 27.1075，−2.94）。
+- 数值侧无退化签名：Total loss 1.4489 → 1.3298 单调下行；gn 6.4–7.1（ep4 为 6.7–8.2）；`kl_eff` 1.00–1.01；`recon` 0.0058；**后验未坍缩**（`post_std` 0.1168–0.1395 vs `prior_std` ≈ 0.34，clamp 0.989–0.996 属该栈常态，与 §104.20 的「clamp≈1 且 post_std≈prior_std」签名不同）。
+- **单点 ep3–ep5 的领先或落后都不构成结论**；判据仍是 **ep12–16 窗口均值**。不提前停、不调参。
+- ⚠️ **口径断点**：ep1–5 由未 jit eval 计算，ep6–24 由 jit eval 计算。§104.28 已证 81/81 AP key 逐位相等（阈值/argmax 穷举 0 翻转），故曲线**可直接拼接**，但该分界必须随曲线一起报告（`eval_source.sha256` 已记录两段哈希）。
+
+**统一三口径（截至 ep5，本 run 至今）**：区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（现有跨度为 ep1–ep5、样本数 5，不含标准窗口）；全轮峰值 **36.5781 @ep4**（本 run 所有有 val 记录 epoch 的最高单点）；best saved **36.5781 @ep4**（`epoch_4.pth`；ep5 = 33.9500 低于 ep4，故 `latest.pth` 指向 ep5 但 best 仍为 ep4，仅表 checkpoint 可用性、不参与排名）。**以上均非终值。**
+
+
+
 ### 104.25 现役 24e 运行时耗时审计：除缓存外还剩哪些空间（2026-10-15 04:20–05:10 UTC，只读，GPU 0/3/4 空闲卡微基准）
 
 #### A. 本节性质与口径声明
@@ -21139,3 +21196,68 @@ GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product�
 完整公式、来源/固定代码、计算预算、B0/G/T/GT对照与可反驳条件见`docs/rcfusion_transformer_fusion_review_20261015.md`。本次未改模型、训练配置/队列、eval代码或进程，未新增GPU实验；已有他线程未提交修改保持原样。
 
 **统一口径**：本节新增训练区间均值ep12–16暂无（n=0）；全轮峰值暂无（epoch不适用）；best saved暂无。没有新val，故无新的逐epoch/逐类别AP曲线；现役既有曲线仍在§104.24，不在此重复计作Transformer结果。RCFusion源码辨析任务完成；Transformer实施/资源验证/AP效果与GP-MSF成熟窗口结论均未完成。
+
+### 104.31 现役 run 原地切换 jit eval：实施、误杀事故与修复（2026-10-15 09:25–09:43 UTC；GPU 5/6/7）
+
+**用户指令**：「恢复 numba jit，测试验证成功后再接到现在的训练中」→「我想让当前这次就用加速版，减少等待时间」→「等这轮训练完落盘以后再重启」。
+
+**执行**：等 ep5 训练结束、`epoch_5.pth` 落盘且 ep5 val 记录完成（09:24:39Z）后，用 `me_rssm/sanity/resume_gpmsf_bptt0_jit.sh` 在**同一 work_dir** 以 `--resume-from epoch_5.pth` 续训 ep6–24，使后续 val/eval 使用恢复 numba jit 的 `kitti_eval`（§104.28）。不丢任何已完成 epoch，不产生曲线空洞。
+
+`TJ4DDataset.evaluate()` 在 ep1 val 时 `from mmdet3d.core.evaluation import kitti_eval`，Python 缓存于 `sys.modules`，因此**无法热替换**，必须重启进程 —— 这是「重启」而非「热补丁」的唯一原因。
+
+#### 104.31.1 第一次武装（09:25:08Z）：重启成功 25 秒后被自身看门狗误杀
+
+时间线（`$WD/resume_switch.log`）：
+
+| 时刻 (UTC) | 事件 |
+|---|---|
+| 09:24:52 | `WAIT satisfied: epoch_5.pth … Overall_3D_moderate=33.95` |
+| 09:25:02 | 停 chain watcher 1289754、停旧 status watcher 996935 |
+| 09:25:02 | 停 predecessor driver 995038 / pgid 995373 |
+| 09:25:08 | GPU 5/6/7 = 7,7,7 MiB；provenance 轮转为 `*.ep1-5` |
+| 09:25:08 | `START … pgid=1328263`；新 status watcher 1328265 |
+| **09:25:33** | **`ATTEST resumed epoch=5 and TJ4D eval tools copied; dst sha=af4079a3…（jit 版）`** ⇒ 启动本身成功 |
+| 09:25:33 | 按设计重挂 arm-A chain（pid 1328841） |
+| **09:25:33** | **`STOP … reason=exception`** ⇒ 自己 TERM/KILL 了新进程 |
+| 09:25:34 | `END … reason=exception` |
+
+**根因（脚本缺陷，非模型/配置/GPU）**：脚本把续训进程输出 `>> "$WD/train.log"` **追加**到前一个进程写过的同一文件；前一个进程被 SIGTERM 停止时已把 `torch.distributed.elastic … SignalException: Process 1328263 got signal: 15` 的完整 traceback 写入该文件。看门狗第 7 步用 `grep -Eqi "Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN EXCEPTION|loss[a-z_]*: (nan|inf)" "$WD/train.log"` 扫描**整个文件**，于是**第一次轮询**就命中上一个进程的死亡文本 ⇒ `reason=exception`。
+
+- 证据：`ATTEST` 已通过且 dst sha 是 jit 版；`20261015_092521.log/json` 的存在证明新进程真的起来并跑过。
+- **这是「语义由隐式文件行为而非显式契约决定」的第 3 次实例**（§104.20 spawn 隐式翻转、§104.29.2 静默默认值）。教训：**日志文件的作用域必须与它守卫的进程一一对应**；跨进程复用同一 log 时，"整文件 grep" 会被历史文本污染。
+
+**副作用（已处置）**：09:25:33Z 脚本重挂的 chain watcher 在新进程死亡后走「前任已终止」分支，于 **09:27:11Z 自动启动 arm A（pgid 1330049）**，占 GPU 5/6/7 约 1 分钟。处置：`kill -TERM/-KILL` pgid 1330049 与其 status watcher 1330064，GPU 回到 7 MiB/0%；其产物目录**整目录隔离**为 `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0.prelaunch_abort_0927`，原路径清空 —— 否则 chain 的「work_dir 必须干净」守卫（§104.23）会在真正需要自动接续时 ABORT。
+
+#### 104.31.2 修复（commit `afe3f28`）
+
+1. **`train.log` 轮转**：重启前 `mv train.log train.ep1-5.log && : > train.log`，使看门狗的 grep 作用域与新进程严格对齐；旧日志**完整保留**（未删除任何历史）；
+2. `SKIP_STOP=1`：本次是**对已死进程的重启**，不再发信号；同时**新增互斥守卫** —— 若 `run_gpmsf_24e_runtime_fast*.sh` 或 `dist_train_runtime.sh` 仍存活则 `ABORT`，禁止两个训练进程并存；
+3. `SKIP_PROVENANCE=1`：provenance 已在 09:25:08Z 轮转完毕，重复轮转会把「ep1–5 口径」覆盖成 jit 口径；
+4. chain watcher 的发现改为 `pgrep -f "^bash me_rssm/sanity/chain_armA_after_bptt0[.]sh$"`（括号技巧避免自匹配），去掉硬编码 pid（并行会话曾两次重挂）。
+
+#### 104.31.3 第二次武装（09:39:35Z）：成功且越过旧 bug 的第一次轮询
+
+`RESUME_EPOCH=5 SKIP_STOP=1 SKIP_PROVENANCE=1`：
+
+| 时刻 (UTC) | 验收事件 |
+|---|---|
+| 09:39:35 | `WAIT satisfied: epoch_5.pth … 33.95` |
+| 09:39:44 | `PREFLIGHT ok: eval sha=af4079a3… (jit), contract PASS` |
+| 09:39:44 | 停旧 status watcher 1328265；`WARN no chain watcher running` |
+| 09:39:49 | `GPU 5/6/7 used MiB = 7,7,7`；**`train.log rotated to train.ep1-5.log`** |
+| 09:39:49 | `START … resume=epoch_5.pth entrypoint=runtime_fixed(anomaly=off) pgid=1339867` |
+| 09:40:09 | **`ATTEST resumed epoch=5 and TJ4D eval tools copied; dst sha=af4079a3…`**（jit 版已就位） |
+| 09:40:09 | chain 重挂 pid 1340073（等新 pgid 1339867） |
+| 09:41–09:43 | `Epoch [6][50/1902]` → `[100/1902]`，1.687–2.117 s/iter |
+
+**附加验收**：3 个 rank receipt 均 `anomaly=off`；`USING EVAL TOOLS OF TJ4D DATASET` 出现 3 次（每 rank 一次，即 `tools/train_vod.py:139-141` 的复制分支已走）；显存 **10.3 GiB/rank**；新 `train.log` 中 Traceback / OOM / exception **0 条**；`resume_switch.log` **无 STOP 行** ⇒ 已越过旧 bug 的第一次轮询窗口。09:49Z 复查 `Epoch [6][300/1902]`（1.728 s/iter），进程树 `1339867 → 1339902/1339903/1339904` 完整。
+
+#### 104.31.4 口径与诚实边界
+
+- **工程续训，不是严格单配方**：mmcv `runner.resume()` 恢复权重 / optimizer / epoch / iter（`epoch_5.pth` 的 `meta.epoch=5, iter=9510` ⇒ 从 ep6 续），但**不恢复 RNG 与 dataloader 流** ⇒ ep6 起的样本顺序与「从未中断」不同。只影响采样噪声，不改变指标定义。因此 **ep1–5 与 ep6–24 的墙钟时间不可相加**。
+- **eval 口径断点**：ep1–5 = 未 jit（纯 Python）eval；ep6–24 = jit eval。§104.28 已证 81/81 AP key 逐位相等 + 阈值/argmax 穷举 0 翻转 + 18,360 次 `compute_statistics_jit` 决策 0 不一致，故**曲线可直接拼接**，但分界必须随曲线报告（`eval_source.sha256` 同时记录两段哈希）。
+- **提速只在 val 段生效**：预计每 epoch 省 **6.6–7.5 min**（§104.28，`kitti_eval` 481.3 s → 16.56 s warm）；训练段 s/iter **不变**。
+- **本 run 仍是双变量**（BPTT0+GP-MSF vs 43.1449 的 BPTT1+ConcatConv）；单变量归因仍需配对 B0（§104.21.C）。
+- 未删除、未覆盖任何历史日志：`train.ep1-5.log`（2.6 MB，含 predecessor 与第一次误杀的完整记录）、`20261015_035225.log/json`、`20261015_092521.log/json`、`config_snapshot.ep1-5.py`、`runtime_source.sha256.ep1-5`、`source_commit.txt.ep1-5` 均在盘。
+
+**统一口径（本节新增 val 点：0）**：现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（现有跨度 ep1–ep5，样本数 5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**（`epoch_4.pth`）。逐 epoch 曲线与逐类别拆解见 §104.24.1–§104.24.5，本节不重复计数。**结论未定，须等 ep12–16 窗口。**
