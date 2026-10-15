@@ -21915,3 +21915,166 @@ MotionAlignedRSSMFusion(in_channels=256, out_channels=256, latent_dim=256, hidde
 - 若只允许做一件：**`seq_len=8`（BPTT0）比降 h_t 更值得先试**，因为它直接检验「4 帧历史是否不够用」这个主假设，且不触碰 head 契约。
 
 **统一口径**：本节无新 val 点。现役 run 截至 ep6 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep6，n=6）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线见 §104.24.1–§104.24.6。
+---
+
+### 104.37 阶段 0：历史到底有没有帮助？——ep16 冻结 checkpoint 上的全 val 反事实电池（2026-10-15 13:13–15:20 UTC，GPU 4）
+
+**用户问题（原文要点）**：先用现有 probe 确认历史是否真的有用：current-only / zero history / shuffle history / prior-only / zero z / shuffle z / history order reverse / 只保留当前帧直接路径。重点看 `full output − zero-history output`、`full AP − current-only AP`、`temporal residual norm / current feature norm`、`history shuffle` 对 AP 的影响。**判据：若 shuffle 几乎不影响结果 ⇒ 历史主要是公共偏置或弱残差，没必要一开始就追求长窗口。**
+
+**一句话结论：判据被否。** 在 ep16 上，把历史 BEV 换成本 batch 相邻帧（±1 帧、同场景）仍掉 **−7.18 AP**，把历史顺序反转掉 **−3.70 AP**，把最近 1 帧以外的两帧拿掉只掉 **−2.15 AP**。**历史是被真正使用的**；「像公共偏置」的印象来自另一个事实——**残差量级失控**（temporal residual / current feature = **7.91×**）且其**85.6% 能量是样本无关公共图**（公共图本身可被 head 吸收成常数偏置，所以能量大 ≠ 信息多，反过来能量占比小也 ≠ 不影响决策）。因此：
+1. 不能因为「残差大」就断言历史有用（要先做 AP 级干预，能量/L2 口径会骗人，§104.37.4）；
+2. 也**不能把长窗口优先级下调**——但重排优先级另有依据：**历史上限价值集中在最近 1–2 帧**（k=0→1 值 15.68 AP，k=1→2 值 2.17 AP，k=2→3 值 −0.02 AP，§104.37.7）。
+
+#### 104.37.1 工具、冻结对象与运行事实
+
+| 项 | 值 |
+|---|---|
+| 主电池 | `me_rssm/sanity/probe_history_necessity.py`（新增；运行版本 sha256 `e7663fdfe319…69e0`，10 臂；现版本 `495bc5973569…c74c`，13 臂） |
+| 公共/特异分解 | `me_rssm/sanity/probe_rssm_common_mode.py`（新增；sha256 `496eda4ac758…d8c`） |
+| config | `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`（sha256 `2dd4ee40ecfb…808b`，`seq_len=4`，`data.val.samples_per_gpu=4`） |
+| checkpoint | `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth`（sha256 `5fef10ba79ae…6283`，BPTT1 主线，非 A2-R / 非 GP-MSF） |
+| val infos | `/data/TJ4D/TJ4D_infos_val.pkl`（sha256 `8c27e699d11f…9af6`） |
+| 相关源码 sha256 | `R4Det.py 35bf983b957f…d785`；`rssm_fusion.py c5b2091eafd9…6014`；`anchor3d_head.py 9ece5372d325…a03`；`kitti_utils/eval.py af4079a3beee…f152`；`delta_xyzwhlr_bbox_coder.py 2e8f3c6f126b…4dbb`；`eval_dump_c.py 0bc230782c3b…4098` |
+| 权重不可变性 | `state_sha = f578ab4891251b7073e4a995c4a23fb7a312ca839d10fcf49c877f4affa27bc7`，**10 臂 × 4 臂前后完全一致**（只读干预：monkey-patch `extract_feat`/`fusion.forward` + 前向 hook，参数/缓冲零改动） |
+| 运行事实 | GPU 4（唯一 idle 卡；**5/6/7 上的现役 run pgid 995373 全程未触碰**）；spg=4、workers=4、seed=0、shuffle=False；每臂全 val **2040** 样本；主电池 10 臂墙钟 4865 s（13:13–14:40 UTC，含 AP/IoU 后处理），深度电池 4 臂 1773 s（14:50–15:20 UTC） |
+| batch 组成 | `shuffle=False` + spg=4 ⇒ 同一 batch = **连续 4 帧（同场景相邻帧）**，所以 shuffle 臂是「±1 帧局部错配」而**不是**跨场景随机置换（更弱、更保守的一种破坏） |
+
+复现命令（主电池 / 深度电池 / 分解）：
+
+```bash
+# 10 臂主电池（约 85 min/全 10 臂）
+CUDA_VISIBLE_DEVICES=4 python3 me_rssm/sanity/probe_history_necessity.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py \
+  --checkpoint /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth \
+  --out-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/history_necessity_ep16_20261015 \
+  --arms all --workers 4 --resume
+# 历史深度阶梯（4 臂，约 30 min）
+  ... --out-dir .../history_depth_ep16_20261015 \
+      --arms reference,hist_last1,hist_last2,hist_drop_recent --workers 4
+# 公共/特异能量分解（32 个等距序列，约 30 s）
+CUDA_VISIBLE_DEVICES=4 python3 me_rssm/sanity/probe_rssm_common_mode.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py \
+  --checkpoint /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth \
+  --out /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/rssm_common_mode_ep16.json \
+  --num-samples 32
+```
+
+产物（全部在 `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/`）：
+`history_necessity_ep16_20261015/{report.json, arm_*/{predictions.pkl, ap.json, summary.json, stored_features.pt}}`、
+`history_depth_ep16_20261015/`、`rssm_common_mode_ep16.json`。
+
+#### 104.37.2 门控：probe 自身不改变数值
+
+| 门控 | 读数 | 判定 |
+|---|---|---|
+| identity 臂（装好全部 plumbing、零干预） | 与 reference 预测 SHA 相同（`39a54434c3fc884fe90dfb36cd5e54483486b28b7361d6b55d83df77f63a4883`，逐样本全 81 个 AP key 无差异） | **bit-exact PASS** |
+| reference 复现历史 ep16 | 本 run **42.2445** vs 记录值 **42.2904**（−0.046） | 组包/数值序差异量级；**本 run 及后续所有 Δ 均以本 run reference 为基准** |
+| 跨进程确定性 | 深度电池（独立进程、独立代码版本）reference 再得 **42.2445**，且 2040×3 个预测数组（boxes/scores/labels）与主电池 reference **逐位相同（6120/6120）** | PASS |
+| 历史有效性口径 | mask fallback = **0.637%（13/2040）**，与 `TJ4D_infos_val.pkl` 的 image_idx 连续性 + 文件存在性复算（0.54%）一致 | PASS（⚠️ 见 §104.37.8 的 37.5% 假象陷阱） |
+
+#### 104.37.3 主表：10 臂全 val AP（2040 样本/臂）
+
+主指标 `pts_bbox/KITTI/Overall_3D_moderate`（Car/Truck 取 strict、Ped/Cyc 取 loose 的四类均值）：
+
+| 臂 | 3D_easy | **3D_mod** | 3D_hard | BEV_mod | Car_3D | Truck_3D | Ped_3D | Cyc_3D | **Δ3D_mod** | 墙钟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| reference | 44.2059 | **42.2445** | 40.7985 | 49.0661 | 58.3562 | 28.9104 | 28.3193 | 53.3919 | — | 529 s |
+| identity | 44.2059 | **42.2445** | 40.7985 | 49.0661 | 58.3562 | 28.9104 | 28.3193 | 53.3919 | **+0.0000** | 503 s |
+| reverse_history | 39.4550 | 38.5436 | 37.2944 | 45.0214 | 50.0352 | 25.0436 | 26.9477 | 52.1477 | **−3.7009** | 490 s |
+| shuffle_history | 35.7484 | 35.0672 | 34.0829 | 41.6270 | 43.9325 | 17.8231 | 27.3520 | 51.1611 | **−7.1773** | 496 s |
+| prior_only | 34.1182 | 33.0085 | 31.6620 | 39.6298 | 52.5996 | 27.4638 | 8.6961 | 43.2744 | **−9.2360** | 496 s |
+| shuffle_z | 28.2086 | 28.5298 | 27.6395 | 34.8725 | 32.8466 | 16.5739 | 18.5189 | 46.1800 | **−13.7147** | 489 s |
+| current_only | 27.4649 | 24.4146 | 23.7591 | 33.3195 | 22.3877 | 10.1749 | 28.1445 | 36.9512 | **−17.8299** | 326 s |
+| zero_history | 25.0474 | 21.7845 | 21.3801 | 31.4069 | 22.4736 | 6.9845 | 26.8051 | 30.8747 | **−20.4600** | 512 s |
+| direct_only | 3.3840 | 2.9495 | 2.8840 | 6.5290 | 2.8343 | 1.2698 | 4.8788 | 2.8152 | **−39.2950** | 516 s |
+| zero_z | 3.0539 | 2.7108 | 2.6291 | 6.2160 | 2.9009 | 1.2896 | 3.8243 | 2.8283 | **−39.5337** | 509 s |
+
+臂定义（干预只发生在 temporal fusion）：`current_only`＝历史帧不进 RSSM（状态停在 h0=z0=0）；`zero_history`＝历史帧以全零 BEV 进 RSSM；`shuffle_history`＝历史 BEV 换成同 batch 另一帧（batch roll，**永不是自己**）；`reverse_history`＝缓冲全部历史帧后按逆序回放再走当前帧；`prior_only`＝当前帧 z 用先验均值 `mu_p(h_t)`（`use_posterior=False`）；`zero_z`＝当前帧 `mu_q` 置零；`shuffle_z`＝当前帧 `mu_q` 换成同 batch 另一帧；`direct_only`＝`output_proj` 输出置零 ⇒ 部署特征 = 纯当前帧直接路径（`raw`）。
+
+四类放大：**Pedestrian 对历史干预几乎不敏感**（current_only −0.17、shuffle_history −0.97、reverse −1.37、zero_history −1.51），Car/Truck/Cyclist 高度敏感（Car −36.0 / Truck −18.7~−21.9 / Cyc −16.4~−22.5）；但 Ped 对 `prior_only`（−19.62）与 `direct_only`/`zero_z`（−23.4/−24.5）**极度敏感** ⇒ 「历史对行人不重要」只成立于「历史内容/顺序」这一层，当前帧 z 通路对四类都是命门。
+
+#### 104.37.4 特征/残差量级：**temporal residual / current feature = 7.91×**，且相对 L2 与 AP 不同向
+
+| 臂 | `‖residual‖/‖raw‖`（valid，n=2027） | `‖deployed−raw‖/‖raw‖` | `‖raw‖` 均值 | `‖residual‖` 均值 | 部署特征配对 L2/ref | head 原始输出配对 L2/ref |
+|---|---:|---:|---:|---:|---:|---:|
+| reference / identity | **7.909** | 7.909 | 553.6 | 4061.8 | 0.0000 | 0.00000 |
+| shuffle_history | 7.901 | 7.901 | 553.6 | 4058.0 | **0.1030** | **0.02937** |
+| reverse_history | 7.872 | 7.872 | 553.6 | 4042.7 | 0.0923 | 0.02762 |
+| prior_only | 8.020 | 8.020 | 553.6 | 4117.0 | 0.1171 | 0.04249 |
+| shuffle_z | 7.880 | 7.880 | 553.6 | 4061.8 | 0.1330 | 0.04622 |
+| current_only | 2.044 | 2.044 | 553.6 | 1057.1 | 0.8493 | 0.49386 |
+| zero_history | 4.917 | 4.917 | 553.6 | 2527.3 | 0.6703 | 0.30459 |
+| zero_z | 0.129 | 0.129 | 553.6 | 66.8 | 0.9425 | 0.56674 |
+| direct_only | 0.000 | 0.000 | 553.6 | 0.0 | 0.9436 | 0.58325 |
+
+- 残差/原始特征比在 **2027 个有效样本上高度集中**：mean 7.909、median 8.085、p10 7.413、p90 8.713、max 9.269（整体含 13 个 fallback 样本时 7.869）。**这不是「小幅时序精修」，而是 head 输入的主导项**：`output = output_proj(z_t) + feat` 中第二项只占第一项的 ~1/8。
+- **两个方向的反例同时存在**：`shuffle_history` 只把部署特征改 **10.3%**、head 原始输出改 **2.9%**，却掉 **7.18 AP**；而 `hist_last2` 把部署特征改 **44.1%**、head 输出改 **17.8%**，AP 却 **+0.02**（§104.37.7）。⇒ **能量/相对 L2 不能作为「时序信息够不够」的验收口径**（这与 §18069 行「z 的 head 相对 L2 只有 4.67% ⇒ 判为没有足够任务信息」的推理方向相反：4.62% 的 head L2 在我们的量里对应 −13.7 AP）。**结论：机制验收必须落到 AP 级反事实，head-L2 阈值不能用作准入判据。**
+
+#### 104.37.5 公共/特异能量分解（32 个等距 val 序列，与电池同一索引集）
+
+`common_frac = ‖mean_i x_i‖² / mean_i‖x_i‖²`（样本无关公共图占总能量），`specific_frac` 为其余：
+
+| 量 | common_frac | specific_frac | RMS |
+|---|---:|---:|---:|
+| raw（当前帧 BEV，融合输入） | 0.3391 | 0.6609 | 0.1642 |
+| premask（融合输出 `output_proj(z_t)+raw`） | 0.8408 | 0.1592 | 1.1293 |
+| **residual（premask − raw）** | **0.8563** | **0.1437** | 1.0901 |
+| h_t（当前帧确定性状态） | 0.7904 | 0.2096 | 0.1951 |
+| z_t（当前帧后验均值） | 0.8162 | 0.1838 | 0.4370 |
+
+- 原始 BEV 本身是**样本特异**的（特异 66%），而 RSSM 残差**85.6% 是样本无关公共图** ⇒ 部署特征被一个巨大共享偏置场主导。这才是「历史像公共偏置」印象的真实来源；head 训练时可以把这个公共图近似吸收成常数偏置，所以**它既不贡献逐样本判别力、又绑架了输入量级**。
+- 但**特异部分并不小到可忽略**：residual 的 `specific_frac=0.1437` ⇒ 特异 RMS ≈ `1.09×√0.1437 ≈ 0.41`，仍是 raw RMS（0.164）的 **~2.5 倍**。这与「把整段历史换掉仍掉 7.18 AP」完全自洽：**特异能量占比小 ≠ 决策影响小**。
+- h_t/z_t 也是 ~80% 公共 + ~20% 特异，与残差的构成一致（h/z 是残差的唯一来源）。
+
+#### 104.37.6 逐臂归因（机制层）
+
+1. **`direct_only` 2.95 / `zero_z` 2.71：残差清零 = 检测器崩掉。** 两者的部署特征相对 L2 都到 **94%**，AP 掉 39.3/39.5。⇒ 这个 head 的输入契约是「raw + 一个 7.9× 量级的残差」，**它不是在 raw 特征上做小残差精修**。任何「关掉 RSSM 看 baseline」的对照都会得到 ~3 AP 的假塌陷，不能当作机制结论。
+2. **`current_only` 24.41（−17.83）/ `zero_history` 21.78（−20.46）：历史状态是必需的，而且「有历史帧但内容是零」比「没有历史」更差。** 说明状态不是可选的装饰；用 OOD 的零观测喂 RSSM 会污染 h/z，比停在 h0 更糟。
+3. **`shuffle_history` 35.07（−7.18）：判据被否。** 破坏是**最弱的**一种（同场景相邻帧 ±1 的局部错配，且只换历史、不换当前帧），仍然掉 7.18 AP ⇒ **历史内容按帧对齐地被使用**，不是公共偏置。
+4. **`reverse_history` 38.54（−3.70）：顺序本身有信息**（内容完全相同、只乱序）⇒ 递归是「有序历史」而非「历史集合」。
+5. **`prior_only` 33.01（−9.24）：当前帧的后验（观测）通路贡献很大**；Ped 从 28.32 掉到 8.70（−19.6）——先验均值在行人上几乎承载不了当前帧信息。
+6. **`shuffle_z` 28.53（−13.71）比 `shuffle_history` 还狠**：因为 `output = output_proj(z_t) + feat`，当前帧 `z_t` 是残差的**唯一**来源，换掉 z_t 等于把「别人样本的残差」扣到本样本上。
+7. 三档「能量扰动」与 AP 敏感度的不一致（上表）说明：**残差的 14% 特异部分正是任务相关部分**，而 86% 公共部分只贡献量级。
+
+#### 104.37.7 历史深度阶梯（第二组 4 臂）：直接回答「要不要先追长窗口」
+
+同一 checkpoint、只改推理期**有效历史帧数**（其余历史帧不进 RSSM），全 val AP：
+
+| 有效历史帧数 k | 臂 | 3D_easy | **3D_mod** | 3D_hard | BEV_mod | Car_3D | Truck_3D | Ped_3D | Cyc_3D | **Δ3D_mod** | 部署特征 L2/ref |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3（全部） | reference | 44.2059 | **42.2445** | 40.7985 | 49.0661 | 58.3562 | 28.9104 | 28.3193 | 53.3919 | — | — |
+| 2（最近两帧） | hist_last2 | 44.3408 | **42.2670** | 40.9090 | 47.8674 | 60.6414 | 26.7514 | 29.2513 | 52.4238 | **+0.0225** | 0.4406 |
+| 1（仅最近一帧） | hist_last1 | 41.9189 | 40.0981 | 38.8285 | 45.9899 | 55.5113 | 24.3610 | 29.1023 | 51.4179 | **−2.1464** | 0.6281 |
+| 2（**丢掉最近帧**，留两旧帧） | hist_drop_recent | 41.4920 | 40.1551 | 38.8709 | 45.8092 | 54.2706 | 24.6269 | 28.7790 | 52.9438 | **−2.0894** | 0.4428 |
+| 0（无历史状态，来自主电池） | current_only | 27.4649 | 24.4146 | 23.7591 | 33.3195 | 22.3877 | 10.1749 | 28.1445 | 36.9512 | −17.8299 | 0.8493 |
+
+**边际曲线**：k=0 → **24.41**；k=1 → **40.10（+15.68）**；k=2 → **42.27（+2.17）**；k=3 → **42.24（−0.02）**。
+
+- **价值集中在最近 1–2 帧**：把最后 3 帧砍成 1 帧只掉 2.15 AP；把最近帧换掉、留着两旧帧同样掉 2.09 AP（两者几乎相同 ⇒ 起作用的正是「最近那一帧」，再往前一帧贡献小但仍非零：k=1→2 有 +2.17）。
+- **第 3 帧（最旧）在 3D_mod 上净贡献 ≈ 0（+0.02，噪声量级）**，但它不是「无信息」：`hist_last2` 相对 reference 是 **Car +2.29 / Truck −2.16 / BEV_mod −1.20** 的类别重排，只是总和抵消。因此不能写成「第 3 帧无用」，只能写成「在 3D_mod 上无净增益」。
+- **对本项目的直接含义**：如果目的是提高 `Overall_3D_moderate`，**继续加长窗口的预期边际收益已经被压到 ≈0 附近**（历史深度收益在 k=2 饱和），除非先解决 §104.37.6(1)/§104.37.5 的「残差量级 7.9× + 86% 公共图」问题——那个问题会掩盖任何更深历史带来的小幅增量。
+- 口径警告：k<3 是**在 k=3 训练的 checkpoint 上做推理期截断**（分布外），因此 k=2 的 +0.02 不能解读成「应该改成 2 帧重新训练」；它只用于判断**收益饱和点**。要判断「训练期 seq_len=8 是否值得」，仍需按 §104.36.6 阶梯做单变量训练对照。
+
+#### 104.37.8 方法论坑（留痕，避免再次踩）
+
+1. **不要用切片 `dataset.data_infos` 做 val 子采样。** `is_prev_frame_valid` 由**相邻** data_infos 的 image_idx 连续性推出（`TJ4D_dataset.py:344-352`）。把 `data_infos` 切成长度 32 的子集后，索引 i 的「前一帧」变成 63 帧之前 ⇒ 全样本判历史无效 ⇒ RSSM 状态停在 h0 ⇒ `h_t` 塌成一张与输入无关的常量图（实测 `common_frac=1.0000`、`specific_energy=0.0`）。**该现象是切数据的产物，不是模型性质**；本任务曾在完成度 90% 时得到「h 与输入无关」的假结论，改用只重映射索引的 `IndexSubset`（不切 data_infos）后 `h` 的 specific_frac 恢复到 **0.2096**。
+2. **`--limit 8` 上的 37.5% fallback 是假象**：`idx < seq_len-1` 时窗口越界，前 3 个样本的历史必然无效 ⇒ 3/8。全 val 真值是 **0.637%**。任何「小样本 smoke」读数不得进入结论。
+3. **head/feature 相对 L2 与 AP 不同向**（§104.37.4）：同一个量级口径下，2.9% head 扰动 → −7.18 AP，17.8% head 扰动 → +0.02 AP。机制验收必须用 AP。
+4. `stub_frame` 返回 `(feat, None, None, None, None, None)` 是 None-safe 的（历史分支只读 `[0][1][2][5]` 后立即返回），10 臂全部跑完且 `state_sha` 未变可作反证。
+
+#### 104.37.9 结论与下一步
+
+**结论（对用户判据的直接回答）**
+1. **历史不是公共偏置，也不是弱残差**：历史内容（shuffle −7.18）、历史顺序（reverse −3.70）、最近帧（−2.09/−2.15）都实测影响 AP。
+2. 「历史像公共偏置」的观感来自 **残差量级**（7.91× raw）与 **85.6% 公共图** —— 这是**部署表征的结构问题**，不是「历史没用」的证据。
+3. **长窗口不是当前第一优先级**：历史深度收益在 k=2 饱和（k=2→3 = −0.02），且当前瓶颈是残差量级/公共图（它同时解释 `direct_only`/`zero_z` 的 ~3 AP 崩塌与 `shuffle_z` 的 −13.7）。
+4. **AP 是唯一可用的验收口径**：能量与 head-L2 在本系统上与任务影响不同向（§104.37.4）。
+
+**下一步（建议顺序，均为单变量）**
+1. **残差量级对照（最高优先）**：在冻结 ckpt 上做推理期「残差缩放」扫描（`output = feat + α·output_proj(z_t)`，α∈{1, 1/2, 1/4}）→ 若 α<1 时 AP 崩塌，说明 head 已与量级深度绑定，需在**训练期**加残差归一化（如 `output_proj` 输出 LayerNorm / 固定尺度初始化），这是比长窗口更根本的机制修复。
+2. **公共图扣除对照**：推理期减掉跨样本公共图（用训练集统计量近似）→ 检验「公共图能否被 head 直接吸收」以及扣除后历史特异部分的 AP 贡献是否上升。
+3. **只保留特异部分的时间建模**：把残差通道/空间上按特异能量划分，只让特异子带进 head，检验是否在不牺牲量级的前提下提高历史信息占比。
+4. **长窗口此前置条件**：先完成上述 1–2，再按 §104.36.6 做 `seq_len=8`（BPTT0）单变量训练；在 k=2 已饱和的现状下直接拉长窗口，预期只会放大公共图。
+5. 本条与 §104.32 阶梯的关系：**不冲突、但重排序** —— BPTT3（arm A）仍在跑（chain arm A 等待启动），它检验「递归梯度」；本节的证据说明**残差量级/公共图问题**更可能是当前 AP 的紧瓶颈，建议 arm A 跑完后先做上面第 1 项（推理期、零训练成本、~30 min）。
+
+**统一口径**：本节**无新 val 点**（全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线）。所引用 checkpoint 的三口径为：区间均值（fixed window **ep12-16**, n=5）= **41.9185**；全轮峰值 = **43.1449 @ep15**（该 epoch 无权重落盘）；best saved = **42.2904 @ep16**（逐 epoch 曲线见 §104.21/§104.24 系列，ep1–ep21 完整）。本 run 内 reference = 42.2445，与历史记录差 −0.046（§104.37.2）；**本节所有 Δ 均为本 run 内、对同一 reference 的配对差值**。
