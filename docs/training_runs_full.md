@@ -20827,6 +20827,71 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 - 面向的问题：① 小目标在 BEV 已被混合、无法回读细尺度证据；② 旧 `ConcatConv` 只能在同一 cell 上调雷达强度，做不了跨模态空间对应；③ 雷达缺测时不该关闭视觉。**当前只有设计论证 + CPU 核验，AP 结论待现役 24e（ep2 已 26.9294）与 arm A 双 run 完成。**
 
 
+### 104.28 eval numba jit 恢复、等价性验收与接入现役队列（2026-10-15 06:24–07:10 UTC；非训练节）
+
+#### A. 口径与性质
+
+- **本节不是训练节，不产生新的 val**。统一口径摘要（现役 GP-MSF BPTT0 24e arm，截至本节写作）：
+  - 区间均值（fixed window **ep12-16**）：**n=0**（窗口未到，目前只有 ep1–ep2）
+  - 全轮峰值：**26.9294 @ ep2**
+  - best saved：**26.9294 @ `epoch_2.pth`（ep2）**
+- **改动性质**：只恢复 4 个 `@numba.jit(nopython=True)` 装饰器（函数体一字未改），不碰模型、配置、数据、优化器、队列脚本与任何运行中进程。
+- **验收结论**：**等价性 PASS**（四阶段，见 C），**全轮 24e 收益 ≈ 6.6–7.5 min/epoch**（见 D），**接入方式 = 队列中下一轮启动即生效**（见 E）。
+- 提交：**`db230ef` `fix(eval): restore numba jit in the TJ4D AP matcher`**。证据：`docs/eval_jit_equivalence_audit_20261015.json`；复现入口：`me_rssm/sanity/check_eval_jit_equivalence.py`。
+
+#### B. 残差根因（实测，不是推断）：**float32/float64 提升差异**，不是 float64 重结合
+
+- fixture 中 **GT `bbox` 是 float64，检测 `bbox` 是 float32**（`bbox2result_kitti` 产物）。
+- Python 内建 `min()/max()` **原样返回胜出的那个操作数**：float32 胜出时 `iw`/`ih` 仍是 `np.float32`，于是 `iw*ih` 按 **float32** 乘。
+- numba 的 `min()/max()` 把两个操作数 **统一提升到 float64**，`iw*ih` 按 **float64** 乘。
+- 实测样例（fixture `gt[13]` × `dt[139]`）：
+
+| 量 | numpy（float32 乘） | numba（float64 乘） |
+|---|---|---|
+| `iw*ih` | **2196.420166015625** | **2196.4201475679874** |
+| `ua` | 2440.477614315585 | 2440.4776327632226（probe2 同量级） |
+| IoU | 0.899996030748922 | 0.8999960163867997 |
+
+⇒ **jit 路径精度更高**（多保留一位乘积），差值是 **float32 舍入量级**：`max|ΔIoU| = 1.192e-07 = 2 × 2^-24`（≈float32 在 1.0 附近的 2 ULP），**不是 float64 重结合、也不是随机性**（同一模块跑两次逐位一致）。
+- 佐证：`fastmath=False` 与 `fastmath={'nsz'}` 差异数量相同，`{'contract'}` 反而更多 ⇒ 与 FMA/重结合开关无关，是 dtype 提升语义。
+
+#### C. 等价性验收（frozen fixture：val GT + `c_failpred_ep14_dump.pkl`，**全量 2040 帧**）
+
+> **为什么不用「容差」判据**：`overlaps` 只通过比较被消费（`overlap > min_overlap` 与 argmax `overlap > max_overlap`），所以"最大差值 << 最小阈值距离"这类容差论证才是正确形式。但实测 **最小 `|IoU − threshold|` 仅 1.788e-07**（<1e-5 的 pair 有 49 个、<1e-4 有 505 个），只有差值上界的 ~1.5 倍 ⇒ **容差法不成立**，必须做**精确翻转枚举**。
+
+| 阶段 | 检查 | 结果 |
+|---|---|---|
+| A | 三条 metric 的 parted/frame IoU 逐元素上界（200 part，2,574,336 pair/metric） | m0 `max|Δ|=1.192e-07`；m1（GPU BEV）**`0`**；m2 `max|Δ|=1.192e-07` |
+| **B（决定性）** | **全量 2040 帧穷举每个 (frame, metric, dt, gt) 对阈值 {0.25, 0.5} 的比较翻转 + 每 gt 列 argmax 下标变化** | **阈值翻转 0 / argmax 变化 0**（754 万级 pair 全覆盖） |
+| C | `compute_statistics_jit` 决策一致性（stride 8 ⇒ 18,360 次调用，覆盖 4 类 × 3 难度 × 3 metric × 2 overlap） | `tp/fp/fn` 不一致 **0**；`thresholds` 不一致 **0**；`max_prep_diff = 0` |
+| D | **端到端 `kitti_eval`（2040 帧、bbox+bev+3d）** | **81/81 个 AP key 逐位相等**、`max|ΔAP| = 0.0`、**`ap_str` 完全相同** |
+
+⇒ **AP 口径没有改变**：现役 run（无 jit）与 arm A（有 jit）**可以在同一张表里直接并列比较**。
+
+#### D. 实测耗时（同一 fixture、同一进程）
+
+| 阶段 | 无 jit（HEAD） | 有 jit（warm） | 加速 |
+|---|---|---|---|
+| 三 metric IoU 合计 | 32.71 + 0.19 + 37.83 = **70.7 s** | 0.67 + 0.96 + 0.88 = **2.5 s** | ≈ 28× |
+| **端到端 `kitti_eval`** | **481.3 s** | **16.56 s**（首次 cold 19.03 s，JIT 编译 ≈2.5 s） | **29.1×** |
+
+- 对照现役实测：ep1/ep2 的 `kitti_eval` = **415 / 469 s**（§104.27.B）⇒ 恢复后每 epoch 节省 **≈ 398–452 s = 6.6–7.5 min**，24e 合计 **≈ 2.7–3.0 h**。
+- 仍不成"零成本"：新 `kitti_eval` 的 16.6 s 主要剩 `_prepare_data`（numpy 向量化）+ 已编译的匹配 + AP 曲线；三条 IoU 已降到 2.5 s。
+
+#### E. 接入现役训练的方式（**不需要重启、不改队列**）
+
+1. **现役 BPTT0 run（PGID 995373，03:52:14 启动）不受影响，也无法被追改**：`TJ4D_dataset.evaluate()` 在 **ep1 val（04:57）** 首次执行 `from mmdet3d.core.evaluation import kitti_eval`（`mmdet3d/datasets/TJ4D_dataset.py:344`）时，Python 已把模块**缓存在内存**；磁盘文件后续改动不会被重读。⇒ 该 run 的 **ep1–ep24 全部**使用 06:24 之前的无 jit 实现，与 §104.24.1/104.24.2 记录口径**完全一致，无需任何补记**。
+2. **队列中下一轮自动生效**：`tools/train_vod.py:139-141` 在每个训练进程启动时把 `tools/eval_tools/TJ4D-eval.py` 拷成 `mmdet3d/core/evaluation/kitti_utils/eval.py`。两个文件本次已提交为**同一内容**（sha256 `af4079a3…`，两处一致），⇒ **arm A（BPTT1+GP-MSF，chain watcher pid 1203453）启动即用 jit**。
+3. **providence 已闭环**：`chain_armA_after_bptt0.sh:135-149` 会在 arm A 启动时把两文件的 sha256 + clean/DIRTY 状态写入 `<armA_wd>/eval_source.sha256`。本次 commit 后该检查为 **clean_vs_HEAD**（不再打 WARN），并记下 `af4079a3…` 与之对应的 *无 jit* 基线 `27a75687…`。
+4. **不做的事**：不为了追改进度而中途重启现役 run（会丢 3.2 h 进度并破坏单协议连续性），也不改 chain 脚本（其 bash 正在等待循环中执行，热改有执行错位风险）。
+
+#### F. 边界与残留风险（诚实口径）
+
+1. 阶段 B/C/D 的等价性是**在固定 checkpoint（ep14 dump）+ 固定 val 上**证明的；它证明"评测实现不改变 AP"，**不**证明"另一个检测器输出下也永远 0 翻转"。理论上仍可能存在 IoU 与 0.25/0.5 的差 <1.2e-7 的 pair（见 C 的容差说明），只是在本 fixture 的 754 万 pair 里没有。
+2. 结论的**工程含义**：省的是**墙钟**，不是 AP。GP-MSF 的 AP 结论仍取决于现役 BPTT0 与 arm A 两个 24e run 的 ep12–16 窗口。
+3. 阶段 A 的 metric 1（BEV）`max|Δ| = 0` 且"有 jit 反而慢 0.19→0.96 s"，是因为该路径本来就走 CUDA 扩展、**与 jit 无关**，差异只是重复调用的噪声；不要把它读成"jit 拖慢了 GPU 路径"。
+4. §104.27.F 第 1 项曾建议 `d3_box_overlap_kernel` 用 `parallel=True`（照 `f07c0a2`）。**本次未采纳**：只恢复到 `nopython=True`。理由是等价性优先、`parallel=True` 会引入线程调度与归约顺序差异，需另做一套等价证明；当前单线程 jit 已把三条 IoU 压到 2.5 s，收益边际很小。
+
 ### 104.29 历史 BPTT0 / BPTT1 对照盘点（2026-10-15 05:05 UTC，CPU 只读；编号避让并行会话的 104.25–104.27）
 
 **问题**：以前有没有做过 BPTT0 与 BPTT1 的对比？**答案：做过一次完整的 AP 级对照，但在「旧 RSSM 栈」上；当前 `no2d_igdr ± GP-MSF` 栈上从未做过 AP 级对照。**
@@ -20877,6 +20942,8 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 - **对现役 BPTT0 run 的影响 = 无**：`TJ4DDataset.evaluate()` 内的 `from mmdet3d.core.evaluation import kitti_eval` 在 **ep1 val（04:57）**首次执行时已把模块载入内存并缓存到 `sys.modules`；该进程此后不再重读磁盘文件。⇒ **现役 run 的 ep1–ep24 全部使用 06:24 之前（= `source_commit` 版）的评测实现**，与 §104.24.1/104.24.2 记录口径一致。
 - **对 arm A 的影响 = 需显式记录**：arm A 是新进程，会在启动时导入**修改后**的文件 ⇒ 两臂 AP 可能不同口径。已加守卫：`chain_armA_after_bptt0.sh` 启动前把两个 eval 文件的 `sha256` + clean/DIRTY 状态写入 `<armA_wd>/eval_source.sha256`，并在 chain log 打 WARN（commit 见本节末）。
 - **兜底（不阻塞现役 run）**：若届时等价性仍未被证明，则用**同一份冻结的 eval 实现**重评两臂的关键 checkpoint（ep12–16、全轮峰值点），再并列入表；**在此之前两臂数值不得直接并列排名**。
+
+**后续（07:10 UTC，本节已闭环）**：等价性验收已完成并 **PASS** —— 全量 2040 帧上阈值翻转 **0** / argmax 变化 **0**、`compute_statistics_jit` 18,360 次调用决策不一致 **0**、端到端 81/81 个 AP key **逐位相等** 且 `ap_str` 相同；`kitti_eval` 481.3 s → **16.56 s warm（29.1×）**。上述"崩溃未证明"的状态**已作废**，改动以提交 **`db230ef`** 落库（两文件 sha256 `af4079a3…`，clean vs HEAD）。⇒ 该守卫此后对 arm A 记录为 **clean_vs_HEAD**，**无需再用冻结 eval 重评两臂**。详见 **§104.28**。
 
 **口径声明（本节无新 val）**：区间均值 **n=0**；全轮峰值 / best saved **本节不产生**。
 

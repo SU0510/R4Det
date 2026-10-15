@@ -21,7 +21,7 @@
     - [x] **ep1 = 16.4442**（04:57:24 UTC，闸门 ≥5.0 **PASS**，余量 11.44）已记入 **§104.24.1**：三口径（窗口 n=0 / 峰值 16.4442@ep1 / best saved 16.4442@ep1）+ 逐类 3D/BEV 表 + 训练锚点 + KL 观察项。对照：塌缩臂 0.4622/0.2000/0.5177/0.4012，健康 legacy BPTT1 ep1 17.1547。
     - [x] **ep2 = 26.9294**（06:08:05 UTC，闸门 ≥10.0 **PASS**，余量 16.93）已记入 **§104.24.2**；**同栈 BPTT1 差从 −0.71（ep1）拉大到 −5.10（ep2）**（Truck 3D −8.85、BEV Car·Cyc −6+）；ep1 末 `kl_eff 29.3` 尖峰经 ep2 证为瞬态（回落 1.0–1.5）。观察项：ep3–ep6 若差距持续 ≥5，则 arm A 升为主线候选。
     - [ ] ep3–ep6 逐轮记录 → ep6 早停检查 → ep12–16 窗口均值 → ep24 汇总。
-  - [ ] **评测代码 provenance（§104.29.1）**：并行会话于 06:24 UTC 就地把 `kitti_utils/eval.py` 与 `tools/eval_tools/TJ4D-eval.py` 补回 4 个 `@numba.jit(nopython=True)`（+18 行/文件，**未 commit，DIRTY vs HEAD**）；其等价性脚本 06:32 崩溃 ⇒ **等价性尚未证明**。现役 run 不受影响（模块在 ep1 val 已缓存进内存）；**arm A 会用到改动后的实现** ⇒ 已加 chain 守卫（写 `<wd>/eval_source.sha256` + WARN）。兜底：必要时用同一冻结 eval 重评两臂关键 checkpoint 后再并列。
+  - [x] **评测代码 provenance / numba jit 恢复（2026-10-15 07:10 UTC 闭环，§104.28；原 §104.29.1 待办）**：4 个 `@numba.jit(nopython=True)` 已恢复并提交 **`db230ef`**（`tools/eval_tools/TJ4D-eval.py` 与 `mmdet3d/core/evaluation/kitti_utils/eval.py` 同步，sha256 `af4079a3…`，clean vs HEAD，基线 `27a75687…`）。**等价性 PASS（全量 2040 帧）**：阈值翻转 0 / argmax 变化 0（穷举 3×2,574,336 pair）、`compute_statistics_jit` 18,360 次调用决策不一致 0、端到端 **81/81 AP key 逐位相等**且 `ap_str` 相同。`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 **6.6–7.5 min**（24e ≈ 2.7–3.0 h）。现役 BPTT0 run 不受影响（模块 ep1 val 已入内存，ep1–ep24 口径不变）；**arm A 启动即用 jit**，chain 守卫此后记 clean_vs_HEAD，**无需冻结 eval 重评**。复现：`me_rssm/sanity/check_eval_jit_equivalence.py`；证据：`docs/eval_jit_equivalence_audit_20261015.json`。
   - [x] **交付前总检查完成（§104.22，04:16 UTC）**：防塌缩再验证（spawn 重放指纹与 legacy 仅差 `pid`、阴性对照复现塌陷、`runtime_source.sha256` 4/4 MATCH）、现役全量配置表、与 43.1449 基线逐 key 差异（37 key = 5 非语义 + 32 实质，实质仅 4 组）、GP-MSF 问题史索引 14 条。**双变量警告仍在**：现役 BPTT0+GP-MSF vs 基线 BPTT1+ConcatConv，单变量归因需配对 B0。
 
 - **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
@@ -1238,8 +1238,10 @@
   `image_box_overlap`、`d3_box_overlap_kernel`、`compute_statistics_jit`、`fused_compute_statistics` 的 `@numba.jit`
   在 `256f0c8` 重写 `tools/eval_tools/TJ4D-eval.py` 时被删除，现为纯 Python，占 `kitti_eval` 的 **84–86%**
   （现役 ep1/ep2 实测：val 653/711 s = 前向 231/235 s + 结果转换 7 s + kitti_eval 415/469 s，三条 IoU bar 仅 ~65 s）。
-  **待办（未实施）**：恢复这四个函数的 numba jit，先用历史 GT+dump 做 frozen fixture 等价验证（TP/FN 与 AP 逐位或 ≤1e-12），
-  再做重放计时与 A/B；预计每 epoch 省 ≥5–7 min（24e ≈ 2–2.6 h）。不改模型、不改指标口径，现役 run 不受影响。
+  **[x] 已完成（2026-10-15 07:10 UTC，§104.28）**：四个 jit 已恢复并提交 `db230ef`；frozen fixture（val GT + `c_failpred_ep14_dump.pkl`，全量 2040 帧）等价性 **PASS**
+  —— 精确翻转枚举 0、决策调用 18,360 次 0 不一致、端到端 81/81 AP key **逐位相等**、`ap_str` 相同；`kitti_eval` 481.3 s → **16.56 s warm（29.1×）**，
+  每 epoch 省 **6.6–7.5 min**（24e ≈ 2.7–3.0 h）。**未采纳** `d3_box_overlap_kernel` 的 `parallel=True`（§104.27.F 第 1 项的旧建议）：
+  只恢复 `nopython=True`，因并行归约需另做等价证明而收益边际很小。不改模型、不改指标口径；现役 run 的 ep1–ep24 口径不变，arm A 启动即生效。
 
 
 ### 六、z/AP 只读归因（2026-10-13）
