@@ -21261,3 +21261,75 @@ GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product�
 - 未删除、未覆盖任何历史日志：`train.ep1-5.log`（2.6 MB，含 predecessor 与第一次误杀的完整记录）、`20261015_035225.log/json`、`20261015_092521.log/json`、`config_snapshot.ep1-5.py`、`runtime_source.sha256.ep1-5`、`source_commit.txt.ep1-5` 均在盘。
 
 **统一口径（本节新增 val 点：0）**：现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（现有跨度 ep1–ep5，样本数 5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**（`epoch_4.pth`）。逐 epoch 曲线与逐类别拆解见 §104.24.1–§104.24.5，本节不重复计数。**结论未定，须等 ep12–16 窗口。**
+
+### 104.32 「真正的 RSSM 应是逐帧前向/反向再传下一帧」——时序训练语义审计（2026-10-15 10:00–10:25 UTC；纯 CPU 只读，未触碰现役 run 1339867）
+
+**用户问题**：理论上真正的 RSSM 应该每一帧前向一次、反向一次，然后把状态传到下一帧；而现在是连续传 4 帧、反向一次。
+
+**判定（先给结论）**：用户指出的**现象是真的**，但**「逐帧反向」不是决定性变量**。决定 RSSM 语义的是三件事：①状态在时间上被携带多长；②损失覆盖多少个时间步；③梯度穿过递归边多少步。现役 BPTT0 配置在这三项上分别是 **4 帧且每步归零 / 只有 1 个检测步 / 0 步**。因此现役时序模块在机制上更接近「逐帧观测压缩器 + 运动对齐算子」，而不是 Dreamer 意义上的 world model。
+
+#### 104.32.1 代码事实（全部可核，未改一行）
+
+| 环节 | 事实 | 出处 |
+|---|---|---|
+| 窗口 | `seq_len=4`，数据集取 **image_idx 连续的 4 帧**（old→new，最后帧为 current），任一历史帧不连续即置 `is_prev_frame_valid=False` 并用空占位 | `mmdet3d/datasets/TJ4D_dataset.py:341-350` |
+| 增强 | 每帧前**重放同一 seed**（`np.random.seed(seed); random.seed(seed)`）⇒ 4 帧共享同一套 flip/rotate/translate/光度扰动，**时序几何一致**（这是正确的设计） | `TJ4D_dataset.py:334-335, 369-370` |
+| 状态 | **每个训练 step 开头 `reset_state()`**，h/z 从零开始（`h_0=0`） | `mmdet3d/models/detectors/R4Det.py:1546` |
+| burn-in | `grad_steps = min(rssm_bptt_steps, N-1)`，`burn_in = N-1-grad_steps`；burn-in 帧在 `torch.no_grad()` 下前向、**状态被 detach** | `R4Det.py:1552-1566` |
+| folded 窗 | `t ∈ [burn_in, N-2]` 帧以 `rssm_detach_state=False` 前向、`curr_frame_supervision=False`，只产出 **KL + recon（future objective）**，不跑检测头 | `R4Det.py:1568-1578` |
+| 当前帧 | 只有 `t=N-1` 跑完整 `extract_feat(feat_or_dict=1)` 并计算**检测损失** | `R4Det.py:1619` |
+| 验证 | 推理路径同样是 `reset_state()` + 3 帧 `no_grad` warm-up + 当前帧输出 ⇒ 训练/验证口径一致 | `R4Det.py:1332-1346` |
+| RSSM 本体 | `MotionAlignedRSSMFusion`：`h_t=ConvGRU(h_{t-1},z_{t-1})`（先对 h/z 做可变形对齐）→ `p(z_t|h_t)` **仅作 KL 正则**；`q(z_t|h_t,encoder(feat_t))` 训练与推理**都用后验均值**；`action_dim=0`（无 ego-motion / 动作输入） | 现役 resolved config + `mmdet3d/models/fusion_layers/rssm_fusion.py:65-95, 503-516` |
+
+**逐帧梯度表（现役 BPTT0 vs arm A BPTT1）**：
+
+| 帧 | BPTT0（现役） | BPTT1（arm A） | 出什么损失 |
+|---|---|---|---|
+| t0 | no_grad | no_grad | 无（纯 warm-up） |
+| t1 | no_grad | no_grad | 无（纯 warm-up） |
+| t2 | **no_grad** | 带梯度（`detach_state=False`） | KL + recon |
+| t3（current） | 带梯度 | 带梯度 | 检测 + KL + recon |
+
+⇒ **现役 BPTT0 下，递归边 `(h_{t-1}, z_{t-1}) → h_t` 的梯度为零**：检测头仍然可以把 h_t 当特征用（梯度到 h_t 就停住），但**没有任何目标要求「过去」变得有用**，网络的最省力解就是 `h_t ≈ g(当前观测)`。
+
+**KL 侧同向的证据（今日日志，非推测）**：`free_nats=1.0` 的实现是**逐元素** `clamp(kl_raw, min=1.0)`（`rssm_fusion.py:353-363`）。ep5/ep6 实测 `stat_clamped_ratio ≈ 0.9955`、`stat_kl_effective_mean ≈ 1.0055 ≈ free_nats` ⇒ **约 99.5% 的逐元素 KL 落在 free-bits 内、梯度为零**，有效 KL 几乎等于那条常数地板。结合 BPTT0，prior 只被要求「在当前帧匹配当前后验」，而不是「预测下一帧」——**这与 world model 的用法相差一个数量级**。
+
+#### 104.32.2 「逐帧前向+逐帧反向」在文献里是什么位置
+
+- Dreamer/Planet 系的做法**不是**逐帧反向：在长度 L 的序列（DreamerV3：L=64）上把状态前向走完，损失覆盖序列里的每一个 t，然后**一次反向**；分块反传 + 梯度累加在数学上与之等价。
+- 若把「逐帧反向」再加上**帧间 optimizer.step()**，则传给下一帧的状态是旧权重下的 stale 张量，且递归梯度仍为 0 ⇒ 比现役更差。
+- 「逐帧反向、帧间不 step、保留图并累加」= 完整 BPTT 的分块实现，**数学等价**；但朴素实现每次反传都要重走前缀 ⇒ 反向计算量 O(L²)，所以它不是免费加速。
+- ⇒ 关键变量不是 backward 的调用粒度，而是**递归深度（几步梯度）**与**状态携带时长（多久归零）**。
+
+#### 104.32.3 因此现役配置缺的四件事
+
+1. **递归信用分配 = 0 步**（BPTT0）；arm A 也只是 1 步。
+2. **时间记忆 = 4 帧**且每步归零 ⇒ 不存在长时状态。
+3. **监督比 = 1/4**：每个 optimizer step 走 4 帧完整观测前向，却只有 1 帧有检测损失；3 帧纯 warm-up。**这也是 §「缓存加速」答复与本节的同一根杠杆**：算力花在为了拿状态而重复前向的历史帧上。
+4. **prior 从未被当作生成模型使用**（推理用后验均值）⇒ 现有设计回答不了「z 是否是有效随机状态」，因为 z 始终是当前观测的压缩，而不是对不可观测量的信念。
+
+#### 104.32.4 可执行阶梯（代价从低到高，均不触碰现役 run）
+
+| 方案 | 改动 | 语义 | 风险 |
+|---|---|---|---|
+| **A. 窗口内满 BPTT（k=3）** | `rssm_bptt_steps=None`（或 <0）→ `grad_steps=history_steps`，**1 个 key** | 递归边 3 步梯度；检测损失仍在 t3 | 显存 + 反向时间上升；需资源门 |
+| **B. 状态跨 step 携带（真流式 / 无限 TBPTT）** | 只在 epoch 或每 K 步 reset；窗口间 burn-in 变为可选 | 历史由 3 帧变为无界；观测前向从 4×/监督帧降到 ~1×/监督帧 | DDP 采样须连续、BN 统计漂移、无效帧需 `reset_for_samples`；语义变化大 |
+| **C. 4 帧全部给检测监督** | 历史帧也跑检测头（GT 本来就已加载） | 前向成本不变、检测信号 ×4 | 改 loss 口径，须单独立项 |
+| **D. 逐帧 forward+backward+step+传状态** | — | 递归梯度 0 步 + stale 状态 | **不建议**：收益最差、语义最差 |
+
+**加速的真正来源是 B**（前向 4×→1×），而不是数据缓存；A 不省时间，C 不省时间但提高监督密度。
+
+#### 104.32.5 与既有「缓存加速」答复（bs4/7 帧 clip）的对齐与修正
+
+- **计数口径修正**：现役不是 bs4，而是 **bs2 + GA2**；但「每个 optimizer step 每 rank 16 次观测前向」这个数字**仍然成立**（2 样本 × 4 帧 × 2 micro-step）；区别是两次 micro-step **串行**，BN 每次只看 2 样本 × 4 帧。
+- 那份答复的核心结论（普通数据缓存仅 3–8%、7 帧 clip 复用观测特征 ≈2.29×）与本节同源且不冲突：**都是「为 1 个监督帧付 4 帧前向」的后果**。
+- 二者是同一杠杆的两端：**7 帧 clip 是保守方案**（不改时序语义，只复用重叠帧的观测特征）；**B 是激进方案**（改时序语义，同时把前向降到 ~1×）。BN 风险在 B 中更严重（状态与 BN 统计同时跨 batch 漂移）。
+
+#### 104.32.6 结论与下一步（不扰动现役）
+
+- **现役 run（BPTT0 + GP-MSF，pgid 1339867）不得热改**；它的 BPTT0 是已预登记的对照格，正是「递归梯度=0」这一格。
+- 建议排一个**梯度深度阶梯**：BPTT0（现役）/ BPTT1（arm A，§104.29.3 已自动排队）/ **BPTT3 满窗口（1-key，尚未立项）** / **状态携带（需实现）**。只有后两格能回答「时序信用分配是否需要」。
+- 机制验收不能只看 AP：必须同时给 **prior-only rollout / h·z 干预**与预测级证据，否则无法区分「学到了动力学」与「z 只是当前观测的压缩」。
+- 本节**未改任何模型/配置/进程/eval 代码**，未新增 GPU 实验。
+
+**统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
