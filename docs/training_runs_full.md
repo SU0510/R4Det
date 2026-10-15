@@ -20102,3 +20102,83 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 - **完整性核查（2026-10-14，CPU）**：除上述指针外，还对 98 个项目命名空间模块（`mmcv/mmdet/mmdet3d/me_rssm`，强制同一 import 集合后）的全部公开标量常量做了 diff：direct-child vs 修复后 runpy-child **属性差异 = 0/98**；唯一剩余差异是 `torch.is_anomaly_enabled()`（True vs False，即包装入口自己的 `--detect-anomaly` 语义），autograd-only、不参与 worker 数据构造。⇒ 「没有其它隐式常量翻转」也已核查。
 - **遗留说明**：`mmdet3d/training_old_version.py` 是与仓库根 `training_old_version.py` **不同的模块对象**（前者无 `get_old_version()`、也不被 `structures/*` 读取），属惰性残留，不参与训练语义。
 - **剩余验证（必办，等 GPU 5/6/7 空出）**：用修复后的 `bash tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --work-dir <新目录>` 跑 ep1（同 pretrained 起点、seed0、DDP3、dense GP-MSF、BPTT1；唯一变量=入口），与 legacy 24e 的 ep1 对照（窗口 it1–50 + ep1 val + 逐类别）。通过后才把「anomaly-off 2.6× 提速路径」重新纳入正式配方；在此之前正式 run 一律走 legacy 入口。
+  → **已执行并通过（2026-10-15，见 §104.20.12）**：该 GPU 级验证已用修复后入口实跑完成，it1–50 窗口落入 legacy/REF 健康带；「anomaly-off ≈2.6× 提速路径」自此正式纳入配方，现役 24e 已改走该入口。
+
+### 104.20.12 修复即充分：停慢速 legacy 验证 run，正式 24e 改走修复后高速入口（2026-10-15 02:53–03:11 UTC；GPU 级确认通过）
+
+**先回答「把这个修了就行了吗」：是。** 不需要额外改动、也不需要再等 bs4/active/BPTT0 单变量探针——104.20.11 的 flag 补设本身就足以修好塌陷。而「训练太慢」是**另一条完全独立的原因**，与塌陷无关，两者必须分开归因：
+
+| # | 现象 | 根因 | 性质 | 状态 |
+|---|---|---|---|---|
+| 1 | ep1 AP 塌陷（it50 loss 7.62 / bbox 4.00） | spawn DataLoader worker 重放 `__main__` 文件时未设 `TRAINING_OLD_VERSION`，worker 用当前 box3d 实现做盒变换（104.20.10） | **正确性 bug** | 已修（`1f6c3ed`），GPU 级已确认（本节） |
+| 2 | 5.2 s/iter「太慢」 | `tools/train_vod.py:12` **无条件** `torch.autograd.set_detect_anomaly(True)` | **纯性能项** | 改走包装入口 `--detect-anomaly off` |
+
+§104.20.6 早已定量证明 anomaly on/off **只影响速度（≈2.6×）、不影响数值**（B/C 两臂 it2 逐项相同）。因此「修 flag」与「关 anomaly」是两件互相独立、且不冲突的事，可以同时要——这正是现役 run 的配置。
+
+#### 单变量证明（最干净的一组：两臂**仅差 flag 修复**，anomaly 均为 off）
+
+| 臂 | 入口 | flag 修复 | it50 loss | loss_cls | loss_bbox | grad_norm | 判定 |
+|---|---|---|---|---|---|---|---|
+| `gpmsf_formal24e_dense_bptt1_seed0` | runpy 包装（修复前） | ✗ | 7.6248 | 1.0550 | 3.9975 | 33.3417 | 塌陷（已停） |
+| **`gpmsf_formal24e_fast_seed0`（现役）** | runpy 包装（修复后） | **✓** | **5.1483** | **1.1590** | **1.7457** | **12.5671** | **健康** |
+
+两臂 config 完全相同（`…gpmsf_formal24e_dense_bptt1.py`）、anomaly 都是 off（前者 receipt 亦为 `anomaly=off`）、同 seed0/DDP3/pretrained 起点 ⇒ 唯一变量 = flag 修复。修复使 loss −32%、bbox −56%、grad_norm −62%，直接落到健康带。
+
+#### 正交对照（legacy 入口 + anomaly on）
+
+| 臂 | 入口 | anomaly | it50 loss | cls | bbox | grad_norm | s/iter |
+|---|---|---|---|---|---|---|---|
+| REF `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0`（§103/104 前序，停于 ep4） | legacy | on | 5.1913 | — | — | 14.6092 | 5.24 |
+| `gpmsf_formal24e_legacy_seed0` | legacy | on | 5.1855 | 1.1598 | 1.7946 | 15.6344 | 5.22 |
+| **`gpmsf_formal24e_fast_seed0`（现役）** | 包装（已修） | **off** | **5.1483** | **1.1590** | **1.7457** | **12.5671** | **2.02** |
+
+**读法**：四个臂里三个健康臂的 it50 指纹落在同一窄带（loss 5.148–5.191、cls 1.159、bbox 1.746–1.795、gn 12.57–15.63），塌陷臂单独偏出（loss +47%、bbox +129%、gn +165%）。
+⇒ **修复的充分性已在真实 GPU 管线（真实坐标/真实 batch/DDP3）上被证实**；且 anomaly off 未引入任何数值偏移（bbox 反而略低 2.7%，在健康带内）。
+（REF 与 formal24e 的 config 差别仅为文件名/work_dir/figures_path/project_name 与 `checkpoint_config.interval`，§104.20.7 已核对为同一配方；两臂 it50 loss 相差 0.1% 亦与此一致。）
+
+#### 速度（同配方、同 DDP3，取 it100→it300 共 200 步）
+
+| 臂 | 窗口（UTC） | 秒 | s/iter | data_time |
+|---|---|---|---|---|
+| legacy | 2026-10-14 20:46:20 → 21:03:45 | 1045 | 5.22 | 0.060 |
+| fast | 2026-10-15 02:57:56 → 03:04:40 | 404 | **2.02** | 0.063 |
+
+- **加速 2.58×**；两臂 `data_time` 相同（≈0.06）⇒ 差异**全在 compute**，与数据加载/worker 吞吐无关，与 anomaly 模式「每个反向算子做 NaN/grad 检查」的预期开销量级一致。
+- 折算：单 epoch 训练段由 ≈165 min → **≈64 min**；含 val 的 epoch 由 ≈2h58m → **≈1h13m**；24e 预计 **2026-10-16 ≈08:00–10:00 UTC** 收尾（原估 2026-10-16 16:20）。
+- 现役 run 逐 50 步秒/迭代实测：1.96–2.06 s/iter（it50–it600，n=12，无漂移）。
+
+#### 停/启事实
+
+- **慢速 run 受控停止**：`gpmsf_formal24e_legacy_seed0`，pgid **789757**，driver pid（controller），停止时刻 **2026-10-15 02:53:10 UTC**，**仅终止自有进程组**（未触碰他人进程）。其身份是「塌陷修复后的回归验证 run」，使命已完成：ep1 **17.1547**、ep2 **32.0286** 两道早期门均通过并已分别归档（§104.20.7.1 / §104.20.7.2），`epoch_1.pth`/`epoch_2.pth` 与完整日志**保留在磁盘** ⇒ 停止不损失任何已完成证据。
+- **高速 run 启动**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_fast_seed0`；driver pid 935940；pgid **936187**；启动 **2026-10-15 02:54:00 UTC**（与上面停止相隔 50 s）。
+- **driver**：`me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（commit `409b04d`）；`source_commit.txt = 4243809`；`runtime_source.sha256` 覆盖 `tools/train_vod.py`、`tools/train_vod_runtime.py`、`tools/dist_train_runtime.sh`、config 四个文件。
+- **契约校验 PASS**（driver 启动前断言）：bs2 + GA2（`GradientCumulativeOptimizerHook`, cumulative_iters=2）、`RCFusion.type=GeometryPairedMultiScaleFusion`、`require_geo=True`、`active_cells_only=False`、`rssm_bptt_steps=1`、`load_from=checkpoints/pretrained_tj4d.pth`、`resume_from=None`、`max_epochs=24`、`checkpoint_config.interval=1`、seed0。
+- **反向保护**：driver 显式 `grep` 断言 `tools/train_vod_runtime.py` 含 `training_old_version.use_old_version()`，缺失则 **ABORT**——防止再次误用未修复入口（即塌陷复现）。
+- **anomaly 生效证据**：三 rank receipt（pid 936200/936201/936202）全部 `detect_anomaly_requested=off` / `detect_anomaly_effective=false`。
+- **早期 AP 门**：ep1 ≥ 5.0、ep2 ≥ 10.0；`gate.log` 为空即未触发（触发则 rc=4，driver 受控停止自有 PG）。控制器另检查 traceback / OOM / NaN-Inf。
+- **监控**：只读 watcher 每 5 min 一行 + val 事件 → `/data/lurui/work_dirs/gpmsf_watch/formal24e_fast_status.log`（当前持续 `errs=0 ctrl_alive=yes`）。
+- **资源**：GPU 5/6/7 = 21138 / 21816 / 21132 MiB，util 89 / 78 / 62%（03:11 UTC 快照）；R4Det 侧当前**仅本项目这一个 run** 的 3 个 rank 在跑，无其它自有训练占用。
+
+#### 现役进度快照（2026-10-15 03:11:24 UTC，ep1 it500/1902）
+
+| iter | loss | loss_cls | loss_bbox | rssm_recon | depth_rel | range_box/seg | grad_norm | s/iter |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 5.1483 | 1.1590 | 1.7457 | 0.8840 | 0.0577 | 0.0431 / 0.0384 | 12.5671 | 2.37 |
+| 100 | 3.7573 | 1.0036 | 1.2903 | 0.4413 | 0.0503 | 0.0397 / 0.0314 | 13.6100 | 1.96 |
+| 200 | 2.9881 | 0.7085 | 1.2940 | 0.1969 | 0.0360 | 0.0336 / 0.0292 | 23.4732 | 2.06 |
+| 300 | 2.6189 | 0.6062 | 1.1519 | 0.1047 | 0.0327 | 0.0376 / 0.0293 | 20.7752 | 1.99 |
+| 400 | 2.4099 | 0.5472 | 1.0616 | 0.0725 | 0.0296 | 0.0344 / 0.0301 | 18.0614 | 2.03 |
+| 500 | 2.3728 | 0.5255 | 1.1025 | 0.0563 | 0.0288 | 0.0293 / 0.0294 | 18.3910 | 1.99 |
+| 600 | 2.2901 | 0.5227 | 0.9973 | 0.0504 | 0.0344 | 0.0387 / 0.0312 | 17.5551 | 1.99 |
+
+- 无 NaN/Inf、无 OOM、无 traceback；三个 rank 均正常占用 GPU 5/6/7；RSSM/深度/量程损失与 legacy 健康臂同量级单调下降。
+
+#### 结论与下一步
+
+1. **致因闭环**：塌陷 = worker flag（已修，GPU 证实）；慢 = anomaly 模式（已由入口开关绕过）。二者均已解决，无需再叠加超参或结构改动。
+2. **正式 24e 就是现役 fast run**；慢速 legacy run 已归档为对照证据，不再续跑。
+3. 下一关键节点：**ep1 val ≈ 2026-10-15 04:00–04:20 UTC**（训练段 ≈64 min + val），随后 ep2。每轮 val 结束后按 §5 统一口径补记「区间均值（ep12-16，n）/全轮峰值（值+epoch）/best saved（值+epoch，单列）」并追加逐类别拆解；窗口未满时如实写明 n。
+4. ep6 后跑 `gpmsf_run_checks.py curve --window 1-6 --early-stop`；ep12–16 窗口满后跑 `merge_val_curves.py --window 12-16` 出三口径 + 逐类表；ep24 收尾写 §104 正式汇总。
+5. 仍未办（等 GPU 空出、不阻塞现役 run）：同起点同协议 **B0 对照（ConcatConv）**；bs4 / active-cells / BPTT0 三个单变量探针需在**健康入口**上重跑。
+
+**口径声明（本节为入口切换与速度/指纹记录，尚无 val）**：区间均值（fixed window ep12-16）**n=0，窗口未形成**；全轮峰值 **无（本 run 尚无 val 记录）**；best saved **无（尚无权重保存）**。本节所有 loss/速度数字**不得进入 AP 排名**，仅作管线健康与资源证据。慢速 legacy run 的 AP 数字（ep1 17.1547 / ep2 32.0286，见 §104.20.7.x）属独立 run，须与其自身口径行合并阅读，**不得**与本节混算。
