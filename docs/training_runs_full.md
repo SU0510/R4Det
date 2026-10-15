@@ -22131,3 +22131,191 @@ CUDA_VISIBLE_DEVICES=4 python3 me_rssm/sanity/probe_rssm_common_mode.py \
 5. 本条与 §104.32 阶梯的关系：**不冲突、但重排序** —— BPTT3（arm A）仍在跑（chain arm A 等待启动），它检验「递归梯度」；本节的证据说明**残差量级/公共图问题**更可能是当前 AP 的紧瓶颈，建议 arm A 跑完后先做上面第 1 项（推理期、零训练成本、~30 min）。
 
 **统一口径**：本节**无新 val 点**（全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线）。所引用 checkpoint 的三口径为：区间均值（fixed window **ep12-16**, n=5）= **41.9185**；全轮峰值 = **43.1449 @ep15**（该 epoch 无权重落盘）；best saved = **42.2904 @ep16**（逐 epoch 曲线见 §104.21/§104.24 系列，ep1–ep21 完整）。本 run 内 reference = 42.2445，与历史记录差 −0.046（§104.37.2）；**本节所有 Δ 均为本 run 内、对同一 reference 的配对差值**。
+
+---
+
+### 104.38 残差尺度 / 公共模式诊断：ep16 冻结权重上的推理期反事实（2026-10-15 16:45–19:22 UTC，GPU 4）
+
+**用户问题（Annotation 1「残差尺度/公共模式诊断」原文要点）**：先不改 h/z 维度、不训练新模型，只对**冻结的 ep16** 做**推理期反事实干预**，回答「问题到底是 residual 太大，还是 detector head 已经完全依赖 residual」。具体要求：
+（1）**residual scale 扫描** α∈{0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.25}，**只改** `residual = output_proj(z_t)`，不动 h_t/z_t、posterior_mu、prior_mu、`h_state`/`z_state` 写回、历史回放输入（否则就不再是残差尺度诊断，而变成状态动力学干预）；
+（2）**common mode 扣除** β∈{0, 0.25, 0.5, 1.0}，`c = mean_i output_proj(z_i)`，calibration 与 evaluation **必须 disjoint**，且必须加**两个对照**（随机空间图 + 不同 calibration 子集 A/B 交叉）；
+（3）按用户 §7 判定表落结论，并回答 §8：**能否进入 h/z 降维**。
+
+**一句话结论：用户 §7 判定表的 Case B 成立（head 已依赖 residual 的绝对幅度），且公共图不能被扣除。** 在 ep16 冻结权重上：
+
+- **α=0.75 勉强持平，α≤0.5 立刻崩**：canonical AP reference **42.2445** → α=0.75 **42.0423**（**−0.20**，基本持平）→ α=0.5 **34.3706**（**−7.87**）→ α=0.25 **22.2762**（**−19.97**）→ α=0 **2.9495**（**−39.30**）。**不存在「压低残差幅度仍保持 AP」的平台**（Case A 要求的 0.75/0.5/0.25 近似持平完全没有出现）⇒ 不是「residual 过大但有冗余」，而是这个 head 的读出契约就是 `raw + 7.87× 残差`。
+- **放大同样敏感**：α=1.25 **37.3926**（**−4.85**）⇒ 最优量级就在 1.0 附近，「尺度过大」这一侧有 ~5 AP 的代价，但**远小于**缩小侧的代价。
+- **公共图扣不掉**：β=0.25 仅 **−0.31**；β=0.5 **−4.55**；β=1.0（扣掉 256 样本均值图）**2.7368**（**−39.16**）——**比整段残差清零（scale_0 = 2.9495）还差**；随机置换图 β=1 **0.0784**（**−41.82**，更差）。A/B 半集交叉（128/128）与全集几乎一致（**2.7214 / 2.7612**，三者极差 0.040）⇒ 不是校准噪声或数据泄漏。
+- **⇒ §8 的前置条件不成立**：frozen 权重上既不能推理期缩放，也不能直接扣公共图；`latent_dim 256→64` 这类降维**必须等 readout 重新设计并重训之后**再做，否则会在一个「残差即主表征」的骨架上叠加分布外输入，量到的只能是崩坏。
+
+#### 104.38.1 工具、冻结对象与运行事实
+
+| 项 | 值 |
+|---|---|
+| 主电池（新增独立探针） | `me_rssm/sanity/probe_rssm_residual_intervention.py`（**运行版本** sha256 `b1e2a1fec32b…aca3`；**现版本** `43cdc792fa5c…c476`，见 §104.38.3） |
+| canonical 重打分器（新增） | `me_rssm/sanity/rescore_residual_intervention.py`（sha256 `2b67ef1f4050…171a`；先 pin legacy flag 再 import，重放已落盘 dumps） |
+| config | `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`（sha256 `2dd4ee40ecfb…808b`，`seq_len=4`） |
+| checkpoint | `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth`（sha256 `5fef10ba79ae…6283`，BPTT1 主线，非 A2-R / 非 GP-MSF） |
+| val infos | `/data/TJ4D/TJ4D_infos_val.pkl`（sha256 `8c27e699d11f…9af6`，**未变**） |
+| 相关源码 sha256 | `R4Det.py 35bf983b957f…d785`；`rssm_fusion.py c5b2091eafd9…6014`；`TJ4D_dataset.py 0727a007c9c8…10a0`；`kitti_utils/eval.py af4079a3beee…f152`；`eval_dump_c.py 0bc230782c3b…4098`；`probe_history_necessity.py 495bc5973569…c74c`；`probe_rssm_common_mode.py 496eda4ac758…d8c` |
+| **干预面（唯一改动处）** | `fusion.output_proj` 的 **forward hook 只改它的 output**（= `output_proj(z_t)`），且用 `book['role']` 只作用于**当前帧**，历史回放原样返回。h/z 写回（`self.h_state = h_t.detach()` / `self.z_state = z_t.detach()`）在 `output_proj` **之后**，因此干预不可能污染下一帧状态 |
+| 权重重不可变性 | `state_sha = f578ab4891251b7073e4a995c4a23fb7a312ca839d10fcf49c877f4affa27bc7`（**与阶段 0 相同**）；`state_digest = c09630062e69b7c4…e7d3`、`state_store_norm_sha = 5bc96724d0cae32a…2eb9`（32 个存样点、h/z 双模长），**16 臂全一致**；`input_sha_identical_within_family` 三族全 True |
+| 运行事实（主电池） | GPU 4（本机唯一 idle 卡，属 AGENTS.md「尽量用 5/6/7」的**例外**）；samples_per_gpu=4、workers=2、seed=0、shuffle=False；16 臂，墙钟 **8376.6 s**（16:45:32 → 19:05:09 UTC）。**现役 run 全程未触碰**：本节运行时段内 5/6/7 上是 §104.31 续训后的 BPTT0 run **pgid 1339867**（3 rank，09:39:35Z 起）+ 等待中的 arm-A chain **pgid 1340073**（二者均为只读观察，未发任何信号）；§104.21 时代的旧 driver pgid 995373 已不存在（§104.37.1 表中写的「pgid 995373」是当时的陈旧进程号，实质结论「未触碰现役 run」不变，此处更正） |
+| 运行事实（重打分 + 修复门控） | 19:11:47–19:22:23 UTC canonical 全 16 臂重打分（`nice -n 10`，632.4 s，与修复门控**并发共用 GPU 4**）；19:11:49–19:21:54 UTC 修复后单臂复现门控（603.4 s） |
+| arm 样本数 | 9 臂（reference / identity / scale_*）跑**全 val 2040**；7 臂（common_*）只跑 **1784 = 2040 − 256 校准样本**（calibration-disjoint） |
+| 校准集构造 | 256 个**等距** val 索引（`linspace(0, 2039, 256)`，步长≈8）；`mapA` = 偶数位 128，`mapB` = 奇数位 128；**评估集不含任何校准索引**，且前向一律走 `IndexSubset`（原始 `data_infos` 不动 ⇒ image_idx 连续性保留、历史有效性不被破坏，见 §104.37.8 坑 1） |
+| 逐样本在线统计 | `raw_norm / residual_norm / output_norm / delta_norm` 只做在线累加聚合（不在 GPU 存 h/z）；paired 差异只对阶段 0 选定的同一组 **32 个** store 索引做 |
+
+复现命令：
+
+```bash
+# 16 臂主电池（约 140 min）
+CUDA_VISIBLE_DEVICES=4 python3 me_rssm/sanity/probe_rssm_residual_intervention.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py \
+  --checkpoint /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth \
+  --out-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/residual_intervention_ep16 \
+  --calibration-count 256 --samples-per-gpu 4 --workers 2
+# canonical（legacy box3d）重打分：必须先 pin flag，再 import 任何 mmdet3d（约 11 min）
+CUDA_VISIBLE_DEVICES=4 nice -n 10 python3 me_rssm/sanity/rescore_residual_intervention.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py \
+  --run-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/residual_intervention_ep16
+# 修复后的同臂门控（约 10 min）：应打印 3D_mod=42.2445
+CUDA_VISIBLE_DEVICES=4 python3 me_rssm/sanity/probe_rssm_residual_intervention.py \
+  --config ... --checkpoint ... \
+  --out-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/residual_intervention_fixcheck_ep16 \
+  --arms reference
+```
+
+产物（`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/`）：
+`residual_intervention_ep16/{report.json, common_maps.pt, <arm>/{predictions.pkl, ap.json, summary.json}, canonical/<arm>.json, canonical_report.json}`、
+`residual_intervention_fixcheck_ep16/{report.json, reference/}`。
+`report.json` sha256 = `da4bd607d180…ead9`（= `canonical_report.json` 里记录的 `probe_report_sha`，证明重打分消费的就是这份 dump）。
+
+#### 104.38.2 门控：probe 自身不改变数值
+
+| 门控 | 读数 | 判定 |
+|---|---|---|
+| `identity` 臂（装好 hook + `extract_feat` 包装 + 状态记录器，零干预） | 与 reference 预测 SHA 相同（`39a54434c3fc884fe90dfb36cd5e54483486b28b7361d6b55d83df77f63a4883`，与**阶段 0** 同一 SHA） | **bit-exact PASS** |
+| `scale_1.0` 臂（走真正的干预代码路径、α=1） | 同一 SHA、全 81 个 AP key 无差异 | **bit-exact PASS** |
+| **状态隔离**（本实验最关键的隔离条件） | 16 臂 `state_digest` / `state_store_norm_sha` 全等；`input_sha_identical_within_family` 三族全 True；`state_sha` 与阶段 0 相同 | **PASS**（h/z 轨迹逐位未变） |
+| 冻结权重 sha | 与 §104.37 同：`f578ab4891251b7073e4a995c4a23fb7a312ca839d10fcf49c877f4affa27bc7` | PASS |
+| 分类分布 | canonical 全 16 臂只有 **14** 个互异预测 SHA（reference/identity/scale_1.0 三者合一） | PASS |
+
+#### 104.38.3 ⚠️ 评估口径事故（必须留痕）：in-run 39.5118 vs canonical 42.2445
+
+**症状**：主电池 in-run 的 reference AP = **39.5118**，比阶段 0 与历史记录（**42.2445**）低 2.73，同时 Truck_3D_mod_strict 21.5506 vs 28.9104、Car 55.4182 vs 58.3562。
+
+**根因（已定位并证明）**：探针把 `training_old_version.use_old_version()` 放在 `main()` 里调用，**晚于**模块级兄弟 import（`probe_rssm_common_mode` → `radar_motion_chain` → `mmdet3d.core.bbox.structures`）。`base_box3d` / `lidar_box3d` / `box_3d_mode` 在 **import 时**就把 `TRAINING_OLD_VERSION` 快照成 `False`，之后 pin flag 已经不起作用。两个后果都实测到了：
+1. **dataloader 的 GT payload 变了**：与阶段 0 的 batch 指纹只有 **3/510** 巧合相同（在 pin 顺序正确的重放脚本里 **510/510** 全部相同）；
+2. **evaluator 的 `convert_valid_bboxes`（−π yaw hack / `limit_yaw` / `convert_to`）变了**：AP 39.5118 而不是 42.2445。
+
+**证明链（三重）**：
+- 用 **pin-flag-first** 的重打分器对**同一份 dump** 重跑本仓库自己的 `dataset.evaluate` → reference **42.2445**；
+- 修复后的探针 in-run 单臂门控（`residual_intervention_fixcheck_ep16`，19:11:49–19:21:54）→ in-run **42.2445**，`legacy_box3d_flags = {'root': True, 'base_box3d': True, 'lidar_box3d': True, 'box_3d_mode': True}`；
+- 修复门控的 `input_sha` **等于阶段 0 的 `input_sha`**、`prediction_sha` 不变（仍是 `39a54434…`）、`state_sha` 不变 ⇒ 变的只是「读 GT/算 AP 的口径」，**模型行为逐位未动**。
+
+**已排除**：预测不同（SHA 相同）、val infos 变化（SHA 未变）、DontCare 剥离（该 val 集 0 条）、dataset 重复构建、RNG/seed、建图/CUDA、eval 模块改动（`af4079a3beee…f152` 未变，且 mtime 早于两次运行）。
+
+**对旧结论的影响**：**§104.37 不受影响**——它的 reference 就是 42.2445（与 canonical 一致），且其 batch 指纹与 pin-flag 顺序下的重放一致。本节因此**同时给出两列**：`in_run`（事故口径，仅作内部一致性参考）与 `canonical`（与历史记录同口径，**唯一可用于横向对照**）。两列排序与量级一致（例：α=0.25 in-run −17.79 vs canonical −19.97），所以方向性结论不变，但**所有 AP 级数字一律引用 canonical 列**。
+
+#### 104.38.4 表 A：residual scale 扫描（canonical；全 val 2040 样本/臂）
+
+唯一变量：`output = feat + α·output_proj(z_t)`；α=1.0 即原样。
+
+| α | arm | 3D_easy | **3D_mod** | 3D_hard | BEV_mod | Car_3D | Truck_3D | Ped_3D | Cyc_3D | **Δ3D_mod** | in_run 3D_mod | out/raw | feat L2/ref | head L2/ref |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | scale_0 | 3.3840 | **2.9495** | 2.8840 | 6.5290 | 2.8343 | 1.2698 | 4.8788 | 2.8152 | **−39.2950** | 2.5538 | 1.000 | 0.9437 | 0.5845 |
+| 0.125 | scale_0.125 | 15.9112 | **13.8782** | 13.5259 | 23.4559 | 12.7491 | 5.8747 | 17.2481 | 19.6408 | **−28.3663** | 13.5960 | 1.510 | 0.8257 | 0.5115 |
+| 0.25 | scale_0.25 | 25.2179 | **22.2762** | 21.6148 | 34.6810 | 20.9710 | 12.9863 | 23.1356 | 32.0122 | **−19.9683** | 21.7248 | 2.344 | 0.7078 | 0.4384 |
+| 0.5 | scale_0.5 | 37.3276 | **34.3706** | 33.2177 | 45.4778 | 39.0350 | 25.1253 | 29.5588 | 43.7633 | **−7.8739** | 32.7697 | 4.209 | 0.4718 | 0.2923 |
+| 0.75 | scale_0.75 | 44.0627 | **42.0423** | 40.6322 | 48.8644 | 57.5043 | 29.2683 | 30.3471 | 51.0496 | **−0.2022** | 39.7649 | 6.137 | 0.2359 | 0.1461 |
+| 1.0 | scale_1.0 = reference | 44.2059 | **42.2445** | 40.7985 | 49.0661 | 58.3562 | 28.9104 | 28.3193 | 53.3919 | **0.0000** | 39.5118 | 8.083 | 0.0000 | 0.0000 |
+| 1.25 | scale_1.25 | 40.1292 | **37.3926** | 36.2416 | 47.4723 | 47.7596 | 20.9507 | 27.0234 | 53.8369 | **−4.8519** | 34.5817 | 10.038 | 0.2359 | 0.1461 |
+
+- **形状判读**：曲线在 α=1.0 附近**单峰**（0.75 ≈ 1.0 ≫ 1.25 > 0.5 ≫ 0.25 ≫ 0.125 ≫ 0），减小侧斜率远大于增大侧（−0.5α 换 −7.87 AP，+0.25α 只换 −4.85 AP）。⇒ **Case B**：head 已经把残差的**绝对幅度**吃进读出契约，不存在「小残差精修」的冗余空间。
+- **与阶段 0 的交叉验证**：本臂 **scale_0 = 2.9495** 与阶段 0 独立实现的 `direct_only`（残差路径整体清零）**2.9495 完全相同**；α=0 与 `zero_z`=2.7108 也同量级（后者连 h 也停摆）。⇒ 两条独立代码路径、两次独立运行给出一致读数。
+- **逐类别**：α 减小对 **Car 最狠**（α=0.5 时 Car −19.32，Cyc −9.63，Truck −3.79，Ped 反而 +1.24）；α=1.25 的损失集中在 **Car(−10.60)/Truck(−7.96)**，Ped/Cyc 几乎不动（Cyc 甚至 +0.45）。⇒ residual 的**幅度**主要承载 Car/Truck 的 3D 回归，Ped 更依赖 raw 旁路。
+
+#### 104.38.5 表 B：common mode 扣除 + 两个必需对照（canonical；1784 样本/臂）
+
+`r ← r − β·c`，`c` = 256 个等距 val 样本上 `output_proj(z_t)` 的均值图（shape `(C,H,W) = (256,216,248)`，`map_rms = 1.0299`、`abs_mean = 0.7755`、sha `1afb13bc6d4f…3dff`）。**配对基线是 `common_beta_0`（同 1784 索引集）**，不是 reference（reference 是 2040 全集，二者差 −0.3463 单纯来自索引集不同）。
+
+| β / 图 | arm | **3D_mod** | Car_3D | Truck_3D | Ped_3D | Cyc_3D | **Δ vs β=0** | in_run 3D_mod | out/raw | feat L2/ref | head L2/ref |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0（**配对基线**） | common_beta_0 | **41.8982** | 58.3585 | 28.5236 | 27.6068 | 53.1041 | **0.0000** | 39.3095 | 8.080 | 0.0000 | 0.0000 |
+| 0.25 | common_beta_0.25 | **41.5881** | 56.6718 | 29.1239 | 27.9468 | 52.6100 | **−0.3101** | 38.2496 | 6.408 | 0.2194 | 0.1416 |
+| 0.5 | common_beta_0.5 | **37.3480** | 48.6511 | 26.2815 | 23.7849 | 50.6743 | **−4.5502** | 33.8459 | 4.865 | 0.4388 | 0.2833 |
+| 1.0 | common_beta_1.0 | **2.7368** | 3.3987 | 2.3184 | 3.5824 | 1.6476 | **−39.1614** | 2.2782 | 2.990 | 0.8775 | 0.5666 |
+| 1.0 + **随机置换图** | common_random_map_beta_1.0 | **0.0784** | 0.1231 | 0.0105 | 0.0266 | 0.1533 | **−41.8198** | 0.0760 | 10.370 | 0.8775 | 0.4956 |
+| 1.0 + **mapA（偶位 128）** | common_mapA_beta_1.0 | **2.7214** | 3.3546 | 2.3045 | 3.5854 | 1.6409 | **−39.1768** | 2.2639 | 2.993 | 0.8760 | 0.5655 |
+| 1.0 + **mapB（奇位 128）** | common_mapB_beta_1.0 | **2.7612** | 3.4457 | 2.3300 | 3.6165 | 1.6524 | **−39.1370** | 2.3152 | 2.991 | 0.8791 | 0.5627 |
+
+- **剂量曲线是强超线性的**：β=0.25 只 −0.31，β=0.5 −4.55，β=1.0 −39.16。前 1/4 量几乎无代价，但**没有可用的中间工作点**（β=0.5 已经掉 4.55）⇒ 「靠扣公共图换轻量化」不成立。
+- **对照 2（不同 calibration 集）通过**：全集（256）/mapA（128）/mapB（128）三者 2.7368 / 2.7214 / 2.7612，极差 **0.040** ⇒ 公共图估计**不是**单批噪声或数据泄漏的产物；估计本身很稳。但**结论是「不能扣」，不是「该扣」**。
+- **对照 1（随机空间图）**：随机**置换**图 β=1 → **0.0784**，比真实公共图更差，且 out/raw **升到 10.370**（扣错位的场均不抵消能量，反而叠加）。**这个对照不能作干净的「结构 vs 无结构」检验**（它并没有扣掉公共场，而是把它换成同能量的错位版本），它的价值是两点：(a) 真实公共图比同能量随机场**至少好 2.66 AP** ⇒ 公共图确实携带 head 依赖的**真实空间结构**（不是任意 bias 都可替代）；(b) 幅度**不能**解释崩溃——α=1.25 的 out/raw=10.038 只掉 4.85，而随机图 out/raw=10.370 掉 41.82 ⇒ head 对「输入空间场被置换」极度敏感。
+- **β=1 比 α=0 还差（2.7368 < 2.9495）**：扣掉均值图后**仍保留 14.4% 的样本特异残差能量**（§104.37.5，特异 RMS ≈0.41，是 raw RMS 0.164 的 ~2.5 倍），却比「残差全清零」更差 ⇒ **特异部分不能脱离公共场独立工作**：head 学到的是 `(公共场 + 特异扰动)` 的联合读出，公共场是**载体/先验**，不是可丢弃的偏置。
+- **逐类别**：β=0.25 的 −0.31 几乎全落在 Car（−1.69，其余三类 +0.60/+0.34/−0.49）；β=0.5 的 −4.55 仍以 Car 为主（Car −19.71 / Cyc −2.43 / Ped −3.82 / Truck −2.24）⇒ 公共图扣除的伤害**高度类别不对称**，与用户 §7 最后一行「只影响某一类别 ⇒ 公共图可能类别/距离相关」相呼应，但方向是**删除有害**，所以处置仍是「不直接删除」。
+
+#### 104.38.6 量级与 head 相对 L2（paired，32 个存样点；与评估器口径无关，两列通用）
+
+| 量 | reference 读数 |
+|---|---|
+| `raw_norm`（当前帧 BEV） | mean **553.64**（median 503.87，p10 484.22，p90 532.94） |
+| `residual_norm` = ‖output_proj(z_t)‖ | mean **4061.77**（median 4069.45，p10 3851.85，p90 4326.74） |
+| `output_norm` = ‖feat + resid‖ | mean **4187.57** |
+| `delta_norm` = ‖output − feat‖ | mean **4061.77**（按构造与 residual 相同） |
+| **residual / raw** | mean **7.8688**（median 8.0793，p10 7.3822，p90 8.7124；含 13 个 fallback 样本；阶段 0 在 2027 个有效样本上是 7.909/8.085/7.413/8.713，一致） |
+| 校准均值图能量占比 | ‖c‖ = `map_rms·√(CHW)` = 3813.35，占平均 ‖r‖(4061.77) 的 **93.9%**（⇒ 能量比 ≤0.88，与 §104.37.5 的 32 样本估计 `common_frac=0.8563` 同量级） |
+
+- **head 相对 L2 与 AP 依然不同向（再次复现 §104.37 坑 3）**：`head_l2/ref` 0.5115（α=0.125，−28.37 AP）vs 0.4956（随机图 β=1，−41.82 AP）vs 0.5666（β=1，−39.16 AP）——**几乎相同的 head 扰动对应 13.5 AP 的差距**；反过来 0.1461（α=0.75，−0.20 AP）与 0.1461（α=1.25，−4.85 AP）**完全相同**。⇒ 机制验收只能用 AP，head-L2 不能作准入判据。
+- 所有 Δ 都是**同一评估口径内**的配对差值：scale 族对 reference（2040），common 族对 common_beta_0（1784）。
+
+#### 104.38.7 逐臂机制归因
+
+1. **`scale_0`（2.9495）= 阶段 0 `direct_only`（2.9495）**：残差是读出主项，清零即毁。它与 `zero_z`（2.7108）同量级 ⇒ 本 head **不是**在 raw 上做小的时序修正。
+2. **α 单峰 + 两侧不对称**：0.75 只 −0.20 而 0.5 就 −7.87 ⇒ 契约的「有效带宽」只有 [0.75, 1.0]；这不是「幅度冗余」，是**幅度即信息**（回归头把幅值当尺度用）。
+3. **common mode 是载体不是偏置**：β=1 扣掉 88% 能量却比 α=0 更差 ⇒ 特异残差必须骑在公共场上才能被读出。
+4. **公共图是真实的、可稳定估计的**（A/B 极差 0.040），但**不可删除**（每个 β>0 都是负收益）。
+5. **两类干预的失败方式不同**：缩放是「降幅 → 单调崩塌」；扣均值是「改分布 → 断崖（β 0.25→1.0 从 −0.31 到 −39.16）」；随机置换是「错位 → 完全失效（0.08）」。
+6. **与阶段 0 的机制图一致**：§104.37 的 `shuffle_history −7.18` 已经证明历史内容被逐帧对齐使用；本节进一步说明**历史只能通过一个「大幅值残差」通道进入 head**——这正是 `shuffle_z −13.71` 比 `shuffle_history −7.18` 更狠的原因。
+
+#### 104.38.8 用户 §7 判定表逐行映射
+
+| 用户表的观测 | 本 run 实测 | 命中 | 对应动作 |
+|---|---|---|---|
+| alpha 降到 0.25，AP 基本保持 | α=0.25 **−19.97**（0.5 已 −7.87，0.75 才 −0.20） | ✗（Case A 不成立） | 不能走 current-first + bounded residual 的**推理期**路径 |
+| alpha 降低立刻崩溃 | 0.75→0.5 一档掉 **7.87**；0.5→0.25 再掉 12.09 | **✓ Case B** | **重新训练 readout**，不能只推理缩放（见 §8 方案） |
+| beta=1 AP 提升 | β=1 **−39.16**（0.25/0.5 也全负） | ✗ | 不做「训练期去均值」 |
+| beta=1 AP 下降 | β=1 −39.16 且比 α=0 更差 | **✓** | 公共图被 head 用作先验/校准 ⇒ **不直接删除**，最多考虑可学习缩放/门控 |
+| real 有效、random 无效 | real 2.7368 vs random 0.0784：real **更好 +2.66**，但**两者都崩** | 部分（结构真实，但都不可扣） | 公共图有真实空间结构；**不是**任意 bias 效应，但**不能**据此删图 |
+| real/random 都有效 | —（两者都是负收益） | ✗ | 无需转 channel-wise normalization |
+| 只改善某一类别 | 伤害集中在 Car（β=0.5：Car −19.71，其余 −2.2～−3.8） | **✓（方向为「只伤害」）** | 公共图与类别/回归尺度相关；后续如要做，需按类别/距离分组 |
+| scale 和 common 都无明显影响 | 两者都**极显著**（−39.3 / −39.2） | ✗ | 85.6% 能量分解**不等于**功能重要性——本节正是把它变成功能证据：公共场是**功能必需的载体** |
+
+#### 104.38.9 结论与下一步（含 §8 gating）
+
+**结论**
+1. **Case B 成立**：head 已完全依赖 residual 的绝对幅度（读出契约 ≈ `raw + 7.87×残差`）。任何「推理期缩残差」或「直接扣公共图」的方案都会把 AP 打到 ~3 以下。
+2. **公共图是载体（先验/校准），不是可丢弃的公共偏置**：它可被 head 吸收成常数这一点（§104.37.5）**不**意味着可以删除；删除后即使保留 14.4% 特异能量也比残差清零更差。
+3. **α=0.75 的 −0.20 是本 run 唯一的「近似免费」点**，但它小到无法与无重复测量的噪声区分（本 run 单一 checkpoint、单次运行，无误差棒），**不能**当作「可以整体乘 0.75」的依据，更不能当作正式性能。
+
+**下一步（§8 gating：先 readout，后降维）**
+1. **禁止**在 frozen 权重上继续做量级/公共图干预调参（本节已经给出上界：没有任何可用工作点）。
+2. **必须做的是训练期 readout 重设计**（用户 §8 的方案，单变量、重新训练）：
+   `current = current_proj(feat)`；`temporal = temporal_proj(z_t)`；`gate = sigmoid(gate([feat, z_t]))`；`output = current + gate · temporal`；
+   保守初版 `output = feat + 0.1·temporal`；更稳的一版是 `residual = output_proj(norm(z_t))`（对 z_t 先归一化再投影，从源头控制残差尺度）。
+   验收：`residual/raw` 应显著低于 7.87（目标 ≤1），且 α-扫描在 [0.5, 1.0] 出现**平台**（而不是本节这种单峰断崖）。
+3. **h/z 降维（256→128→64、hidden 128→96→64）只能在第 2 步之后**逐级单变量重训；本节证据说明现在降维会先摧毁唯一被 head 使用的通道。
+4. 与 §104.37.7 合并读：历史深度收益在 k=2 饱和，瓶颈是读出契约而非窗口长度 ⇒ **长窗口（seq_len=8）也排在 readout 重设计之后**。
+5. 与在跑实验的关系：本节完全在冻结权重上做（GPU 4），不占用、也不改变现役 BPTT 链（运行时段内为 pgid 1339867 + arm-A chain pgid 1340073，只读观察、未发信号）；BPTT3（arm A）继续按其预登记跑，其机制验收仍应包含 prior-only rollout（§104.32/§104.33）。
+
+#### 104.38.10 方法论坑（留痕）
+
+1. **`use_old_version()` 必须早于任何 mmdet3d / bbox 相关 import**（§104.38.3）。在 `main()` 里调用会静默降级 evaluator 与 GT payload，AP 差 2.73 而**预测逐位不变**——只看预测 SHA 会误判「一切正常」。**探针必须显式把 legacy flags 写进 report，并在 main 里 fail-fast 校验**（现版本已加 `legacy_box3d_flags()` + `SystemExit` 门）。
+2. **跨口径的绝对 AP 不能混用**：本节 in-run 列仅作内部一致性参考，横向对照一律 canonical。
+3. **arm 的配对基线必须与 arm 的索引集匹配**：common 族 1784 样本必须对 `common_beta_0`（−0.3463 的差异纯粹来自索引集），与 reference 的 2040 直接相减是错的。
+4. **随机图对照要看清它做了什么**：空间置换并**不**抵消公共场，反而把 out/raw 从 8.08 抬到 10.37 ⇒ 该对照不能当「同幅度但无结构」的干净基线；引用时只用于「结构真实 + 幅度不解释崩溃」两点。
+5. **公共图不可用 `/` 之外的数据排列**：本 run map shape `(256,216,248)` = `(C,H,W)`，与 fusion 输出一致；若排成 `(H,W,C)` 会得到看似合理但无意义的 β 曲线。
+6. **calibration/eval 必须 disjoint**，且子集只能通过 `IndexSubset` 提供（切片 `data_infos` 会让历史全部失效，§104.37.8 坑 1）；本 run 用的是用户给的**优先级 3**（val 内部 256/1784 不相交切分）而不是优先级 1（train split 统计），因此结论的适用边界是「val 分布上的公共场」；A/B 交叉已证明该估计不是单批噪声，但若将来要在训练期使用该公共场，仍需改用 train split 重新统计。
+
+**统一口径**：本节**无新 val 点**（16 臂 + 重打分全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线、不新增逐 epoch 数据）。所引用 checkpoint（`epoch_16.pth`，sha256 `5fef10ba79ae…6283`）的三口径为：**区间均值（fixed window ep12-16, n=5）= 41.9185**；**全轮峰值 = 43.1449 @ep15**（该 epoch 无权重落盘）；**best saved = 42.2904 @ep16**（仅用于 checkpoint 可用性，不参与性能排名）。本 run 内 reference = **42.2445**（canonical，与 §104.37 及历史记录一致；in-run 39.5118 为 §104.38.3 的评估口径事故）。本节所有 Δ 均为**同一口径内、对同一配对基线**的差值（scale 族 → reference/2040；common 族 → common_beta_0/1784）。
