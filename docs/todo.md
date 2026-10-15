@@ -7,6 +7,15 @@
 
 ## 进行中（GPU 5/6/7）
 
+- **现役正式 24e = BPTT0 + GP-MSF（2026-10-15 03:52:14 UTC 启动，§104.21）**：用户指令「换成 BPTT0+GP-MSF，与 noigdr 最高 43.x 那版对比」已执行。
+  - work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver pid 995038，**pgid 995373**，driver `me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（新增第 4 参数 `expected_bptt` 并断言进契约）。
+  - config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`；与 `_bptt1` 版**唯一差异 = `rssm_bptt_steps=0`**；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1。
+  - 旧 BPTT1 run（pgid 936187）已于 **03:50:44 UTC 受控停止**（仅自有 PG，停于 ep1 it1650、无权重落盘，零证据损失）；GPU 5/6/7 已核回到 7 MiB/0% 后重启。
+  - 三 rank receipt 均 `anomaly=off`；契约 PASS；`gate.log` 空；it50 指纹 **loss 5.1688 / cls 1.1601 / bbox 1.7658 / gn 13.1777** —— 与三个健康臂同带。
+  - **实测 1.70 s/iter**（BPTT1 为 2.02，基线 noigdr B0 为 1.54–1.56）；≈63 min/epoch ⇒ 24e 预计 **2026-10-16 05:00–05:30 UTC** 收尾。ep1 val ≈ **04:55 UTC**。
+  - [ ] **⚠️ 对照口径警告（未决）**：基线 `…_no2d_igdr_2x4_24e_seed1`（**区间均值 ep12-16 = 41.9185**；**全轮峰值 43.1449 @ep15**；best saved 42.2904 @ep16）是 **BPTT1 + ConcatConv**，而现役是 **BPTT0 + GP-MSF** ⇒ **BPTT 与融合各变一次，不能归因 GP-MSF**。要单变量归因需二选一：**(a)** 重跑 BPTT1+GP-MSF（即刚停掉那个）；**(b)** 补 **BPTT0+ConcatConv** 24e 配对对照（≈25 h 串行，现无此 run）。在补齐前，任何与 43.1449 的差值必须标注「双变量」。
+  - [ ] 逐轮 val 按统一三口径（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）补记入 §104.21 及后续小节，并追加逐类别拆解。
+
 - **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
   - bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；GPU 已释放）。其 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**（口径：区间均值 ep12-16 n=0；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1，`epoch_1.pth` 在盘）。
   - 三探针（16:59:25 UTC 起顺序执行，各自跑完 ep1 val 即受控停止）**全部塌缩**：①`bs2_active_bptt0` **0.2000** ②`bs2_active_bptt1` **0.5177** ③`bs2_dense_bptt0` **0.4012**（口径同上，各自 best saved = 同点，区间均值 n=0）。→ 单变量隔离**证伪**「bs4/active/BPTT0 任一单独致因」；但三探针与 104.18 现役 run **共用被污染 entrypoint**，故其致因归因**全部作废**（§104.19 结论 VOID）。

@@ -14,7 +14,9 @@
 #   (2.6x faster).  GPU-level confirmation is the ep1/ep2 gate + the it1-50
 #   window fingerprint logged by this driver.
 #
-# Usage: run_gpmsf_24e_runtime_fast.sh <config> <work_dir> <tag>
+# Usage: run_gpmsf_24e_runtime_fast.sh <config> <work_dir> <tag> [expected_bptt=1]
+#   expected_bptt is asserted against the resolved config so a BPTT0 run cannot
+#   silently be launched as BPTT1 (or vice versa).
 set -euo pipefail
 cd /home/lurui/workspace/R4Det
 source .envrc
@@ -26,6 +28,7 @@ export PYTHONWARNINGS=ignore
 CFG=${1:?config}
 WD=${2:?work_dir}
 TAG=${3:?tag}
+BPTT=${4:-1}
 GATE_RULES="1:5.0,2:10.0"
 LOG="$WD/controller.log"
 ANOMALY=off
@@ -37,7 +40,7 @@ if find "$WD" -maxdepth 1 \( -name "*.log.json" -o -name "epoch_*.pth" \) -print
   log "ABORT work dir not clean: $WD"; exit 1
 fi
 
-CFG="$CFG" python - <<'PY'
+CFG="$CFG" EXPECT_BPTT="$BPTT" python - <<'PY'
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ["CFG"])
@@ -47,12 +50,13 @@ assert cfg.optimizer_config.cumulative_iters == 2
 assert cfg.model.RCFusion.type == "GeometryPairedMultiScaleFusion"
 assert cfg.model.RCFusion.require_geo is True
 assert bool(cfg.model.RCFusion.get("active_cells_only", False)) is False
-assert int(cfg.model.get("rssm_bptt_steps", 1)) == 1
+assert int(cfg.model.get("rssm_bptt_steps", 1)) == int(os.environ["EXPECT_BPTT"])
 assert str(cfg.load_from).endswith("checkpoints/pretrained_tj4d.pth")
 assert cfg.get("resume_from") is None
 assert cfg.runner.max_epochs == 24
 assert cfg.checkpoint_config.interval == 1
-print("contract PASS: fixed runtime entrypoint (anomaly off), bs2+GA2 dense GP-MSF bptt=1 pretrained 24e")
+print("contract PASS: fixed runtime entrypoint (anomaly off), bs2+GA2 dense GP-MSF "
+      "bptt=%s pretrained 24e" % os.environ["EXPECT_BPTT"])
 PY
 
 # the fixed wrapper must actually carry the legacy flag fix, otherwise abort
@@ -75,7 +79,7 @@ SEED=0 setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly "$ANOMALY" --deterministic --work-dir "$WD" \
   < /dev/null > "$WD/train.log" 2>&1 &
 CHILD=$!
-log "START tag=$TAG entrypoint=runtime_fixed(anomaly=$ANOMALY) config=$CFG work_dir=$WD pgid=$CHILD gate=$GATE_RULES"
+log "START tag=$TAG entrypoint=runtime_fixed(anomaly=$ANOMALY) bptt=$BPTT config=$CFG work_dir=$WD pgid=$CHILD gate=$GATE_RULES"
 
 reason=""
 while kill -0 "$CHILD" 2>/dev/null; do

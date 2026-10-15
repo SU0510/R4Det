@@ -20267,5 +20267,87 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 
 **口径声明（本节为配置/兼容性审计，无新 val）**：区间均值（ep12-16）**n=0**；全轮峰值 **本节不产生**（引用 REF/legacy 数字时均带各自 epoch 标注）；best saved **本节不产生**。本节数字不得进入 AP 排名。REF 与 legacy 的历史 AP 数字分属各自 run，**不得与本 run 混算**。
 
+### 104.21 切换到 BPTT0 + GP-MSF 正式 24e（2026-10-15 03:50–03:57 UTC）+ 速度三分拆 + 对照口径警告
+
+**用户指令（2026-10-15）**：需要的是 **BPTT0 + GP-MSF**；要与 noigdr 最高「43 点几」那一版对比加 GP-MSF 是否有提升；并继续压缩训练时间。
+
+#### A. 停 / 启事实
+
+| 项 | 停掉的 BPTT1 run | 现役 BPTT0 run |
+|---|---|---|
+| work_dir | `gpmsf_formal24e_fast_seed0` | `gpmsf_formal24e_dense_bptt0_seed0` |
+| config | `…_gpmsf_formal24e_dense_bptt1.py` | `…_gpmsf_formal24e_dense_bptt0.py` |
+| BPTT | 1 | **0** |
+| pgid / driver pid | 936187 / 935940 | **995373** / 995038 |
+| 起 | 2026-10-15 02:54:00 UTC | **2026-10-15 03:52:14 UTC** |
+| 停 | **2026-10-15 03:50:44 UTC**，停止点 **ep1 it1650/1902** | — |
+| 停止性质 | 受控，**仅自有进程组**；未及 ep1 val，**无权重落盘**，故停止零证据损失 | — |
+| 停止后资源 | GPU 5/6/7 回到 **7 MiB / 0%**（已核） | — |
+
+- **两份 config 的关系**：`_bptt0` 与 `_bptt1` 都以 `…_igdr_gpmsf.py` 为 `_base_`，均只加 `checkpoint_config=dict(interval=1)`；`_bptt0` 额外只有 `model = dict(rssm_bptt_steps=0)` ⇒ **唯一差异 = BPTT**，其余（bs2+GA2、dense GP-MSF、`require_geo`、pretrained 初始化、24e cosine + KL schedule、seed0）逐 key 相同。
+- **driver 泛化**：`run_gpmsf_24e_runtime_fast.sh` 增加第 4 个参数 `expected_bptt`，并把它**断言进启动前契约**（防止 BPTT0/BPTT1 误配），日志 `START … bptt=$BPTT …`。BPTT0 契约校验 **PASS**。
+- 三 rank receipt（pid 995385/995386/995387）全部 `detect_anomaly_requested=off` / `detect_anomaly_effective=false`；`gate.log` 为空 ⇒ ep1 ≥5.0 未触发。
+- 只读 watcher 已切到新 run：`/data/lurui/work_dirs/gpmsf_watch/formal24e_bptt0_status.log`（旧 watcher 已停）。
+
+#### B. 对标基线（用户所指「noigdr 最高四十三点几」）
+
+- run：**`fgfull_N4_no2d_igdr_2x4_24e_seed1`**
+- **统一口径**：**区间均值（ep12-16, n=5）= 41.9185**；**全轮峰值 = 43.1449 @ ep15**（ep15 为奇数、`checkpoint_interval=2` 故**无对应权重**）；best saved = **42.2904 @ ep16**（仅 checkpoint 可用性，不参与排名）。
+- 三 seed 全轮峰值：40.3853 / **43.1449** / 41.9586，均值 41.8296 ± 1.3843。
+- **配置（已核对其 work_dir 内 config 副本）**：`samples_per_gpu=2` + `cumulative_iters=2`（等效 batch 12）、**`RCFusion.type = ConcatConvFusion`**、**`rssm_bptt_steps` 未被覆盖 ⇒ 取默认 1（即 BPTT1）**。
+
+#### C. ⚠️ 对照口径警告（必须先读）
+
+- 现役新 run = **BPTT0 + GP-MSF**；43.1449 基线 = **BPTT1 + ConcatConv**。
+  ⇒ **两个变量同时改变**（BPTT 与融合），因此**不能**用这两个数字回答「加 GP-MSF 是否有提升」，其差值也无法归因到 GP-MSF。
+- 要单变量归因，**二选一即可**：
+  - **(a) BPTT1 单变量**：43.1449（BPTT1+ConcatConv）↔ **BPTT1+GP-MSF**。该 run 正是 03:50 被停掉、只跑到 ep1 it1650 的那个，**需重跑**；
+  - **(b) BPTT0 单变量**：**BPTT0+ConcatConv** 24e 对照（现**无**该 24e run，只有 probe 配置 `configs/r4det/…_no2d_igdr_bptt0.py` 与 `…_bptt0_bs4.py`）↔ 本次 BPTT0+GP-MSF。
+- **现无 (b) 的配对 run** ⇒ 本次 BPTT0+GP-MSF 跑完后，若直接与 43.1449 作差，**必须在记录里标注「BPTT 与融合各变一次」**，不得写成 GP-MSF 单变量增益。
+- 该警告已同步写入 `docs/todo.md` 待办。
+
+#### D. 速度：相对基线由 3.36× 压到 1.10×（逐项拆开）
+
+| 臂 | 入口 | anomaly | BPTT | s/iter（中位） | 相对 B0 |
+|---|---|---|---|---|---|
+| noigdr **B0** seed0 / seed1 / seed2 | legacy | ON | 1 | **1.564 / 1.556 / 1.543** | 1.00× |
+| GP-MSF dense | legacy | ON | 1 | 5.22 | **3.36×** |
+| GP-MSF dense | runtime_fixed | **OFF** | 1 | 2.02 | 1.30× |
+| **GP-MSF dense（现役）** | runtime_fixed | OFF | **0** | **1.70** | **1.10×** |
+
+**三步拆解**：
+1. **anomaly 税：5.22 → 2.02（÷2.58）**。§103.7 已定因——GP-MSF 单次调用 **27,105 个 kernel**（B0 的 ConcatConv 仅 **16**），而 `torch.autograd.set_detect_anomaly(True)` **按算子数收费**，正好命中该弱点。
+2. **BPTT1 → BPTT0：2.02 → 1.70（÷1.19）**。`mmdet3d/models/detectors/R4Det.py:1553` 的 burn-in 路径把 3 个历史帧放在 `torch.no_grad()` 下 ⇒ GP-MSF **反向次数由 4×/step 降到 1×/step**；同时每卡显存由 ~21.4 GB 降到 **~13.5 GB**（log `memory` 计数 10,354→10,357 MiB）。
+3. **残余 GP-MSF 成本**：1.70 vs B0 ≈**1.53**（B0 开 anomaly 只贵 1.6%，§103.7：11.30→11.48 ms）⇒ **净 +11%**。
+
+**关于「之前 bs2 N4 一次迭代 1s 左右」的更正**：本机同条件（GPUs 5/6/7、bs2+GA2、DDP3）三 seed 基线实测中位数是 **1.543–1.564 s/iter**，不是 1 s。若记忆里的 ~1 s 来自别的口径（例如 no-accum bs4 或其它日志段），请以本次实测 1.55 为基准。**「翻倍」的真实来源是 anomaly 检测（3.36× 中的 2.58×），不是 GP-MSF 本身。**
+
+#### E. 省时核算与还能不能更省
+
+- 现役节奏：1902 iter × 1.70 s = **53.9 min** 训练段 + val ≈9 min ⇒ **≈63 min/epoch**；24e ≈ **25.2 h** ⇒ 预计 **2026-10-16 ≈05:00–05:30 UTC** 收尾。
+- 纵向对比：BPTT1+anomaly-off ≈73 min/epoch（29.2 h）；BPTT1+anomaly-on ≈2h58m/epoch（71.5 h）⇒ **相对最早那版共省 ≈46 h**。
+- 再往下压的空间：`data_time` 仅 0.06 s（占 3.5%）⇒ **不是数据瓶颈**；GPU 侧只能继续减**融合的 kernel 数**（`active_cells_only` 压实，或 §102「下一步 ②」继续消 elementwise/拷贝算子）。
+  **但**：`active_cells_only` 的「ep1 塌陷」结论来自**共用被污染入口**的探针，**§104.19 已判 VOID** ⇒ 该压实路径在健康入口上**尚未验证**，且会改变数值、引入新变量，**不建议叠加到正式臂上**。
+
+#### F. 早期健康指纹（it1–50，与两个健康臂同带）
+
+| 臂 | 入口 | anomaly | BPTT | loss | cls | bbox | grad_norm | 判定 |
+|---|---|---|---|---|---|---|---|---|
+| REF（Oct 13） | legacy | ON | 1 | 5.1913 | — | — | 14.6092 | 健康 |
+| legacy（Oct 14） | legacy | ON | 1 | 5.1855 | 1.1598 | 1.7946 | 15.6344 | 健康 |
+| BPTT1（已停） | runtime_fixed | OFF | 1 | 5.1483 | 1.1590 | 1.7457 | 12.5671 | 健康 |
+| **BPTT0（现役）** | runtime_fixed | OFF | **0** | **5.1688** | **1.1601** | **1.7658** | **13.1777** | **健康** |
+| 塌陷臂（修复前 runpy） | runpy | ON | 1 | 7.6248 | 1.0550 | 3.9975 | 33.3417 | 塌陷 |
+
+⇒ BPTT0 首窗与三个健康臂同带（loss 5.149–5.191、cls 1.159–1.160、bbox 1.746–1.795），**BPTT0 未引入新的健康问题**。
+
+#### G. 口径声明与下一步
+
+- **口径声明（本 run 尚无 val）**：区间均值（fixed window ep12-16）**n=0**；全轮峰值 **无（尚无 val 记录）**；best saved **无（尚无权重落盘）**。本节所有 loss/速度数字**不得进入 AP 排名**。
+- 基线 §B 的 41.9185 / 43.1449@ep15 / 42.2904@ep16 属 `…_igdr_2x4_24e_seed1` 自身口径，**不得**与本 run 混算（且受 §C 双变量警告约束）。
+- 下一步：ep1 val ≈ **2026-10-15 04:55 UTC** 前后；ep6 后 `gpmsf_run_checks.py curve --window 1-6 --early-stop`；ep12–16 窗口满后 `merge_val_curves.py --window 12-16` 出三口径 + 逐类表；ep24 收尾汇总。
+- **待决定（不阻塞现役 run）**：是否补 **(b) BPTT0+ConcatConv 配对对照**（≈25 h，GPU 5/6/7 串行）以支持单变量归因；否则 GP-MSF 增益只能用 **(a) 路线**（重跑 BPTT1+GP-MSF）回答。
+
+
 
 **口径声明（本节为入口切换与速度/指纹记录，尚无 val）**：区间均值（fixed window ep12-16）**n=0，窗口未形成**；全轮峰值 **无（本 run 尚无 val 记录）**；best saved **无（尚无权重保存）**。本节所有 loss/速度数字**不得进入 AP 排名**，仅作管线健康与资源证据。慢速 legacy run 的 AP 数字（ep1 17.1547 / ep2 32.0286，见 §104.20.7.x）属独立 run，须与其自身口径行合并阅读，**不得**与本节混算。
