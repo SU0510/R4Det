@@ -17,7 +17,7 @@
    - https://github.com/TJRadarLab/OmniHD-Scenes （README列出RCFusion/LSS baseline）
 3. RCBEVDet，CVPR 2024，第3.2节CAMF：deformable cross-attention后仍concat，再做卷积通道/空间融合。其attention不是为替代所有卷积，而是解决跨模态位置错配。
    - https://openaccess.thecvf.com/content/CVPR2024/papers/Lin_RCBEVDet_Radar-camera_Fusion_in_Birds_Eye_View_for_3D_Object_CVPR_2024_paper.pdf
-4. RCBEVDet++，arXiv `2409.04979`：将CAMF扩展到sparse/object-query fusion；对齐后的两模态query最后仍拼接并线性融合。不能把其query-based分支直接移植到本项目dense anchor head而忽略接口变化。
+4. RCBEVDet++，arXiv `2409.04979`：将CAMF扩展到sparse/object-query fusion；对齐后的稀疏多模态特征最后仍用简单linear层融合（图7标为1×1卷积）。不能把其query-based分支直接移植到本项目dense anchor head而忽略接口变化。
    - https://arxiv.org/abs/2409.04979
 
 ## RCFusion融合到底是什么
@@ -60,6 +60,10 @@
 缺少的能力可能包括：对固定/可变形邻域的充分跨位置交互、联合query的attention+FFN更新、上下文关系建模；但未证明当前AP受其限制。几何mask/候选覆盖不足也可能是瓶颈，Transformer若沿用同一错误支持域，并不会自动补回证据。
 
 特别注意：早期全图null权重高不能直接当失败。背景本来占多数；应分别统计GT框内、匹配positive anchor附近、背景、远距/遮挡/类别等子集的支持率、null权重与预测变化。GT只用于离线诊断，不做训练/推理路由。
+
+### 强对照的实际增益不能夸大
+
+RCBEVDet原文表6（nuScenes val）给出：BEVFusion式fusion为55.7 NDS/45.3 mAP；加deformable cross-attention为56.1/45.5，再加channel/spatial fusion为56.4/45.6。该消融中attention单项为+0.4 NDS/+0.2 mAP，不是论文整个系统对旧方法的全部增益。表5直接加Transformer radar backbone也仅+0.1 NDS/+0.3 mAP。证据支持“为错配引入匹配机制”，不支持“只要上Transformer就大幅涨点”。不同数据集/指标不外推为本项目AP承诺。
 
 ## Transformer应该怎么接，才适合当前项目
 

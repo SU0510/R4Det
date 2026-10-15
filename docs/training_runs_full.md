@@ -20887,7 +20887,7 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 **核实结论**：RCFusion的公开IAM是mean/max通道压缩、conv+sigmoid生成两张空间门、交叉乘回另一模态，再concat+conv；不是Transformer。作者团队公开代码固定commit1496a591的`forward`与本地`BEVCross_modal_attention.py:13–50`的`forward` AST完全一致；整个类并不相同（注册器、channel参数化、输出维与norm设置不同）。不把后续LSS实现冒称2023原文整网逐项复现。原文shared attention encoder属于camera stream，融合段名称是IAM。
 
-GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product、原生多尺度几何采样、masked-softmax、配对兼容性/null和双向残差；不是完整Transformer，也不是单纯空间门控。零初始化保证起始函数，不限制训练后只能做微小更新。RCBEVDet在deformable cross-attention后仍concat+卷积融合，RCBEVDet++ sparse query版最后仍concat+linear；不能凭最后一个算子判断交互能力。
+GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product、原生多尺度几何采样、masked-softmax、配对兼容性/null和双向残差；不是完整Transformer，也不是单纯空间门控。零初始化保证起始函数，不限制训练后只能做微小更新。RCBEVDet在deformable cross-attention后仍concat+卷积融合，RCBEVDet++ sparse query版最后仍用简单linear层融合（图示1×1卷积）；不能凭最后一个算子判断交互能力。
 
 **建议（待验证，非已实现）**：优先轻量几何约束的局部/deformable cross-attention+FFN候选，而非高分辨率全局Transformer；保持现有RSSM/head接口。普通deformable attention须作强对照，再检验GP-MSF几何配对增量。保留camera-only，不以radar非空作为唯一query入口。53,568个BEV token的显式FP16全局attention矩阵约5.34GiB/样本/head（仅logits），这不是对高效attention实现峰值显存的断言。需先查目标区域支持/null、残差能量与消息置零/地址打乱预测干预，避免把背景null率误作失败。
 
