@@ -20181,4 +20181,91 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 4. ep6 后跑 `gpmsf_run_checks.py curve --window 1-6 --early-stop`；ep12–16 窗口满后跑 `merge_val_curves.py --window 12-16` 出三口径 + 逐类表；ep24 收尾写 §104 正式汇总。
 5. 仍未办（等 GPU 空出、不阻塞现役 run）：同起点同协议 **B0 对照（ConcatConv）**；bs4 / active-cells / BPTT0 三个单变量探针需在**健康入口**上重跑。
 
+### 104.20.13 现役配方逐项参数 + 历史 checkpoint 可续训性审计（2026-10-15 03:40 UTC；CPU 只读，不占 GPU）
+
+**问题**：现役配置到底 bs/BPTT 是多少？前几次中断训练留下的 checkpoint 能否直接续训以省时间？
+
+#### A. 现役正式 24e 配方（逐项，2026-10-15 03:40 UTC）
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| `data.samples_per_gpu` | **2**（bs2/卡） | config |
+| `data.workers_per_gpu` | 2 | config |
+| GPU 数 | 3（5/6/7） | driver |
+| `optimizer_config` | `GradientCumulativeOptimizerHook`, `cumulative_iters=**2**` | config |
+| **等效全局 batch** | **2 × 3 × 2 = 12** | 计算 |
+| **BPTT** | **1**（`rssm_bptt_steps` 未被 config 覆盖，取 R4Det 默认值 **1**，见 `mmdet3d/models/detectors/R4Det.py:188`） | 代码默认 |
+| 融合 | `GeometryPairedMultiScaleFusion`（GP-MSF，dense 全 cell，`active_cells_only` 未设 ⇒ False），`require_geo=True` | config |
+| 时序模块 | `MotionAlignedRSSMFusion`，`kl_scale=1.0`（+ KL scale scheduler hook） | config |
+| 优化器 | AdamW, lr **1.5e-4**, weight_decay 0.01 | config |
+| 日程 | CosineAnnealing, `max_epochs=24`, workflow train×1 | config |
+| 初始化 | `checkpoints/pretrained_tj4d.pth`（sha `5e158ff5…54a09b`） | config + sha |
+| seed / 确定性 | seed 0, `--deterministic` | driver |
+| checkpoint | `interval=1`（每 epoch 存权重） | formal24e config |
+| 入口 | `tools/train_vod_runtime.py`（含 104.20.11 flag 修复）+ `--detect-anomaly off` | driver |
+
+**单变量声明**：config 相对 mainline `..._no2d_igdr` **只改 `RCFusion.type`**（`ConcatConvFusion` → `GeometryPairedMultiScaleFusion`），其余 backbone/head/RSSM/KL/数据/日程全部继承不变 —— 这正是论文要的单变量臂。
+
+#### B. 配置一致性审计（mmcv 解析后逐 key diff）
+
+| 对比 | 差异 key 数 | 差异内容 | 结论 |
+|---|---|---|---|
+| 现役 config ↔ `gpmsf_formal24e_legacy_seed0` 副本 | **5** | `_cfg_dir`、`gpu_ids`、`work_dir`、`figures_path`、`project_name` | **全部为运行期/路径噪声，训练语义完全相同** |
+| 现役 config ↔ `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0`（REF）副本 | **6** | 同上 + `checkpoint_config.interval`（1 vs 2） | **同上，训练语义完全相同** |
+
+即：三份 config 在模型结构、数据管线、优化器、日程、batch、BPTT 上**逐 key 一致**；现役 `formal24e_dense_bptt1.py` 本身就是 10 行薄文件 `_base_ = '…_igdr_gpmsf.py'` + `checkpoint_config=dict(interval=1)`。
+
+#### C. 代码修订审计（决定 checkpoint 能否复用的关键）
+
+| 事实 | 值 |
+|---|---|
+| 融合实现文件 | `mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py` |
+| **该文件最后一次改动** | `bd1ac10` **2026-10-14 10:33:06 UTC**，`perf(gpmsf): exactly skip provably-empty BEV cells`，**+310 / −68 行**（实质重写，非纯命名） |
+| `bd1ac10..HEAD` 对该文件的改动 | **无**（空） |
+| 工作区该文件 vs HEAD | **一致**（无未提交改动） |
+| REF 启动时间 | **2026-10-13 16:43:23 UTC**（log 文件名 `20261013_164323`）⇒ **在 `bd1ac10` 之前 17.8 小时** |
+| legacy 启动时间 | 2026-10-14 20:37:05 UTC ⇒ 在 `bd1ac10` 之后 |
+| 现役 fast 启动时间 | 2026-10-15 02:54:00 UTC ⇒ 在 `bd1ac10` 之后 |
+| REF 与 legacy 之间**其它**模型代码改动 | **无**（`8a0c8c3` 只改 sanity 脚本/driver；其余为测试/文档/配置） |
+| `checkpoints/pretrained_tj4d.pth` 现 sha vs REF phase.json 记录 | **完全一致**（`5e158ff5…54a09b`）⇒ 初始化相同 |
+
+⇒ **REF（Oct 13）的权重跑的是 `bd1ac10` 之前的融合实现；legacy 与现役 fast 跑的是同一版（`bd1ac10`）。**
+
+#### D. 权重级审计：REF ep2 vs legacy ep2（CPU 加载，各 ~700 MB）
+
+| 指标 | 值 |
+|---|---|
+| 模型 tensor 总数 | 1189（两臂 key 集合相同） |
+| **逐位相同** | **416** |
+| **不同** | **773**（其中可学习参数 **541**，BN running 统计 232） |
+| 可学习参数最大 |Δ| | `temporal_fusion.decoder.1.conv.weight` **0.1408**；其后 `decoder.0.bn.bias` 0.1326、`prior_mu.weight` 0.1202 |
+| BN buffer 最大 |Δ| | `img_neck.lateral_convs.3.bn.running_var` **6.58e8** |
+| meta | 两臂均 `epoch=2, iter=3804`；optimizer state 均 541 项 |
+
+⇒ **REF 与 legacy 不是同一条轨迹**，差异量级（可学习参数 0.14）远大于 FP 噪声，与「融合实现被 `bd1ac10` 重写」这一时间线吻合。**REF 的 ep2/ep4 不能用于现役配方的续训。**
+
+#### E. 现役 run 与 legacy 是否逐位相同？（决定 splice 是否成立）
+
+- 现役 fast 与 legacy 的 it50 指纹：**fast** `loss 5.1483 / cls 1.1590 / bbox 1.7457 / gn 12.5671`；**legacy** `loss 5.1855 / cls 1.1598 / bbox 1.7946 / gn 15.6344`。
+- ⇒ **二者并非逐位相同**（bbox −2.7%、gn −19.6%）。两臂 config 逐 key 相同、代码修订相同、seed/deterministic/pretrained 相同、worker 数据摘要已证 0/122 不同，**唯一剩余差异 = anomaly 模式**（§104.20.6 已实测：it2 逐项相同，但窗口均值差 <3%）。
+- **注意（对 §104.20.6 的精确化）**：anomaly on/off 在 **it2 逐位相同**，但**不是全程序逐位相同** —— 其差异会随迭代放大。因此「anomaly 只影响速度」这一表述应限定为「**不改变算法语义、it2 逐位相同、窗口均值 <3%**」，不能读作「全程逐位相同」。
+
+#### F. 三个候选 checkpoint 的判决
+
+| 候选 | config 一致 | 代码修订一致 | 流水线健康 | 判决 |
+|---|---|---|---|---|
+| `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0/epoch_2.pth`, `epoch_4.pth`（REF, Oct 13） | ✓（仅 interval 差） | **✗ 早于 `bd1ac10`** | ✓（ep1 16.7038 / ep2 31.1923 / ep3 36.4467 / ep4 37.1528） | **不可用**：不同融合实现（D 节权重证据） |
+| `gpmsf_formal24e_legacy_seed0/epoch_1.pth`, `epoch_2.pth`（Oct 14–15） | ✓ | ✓（同一版 `bd1ac10`） | ✓（ep1 17.1547 / ep2 32.0286，两门 PASS） | **技术可用，但只能 splice**（E 节：与现役 run 非同轨迹） |
+| `gpmsf_formal24e_dense_bptt1_seed0`（塌陷 run） | ✓ | ✓ | **✗ 塌陷（GT 盒被污染）** | **不可用**（且该 run 未落任何权重） |
+
+#### G. 决定：**不做 splice，保持现役 run 连续训练**
+
+- 用 legacy `epoch_2.pth` 续训的账：跳过 ep1+ep2 = 省 ≈2h32m；但现役 run 已在 ep1 上花了 ≈1h ⇒ **净省仅 ≈1h32m（≈29h 的 5.3%）**。
+- 代价：正式 24e 变成「ep1–2 anomaly-ON + ep3–24 anomaly-OFF」的 **拼接 run**，且两段已被 E 节证明**不在同一数值轨迹上** —— 论文头条数字永久带一个中期不连续脚注。5.3% 的时间换这个代价**不划算**。
+- 更好的省时方式已就位：现役 run `checkpoint_config.interval=1`，**每 epoch 落权重** ⇒ 后续任何中断都能从**它自己的** `epoch_N.pth` 续训（同轨迹、无拼接语义）。
+- **REF 的 ep2/ep4 明确弃用**（这是本节最有价值的负结果：它表面上最诱人——能省 4 epoch——但融合实现已变，实际不可用）。
+
+**口径声明（本节为配置/兼容性审计，无新 val）**：区间均值（ep12-16）**n=0**；全轮峰值 **本节不产生**（引用 REF/legacy 数字时均带各自 epoch 标注）；best saved **本节不产生**。本节数字不得进入 AP 排名。REF 与 legacy 的历史 AP 数字分属各自 run，**不得与本 run 混算**。
+
+
 **口径声明（本节为入口切换与速度/指纹记录，尚无 val）**：区间均值（fixed window ep12-16）**n=0，窗口未形成**；全轮峰值 **无（本 run 尚无 val 记录）**；best saved **无（尚无权重保存）**。本节所有 loss/速度数字**不得进入 AP 排名**，仅作管线健康与资源证据。慢速 legacy run 的 AP 数字（ep1 17.1547 / ep2 32.0286，见 §104.20.7.x）属独立 run，须与其自身口径行合并阅读，**不得**与本节混算。
