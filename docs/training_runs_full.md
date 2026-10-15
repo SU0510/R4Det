@@ -21333,3 +21333,66 @@ GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product�
 - 本节**未改任何模型/配置/进程/eval 代码**，未新增 GPU 实验。
 
 **统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
+
+### 104.33 真正的 Dreamer 是怎么训的：与现役模式、与 §104.32 四种方案的对应（2026-10-15 10:20–10:40 UTC；联网核对官方仓库 + 纯 CPU，未触碰现役 run）
+
+**用户问题**：真正的 Dreamer 训练时和现在的训练模式一样吗，还是和 §104.32 的四种方案之一一样？
+
+**判定**：**不一样**。与 §104.32 的四种方案比较，DreamerV3 最接近的是 **方案 A（窗口内满 BPTT + 一次反向）**，但窗口长度是 **64 而非 4**，并且额外有 **每步损失 / KL balancing（dyn·rep 双支 + stop-grad）/ prior 当生成模型做 imagination** 三件现役完全没有的东西。此外 **方案 B 正是把 Dreamer 的长序列搬进流式检测器的做法**（状态跨 step 携带、梯度在窗口边界截断）。**不是方案 D**。
+
+#### 104.33.1 官方 DreamerV3 代码事实（`danijar/dreamerv3` main 分支，逐条核对）
+
+| 项目 | 事实 | 出处 |
+|---|---|---|
+| 序列 | `batch_size: 16`，**`batch_length: 64`** | `dreamerv3/configs.yaml:10-11` |
+| 前向 | `observe()` 用 `nj.scan(...)` 沿时间轴一次走完整段；状态在 64 步间**连续携带**，只在 `reset`（episode 边界）处被 `nn.mask` 清零 | `rssm.py:61-83` |
+| burn-in | **没有 no_grad warm-up**；序列起点是初始状态 | `rssm.py:75-83` |
+| 损失覆盖 | `B,T = reset.shape`；所有损失张量都是 `(B,T)` ⇒ **64 个时刻每个都有损失** | `agent.py:185-188` |
+| 反向 | `loss = Σ scales[k]·losses[k].mean()` ⇒ **每个采样序列一次反向/一次 optimizer step** | `agent.py:240` |
+| KL | **双支 + stop-grad**：`dyn = KL(sg(post)‖prior)`、`rep = KL(post‖sg(prior))`，两支各自 `maximum(·, free_nats)` | `rssm.py:120-131` |
+| KL 权重 | `loss_scales: {dyn: 1.0, rep: 0.1, ...}` ⇒ 先验被强烈拉向后验，后验只被弱拉向先验（抗塌缩） | `configs.yaml:85` |
+| free_nats | `free_nats: 1.0`（与现役同名，但作用在**两支**上且与 stop-grad 组合） | `configs.yaml:91`；`rssm.py:128-131` |
+| 生成能力 | `imagine()`：**只用 prior** 从状态 rollout（`logit = self._prior(deter)`，不看观测），长度 `imag_length: 15`；actor/critic 在想象轨迹上训练 | `rssm.py:85-118`；`agent.py:189-213`；`configs.yaml:105` |
+| A/C 梯度 | `ac_grads: False` ⇒ 想象特征对世界模型 stop-grad（策略学习不回灌世界模型） | `configs.yaml:86`；`agent.py:197-198` |
+| 数据 | `replay.size: 5e6` 的 replay 缓冲区，随机采样 64 步序列；`train_ratio` 32–1024（每个 env step 的梯度步数） | `configs.yaml:39,51,160-182` |
+| 状态规模 | `rssm: {deter: 8192, hidden: 1024, stoch: 32, classes: 64}`（离散 latent，`unimix 0.01`） | `configs.yaml:91` |
+
+#### 104.33.2 与 §104.32 四种方案的对应
+
+| 方案 | 是否是 Dreamer | 说明 |
+|---|---|---|
+| **A. 窗口内满 BPTT（k=3，1 key）** | **最接近** | Dreamer = A 的 **k = L = 64** 满深度版本；我们的 A 是它的最小退化版（窗口 4、梯度 3 步、仍只在 t3 出检测损失） |
+| **B. 状态跨 step 携带（流式 TBPTT）** | **是 Dreamer 思路的流式近似** | Dreamer 在 64 步**序列内**全深度、不跨序列携带（新序列回初始态）；把长序列搬进流式检测器就变成 B：状态长期携带 + 梯度在窗口边界截断 |
+| **C. 4 帧全给检测监督** | 部分对应 | 对应 Dreamer「每个 t 都有损失」这一条，但 Dreamer 的每步损失是 recon/reward/continue，我们是 detection |
+| **D. 逐帧 forward+backward+step** | **不是** | Dreamer 每个采样序列只做一次反向，没有帧间 optimizer.step() |
+
+⇒ **最接近真正 Dreamer 的组合是 A + C（长窗口、全深度、每步损失）；B 是把它流式化的必需改造。**
+
+#### 104.33.3 与现役 BPTT0 run 的逐项对照
+
+| 维度 | DreamerV3 | 现役 BPTT0 + GP-MSF |
+|---|---|---|
+| 序列长度 | **64** | 4 |
+| 梯度覆盖的时间步 | **64** | 0（只有当前帧自身） |
+| no_grad burn-in | 无 | **3 帧** |
+| 每步损失 | 64 个时刻全有 | 只有 t3 |
+| KL | dyn/rep 双支 + stop-grad，scale 1.0/0.1 | 单支 `clamp(q‖p, min=1.0)`，实测 ~99.5% 元素被夹死 |
+| prior 的用途 | imagination 中当**生成模型** | 只当正则；推理取**后验均值** |
+| 状态 reset | episode 边界 | **每个 step** |
+| 数据来源 | 5e6 replay 随机序列 | 连续窗口 + 共享 seed 增强 |
+| 单步规模 | 16×64=1024 时刻、小 MLP 编码器（64×64 图） | 2 样本×4 帧×2 micro-step，每帧是一整个检测器 |
+
+#### 104.33.4 为什么不能直接照抄（诚实边界）
+
+1. **单步代价差一到两个数量级**：Dreamer 的「64 步一次反向」成立是因为每步是 64×64 图 + 小型 encoder（`deter 8192` 就是它的全部状态）；我们是 PV backbone + depth/LSS + radar + GP-MSF，4 帧已经吃掉 ~10.3 GiB/rank。
+2. **监督不同**：Dreamer 有 reward/continue，用 imagination 训练 actor/critic；我们没有奖励与动作，只有检测监督 ⇒ 「每步都有损失」在这边只能落成方案 C，且会改变 loss 口径，须单独立项。
+3. **我们的推理不用 prior**：即便照抄 Dreamer 的训练，只要推理仍取后验均值，就拿不到「prior 能生成/能预测」的结论，也说不出 z 是否是有效随机状态。
+4. **free_nats 名字相同、语义不同**：Dreamer 在 dyn/rep **两支**上 `/clamp` 且 `rep` 权重只有 0.1、还有 stop-grad；现役是**单支** clamp，配 BPTT0 后有效 KL ≈ 常数地板（`kl_eff≈1.0055≈free_nats`）。
+
+#### 104.33.5 操作含义（不扰动现役）
+
+- **第一步**：跑 §104.32 的 A（`rssm_bptt_steps=None`，1 key）——它就是「Dreamer 式满深度 BPTT」在本仓库里的最小可用格。
+- **要做可信的 Dreamer 式训练**，最小完整版本是：**长窗口（≥8–16 帧）+ 全深度 BPTT + 每步损失 + KL balancing（dyn/rep 双支 + stop-grad 取代单支 free-bits）+ prior-only rollout 评估**。这是新实验线，不是改一个 key，须另写预登记（含显存/时间资源门）。
+- 本节**未改任何模型/配置/进程/eval 代码**，未新增 GPU 实验；引用为联网核对官方仓库 main 分支所得，未对 DreamerV1/V2 的具体长度逐一断言。
+
+**统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
