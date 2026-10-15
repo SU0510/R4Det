@@ -20879,3 +20879,18 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 - **兜底（不阻塞现役 run）**：若届时等价性仍未被证明，则用**同一份冻结的 eval 实现**重评两臂的关键 checkpoint（ep12–16、全轮峰值点），再并列入表；**在此之前两臂数值不得直接并列排名**。
 
 **口径声明（本节无新 val）**：区间均值 **n=0**；全轮峰值 / best saved **本节不产生**。
+
+
+### 104.30 RCFusion融合结构核对与Transformer方向判断（2026-10-15；文献/源码研究）
+
+用户质疑GP-MSF是否只是concat+conv的定向校正，并要求查询RCFusion。已查IEEE原论文摘要、TJRadarLab后续公开RCFusion/LSS baseline代码、RCBEVDet/CVPR2024与RCBEVDet++论文，并对照本地旧Cross_Modal_Fusion及GP-MSF。
+
+**核实结论**：RCFusion的公开IAM是mean/max通道压缩、conv+sigmoid生成两张空间门、交叉乘回另一模态，再concat+conv；不是Transformer。作者团队公开代码固定commit1496a591的`forward`与本地`BEVCross_modal_attention.py:13–50`的`forward` AST完全一致；整个类并不相同（注册器、channel参数化、输出维与norm设置不同）。不把后续LSS实现冒称2023原文整网逐项复现。原文shared attention encoder属于camera stream，融合段名称是IAM。
+
+GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product、原生多尺度几何采样、masked-softmax、配对兼容性/null和双向残差；不是完整Transformer，也不是单纯空间门控。零初始化保证起始函数，不限制训练后只能做微小更新。RCBEVDet在deformable cross-attention后仍concat+卷积融合，RCBEVDet++ sparse query版最后仍concat+linear；不能凭最后一个算子判断交互能力。
+
+**建议（待验证，非已实现）**：优先轻量几何约束的局部/deformable cross-attention+FFN候选，而非高分辨率全局Transformer；保持现有RSSM/head接口。普通deformable attention须作强对照，再检验GP-MSF几何配对增量。保留camera-only，不以radar非空作为唯一query入口。53,568个BEV token的显式FP16全局attention矩阵约5.35GiB/样本/head（仅logits），这不是对高效attention实现峰值显存的断言。需先查目标区域支持/null、残差能量与消息置零/地址打乱预测干预，避免把背景null率误作失败。
+
+完整公式、来源/固定代码、计算预算、B0/G/T/GT对照与可反驳条件见`docs/rcfusion_transformer_fusion_review_20261015.md`。本次未改模型、训练配置/队列、eval代码或进程，未新增GPU实验；已有他线程未提交修改保持原样。
+
+**统一口径**：本节新增训练区间均值ep12–16暂无（n=0）；全轮峰值暂无（epoch不适用）；best saved暂无。没有新val，故无新的逐epoch/逐类别AP曲线；现役既有曲线仍在§104.24，不在此重复计作Transformer结果。RCFusion源码辨析任务完成；Transformer实施/资源验证/AP效果与GP-MSF成熟窗口结论均未完成。

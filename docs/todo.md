@@ -272,6 +272,13 @@
 ## 已完成
 
 
+### RCFusion与Transformer融合结构辨析（2026-10-15，§104.30）
+
+- [x] 查询原论文/作者团队公开IAM实现，对照本地旧Cross_Modal_Fusion；forward AST相同，确认是交叉空间门控+concat/conv而非Transformer。对照GP-MSF已有多头取证与RCBEVDet/++的attention后concat融合，研究记录`docs/rcfusion_transformer_fusion_review_20261015.md`。
+- 仅研究完成；未改现役训练。局部/deformable Transformer候选、同协议强对照和机制/AP验证均未实施，不写完成。
+
+
+
 ### GP-MSF现役版本深度核验（2026-10-14，§104.17.5）
 
 - [x] 核实实际进程已切换到no2d_igdr架构+GP-MSF、标准pretrained起点、BPTT0、bs4/noGA、DDP3 GPU5/6/7；不是继续加载seed1-ep16权重。
