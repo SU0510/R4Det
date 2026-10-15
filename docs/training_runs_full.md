@@ -20515,3 +20515,98 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 **结论与下一步**：ep1 落在健康带，**BPTT0 下 GP-MSF 未出现任何塌缩签名**；与 legacy BPTT1 的 ep1 差 −0.71 属同族波动（Cyclist +5.33、Truck −3.19、Pedestrian 两边都≈0）。下一步：ep2 val（闸门 ≥10.0，预计 ≈06:00 UTC）→ ep6 早停检查 → ep12-16 窗口均值 → ep24 汇总。**本 run 尚未成形，不得与 43.1449 作结论性对比（双变量，见 §104.21.C）。**
 
+
+---
+
+### 104.25 现役 24e 运行时耗时审计：除缓存外还剩哪些空间（2026-10-15 04:20–05:10 UTC，只读，GPU 0/3/4 空闲卡微基准）
+
+#### A. 本节性质与口径声明
+
+- 目的：回答「现在正在跑的训练，时间上除了做缓存还有没有能优化的空间」。
+- **只读**：未改任何现役源码/配置，未触碰 PGID 995373，未重启/暂停训练；微基准使用 **idle GPU 0**（24 GB，0% 占用、8 MiB 常驻），单进程、跑完即退。
+- **口径声明**：本节**不产生任何 val 数字**——区间均值（fixed window ep12-16）**n=0**；全轮峰值 **本节不产生**；best saved **本节不产生**。所有 ms/s 数字均为**耗时诊断**，不得进入 AP 排名。
+- 微基准脚本落在 `/tmp`（`bench_gpmsf.py` / `bench_rssm_parts.py` / `prof_gpmsf.py` / `bench_grid.py` / `bench_b4.py`），可复现但未入库。
+
+#### B. 现役 run 的实测节奏（截至 2026-10-15 05:01 UTC）
+
+| 项 | 实测 | 取得方式 |
+|---|---|---|
+| 训练稳态 | **1.683 s/iter（中位）**，均值 1.695，p10 1.666 / p90 1.743，n=32 | 解析 work_dir `*.log.json`（iter>100 窗口，仅 33 条：interval=50） |
+| `data_time` | **0.058 s/iter = 3.4%** | 同上 |
+| 蒸段/epoch | 1902 × 1.683 = **53.4 min** | 推算 |
+| **val 总开销/epoch** | **≈11.5 min**（见 §C） | 日志时间戳 |
+| **epoch 实测总时长** | **≈64.9 min**（ep1→ep2 对齐 `[50/1902]` 时间戳：03:54:16→04:59:08） | 日志时间戳；ep1 含 warmup 故另见 §B 上表 |
+| 24e 推算 | **≈25.9 h** ⇒ 约 2026-10-16 05:45–06:00 UTC 收尾 | 推算 |
+| GPU 利用率（30 s 采样均值） | GPU5/6/7 = **66.6 / 68.7 / 66.8%**，n=67 | work_dir `gpu_telemetry.csv` |
+
+#### C. 每轮 val 的 11.5 min 里，GPU 只占 3.3 min
+
+时间戳对齐：`Saving checkpoint at 1 epochs` = **04:46:31**（checkpoint 写盘耗时仅 **1.2 s**：epoch_1.pth 落盘 04:46:32，703 MB）；`Epoch(val) [1][170]`（val 循环结束）= **04:57:24**；ep2 首行 `[50/1902]` = 05:00:32 ⇒ ep2 首行约 04:58:00 回到训练。
+
+| 阶段 | 时长 | 性质 |
+|---|---|---|
+| train 1902 iter | 53.4 min | GPU |
+| checkpoint 写盘 | **1.2 s** | NFS 写，可忽略 |
+| val 前向循环（2040 样本，7.8 sample/s） | **≈3.3 min** | GPU（三卡 DDP 测试，却只有单卡 0–26% 利用率，见下） |
+| val 后处理：IoU(bbox/BEV/3D) + AP/`get_official_evaluator` | **≈8.2 min** | **CPU，单进程，GPU 空转** |
+| 合计 | **≈65.5 min/epoch** | val+eval **占 17.5%** |
+
+> 证据：04:46:31→04:57:24 的 653 s 里，前 200 s 是 val 循环（tqdm 7.8 task/s × 2040），**剩余 453 s 全在 eval/IoU**。期间 `nvidia-smi dmon` 采样到 GPU5/6/7 = 0–2%（见 04:58 采样）。`kitti_utils/eval.py:507` 的 `calculate_iou_partly` 是串行 `for num_part in split_parts` + numba-CPU，单核跑 201 part × 多 metric × 多 difficulty。
+
+#### D. GP-MSF 是本 run 最大的单项 GPU 工作量（但只贡献 11% 墙钟）
+
+微基准（idle GPU 0，B=2、N_view=6、248×216、20000 点、形状与真调用一致，本模块 random 权重）：
+
+| 配置 | 前向 | 前向+反向 | 峰值显存 |
+|---|---|---|---|
+| **现役 dense（h=3, K=4, chunk=4096, ckpt=True）** | **120 ms** | **608 ms** | 3411–4032 MiB |
+| ckpt=False（同上） | 120 ms | **504 ms（−17%）** | **16946 MiB** |
+| B=2 → B=4（ckpt=True） | — | 608 → **1300 ms（×2.14）** | 3411 → **6773 MiB** |
+
+- chunk 扫描（前向）：2048=197 / **4096=119** / 8192=125 / 16384=136 / 43008=145 ms ⇒ **现役 4096 已是最优区间**，扩 chunk 无收益。
+- 每 iter 调用结构：4 次 GP-MSF 前向（3 次 burn-in 在 `no_grad`）+ 1 次带梯度反向（含 checkpoint 重算）⇒ 估算 **4×120 + 128 ≈ 0.61 s 的顺序 GPU 时间**，与 §104.21.D「1.70 vs B0 1.53（+11%）」不矛盾——**其余 ~1.1 s 是 backbone/LSS/radar/head/DDP，且与 GP-MSF 重叠不充分的那部分才是墙钟**。
+
+**算子级 profile（`torch.profiler`，fwd+bwd ×3，CUDA self time 合计 1.796 s）**：
+
+| 算子 | 占比 | 调用数 | 说明 |
+|---|---|---|---|
+| `grid_sampler_2d + _backward` | **31.6%** | 336 | 单次 1.69 ms；**瓶颈是每迭代 ~2.5 亿采样点**（Hd4×H3×K4×4frame×206k cell ×3 level） |
+| `elementwise_kernel` | 16.3% | 5400 | 62% 的 launch 数 |
+| `vectorized_elementwise` | 5.1% | 7824 | 掩码/乘加/`valid_*` gate |
+| `reduce_kernel` | 5.0% | 2508 | softmax/LayerNorm 归约 |
+| DtoD memcpy | 4.0% | 2907 | 布局搬运 |
+| elementwise(2) | 3.8% | 9915 | 小 kernel |
+| sgemm 三型合计 | ≈6.3% | 4599 | **矩阵乘不是瓶颈** |
+
+#### E. 已排除的两条「看起来能省」的路（都有实测反证）
+
+1. **「把每个高度/层级的 `grid_sample` 合并成大调用」——无效，已用同形状微基准否掉。**
+   - 图像路径 9 次 → 3 次（拆/合）：前向 **2.064 → 2.133 ms**；反向 **13.344 → 12.916 ms**；fwd+bwd（含建图）**16.049 → 16.223 ms**。差异在噪声内（±0.2 ms）。
+   - 结论：grid_sample **不是 launch-bound，是几何/采样点数量 bound**。省 kernel 数不省时间。
+2. **「burn-in 帧跳过 GP-MSF」——不可行，会改变数值。**
+   - burn-in 帧的 fusion 输出虽然不产生 loss，但**参与 RSSM 内部 h/z 递推**（`rssm_fusion.py:702-728`：`_deform_align → transition → posterior → z_state`）。跳过它 ⇒ 当前帧的 posterior 输入分布改变 ⇒ 不是等价优化，属于机制变更。
+3. **burn-in 帧里 RSSM 的 decoder/output_proj/KL 确实纯浪费，但很小。**
+   - 实测 RSSM 单次前向（no_grad）**56.6 ms**：decoder 4.5 + output_proj 2.2 + kl_loss 7.1 = **13.8 ms（24%）**；核心 encoder+align+GRU+posterior = 33.6 ms。
+   - 3 个 burn-in 帧 ⇒ **每 iter 浪费 ≈41 ms = 2.4% 墙钟**，每 epoch ≈1.3 min。**收益小但零风险**（`rssm_history_losses is None and detach_state=True` 时两个返回值必然被丢，见 `R4Det.py:1018-1037`）。
+
+#### F. 数据侧：帧级复用不可行，但「同样本内 4 帧重复跑 backbone」有实测冗余
+
+- `TJ4D_dataset.py:320-384`：**sequence = 连续 idx（步长 1）**（`frame_valid` 要求 `image_idx` 差恰为 1），窗口滚动 ⇒ **同一物理帧最多被 4 个训练样本各算一遍**。
+- 但**跨样本缓存不可行**：每次 `__getitem__` 重新 `random.randint` 播种（`__getitem__` 内 reseed，同一 idx 不同次访问的 `ida_aug/bda` 不同），img_feats 依赖增广后的图与矩阵 ⇒ 没有可跨样本复用的键。
+- **同一样本内** 4 帧共享同一 seed（`np.random.seed(seed); random.seed(seed)` 后逐帧 `prepare_func`），但 `extract_img_feat` 是**每帧独立调用**（`R4Det.py:873`），`depth_net`/LSS 也按帧跑 ⇒ **每 iter 实际做了 4 次 ResNet50 前向**。若能把「同样本内 img_feats 只算一次」做成等价重构（需先逐帧验证 img/`bda` 张量逐位一致），是当前**唯一还没被否掉的 >5% 结构性收益**。注意：4 帧相机图**不是同一张图**（VoD 泛化自 KITTI：10 Hz 点云、20 Hz 图像，帧间图像可能不同），因此**不能按「同图」缓存，只能按「同一次 backbone 调用」复用**。
+
+#### G. 建议优先级（从零风险到需重构）
+
+| # | 方案 | 预期收益 | 风险 | 是否需要重启 run |
+|---|---|---|---|---|
+| 1 | `find_unused_parameters: True → False` | ~1–3%（DDP 每 iter 少一次 autograd graph 遍历；日志已多次警告） | 低（需确认 GP-MSF 无条件分支导致未用参数） | 是 |
+| 2 | `NCCL_P2P_DISABLE=1 / NCCL_IB_DISABLE=1` 去掉 | ~1–3%（同节点 3 卡 allreduce 走 P2P；但要先 A/B 短测） | 低 | 是 |
+| 3 | 去掉 `--deterministic`（`cudnn.benchmark=False→True`） | ~3–8%（ResNet50/SECOND 卷积算法搜索） | 中（放弃 bitwise 可复现，seed 对照口径受限） | 是 |
+| 4 | burn-in 帧跳过 RSSM decoder/output_proj/KL | **2.4%**（≈1.3 min/epoch） | 极低（返回值为死代码） | 是 |
+| 5 | val 的 eval 段并行化 / 只在窗口期算全套 IoU | 每 epoch 省 **8.2 min ≈ 12.6% 墙钟**（24e 共 **≈3.3 h**）；若改成 window-only 全量 IoU 则约省 7 min/epoch | 中（需保证逐轮曲线仍可审计；AP 本身 <1 min，便宜的是 IoU 段） | 否（可只改 eval 侧） |
+| 6 | 同样本内 img_feats 复用（4→1 次 backbone） | 待测（backbone 占比未知，估 3–8%） | 中高（需逐帧等价验证） | 是 |
+| 7 | bs4 + 去 GA（BPTT0，无 init 变化） | 每 epoch 少算一半 iter 数；**但单 iter 1300 ms（×2.14）**，净省约 10 min/epoch；B=4 峰值 6773 MiB（模块级），总显存 ≈18 GB | 中（BN 微批 2→4 是协议变量；§104.19 探针已被判 VOID，需重测） | 是 |
+
+**不建议**：继续做「合并 grid_sample / 合并小 kernel」的 Python 级微优化（§E.1 已实测无效）；`active_cells_only`、去尺度、去高度、去 camera fallback 均属机制变更，不得作为提速手段塞进正式臂。
+
+**一句话结论**：**除了缓存，真正的余量不在 GP-MSF 的 kernel 数，而在三处**——(i) val 后处理 8.2 min/epoch 的 CPU 单核空闲（最大单块，且不动模型）；(ii) 零风险的配置开关（`find_unused_parameters`、NCCL P2P、determinism，量级 5–10%）；(iii) 同样本内 4 次 backbone 前向的冗余（唯一未被否掉的结构性收益）。GRID_SAMPLE 的采样点数量本身是几何代价，除非改候选基数（=改机制）否则压不下去。

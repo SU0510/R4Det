@@ -7,6 +7,8 @@
 
 ## 进行中（GPU 5/6/7）
 
+- [x] **运行时耗时审计（2026-10-15 04:20–05:10 UTC，只读 + idle GPU 0 微基准）已归档为 §104.25**：现役 1.683 s/iter（data_time 3.4%）、epoch 64.9 min、val+eval 11.5 min（其中 IoU/AP 后处理 8.2 min 纯 CPU）、GP-MSF 模块级 120 ms 前向 / 608 ms 前向+反向、GPU 利用率 66–69%、算子 profile（grid_sampler 31.6% / elementwise 21.3% / sgemm 6.3%）。**未改动现役源码或配置，未触碰 pgid 995373。**
+
 - **现役正式 24e = BPTT0 + GP-MSF（2026-10-15 03:52:14 UTC 启动，§104.21）**：用户指令「换成 BPTT0+GP-MSF，与 noigdr 最高 43.x 那版对比」已执行。
   - work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver pid 995038，**pgid 995373**，driver `me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（新增第 4 参数 `expected_bptt` 并断言进契约）。
   - config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`；与 `_bptt1` 版**唯一差异 = `rssm_bptt_steps=0`**；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1。
@@ -57,6 +59,8 @@
 ## 训练效率
 
 1. 加快每个 epoch 的 validation（当前约 61 min/epoch，其中 val 前向 ~10 min / IoU+eval ~1 min / ckpt ~1.6 min）。
+   - **⚠️ 2026-10-15 重新实测（§104.25，现役 BPTT0+GP-MSF run）：这组旧数字已过时。** 现役每 epoch **64.9 min**，其中 train 53.4 min、ckpt 写盘 **1.2 s**（可忽略）、val 前向 **≈3.3 min**（7.8 sample/s × 2040）、**IoU+AP 后处理 ≈8.2 min（纯 CPU 单核，GPU 0–2% 空转）** ⇒ **val 全段 11.5 min = 17.5% 墙钟，最大单块是 eval 后处理而不是 val 前向或 dataloader**。可选项中收益最高且不动模型的是把 `calculate_iou_partly`（`kitti_utils/eval.py:507`，串行 num_parts + numba-CPU）并行化 / 只在 ep12-16 窗口算全套 IoU。
+   - **除缓存外的其余余量（§104.25.G 完整表）**：`find_unused_parameters: True→False`（~1–3%）、去 `NCCL_P2P_DISABLE/NCCL_IB_DISABLE`（~1–3%，需 A/B）、去 `--deterministic`（~3–8%，放弃 bitwise 复现）、burn-in 帧跳过 RSSM decoder/output_proj/KL（**2.4%，零风险**）、同样本内 4 次 backbone 前向复用（唯一未否掉的结构性收益）。**已实测否掉**：合并 `grid_sample` 调用（前向 2.064→2.133 ms、反向 13.344→12.916 ms，噪声内）；**已判不可行**：burn-in 跳过整个 GP-MSF（会改 RSSM h/z 递推数值）。
    - **val batch size 已完成（2026-09-26，§51）：等效但收益有限**——bs=4 为上限（bs=6 OOM），
      端到端仅 1.18x；完整数字见文末归档「五、训练补充 / 训练效率」。
      **真正的瓶颈是 dataloader，不是 batch size**。
