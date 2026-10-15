@@ -233,6 +233,21 @@ def clean_data(gt_anno, dt_anno, current_class, difficulty):
     return num_valid_gt, ignored_gt, ignored_dt, dc_bboxes
 
 
+# ---------------------------------------------------------------------------
+# numba jit restored 2026-10-15 (training record section 104.28).
+# ``f07c0a2`` shipped ``image_box_overlap``/``d3_box_overlap_kernel``/
+# ``compute_statistics_jit``/``fused_compute_statistics`` WITH
+# ``@numba.jit(nopython=True)``; ``256f0c8`` rewrote this file and dropped all
+# four decorators, which left the KITTI AP matching as pure Python (~85% of
+# ``kitti_eval``).  They are restored here unchanged: same bodies, same order of
+# operations, no algorithmic edit.  ``compute_statistics_jit`` calls the jitted
+# ``image_box_overlap`` (metric 0 dontcare pass) and ``fused_compute_statistics``
+# calls the jitted ``compute_statistics_jit``, so all four must stay jitted
+# together.  Equivalence vs the un-jitted file is proved by
+# ``/tmp/rt/jit_equiv_check.py`` on a frozen GT + prediction fixture.
+# ---------------------------------------------------------------------------
+
+@numba.jit(nopython=True)
 def image_box_overlap(boxes, query_boxes, criterion=-1):
     N = boxes.shape[0]
     K = query_boxes.shape[0]
@@ -269,6 +284,7 @@ def bev_box_overlap(boxes, qboxes, criterion=-1):
     return rotate_iou_gpu_eval(boxes, qboxes, criterion)
 
 
+@numba.jit(nopython=True)
 def d3_box_overlap_kernel(boxes, qboxes, rinc, criterion=-1):
     # ONLY support overlap in CAMERA, not lidar.
     N, K = boxes.shape[0], qboxes.shape[0]
@@ -307,6 +323,7 @@ def d3_box_overlap(boxes, qboxes, criterion=-1):
     return rinc
 
 
+@numba.jit(nopython=True)
 def compute_statistics_jit(overlaps,
                            gt_datas,
                            dt_datas,
@@ -436,6 +453,7 @@ def get_split_parts(num, num_part):
         return [same_part] * num_part + [remain_num]
 
 
+@numba.jit(nopython=True)
 def fused_compute_statistics(overlaps,
                              pr,
                              gt_nums,
