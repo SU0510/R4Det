@@ -39,6 +39,8 @@ RESUME_EPOCH=${RESUME_EPOCH:-5}
 GATE_RULES=${GATE_RULES:-"6:20.0"}
 BPTT=${BPTT:-0}
 DRY_RUN=${DRY_RUN:-0}
+SKIP_STOP=${SKIP_STOP:-0}
+SKIP_PROVENANCE=${SKIP_PROVENANCE:-0}
 
 LOG="$WD/resume_switch.log"
 mkdir -p "$WD"
@@ -138,13 +140,21 @@ if [ -n "$OLD_WATCHERS" ]; then
 fi
 
 # --------------------------------------------------- 4. controlled stop ---
-log "stopping predecessor driver=$PRED_DRIVER pgid=$PRED_PGID"
-kill -TERM "$PRED_DRIVER" 2>/dev/null || true
-for _ in $(seq 1 40); do kill -0 "$PRED_DRIVER" 2>/dev/null || break; sleep 0.5; done
-kill -KILL "$PRED_DRIVER" 2>/dev/null || true
-kill -TERM -- "-$PRED_PGID" 2>/dev/null || true
-for _ in $(seq 1 90); do kill -0 -- "-$PRED_PGID" 2>/dev/null || break; sleep 0.5; done
-kill -KILL -- "-$PRED_PGID" 2>/dev/null || true
+if [ "$SKIP_STOP" = "1" ]; then
+  log "SKIP_STOP=1: not signalling any predecessor"
+else
+  log "stopping predecessor driver=$PRED_DRIVER pgid=$PRED_PGID"
+  kill -TERM "$PRED_DRIVER" 2>/dev/null || true
+  for _ in $(seq 1 40); do kill -0 "$PRED_DRIVER" 2>/dev/null || break; sleep 0.5; done
+  kill -KILL "$PRED_DRIVER" 2>/dev/null || true
+  kill -TERM -- "-$PRED_PGID" 2>/dev/null || true
+  for _ in $(seq 1 90); do kill -0 -- "-$PRED_PGID" 2>/dev/null || break; sleep 0.5; done
+  kill -KILL -- "-$PRED_PGID" 2>/dev/null || true
+fi
+if pgrep -f "^bash me_rssm/sanity/run_gpmsf_24e_runtime_fast[_v2]*[.]sh" >/dev/null 2>&1 \
+   || pgrep -f "dist_train_runtime[.]sh" >/dev/null 2>&1; then
+  log "ABORT another training driver is still alive"; exit 5
+fi
 sleep 5
 for _ in $(seq 1 150); do
   MEM=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7 | paste -sd, -)
@@ -156,6 +166,7 @@ python3 -c "import sys;m=[int(x) for x in '$MEM'.split(',')];sys.exit(0 if max(m
   || { log "ABORT GPU still occupied: $MEM"; exit 5; }
 
 # ------------------------------------------------ 5. provenance rotation ---
+if [ "$SKIP_PROVENANCE" != "1" ]; then
 SNAP="$WD/$(basename "$CFG")"
 if [ -f "$SNAP" ]; then cp -f "$SNAP" "$WD/config_snapshot.ep1-${RESUME_EPOCH}.py"; log "config snapshot archived as config_snapshot.ep1-${RESUME_EPOCH}.py"; fi
 for f in runtime_source.sha256 source_commit.txt; do
@@ -171,8 +182,19 @@ sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime
   echo "# equivalence: docs/eval_jit_equivalence_audit_20261015.json (81/81 AP keys bitwise equal); see training record 104.28"
 } > "$WD/eval_source.sha256"
 log "provenance rotated (old kept as *.ep1-${RESUME_EPOCH})"
+fi
 
 # -------------------------------------------------------- 6. relaunch ---
+# The predecessor writes a torch.distributed SIGTERM traceback into train.log
+# when it is stopped.  The monitor below greps the whole file, so appending a
+# new run to that same file trips reason=exception on the FIRST iteration on
+# text that belongs to the previous process.  Rotate instead.
+if [ -s "$WD/train.log" ]; then
+  mv -f "$WD/train.log" "$WD/train.ep1-${RESUME_EPOCH}.log"
+  log "train.log rotated to train.ep1-${RESUME_EPOCH}.log (fresh log for epoch $((RESUME_EPOCH+1))+)"
+fi
+: > "$WD/train.log"
+
 SEED=0 setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly off --deterministic --work-dir "$WD" \
   --resume-from "$WD/epoch_${RESUME_EPOCH}.pth" \
