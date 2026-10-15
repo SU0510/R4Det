@@ -20438,3 +20438,31 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 
 
 **口径声明（本节为入口切换与速度/指纹记录，尚无 val）**：区间均值（fixed window ep12-16）**n=0，窗口未形成**；全轮峰值 **无（本 run 尚无 val 记录）**；best saved **无（尚无权重保存）**。本节所有 loss/速度数字**不得进入 AP 排名**，仅作管线健康与资源证据。慢速 legacy run 的 AP 数字（ep1 17.1547 / ep2 32.0286，见 §104.20.7.x）属独立 run，须与其自身口径行合并阅读，**不得**与本节混算。
+
+
+### 104.23 现役 BPTT0 run 后自动续接 arm (a) BPTT1+GP-MSF（2026-10-15 04:52 UTC，用户决策）
+
+**用户指令**：「跑完直接续接 a 吧」⇒ 采用 §104.21.C / §104.22.C 的 **(a) 路线**：BPTT1 + GP-MSF 24e。这是**与 43.1449 基线单变量（只换融合）**的那一格。
+
+| 项 | 值 |
+|---|---|
+| 脚本 | `me_rssm/sanity/chain_armA_after_bptt0.sh`（commit `0863b72`） |
+| 触发条件 | 现役 driver `995038` / DDP pgid `995373` **同时消失**后启动（只读等待，**从不向前驱发信号**） |
+| config | `…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`（`_base_`= gpmsf 基础配置 + `checkpoint_config(interval=1)`；`rssm_bptt_steps` 取模型默认 **1**，`R4Det.py:188`） |
+| work_dir | `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`（**新建**；旧同名目录 `…_dense_bptt1_seed0` 是 10-14 修复前的塌陷期残留，含 `loss_bbox 3.9975 / cls 1.0550` 与「塌陷臂」指纹一致，已弃用不覆盖） |
+| tag | `formal24e_armA_bptt1`，`expected_bptt=1`（driver 契约断言） |
+| 其它 | 同一 fixed-runtime 入口（anomaly **off**）、seed0 + `--deterministic`、bs2×3卡×GA2、dense GP-MSF + `require_geo`、pretrained init（`5e158ff5…54a09b`）、24e cosine + KL 日程、ckpt interval=1、闸门 `1:5.0,2:10.0` |
+
+**链路守卫（5 道，任一失败即 ABORT 且不启动）**：
+1. 启程前等待 GPU 5/6/7 全部 <1000 MiB（最多 30 min，超时 ABORT，避免与残留进程抢卡）；
+2. **CPU 重放 spawn 引导**（`probe_mp_child_oldver.py`）复验 `tools/train_vod_runtime.py` 四 flag 全 True **且** flip/rotate/translate sha 与 legacy 逐位相同 —— 防塌缩回归直接拦在启动前；
+3. `grep` 断言入口含 `training_old_version.use_old_version()`；
+4. 解析后契约：`rssm_bptt_steps==1`、dense GP-MSF、bs2+GA2、24e；
+5. work_dir 干净性检查（无既有 `*.log.json` / `epoch_*.pth`）。
+
+**Dry-run 证据（04:49 / 04:50 UTC，未启动任何训练）**：三臂指纹 `root/base_box3d/lidar_box3d/box_3d_mode=True`、`flip d62576ff0f6e96cf / rotate ce919acca8317191 / translate 0c234863950160f2` 与 legacy 相同；config 契约 PASS；日志 `/tmp/armA_dryrun/chain2.log`。
+
+**运行事实**：链路 `setsid` 独立会话 **pid 1077979** 于 **04:52:09Z** 进入等待（chain log `/data/lurui/work_dirs/gpmsf_watch/armA_chain.log`，stdout `/data/lurui/work_dirs/gpmsf_watch/armA_chain_stdout.log`）；启动后自动拉起状态 watcher `armA_bptt1_status.log`。预计成本：BPTT1 实测 ≈2.02 s/iter ⇒ ≈64 min/epoch（含 val）⇒ **≈30 h**。
+
+**口径声明（本节无 val）**：区间均值（ep12-16）**n=0**；全轮峰值 **不产生**；best saved **不产生**。本节的比较意义：与 `fgfull_N4_no2d_igdr_2x4_24e_seed1`（窗口 41.9185 / 峰值 43.1449@ep15 / best saved 42.2904@ep16）构成**融合单变量**对照；与现役 BPTT0+GP-MSF 构成 BPTT 单变量对照。**三者都跑完前不得下结论。**
+
