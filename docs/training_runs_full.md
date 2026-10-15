@@ -20779,3 +20779,47 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 - 输出：`C' = C + proj_r2c(M_R)·valid_r`、`R' = R + proj_i2r(M_I)·valid_i`，两个输出投影 **零初始化**（step0 ≡ 基线），最后走原 `fusion_conv`。
 - 资源开关：`active_cells_only` 用 `_active_cells`（:469）先判"两向消息是否必然为零"，只算活跃 cell，其余按可证明的零残差跳过（§104.9）。
 - 面向的问题：① 小目标在 BEV 已被混合、无法回读细尺度证据；② 旧 `ConcatConv` 只能在同一 cell 上调雷达强度，做不了跨模态空间对应；③ 雷达缺测时不该关闭视觉。**当前只有设计论证 + CPU 核验，AP 结论待现役 24e（ep2 已 26.9294）与 arm A 双 run 完成。**
+
+
+### 104.25 历史 BPTT0 / BPTT1 对照盘点（2026-10-15 05:05 UTC，CPU 只读）
+
+**问题**：以前有没有做过 BPTT0 与 BPTT1 的对比？**答案：做过一次完整的 AP 级对照，但在「旧 RSSM 栈」上；当前 `no2d_igdr ± GP-MSF` 栈上从未做过 AP 级对照。**
+
+#### A. 唯一一次完整 AP 对照：Run 10（无 BPTT）vs Run 14（BPTT1），2026-08-19
+
+| 项 | Run 10（无 BPTT，head-v2） | Run 14（`rssm_bptt_steps=1`） | Δ |
+|---|---|---|---|
+| config | `…_motion_align_rssm_det3d_N4_2x4_24e_pretrained_v2_head.py` | `…_head_bptt.py` | — |
+| **区间均值**（该 run 自身口径：ep12-24 平台，n=13） | **38.56 ± 0.97** | 见注 | — |
+| **全轮峰值** | **40.60 @ep11（未落盘，interval=2）** | **37.84 @ep14（已落盘）** | **−2.76** |
+| best saved | 39.65 @ep14 | 37.84 @ep14 | −1.81 |
+| LAST（ep24） | 38.76 | 34.90 | −3.86 |
+| Car 3D mod strict | 53.04 @ep20 | 49.09 @ep10 | −3.95 |
+| Cyclist 3D mod strict | 25.41 @ep8 | 22.25 @ep15 | −3.16 |
+| Ped 3D mod loose | 28.74 @ep10 | 31.49 @ep14 | **+2.75** |
+| Truck 3D mod strict | 33.23 @ep11 | 33.82 @ep14 | +0.59 |
+| posterior collapse | — | clamp 99.8%、post_std≈prior_std | 未改变 |
+
+姊妹消融 Run 15（N2+hdim64+BPTT1）= 38.08（平台口径），仍低于 Run 10。**当年结论：truncated BPTT（1 步）是负收益。**
+
+⚠ **语义警告（不可直接外推到现在）**：Run 10 的「无 BPTT」= RSSM **随机状态完全不在计算图里**（零 recon/KL 梯度，见 §14 引言「唯一改动是把 RSSM 的随机状态接回计算图」）；现在的 `rssm_bptt_steps=0` = 3 帧 burn-in + **当前帧仍有梯度**。⇒ **Run 10 是比 BPTT0 更强的截断**，两者不等价；旧结论只能说「历史帧梯度不值得付」，不能直接断言「当前帧梯度也不值得付」。
+
+⚠ **配置漂移坑（已核查）**：在 HEAD 上 diff 这两个 config 会看到额外的 `pts_bbox_head.shared_stem=True / norm_cfg=GN` 差异，但该差异由 `b4fd7be`（**2026-09-15**）引入，**晚于 Run 14 的 2026-08-19 训练**；`rssm_bptt_steps` 本身由 `094d663`（2026-08-19 08:48，默认 1）引入。⇒ 当年运行期确实是单变量 BPTT，HEAD 差异属**事后漂移**，不是当年的混淆变量。
+
+#### B. GP-MSF 时代只有计时/显存配对，无 AP（§104.10，2026-10-14）
+
+四臂 150-iter 真实整步配对：BPTT0 使 arm 省 **8.1%** 时间、显存 **−42%**（17,985→10,402 MiB）；arm/B0 时间比 1.206×→**1.163×**（过 ≤1.20 门）。§104.10.4 明确：**短测，不是 S0，BPTT0 是时序变量不是免费优化**。**无任何 AP 结论。**
+
+#### C. 作废的「AP 级」记录（不可计入）
+
+- 2026-10-14 bs4+active+BPTT0 续训 **ep5 = 7.4085**（§104.15）—— 后因 entrypoint 塌缩（§104.20.10）判定 **VOID**；
+- 三个 ep1 探针（bs2_active_bptt0 0.2000 / bs2_active_bptt1 0.5177 / bs2_dense_bptt0 0.4012）—— 共用被污染入口，**全部 VOID**（§104.19）。
+
+#### D. 结论与当前空白
+
+1. 「BPTT1 负收益」只在**旧 RSSM 栈**（head-v2、ConcatConv、anomaly-on、bs2+GA2）上被验证过一次，且对照组是「零梯度」而非 BPTT0；
+2. 主线 `fgfull_N4_no2d_igdr_2x4_24e_seed1`（43.1449）与全套 noigdr 家族都是 **BPTT1**，**BPTT0 从未在该栈跑过 24e**（只有 probe 配置）；
+3. 现役 BPTT0+GP-MSF 与 arm A BPTT1+GP-MSF（§104.23）恰好构成**同代码、同 seed、同 pretrained、唯一变量=`rssm_bptt_steps`** 的首次同栈 AP 对照 —— 这也是论文 BPTT 消融的直接证据来源。
+
+**口径声明（本节无新 val）**：区间均值（fixed window ep12-16）**n=0**；全轮峰值 **本节不产生**；引用的 Run 10/14/15 数字属各自历史口径（Run 10 为 ep12-24 平台均值 n=13）。
+
