@@ -20362,6 +20362,9 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 | A5 | **启动前硬门** | driver 契约 | 断言入口含 `training_old_version.use_old_version()`（缺失即 ABORT）、`rssm_bptt_steps == expected_bptt`、bs2+GA2、GP-MSF+require_geo+dense、pretrained、24e、interval=1 |
 
 **结论：塌陷机制仍处于关闭状态**（A1 与 legacy 逐位相同、A2 证明跑的是修复版、A4 指纹在健康带）。
+**A1 独立复跑（2026-10-15 04:33 UTC，交付前最终确认）**：同法重跑三臂，指纹与上表**完全一致**——修复版 vs legacy 共 293 个可比 key 中仅 4 个不同，且全为无害项：`anomaly_enabled`（False vs True；§104.20.6 已证只影响速度）、`entry`、`fingerprint.argv`、`fingerprint.pid`。四个 flag 两臂全 True；阴性对照（`c85516b` 修复前包装）四个 flag 全 False、`flip 27f060f7aa3822b0 / sum 9.4`、`translate` 选中第 **213** 行。方法级 provenance 同样一致：`code_flip=[383,'f88e5405e16a12c4']`、`code_rotate=[331,'93b352606ba8ec9b']`、`code_translate=[732,'20b7bfadbca418fd']`，阴性对照为 **146 / 94 / 213** 行。⇒ 交付前重跑**未发现回归**，worker 侧 box3d 路径逐位仍等同 legacy。
+
+
 
 #### B. 现役全量配置（解析后，2026-10-15 04:12 UTC）
 
