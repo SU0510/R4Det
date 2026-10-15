@@ -15,6 +15,7 @@
   - **实测 1.70 s/iter**（BPTT1 为 2.02，基线 noigdr B0 为 1.54–1.56）；≈63 min/epoch ⇒ 24e 预计 **2026-10-16 05:00–05:30 UTC** 收尾。ep1 val ≈ **04:55 UTC**。
   - [ ] **⚠️ 对照口径警告（未决）**：基线 `…_no2d_igdr_2x4_24e_seed1`（**区间均值 ep12-16 = 41.9185**；**全轮峰值 43.1449 @ep15**；best saved 42.2904 @ep16）是 **BPTT1 + ConcatConv**，而现役是 **BPTT0 + GP-MSF** ⇒ **BPTT 与融合各变一次，不能归因 GP-MSF**。要单变量归因需二选一：**(a)** 重跑 BPTT1+GP-MSF（即刚停掉那个）；**(b)** 补 **BPTT0+ConcatConv** 24e 配对对照（≈25 h 串行，现无此 run）。在补齐前，任何与 43.1449 的差值必须标注「双变量」。
   - [ ] 逐轮 val 按统一三口径（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）补记入 §104.21 及后续小节，并追加逐类别拆解。
+  - [x] **交付前总检查完成（§104.22，04:16 UTC）**：防塌缩再验证（spawn 重放指纹与 legacy 仅差 `pid`、阴性对照复现塌陷、`runtime_source.sha256` 4/4 MATCH）、现役全量配置表、与 43.1449 基线逐 key 差异（37 key = 5 非语义 + 32 实质，实质仅 4 组）、GP-MSF 问题史索引 14 条。**双变量警告仍在**：现役 BPTT0+GP-MSF vs 基线 BPTT1+ConcatConv，单变量归因需配对 B0。
 
 - **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
   - bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；GPU 已释放）。其 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**（口径：区间均值 ep12-16 n=0；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1，`epoch_1.pth` 在盘）。

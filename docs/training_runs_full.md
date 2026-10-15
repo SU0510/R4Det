@@ -20348,6 +20348,90 @@ all-on 失败配方 = bs4 + 无 GA + `active_cells_only=True` + `rssm_bptt_steps
 - 下一步：ep1 val ≈ **2026-10-15 04:55 UTC** 前后；ep6 后 `gpmsf_run_checks.py curve --window 1-6 --early-stop`；ep12–16 窗口满后 `merge_val_curves.py --window 12-16` 出三口径 + 逐类表；ep24 收尾汇总。
 - **待决定（不阻塞现役 run）**：是否补 **(b) BPTT0+ConcatConv 配对对照**（≈25 h，GPU 5/6/7 串行）以支持单变量归因；否则 GP-MSF 增益只能用 **(a) 路线**（重跑 BPTT1+GP-MSF）回答。
 
+### 104.22 交付前总检查：防塌缩再验证 + 现役全量配置 + 与 43.1449 基线逐 key 差异 + GP-MSF 问题史索引（2026-10-15 04:16 UTC）
+
+#### A. 防塌缩再验证（本轮独立重跑，全部 CPU-only，未占 GPU）
+
+| # | 检查 | 方法 | 结果 |
+|---|---|---|---|
+| A1 | **spawn worker 的 flag** | `probe_mp_child_oldver.py --entry tools/train_vod_runtime.py`（修复后包装）vs `--entry tools/train_vod.py`（legacy），各自以 `__mp_main__` 重放 spawn 引导 | fingerprint 差异 key **仅 `pid`**；`root_flag`/`base_box3d_flag`/`lidar_box3d_flag`/`box_3d_mode_flag` 两臂**全 True**；`flip_horizontal sha d62576ff0f6e96cf (sum 15.683185)`、`rotate ce919acca8317191`、`translate 0c234863950160f2`、`corners a255d4324894ff59` **两臂逐位相同** |
+| A1' | 上述的**阴性对照** | 修复前包装（`c85516b`）同法重放 | `flip 27f060f7… (sum 9.4)`、`rotate adf7a025…`、translate 落到第 **213** 行（legacy 为 **732** 行）⇒ 与 legacy **不同**，即塌陷版 |
+| A2 | **冻结源哈希** | `sha256sum --check runtime_source.sha256` | **4/4 MATCH**：`tools/train_vod.py 5bd44832…`、`tools/train_vod_runtime.py a3e11080…`、`tools/dist_train_runtime.sh 6afdf54e…`、config `2955003d…` ⇒ 现役进程跑的确实是修复版入口，未被回退 |
+| A3 | **worker 数据摘要**（§104.20.10 已做，结论沿用） | direct-child vs 修复后 runpy-child，同 seed `build_dataset` | 122 个 sha 差异 **0**（修复前是 2/122，且全为 GT 盒张量） |
+| A4 | **运行期证据** | 三 rank receipt / gate / 日志 | 三 rank `detect_anomaly_effective=false`；`gate.log` **0 字节**；严格非有限值 + traceback + OOM 匹配 **0**；it50 窗口 **loss 5.1688 / cls 1.1601 / bbox 1.7658 / gn 13.1777**（塌陷臂为 7.6248 / 1.0550 / 3.9975 / 33.3417） |
+| A5 | **启动前硬门** | driver 契约 | 断言入口含 `training_old_version.use_old_version()`（缺失即 ABORT）、`rssm_bptt_steps == expected_bptt`、bs2+GA2、GP-MSF+require_geo+dense、pretrained、24e、interval=1 |
+
+**结论：塌陷机制仍处于关闭状态**（A1 与 legacy 逐位相同、A2 证明跑的是修复版、A4 指纹在健康带）。
+
+#### B. 现役全量配置（解析后，2026-10-15 04:12 UTC）
+
+| 项 | 值 |
+|---|---|
+| config | `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py`（10 行薄文件：`_base_ = '…_gpmsf.py'` + `checkpoint_config(interval=1)` + `model(rssm_bptt_steps=0)`） |
+| 入口 / anomaly | `tools/train_vod_runtime.py`（含 flag 修复）+ `--detect-anomaly off` |
+| 融合 | `GeometryPairedMultiScaleFusion`，dense（`active_cells_only=False`），`require_geo=True` |
+| 时序 | `MotionAlignedRSSMFusion`，`kl_scale=1.0` + KL scale scheduler hook，N=4 帧 |
+| **BPTT** | **0**（3 个 burn-in 帧走 `torch.no_grad()`，仅当前帧反向；`R4Det.py:1553`） |
+| batch | `samples_per_gpu=2` × 3 GPU × `cumulative_iters=2` ⇒ **等效 12** |
+| workers | train 2 / val 2；val `samples_per_gpu=4` |
+| 优化器 | AdamW lr **1.5e-4** wd 0.01 |
+| 日程 | CosineAnnealing，`max_epochs=24`，workflow `[('train',1)]` |
+| 初始化 | `load_from=checkpoints/pretrained_tj4d.pth`，sha `5e158ff5…54a09b`；`resume_from=None` |
+| seed / 确定性 | seed 0，`--deterministic` |
+| checkpoint | 每 epoch（`interval=1`） |
+| 实测 | **1.70 s/iter**，显存 14,098 / 13,350 / 13,428 MiB，1902 iter/epoch ⇒ ≈63 min/epoch |
+
+#### C. 与 `fgfull_N4_no2d_igdr_2x4_24e_seed1`（43.1449 基线）的逐 key 差异
+
+解析后全量 flat diff：**37 个差异 key = 5 个非语义 + 32 个实质**。实质差异只有 **4 组**：
+
+| 组 | 差异 | 数量 | 性质 |
+|---|---|---|---|
+| **① 融合实现** | `model.RCFusion.type`: `ConcatConvFusion` → `GeometryPairedMultiScaleFusion`，并新增 27 个几何/容量参数：`bev_shape/bev_origin/bev_cell`、`radar_origin/radar_base_cell/radar_base_shape/radar_level_channels/radar_level_steps`、`image_channels/image_size/image_level_strides/depth_downsample`、`embed_dim/num_heads/num_offsets/height_refs`、`gamma_init/null_score_init/query_chunk`、`grad_checkpoint/new_param_seed`、`require_geo`、`act_cfg.*`、`norm_cfg.*` | 28 | **本研究的自变量** |
+| **② BPTT** | `model.rssm_bptt_steps`: 缺省（⇒默认 **1**） → 显式 **0** | 1 | **第二个自变量**（见 §104.21.C 双变量警告） |
+| **③ 插件** | `custom_imports.imports` 增加 `'me_rssm'` | 1 | 注册用，非语义 |
+| **④ checkpoint 频率** | `checkpoint_config.interval`: 2 → 1 | 1 | 评测/审计用，不影响训练 |
+| （非语义 5 项） | `work_dir`、`gpu_ids`、`_cfg_dir`、`model.meta_info.figures_path`、`project_name` | 5 | 运行期/路径噪声 |
+
+**关于 `data.val.samples_per_gpu`（4 vs 缺省）——已查清，不是有效差异**：seed1 跑于 **2026-09-23 05:39**，而 `val=dict(samples_per_gpu=4)`（commit `b250e0d`）是 **2026-09-26** 才加的。该键只控制 **val 的批大小**（检评按样本独立，不改变 AP），属后来新增的**评测吞吐优化**。
+
+**关于「seed1 比现役早 3 周代码」这一潜在混杂——已用结构检验关闭**：
+
+| 检验 | 值 |
+|---|---|
+| 现役 mainline `…_no2d_igdr.py` 构出的模型 | **1129** tensors |
+| seed1 `epoch_16.pth` 的 `state_dict` | **1129** tensors |
+| `only_in_current` / `only_in_seed1` / `shape_mismatch` | **0 / 0 / 0** |
+| 判定 | **STRUCTURE IDENTICAL** |
+
+即：`R4Det.py` / `rssm_fusion.py` 自 9-23 起虽有数十个提交（route-B/C、MAI、A2-S/R、candidate A、F1 等），但全部是**加法式、配置门控**的研究分支，**mainline 默认路径的结构未变**。
+（边界：结构相同 ≠ 前向逐位相同；新增分支若在默认路径上消耗了额外 RNG/改变 op 顺序，仍可能有细微差异。因此**决定性对比仍建议用同日同代码的配对 B0**，见 §104.21.C。）
+
+#### D. GP-MSF 问题史索引（实现 → 现在，逐条：现象 / 根因 / 解决）
+
+| # | 时间 | 现象 | 根因 | 解决 | 出处 |
+|---|---|---|---|---|---|
+| 1 | 10-13 | 融合块 anomaly-on **3,125 ms/call**、**74,450 kernel**（B0 仅 16 个 / 11.3 ms） | 逐头循环 + 14 分块 ⇒ 稠密小算子结构；anomaly **按算子数收费** | head 向量化：kernel −63.6%，anomaly-on 2.36× / off 2.58× | §101、§102.4 |
+| 2 | 10-13 | 第一版 einsum「合头」反而**更慢** | cuBLAS 在 (M,dk)×(dk,dk) 小形状上退化 ~20× | 只批量化几何/采样轴，`Linear` 保留逐头 | §102.3 |
+| 3 | 10-13 | 24e 实测 5.2 s/iter ⇒ 对 B0 **3.36×**，S0 的 ≤1.20× 门不可达 | 首版归因「主机侧派发」是把单块微基准 ×4 外推 | §103.8 **勘误**：那是上界不是实测；改走 in-situ 分相计时 | §103.7、§103.8 |
+| 4 | 10-14 | 四刀等价优化「不够」的断言 | kernel **数量**占比被当成**耗时**占比（用户指正） | 撤回该结论；补 GPU profiler（22,181/27,105 = 81.8% 是 elementwise，但单价低） | §104.6 |
+| 5 | 10-14 | `active_cells_only` 压缩版画像 A9 失败（dense-valid 8/9 vs compacted 12/21） | `_addresses` 用 `cell_xy.reshape(...)[:1]` 强取第 0 行 cell，按样本 gather 子集时错位 | 保留 row 轴（`unsqueeze`），断言 `rows in (1,b)`；A1–A10 10/10 + golden 逐位 + 真实数据全过 | §104.9.1、§104.9.2 |
+| 6 | 10-14 | bs4/BPTT0 续训 **ep5 AP 7.4085**（−29.74） | 当时未定因（见 #9）；先做「零更新完整 val」证明恢复副本本身没坏 | 受控停止；零更新 val 在 ep4 上**四位小数复现 37.1528** ⇒ 坏的是**训练更新阶段**，不是推理/加载路径 | §104.15.1、§104.15.4 |
+| 7 | 10-14 | 从 seed1 `epoch_16.pth`(42.2904) 初始化 | 用户修正：应保持 noigdr 结构从 pretrained 起，避免起点不单变量 | 无缝切换到 from-pretrained | §104.16、§104.17 |
+| 8 | 10-14 | 首轮 val **ep1 = 0.4622**（Car 都要低一个量级） | 与 #6 同签名 | 受控停止 + 三个 ep1 单变量探针 | §104.18、§104.19 |
+| 9 | 10-14 | 三探针**全部塌缩**（0.2000 / 0.5177 / 0.4012） | 三探针**共用被污染的 entrypoint**，隔离无效 | 判定 **VOID**；改用「只换 entrypoint」的对照矩阵 | §104.19、§104.20.1 |
+| 10 | 10-14 | **真正根因** | `mmcv init_dist` 强制 spawn ⇒ worker 重放 `__main__.__file__`；runpy/exec 包装入口**未**在模块顶层调 `use_old_version()`，而 `structures/*` 在 import 期冻结该 flag ⇒ worker 内为 `False`，flip/rotate/translate 静默切到**当前**实现 ⇒ GT 盒不同（122 sha 中恰 2 个） | 包装入口模块顶层补 flag（`1f6c3ed`）；CPU 三层验证：flag 全 True、dataset 0/122、98 模块常量 0 diff | §104.20.10、§104.20.11 |
+| 11 | 10-15 | 修复后仍需 GPU 级证实 | — | it50 窗口回到健康带（5.1483 vs 塌陷 7.6248）⇒ 修复充分性 GPU 证实 | §104.20.12 |
+| 12 | 10-15 | 「训练太慢」 | `tools/train_vod.py:12` **无条件** `set_detect_anomaly(True)` | 走 runtime 入口 `--detect-anomaly off`（÷2.58） | §104.20.12 |
+| 13 | 10-15 | 历史 checkpoint 能否续训省时 | REF 早于 `bd1ac10`（融合重写 +310/−68 行）；legacy 与现役**非同轨迹**（it50 差 2.7%） | 审计判定**不可干净续训**；改用 `interval=1` 从自身权重续 | §104.20.13 |
+| 14 | 10-15 | 换 BPTT0 | — | burn-in 走 `no_grad` ⇒ 融合反向 **4×→1×**（÷1.19），显存 21.4→13.5 GB | §104.21 |
+
+**贯穿全程的两条教训（已写进 §104.20.5 方法论）**：
+① **不能用微基准线性外推整步**（§104.6/§104.7 两次踩到）；② **不能用「同 shape / 同 loss 量级」代替逐位或完整 AP 验证**（#6/#9 两次踩到）。
+
+**口径声明（本节无新 val）**：区间均值（ep12-16）**n=0**；全轮峰值 **本节不产生**；best saved **本节不产生**。引用的 seed1 数字（窗口 41.9185、峰值 43.1449@ep15、best saved 42.2904@ep16）属其自身口径，受 §104.21.C 双变量警告约束。
+
+
 
 
 **口径声明（本节为入口切换与速度/指纹记录，尚无 val）**：区间均值（fixed window ep12-16）**n=0，窗口未形成**；全轮峰值 **无（本 run 尚无 val 记录）**；best saved **无（尚无权重保存）**。本节所有 loss/速度数字**不得进入 AP 排名**，仅作管线健康与资源证据。慢速 legacy run 的 AP 数字（ep1 17.1547 / ep2 32.0286，见 §104.20.7.x）属独立 run，须与其自身口径行合并阅读，**不得**与本节混算。
