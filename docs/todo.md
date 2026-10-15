@@ -260,7 +260,7 @@
   - ④ KL 口径改动**仍后置**：待结构有效性过 ep6 门控后再做 stop-gradient 拆分（`L_dyn=KL(sg(q)||p)`、`L_rep=KL(q||sg(p))`，建议 `beta_dyn=1.0`、`beta_rep=0.1`）与按 cell 聚合的 free-bits（沿 channel 求和后 ~1.0 nat/cell，先固定不退火）。**不要在缺重建项时单独调 free-bits。**
   - 低维 bottleneck 与排他未来任务这两个设计方向**尚未被证伪**；本轮证伪的是「在无重建锚定 + prior 脱离 `h_t` 的前提下使用它们」。标准 RSSM 的四条关键要素（prior 依赖 `h_t`、观测似然/重建项、KL balancing、输出吃 `(h_t,z_t)`）与逐条对照见第 50.6.7 节。
   - categorical/unimix 放在上述步骤之后验证，只在低维 z 仍表现出多峰/离散切换表达不足时再引入；不要直接把逐像素 256ch Gaussian 全量替换成 categorical。
-- [ ] **DreamerV3 BlockGRU scaling 与超参数用法探索**：未开始。
+- [ ] **DreamerV3 BlockGRU scaling 与超参数用法探索**：未开始。官方尺寸基线已核对并记录于 `training_runs_full.md` §104.35：输入图像 64×64（多数环境）/96×96（Atari、procgen），编码器 4 级 conv+2×2 max-pool ⇒ ÷16（96→6×6、64→4×4）后 flatten；默认档 `h_t=(B,8192)`、`z_t=(B,32,64)` 展平 2048、`feat=(B,10240)`；现役空间 RSSM 为 `(B,256,248,216)`，约 2680× —— 两者不是同一类状态，scaling 探索必须以这个差异为前提。
 - [ ] **ep6 报告器跨窗口基线展示与泛用 A 提示清理**：现有输出仍旁列成熟基线，不可用于早期性能排名；未改代码。
 - [ ] **M4 门槛基数 landmine 去留需拍板**：把 M4 门槛基数 `chance_1_over_c` 渲染进共用 M4 块 ⇒
   会打破 A 的 §72 逐字节一致性（需连同 A 归档一起改）；或维持现状只留记录。未改代码、未改门槛。

@@ -21509,3 +21509,94 @@ GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product�
 6. **排程前提**：现役 ep6 正在跑、arm A 已排队；A 不应插队改动现役，作为**第三条臂**在 arm A 之后（或排到空闲卡时）执行。
 
 **统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
+
+### 104.35 DreamerV3 的输入图像尺寸与 h_t / z_t 尺寸：与现役 spatial RSSM 的数量级对照（2026-10-15 10:50–11:05 UTC；联网核对官方仓库 main 分支 + 纯 CPU 读码，未触碰现役 run 1339867）
+
+**用户问题**：Dreamer 里的输入图像是什么尺寸，`z_t` 和 `h_t` 分别又是什么尺寸？
+
+#### 104.35.1 输入图像（`dreamerv3/configs.yaml` env 段）
+
+| 环境 | 尺寸 | 通道 | 备注 |
+|---|---|---|---|
+| `atari` | **96×96** | 1（灰度） | `repeat: 4, aggregate: max` ⇒ 4 帧取 max 合成单帧；`resize: pillow` |
+| `atari100k` | **64×64** | 3（RGB） | `gray: False` |
+| `procgen` | **96×96** | 3 | |
+| `crafter` / `dmlab` / `minecraft` / `dmc` / `loconav` | **64×64** | 3 | |
+
+两个易错点：
+- `embodied/envs/atari.py:24` 的**类默认**是 `size=(84,84)`，配置把它覆盖成 96×96；不要拿类默认当官方口径。
+- 图像只做 `pillow` 双线性 resize，**没有额外的帧堆叠通道**（Atari 走 `aggregate=max`，4 帧已压成 1 帧）。
+
+#### 104.35.2 图像被编码器压成什么（`dreamerv3/rssm.py: Encoder`，类定义在 `rssm.py:179`）
+
+- 4 个 conv 阶段：`depth=64, mults=(2,3,4,4)` ⇒ 通道 `128/192/256/256`；`kernel=5`、`strided=False`；
+  每阶段后接 **2×2 max-pool** ⇒ 空间 **÷16**。
+- 随后 `assert 3 <= H,W <= 16`（`rssm.py:242-243`），再 flatten 成 token ⇒ **到这一步空间结构就消失了**。
+
+| 输入 | conv 后空间 | token 维度（flatten） |
+|---|---|---|
+| 96×96 | 6×6 | 6·6·256 = **9216** |
+| 64×64 | 4×4 | 4·4·256 = **4096** |
+
+这个 token 是 RSSM 唯一的图像输入：`_observe` 把它与 `deter` 拼接，过 `obslayers=1` 层 MLP（`hidden=1024`）产生后验 logits。
+
+#### 104.35.3 h_t / z_t（`configs.yaml` 默认档 = size200m）
+
+`rssm.py:40-47 entry_space`：
+
+```python
+deter = Space(f32, 8192)        # h_t
+stoch = Space(f32, (32, 64))    # z_t
+```
+
+| 量 | 形状 | 数值个数 / 样本 |
+|---|---|---|
+| `h_t`（`deter`） | **(B, 8192)** 向量 | 8,192 |
+| `z_t`（`stoch`） | **(B, 32, 64)**（32 个 64 类 one-hot） | 2,048（展平后） |
+| `feat = concat(h_t, z_t)` | **(B, 10240)** | 10,240 |
+
+- `z_t` 是**离散 categorical**（`unimix=0.01`、straight-through 采样），**不是高斯**。
+- 尺寸档位（同文件 size presets；`stoch=32` 始终不变，只改 `classes`/`deter`/`hidden`、`depth`、`units`）：
+
+| 档 | deter | hidden | classes | z 展平 | feat |
+|---|---|---|---|---|---|
+| size1m | 512 | 64 | 4 | 128 | 640 |
+| size12m | 2048 | 256 | 16 | 512 | 2560 |
+| size50m | 4096 | 512 | 32 | 1024 | 5120 |
+| size100m | 6144 | 768 | 48 | 1536 | 7680 |
+| **size200m（默认）** | **8192** | **1024** | **64** | **2048** | **10240** |
+| size400m | 12288 | 1536 | 96 | 3072 | 15360 |
+
+- `h_t` 不是普通 GRU 神经元：`_core`（`rssm.py:135-160`）用 `blocks=8` 的 BlockLinear 做**分组 GRU**，把参数量与 `deter` 解耦，但**状态本身仍是 8192 维向量**。
+
+#### 104.35.4 现役 R4Det 的 h_t / z_t：同名，不同对象
+
+现役 run 的配置快照（`…/gpmsf_formal24e_dense_bptt0_seed0/TJ4D-…_gpmsf_formal24e_dense_bptt0.py:236-251`）：
+
+```python
+MotionAlignedRSSMFusion(in_channels=256, out_channels=256, latent_dim=256, hidden_dim=128)
+# BEV 网格 248×216，0.32 m/cell
+```
+
+| 量 | DreamerV3-200M | 现役 R4Det | 比值 |
+|---|---|---|---|
+| `h_t` | (B, 8192) | **(B, 256, 248, 216)** = 13,713,408 | ≈1674× |
+| `z_t` | (B, 32, 64) = 2,048 | **(B, 256, 248, 216)** = 13,713,408 | ≈6696× |
+| 状态总量 / 样本 | 10,240 | **27,426,816** | ≈**2679×** |
+| fp32 占用 | ≈41 KB | ≈**105 MB** | |
+
+差异不只是数量级：
+
+1. **空间 vs 向量**：我们的 `h_t/z_t` 是整张 BEV 网格，prior/posterior 用 **卷积** 逐像素产生 `mu/logstd`；Dreamer 的 `h/z` 是向量，prior/posterior 是小 MLP。
+2. **连续 vs 离散**：我们的 `z_t` 是逐像素**对角高斯**（`min_std=0.1`、`init_std=0.2`，重参数化采样）；Dreamer 是 32 个 categorical + straight-through。
+3. **KL 粒度**：我们的 `free_nats=1.0` 是**逐元素** `clamp(KL, min=1.0)` 再全图 `.mean()`（`rssm_fusion.py:353-371`）；Dreamer 的 `free_nats=1.0` 是**对 32 个 categorical 求和之后**再 floor，且拆成 `dyn`/`rep` 两支 + stop-grad（`rssm.py:122-131`）。同名超参，语义不同。
+4. 结论：**「Dreamer 也这么做」不能当作我们空间 latent 的正当性论据**。可以借用的是训练语义（§104.33：满序列 BPTT + 每步损失 + 一次反向、KL balancing、prior 当生成模型），**不是状态形状或 KL 口径**。
+
+#### 104.35.5 结论
+
+- DreamerV3 输入图像：**多数环境 64×64**，**Atari / procgen 96×96**；灰度环境 1 通道。
+- `h_t` = **8192 维向量**；`z_t` = **32×64 categorical（展平 2048）**；`feat` = **10240 维**；**全部没有空间维**。
+- 现役 R4Det 的 `h_t/z_t` 是 **(B,256,248,216) 空间张量**，比 Dreamer 大约 **2680×**；两者只共用「deterministic + stochastic」的命名。
+- 对 §104.32/§104.34 的时序阶梯没有新影响：A（BPTT3）仍是「Dreamer 式满深度 BPTT 的最小退化版」。
+
+**统一口径**：本节无新 val 点。现役 run 截至 ep6 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep6，n=6）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线见 §104.24.1–§104.24.6，jit 提速见 §104.31。
