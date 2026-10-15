@@ -21396,3 +21396,61 @@ GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product�
 - 本节**未改任何模型/配置/进程/eval 代码**，未新增 GPU 实验；引用为联网核对官方仓库 main 分支所得，未对 DreamerV1/V2 的具体长度逐一断言。
 
 **统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
+
+### 104.34 方案 A 详解：窗口内满深度 BPTT（k=3）的可执行预登记（2026-10-15 10:40–11:00 UTC；纯 CPU 代码核对，未触碰现役 run 1339867）
+
+**方案 A 一句话定义**：把窗口内的时间反向深度从 **0/1 步加满到 3 步（= N−1）**，即对 4 帧窗口做**满深度 BPTT**。模型代码无需改动——`R4Det.py:1552-1557` 已支持：`rssm_bptt_steps=None` 或 `<0` ⇒ `grad_steps = history_steps = 3`。
+
+#### 104.34.1 精确变了什么（逐帧）
+
+| 帧 | 现役 BPTT0 | **方案 A（k=3）** | 损失（A） |
+|---|---|---|---|
+| t0 | no_grad，无损失 | **带梯度** | KL + recon 进 `history_rssm_losses` |
+| t1 | no_grad，无损失 | **带梯度** | KL + recon |
+| t2 | no_grad，无损失 | **带梯度** | KL + recon |
+| t3（current） | 带梯度 | 带梯度 | 检测 + KL + recon |
+
+- 递归边 **t0→t1→t2→t3 全部留在计算图里**（`burn_in=0`，历史帧一律 `rssm_detach_state=False`）⇒ **梯度穿过 3 条递归边**（现役是 0 条，arm A 是 1 条）。
+- 检测损失**仍只在 t3**；t0–t2 只贡献 KL + recon。
+- ⚠️ **副作用（必须写进口径）**：KL 与 recon 变成 **4 帧平均**（`R4Det.py:1659-1670` 的 `(Σhist + curr)/(n+1)`）⇒ A 不止改梯度深度，也改了这两项的**数值口径**。严格单变量表述应为「窗口内前 3 帧是否参与梯度与损失平均」。
+
+#### 104.34.2 明确**没有**改变的东西（避免误解）
+
+| 不变量 | 说明 |
+|---|---|
+| 前向次数 | 仍 4 次 `extract_feat`（A **不会更快**，反向更慢） |
+| 状态 reset | 仍每个 step 归零（**不是**流式方案 B） |
+| 监督密度 | 仍只有 1/4 帧有检测损失（**不是**方案 C） |
+| prior 用途 | 仍只当正则；推理仍取后验均值 |
+| KL 机制 | 仍是**单支** `clamp(q‖p, min=1.0)`；~99.5% 被夹死不会自动改善 |
+| GP-MSF | 取证路径/配置完全不变 |
+
+#### 104.34.3 代价（必须真机实测，禁止外推）
+
+- **显存**：有梯度的帧从 2 帧（t2,t3）变 4 帧 ⇒ 需保留 4 帧激活；当前现役 13.8 GiB/rank（bs2+GA2，4090D 24GB），预计明显上升；GP-MSF 内部有 checkpoint 重算，反向会多一次重算。
+- **时间**：反向图 2→4 帧，s/iter 上升幅度未知；参考量级：BPTT1→BPTT0 当年实测差约 1.19×（§104.21），但**方向相反不等于同幅**，必须真机 S0。
+- 已知的 KL 权重调度（`KLScaleSchedulerHook(start_epoch=0, end_epoch=10, 0→1)`）与 A 无关，但读曲线时要知道 ep0–10 期间 `loss_rssm_kl` 仍带着调度权重（ep5 实测 `loss_rssm_kl/kl_eff ≈ 0.40`）。
+
+#### 104.34.4 为什么先跑它（科学定位）
+
+- 它是 **Dreamer 式满深度 BPTT 在本仓库的最小可用格**（k=3 vs DreamerV3 的 L=64，§104.33）。
+- 它回答一个**现在完全没有答案**的问题：递归边拿到梯度后，时序模块会不会开始用"过去"。
+- 三格阶梯：**BPTT0（现役，递归梯度 0）→ BPTT1（arm A，1 步）→ BPTT3（方案 A，满窗口）**。只有第三格是满窗口。
+
+#### 104.34.5 诚实预期
+
+- **没有任何现有证据说 A 会涨 AP**；2026-08-19 的「历史梯度是负收益」只约束**零梯度那一侧**，且当前栈未重跑（§104.29.2）。
+- A **不解决 z 有效性**：它只给递归边 3 步梯度 + 把 KL 变 4 帧平均；z 是否有效仍需 **prior-only rollout / h·z 干预**。
+- 最可能先动的是诊断量：`stat_mu_diff_sq`、`post_std`/`prior_std`、`stat_clamped_ratio`，以及 ep6 之后的曲线形态。
+- 若 A 让 s/iter 明显上升而 AP 不动 ⇒ 结论是「该栈的收益不来自更长的时间梯度」，这本身是有价值的负结果。
+
+#### 104.34.6 执行清单（预登记，不现在跑）
+
+1. **配置**：复制 `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py` → `…_bptt3.py`，只改 `model = dict(rssm_bptt_steps=3)`。**用整数 `3` 而不是 `None`**：现有 `run_gpmsf_24e_runtime_fast_v2.sh:61` 有 `int(cfg.model["rssm_bptt_steps"]) == int(EXPECT_BPTT)` 契约，`int(None)` 会崩；`3` 与 `min(3,3)=3` 等价。
+2. **复用现成驱动**：`bash me_rssm/sanity/run_gpmsf_24e_runtime_fast_v2.sh <cfg> <new_wd> <tag> 3`（第 4 参数即 `EXPECT_BPTT`）⇒ 自动获得 anomaly-off、GPU 5/6/7 限定、receipt、契约断言。**另开 work_dir**，不覆盖现役。
+3. **资源门**：先 100–200 iter 真机（同 N4/bs2+GA2/DDP3/seed0）量 s/iter 与显存 → 再过 450-iter 配对 S0，**≤1.20×**（对 BPTT0 B0）；不通过就不长训。
+4. **正式对照**：24e 全量，与 BPTT0/BPTT1 **同栈配对**（唯一变量 = 递归梯度深度 + KL/recon 是否含历史帧平均）。
+5. **必看诊断**：`stat_*` 全量、逐 epoch 曲线、四类/high/low/zero、FP/FN、以及 prior-only rollout。
+6. **排程前提**：现役 ep6 正在跑、arm A 已排队；A 不应插队改动现役，作为**第三条臂**在 arm A 之后（或排到空闲卡时）执行。
+
+**统一口径**：本节无新 val 点。现役 run 截至 ep5 —— 区间均值（fixed window **ep12-16**）**n=0，窗口未形成**（跨度 ep1–ep5，n=5）；全轮峰值 **36.5781 @ep4**；best saved **36.5781 @ep4**。逐 epoch 曲线/逐类别见 §104.24.1–§104.24.5。
