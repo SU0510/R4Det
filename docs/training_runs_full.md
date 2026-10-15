@@ -20889,7 +20889,7 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 
 GP-MSF最终仍用concat+conv，但其前端已有multi-head scaled-dot-product、原生多尺度几何采样、masked-softmax、配对兼容性/null和双向残差；不是完整Transformer，也不是单纯空间门控。零初始化保证起始函数，不限制训练后只能做微小更新。RCBEVDet在deformable cross-attention后仍concat+卷积融合，RCBEVDet++ sparse query版最后仍concat+linear；不能凭最后一个算子判断交互能力。
 
-**建议（待验证，非已实现）**：优先轻量几何约束的局部/deformable cross-attention+FFN候选，而非高分辨率全局Transformer；保持现有RSSM/head接口。普通deformable attention须作强对照，再检验GP-MSF几何配对增量。保留camera-only，不以radar非空作为唯一query入口。53,568个BEV token的显式FP16全局attention矩阵约5.35GiB/样本/head（仅logits），这不是对高效attention实现峰值显存的断言。需先查目标区域支持/null、残差能量与消息置零/地址打乱预测干预，避免把背景null率误作失败。
+**建议（待验证，非已实现）**：优先轻量几何约束的局部/deformable cross-attention+FFN候选，而非高分辨率全局Transformer；保持现有RSSM/head接口。普通deformable attention须作强对照，再检验GP-MSF几何配对增量。保留camera-only，不以radar非空作为唯一query入口。53,568个BEV token的显式FP16全局attention矩阵约5.34GiB/样本/head（仅logits），这不是对高效attention实现峰值显存的断言。需先查目标区域支持/null、残差能量与消息置零/地址打乱预测干预，避免把背景null率误作失败。
 
 完整公式、来源/固定代码、计算预算、B0/G/T/GT对照与可反驳条件见`docs/rcfusion_transformer_fusion_review_20261015.md`。本次未改模型、训练配置/队列、eval代码或进程，未新增GPU实验；已有他线程未提交修改保持原样。
 
