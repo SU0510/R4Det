@@ -20948,6 +20948,36 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 **口径声明（本节无新 val）**：区间均值 **n=0**；全轮峰值 / best saved **本节不产生**。
 
 
+#### 104.29.2 为什么「已知历史帧梯度不值」之后主线又回到 BPTT1（用户质询，2026-10-15 08:30 UTC，CPU 只读）
+
+**结论：不是决策，是「静默默认值」把它带回来的。** 证据链（全部可核）：
+
+| # | 时间 | 事实 | 证据 |
+|---|---|---|---|
+| 1 | 08-19 08:48 | `094d663`「fix: train RSSM as stochastic BPTT model」把 **z 接入计算图**并引入 `rssm_bptt_steps`，**类签名默认 = 1** ⇒ 该提交之后，凡是**不显式写这个 key** 的 config 全部变成 BPTT1 | `R4Det.py:188`；`git show 094d663` |
+| 2 | 08-19 11:42 | Run 14（显式 `rssm_bptt_steps=1`）开跑 ⇒ 得负结果 37.84 vs Run 10（零梯度）39.65 | §14.3、§104.25 |
+| 3 | 08-25 ~ 08-27 | RSSM 机制线**显式**保留 BPTT1：`deterministic_latent`(08-25)、`kl0`(08-26)、`bptt_fixednoise`(08-27) 等都写 `rssm_bptt_steps=1`（注释 "truncate history gradients at 1 step"）——**有意为之**：研究后验坍缩/随机状态是否可训练时，z 必须留在图里 | `grep -rn rssm_bptt_steps configs/r4det/` |
+| 4 | 09-21 07:23 | `no2d_igdr` config 建立（`8eeadbc`），头注释只写「RSSM temporal branch is inherited unchanged from the FG-FULL base config」，**全文无 `rssm_bptt_steps`** ⇒ 继承第 3 步那份机制线语义 + 第 1 步的代码默认值 = **BPTT1**。43.1449 的 seed1 基线正是这样拿到 BPTT1 的 | `grep -n rssm_bptt_steps` 该 config 无输出；`_base_` 链 |
+| 5 | 10-10 | §70.1 审计**记录过**这一事实：「`rssm_bptt_steps` 未在 config 覆盖，取类签名默认 `1` ⇒ `grad_steps=1`、`burn_in=2`」——但它是**描述**而非风险/决策记录；§46 英文附录亦写过 "instead of silently training … through RSSM's truncated-BPTT protocol" 式的提醒 | §70.1、§46 附录 |
+| 6 | 08-19 → 10-14 | **近两个月没有任何一次在同栈上重跑 BPTT 消融**；§104.10（10-14）只做计时/显存 | §104.10、§104.25 |
+
+**三点补充（避免把旧结论读得比它更宽）**：
+1. Run 10 的对照是「z **完全不进图**」（零 recon/KL 梯度），比 `rssm_bptt_steps=0` 更狠；旧结论只能约束「历史帧梯度」，不能直接约束「当前帧梯度」；
+2. `rssm_bptt_steps=1` 只让 3 帧历史中的**最后 1 帧**拿到梯度，「BPTT≥2 / 全历史梯度」在本项目**从未测过**（§46 附录原话：Nobody in this history has tested an N=4 model whose history frames actually receive gradient）；
+3. 项目核心目标是「把 RSSM 做成可训练的机制」——若随机状态永远拿不到梯度，论文层面会被质疑成「冻结随机特征」，这也是第 3 步显式保留 BPTT1 的合理动机。
+
+**方法论定性（与 §104.20 同类）**：本次与 AP 塌缩是**同一类故障**——机制语义由**默认值/隐式继承**决定，而不是由**显式且被断言**的配置决定（那次是 `training_old_version` 的模块常量在 import 期冻结，这次是 `rssm_bptt_steps` 的类签名默认）。论文的方法学小节可以直接引用这一条。
+
+#### 104.29.3 堵口（2026-10-15 08:35 UTC，已落地，未影响现役进程）
+
+1. **arm A config 显式钉住**：`…_gpmsf_formal24e_dense_bptt1.py` 增加 `model = dict(rssm_bptt_steps=1)` + 理由注释（现役 BPTT0 版本来就是显式 `0`，⇒ 两臂现在是**显式单变量**）。
+2. **新 driver v2**：`me_rssm/sanity/run_gpmsf_24e_runtime_fast_v2.sh` —— 与 v1 唯一差异是契约改为 **`assert "rssm_bptt_steps" in cfg.model`**，即**拒绝静默默认值**（缺失即 ABORT）。v1 保持原样不动（现役 driver pid 995038 正在执行 v1，**不得就地修改运行中的脚本**）。
+3. **chain 脚本同步**：改用 v2 driver，并在自身契约里同样要求显式 key。
+4. **验证**：08:36:55Z dry-run 全过（spawn 重放指纹=legacy、契约 PASS、eval provenance 写入）；08:40:20Z 重新 armed（新 pid **1289754**，setsid 独立会话）。
+
+**口径声明（本节无新 val）**：区间均值（ep12-16）**n=0**；全轮峰值 / best saved **本节不产生**。
+
+
 ### 104.30 RCFusion融合结构核对与Transformer方向判断（2026-10-15；文献/源码研究）
 
 用户质疑GP-MSF是否只是concat+conv的定向校正，并要求查询RCFusion。已查IEEE原论文摘要、TJRadarLab后续公开RCFusion/LSS baseline代码、RCBEVDet/CVPR2024与RCBEVDet++论文，并对照本地旧Cross_Modal_Fusion及GP-MSF。

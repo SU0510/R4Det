@@ -113,7 +113,9 @@ BPTT="$BPTT" CFG="$CFG" WD="$WD" python -W ignore - <<'PY' >> "$LOG" 2>&1 || exi
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ['CFG'])
-assert int(cfg.model.get('rssm_bptt_steps', 1)) == int(os.environ['BPTT']), cfg.model.get('rssm_bptt_steps')
+assert 'rssm_bptt_steps' in cfg.model, (
+    'rssm_bptt_steps must be explicit in the config (104.29: no silent default)')
+assert int(cfg.model['rssm_bptt_steps']) == int(os.environ['BPTT'])
 assert cfg.model.RCFusion.type == 'GeometryPairedMultiScaleFusion'
 assert bool(cfg.model.RCFusion.get('active_cells_only', False)) is False
 assert cfg.data.samples_per_gpu == 2 and cfg.optimizer_config.cumulative_iters == 2
@@ -155,7 +157,7 @@ if [ "$DRY_RUN" = "1" ]; then
   exit 0
 fi
 
-setsid nohup bash me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh "$CFG" "$WD" "$TAG" "$BPTT" \
+setsid nohup bash me_rssm/sanity/run_gpmsf_24e_runtime_fast_v2.sh "$CFG" "$WD" "$TAG" "$BPTT" \
   >> "$WD.driver.log" 2>&1 &
 DRIVER=$!
 log "CHAIN launched driver pid=$DRIVER -> $WD (driver log $WD.driver.log)"
