@@ -19,7 +19,9 @@
   - [x] **对照口径警告（已决，2026-10-15 04:52 UTC）**：用户指令「跑完直接续接 a 吧」⇒ 采用 **(a) BPTT1+GP-MSF 24e**（与 43.1449 基线构成**融合单变量**对照）。链路脚本 `me_rssm/sanity/chain_armA_after_bptt0.sh`（commit `0863b72`）已于 **04:52:09Z** 以 setsid 独立会话 **pid 1077979** 进入只读等待：现役 driver 995038/pgid 995373 结束后，经 5 道守卫（GPU 5/6/7 全空、CPU 重放 spawn 指纹 = legacy、入口 flag 断言、`bptt==1` 契约、work_dir 干净）自动启动 arm (a)。work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，tag `formal24e_armA_bptt1`，预计 ≈30 h。详 §104.23。**基线 `…_no2d_igdr_2x4_24e_seed1` 口径：区间均值 ep12-16 = 41.9185（n=5）；全轮峰值 43.1449 @ep15（该轮无权重落盘）；best saved 42.2904 @ep16。** 三个 run（seed1 基线 / 现役 BPTT0+GP-MSF / arm A BPTT1+GP-MSF）全部完成前不得下 GP-MSF 结论。
   - [ ] 逐轮 val 按统一三口径（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）补记入 §104.21 及后续小节，并追加逐类别拆解。
     - [x] **ep1 = 16.4442**（04:57:24 UTC，闸门 ≥5.0 **PASS**，余量 11.44）已记入 **§104.24.1**：三口径（窗口 n=0 / 峰值 16.4442@ep1 / best saved 16.4442@ep1）+ 逐类 3D/BEV 表 + 训练锚点 + KL 观察项。对照：塌缩臂 0.4622/0.2000/0.5177/0.4012，健康 legacy BPTT1 ep1 17.1547。
-    - [ ] ep2（闸门 ≥10.0）→ ep6 早停检查 → ep12-16 窗口 → ep24 汇总。
+    - [x] **ep2 = 26.9294**（06:08:05 UTC，闸门 ≥10.0 **PASS**，余量 16.93）已记入 **§104.24.2**；**同栈 BPTT1 差从 −0.71（ep1）拉大到 −5.10（ep2）**（Truck 3D −8.85、BEV Car·Cyc −6+）；ep1 末 `kl_eff 29.3` 尖峰经 ep2 证为瞬态（回落 1.0–1.5）。观察项：ep3–ep6 若差距持续 ≥5，则 arm A 升为主线候选。
+    - [ ] ep3–ep6 逐轮记录 → ep6 早停检查 → ep12–16 窗口均值 → ep24 汇总。
+  - [ ] **评测代码 provenance（§104.29.1）**：并行会话于 06:24 UTC 就地把 `kitti_utils/eval.py` 与 `tools/eval_tools/TJ4D-eval.py` 补回 4 个 `@numba.jit(nopython=True)`（+18 行/文件，**未 commit，DIRTY vs HEAD**）；其等价性脚本 06:32 崩溃 ⇒ **等价性尚未证明**。现役 run 不受影响（模块在 ep1 val 已缓存进内存）；**arm A 会用到改动后的实现** ⇒ 已加 chain 守卫（写 `<wd>/eval_source.sha256` + WARN）。兜底：必要时用同一冻结 eval 重评两臂关键 checkpoint 后再并列。
   - [x] **交付前总检查完成（§104.22，04:16 UTC）**：防塌缩再验证（spawn 重放指纹与 legacy 仅差 `pid`、阴性对照复现塌陷、`runtime_source.sha256` 4/4 MATCH）、现役全量配置表、与 43.1449 基线逐 key 差异（37 key = 5 非语义 + 32 实质，实质仅 4 组）、GP-MSF 问题史索引 14 条。**双变量警告仍在**：现役 BPTT0+GP-MSF vs 基线 BPTT1+ConcatConv，单变量归因需配对 B0。
 
 - **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。

@@ -126,6 +126,28 @@ if find "$WD" -maxdepth 1 \( -name "*.log.json" -o -name "epoch_*.pth" \) -print
 fi
 mkdir -p "$WD"
 
+# --- evaluation-code provenance (AP comparability) -------------------------
+# ``kitti_utils/eval.py`` decides the AP numbers of every val.  The live BPTT0
+# process imported it at 03:52 UTC (module cached in memory), so its ep1..ep24
+# all use the version committed at source_commit.  Any later working-tree edit
+# therefore affects ONLY later runs (arm A).  Record both hashes so the record
+# is unambiguous, and warn loudly when the tree is dirty.
+EVAL_FILES="mmdet3d/core/evaluation/kitti_utils/eval.py tools/eval_tools/TJ4D-eval.py"
+{
+  echo "# arm A working-tree eval sources at launch ($(date -u +%FT%TZ))"
+  sha256sum $EVAL_FILES
+  for f in $EVAL_FILES; do
+    if git diff --quiet -- "$f"; then echo "$f: clean_vs_HEAD"; else
+      echo "$f: DIRTY_vs_HEAD (live-run in-memory version = $(git show "HEAD:$f" | sha256sum | cut -d' ' -f1))"
+    fi
+  done
+} > "$WD/eval_source.sha256" 2>&1
+if ! git diff --quiet -- $EVAL_FILES; then
+  log "CHAIN WARN eval sources DIRTY vs HEAD -> arm A AP may not be comparable to the live run; see $WD/eval_source.sha256 (fallback: re-evaluate both arms' key checkpoints with one frozen eval)"
+else
+  log "CHAIN eval sources clean vs HEAD (recorded $WD/eval_source.sha256)"
+fi
+
 # ------------------------------------------------------------ 6. launch ---
 if [ "$DRY_RUN" = "1" ]; then
   log "CHAIN DRY_RUN: would launch driver with cfg=$CFG wd=$WD tag=$TAG bptt=$BPTT"
