@@ -8,8 +8,8 @@
 ## 进行中（GPU 5/6/7）
 
 - **现役正式 24e = BPTT0 + GP-MSF（seed 0）**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver **pgid 1339867**（三 rank，GPU 5/6/7），2026-10-15 03:52 启动、09:39 从 `epoch_5.pth` 原地续训并切到 jit eval（§104.31）。config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`（与 `_bptt1` 版唯一差异 = `rssm_bptt_steps`；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1）；实测 1.70–1.77 s/iter。
-  - 进度（2026-10-16 02:55 UTC）：ep23 训练中（it≈150/1902），errs=0，`gate.log` 空；ep1–22 val 已记入 §104.24.1–.16。区间均值（ep12–16，n=5）**40.6101**；全轮峰值至今 **41.8270 @ep15**（best saved 同点）；ep22 = **40.8301**（同 seed +2.1191 / 对 seed2 +3.1709；seed1 无 ep22）。
-  - [ ] **ep23–ep24 收尾 + arm A 核验**：ep23–24 每轮按「同 seed Δ + 可用 seed 并列」双口径记入 §104.24.17+ → 全轮峰值/逐曲线终值 → 逐类别汇总 → 核验 arm A（BPTT1+GP-MSF seed0）自动启动。arm-A chain **pgid 1340073**（等 pgid 1339867 结束）；arm A work_dir `gpmsf_formal24e_armA_dense_bptt1_seed0`，≈30 h。
+  - 进度（2026-10-16 03:52 UTC）：**ep24 训练中（最后一轮）**，`gate.log` 空；ep1–23 val 已记入 §104.24.1–.17。区间均值（ep12–16，n=5）**40.6101**；全轮峰值至今 **41.8270 @ep15**（best saved 同点）；ep22 = 40.8301（同 seed +2.12）、ep23 = **39.6415**（同 seed +1.16）。
+  - [ ] **ep24 终值与 arm A 核验**：ep24 按「同 seed Δ + 可用 seed 并列」记入 §104.24.18 → 全轮峰值/逐曲线终值 → 逐类别汇总 → 核验 arm A（BPTT1+GP-MSF seed0）自动启动。arm-A chain **pgid 1340073**（等 pgid 1339867 结束）；arm A work_dir `gpmsf_formal24e_armA_dense_bptt1_seed0`，≈30 h。
   - [ ] **逐轮 val 三口径补记**（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）+ 逐类别拆解，补入 §104.24.16+（ep1–21 已完成，见归档）。
   - [ ] **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 run 1339867 不得热改。**
   - [ ] **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
