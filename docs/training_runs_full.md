@@ -22690,4 +22690,8 @@ CUDA_VISIBLE_DEVICES=4 nice -n 10 python3 me_rssm/sanity/rescore_residual_interv
 - **未触碰**：阶段 0 的 `history_necessity_ep16_20261015`（**9.2 GB**，13 臂各自一份 ~1.3 GB 中间件）与 `history_depth_ep16_20261015`（**4.0 GB**）——那批文件确有读回路径，清理需单独决定。
 - 每个目录内已留 `CLEANED_20261016.md`（清单 + 删除前 sha256 + 重生成命令）。
 
+**第二批（同一轮，smoke 目录）**：三个 **wiring smoke** 目录 `residual_intervention_smoke{,2,3}_20261015`（`status=smoke_complete_no_ap`、每臂 18–24 样本、刻意不产 AP，且**两个文档从未引用**）也各留了一份 write-only 中间件：`reference/stored_features.pt`（470.8 / 470.8 / 418.5 MB）、`stored_head_vectors.pt`（286.9 / 286.9 / 255.0 MB）、`common_maps.pt`（209.3 MB ×3，三者 sha 相同 `e0388f0f…`，且已被 §104.38 的 256 样本图取代）。一并删除 9 个文件 → 再释放 **2.90 GB**，三个目录 970 M/969 M/885 M → **2.3 M/1.2 M/1.9 M**（`report.json` 与 `predictions.pkl` 等 KB–MB 级证据全部保留）。
+
+**合计**：本轮释放 **6.95 GB**（4.05 + 2.90），探针相关目录从 **7.9 GB 降到 1.0 GB**；`/data` 可用空间 82 GB → **88 GB**。
+
 **统一口径**：本节**无新 val 点**（8 臂全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线）。所引用 checkpoint（`epoch_16.pth`，sha256 `5fef10ba79ae…6283`）三口径为：**区间均值（fixed window ep12-16, n=5）= 41.9185**；**全轮峰值 = 43.1449 @ep15**（该 epoch 无权重落盘）；**best saved = 42.2904 @ep16**（仅用于 checkpoint 可用性，不参与性能排名）。本 run reference = **42.2445**（canonical，与 §104.37/§104.38 一致）。本节所有 Δ 均为**对 reference / 2040 样本**的配对差值（不用 `report.json` 的 `ap_deltas`，原因见 §104.39.6）。
