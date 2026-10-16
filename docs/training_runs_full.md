@@ -34,6 +34,26 @@
 > 结论和下一步。逐 epoch 表、逐类别拆解、动力学或误差诊断等“详细完整指标”不得因为已有
 > 摘要而被省略；摘要只是保证不同 run 至少有一组可比数字。
 
+> **训练启动前必查（硬性两条，2026-10-16 起）**
+>
+> 1. **必须关闭 anomaly detection**：用 runtime 入口
+>    `bash tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --work-dir <dir>`。
+>    旧入口 `tools/dist_train.sh → tools/train_vod.py:12` 硬编码
+>    `torch.autograd.set_detect_anomaly(True)`（全仓库唯一设置点，无处关闭）⇒ 默认带 anomaly ON 跑。
+>    启动后用三 rank receipt（`<work_dir>/runtime_receipts/rank_*.json` 或日志
+>    `RUNTIME rank=… anomaly=off`）确认 `detect_anomaly_effective=false`。
+>    依据：§104.20.12 在同一 GP-MSF 栈实测 **5.22 → 2.02 s/iter（2.58×）**，`data_time` 不变，
+>    it2 指纹逐项相同、窗口差 <3%（§104.20.10/12）⇒ 只省时间、不改数值。
+> 2. **必须用 numba-jit 版 eval**：`tools/eval_tools/TJ4D-eval.py` 与
+>    `mmdet3d/core/evaluation/kitti_utils/eval.py` 的 sha256 应为 `af4079a3beee…`
+>    （`@numba.jit(nopython=True)` 已恢复，§104.28）；`tools/train_vod.py` 启动时会把前者
+>    copy 到后者，日志须出现 `USING EVAL TOOLS OF TJ4D DATASET`。
+>    依据：81/81 AP key 逐位相等、阈值翻转 0、argmax 0；`kitti_eval` 481.3 s → 16.56 s warm（29.1×），
+>    每 epoch 省 6.6–7.5 min。
+>
+> 缺任一条即视为配方不合规，结论不得与既有曲线直接混拼；已知偏离必须在本 run 节内显式标注
+> （例：`mci_v2_2x4_24e_seed1`，§106，满足第 2 条但走 legacy 入口 ⇒ **anomaly ON**）。
+
 ---
 
 ## 0. 早期五次 run 一览（Run 1–5，仅时序融合模块对比）

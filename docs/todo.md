@@ -5,6 +5,25 @@
 > 移入时的原始记录与出处、不再作为待办；如与训练记录冲突，以 `docs/training_runs_full.md` 为准
 > （统一记录口径见该文件顶部）。
 
+## 训练启动前必查（硬性两条，2026-10-16 起）
+
+任何新训练启动前必须同时满足下面两条；缺一条即视为**配方不合规**，结论不得与既有曲线直接混拼，偏离必须在 `docs/training_runs_full.md` 对应该 run 的节内显式标注。
+
+1. **必须关闭 anomaly detection**：统一走 runtime 入口
+   `bash tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --work-dir <dir>`。
+   旧入口 `tools/dist_train.sh → tools/train_vod.py:12` 硬编码 `torch.autograd.set_detect_anomaly(True)`
+   （全仓库唯一设置点、无处关闭）⇒ 默认全程带 anomaly ON。启动后必须用 runtime receipt 确认
+   `detect_anomaly_effective=false`（`<work_dir>/runtime_receipts/rank_*.json`，或日志里三行
+   `RUNTIME rank=… anomaly=off`）。依据：§104.20.12 GP-MSF 栈实测 **5.22 → 2.02 s/iter（2.58×）**，
+   `data_time` 不变，it2 指纹逐项相同、窗口差 <3%（§104.20.10/12）⇒ 只省时间、不改数值。
+   （MCI/ConcatConv 这类算子数较少的栈收益量级待实测，但方向为正值。）
+2. **必须用 numba-jit 版 eval**：确认 `tools/eval_tools/TJ4D-eval.py` 与
+   `mmdet3d/core/evaluation/kitti_utils/eval.py` 的 sha256 = `af4079a3beee…`（`@numba.jit(nopython=True)`
+   已恢复，§104.28）；启动日志须出现 `USING EVAL TOOLS OF TJ4D DATASET`。依据：81/81 AP key 逐位相等、
+   阈值翻转 0、argmax 0（§104.28）；`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 6.6–7.5 min。
+
+> 已知偏离：`mci_v2_2x4_24e_seed1`（§106）满足第 2 条，但走 legacy 入口 ⇒ **anomaly ON**，引用其结论时必须标注此条。
+
 ## 进行中（GPU 5/6/7）
 
 - **现役 = arm A：BPTT1 + GP-MSF 24e（seed 0）**（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
