@@ -126,7 +126,9 @@ PER_CLASS = {
 }
 
 SCALE_ARMS = ('scale_0', 'scale_0.125', 'scale_0.25', 'scale_0.5',
-              'scale_0.75', 'scale_1.0', 'scale_1.25')
+              'scale_0.75', 'scale_0.9', 'scale_1.0', 'scale_1.1',
+              'scale_1.25', 'scale_1.5', 'scale_2.0', 'scale_3.0',
+              'scale_4.0')
 COMMON_BETA_ARMS = ('common_beta_0', 'common_beta_0.25', 'common_beta_0.5',
                     'common_beta_1.0')
 COMMON_MAP_ARMS = ('common_random_map_beta_1.0', 'common_mapA_beta_1.0',
@@ -136,10 +138,14 @@ ARMS = ('reference', 'identity') + SCALE_ARMS + COMMON_BETA_ARMS + COMMON_MAP_AR
 # Decisive readings first: the scale curve and beta=1 answer the question early.
 RUN_ORDER = ('reference', 'identity', 'scale_1.0', 'scale_0.5', 'scale_0.25',
              'scale_0.75', 'scale_0.125', 'scale_1.25', 'scale_0',
+             'scale_0.9', 'scale_1.1', 'scale_1.5', 'scale_2.0', 'scale_3.0',
+             'scale_4.0',
              'common_beta_0', 'common_beta_1.0', 'common_beta_0.5',
              'common_beta_0.25', 'common_random_map_beta_1.0',
              'common_mapA_beta_1.0', 'common_mapB_beta_1.0')
 assert sorted(RUN_ORDER) == sorted(ARMS)
+
+COMMON_MAPS = ('full', 'random_map', 'mapA', 'mapB')
 
 
 def parse_args():
@@ -174,6 +180,31 @@ def parse_arm(arm):
     body = arm[len('common_'):]
     map_name, beta_txt = body.split('_beta_')
     return 'common', 1.0, float(beta_txt), map_name
+
+
+def resolve_arm_list(raw_arms):
+    """Validate ``--arms`` through parse_arm (any alpha / beta is allowed).
+
+    ``all`` runs the full battery in RUN_ORDER; an explicit comma list keeps
+    the caller's order so ad-hoc grids (e.g. ``scale_1.7``) run as asked.
+    """
+    if raw_arms == 'all':
+        return list(RUN_ORDER)
+    resolved, unknown = [], []
+    for arm in [txt.strip() for txt in raw_arms.split(',') if txt.strip()]:
+        try:
+            family, _alpha, _beta, map_name = parse_arm(arm)
+        except (TypeError, ValueError):
+            unknown.append(arm)
+            continue
+        if family == 'common' and map_name not in COMMON_MAPS:
+            unknown.append(arm)
+            continue
+        if arm not in resolved:
+            resolved.append(arm)
+    if unknown:
+        raise SystemExit('unknown arms: ' + ', '.join(unknown))
+    return resolved
 
 
 def build_index_plan(total, args):
@@ -515,12 +546,7 @@ def build_loader(dataset, indices, args):
 
 def main():
     args = parse_args()
-    arm_list = list(RUN_ORDER) if args.arms == 'all' else [
-        arm.strip() for arm in args.arms.split(',') if arm.strip()]
-    unknown = [arm for arm in arm_list if arm not in ARMS]
-    if unknown:
-        raise SystemExit('unknown arms: ' + ', '.join(unknown))
-    arm_list = [arm for arm in RUN_ORDER if arm in set(arm_list)]
+    arm_list = resolve_arm_list(args.arms)
 
     visible = os.environ.get('CUDA_VISIBLE_DEVICES', '')
     if visible not in ('4', '5', '6', '7'):
