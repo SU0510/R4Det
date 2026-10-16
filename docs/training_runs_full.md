@@ -23021,3 +23021,16 @@ numba-CPU-jit 版 eval（cpujit）。
 - 运行事实：ep1 训练约 09:10:43–10:02 UTC（~1.64–2.13 s/iter，1902 iter），
   val 记录 10:04:48 UTC ⇒ **val+eval 约 2–3 min**（jit eval 生效，对照未 jit 代际 ~12 min）。
   无 checkpoint（interval=2）；`epoch_2.pth` 与 ep2 val 预计 ~11:1x UTC。
+
+#### 106.2 ep2 = **29.4260**（11:01:29 UTC；首个 checkpoint 落盘；seed0 +0.9190）
+
+**统一口径（本节点）**：区间均值（ep12-16，n=0）N/A；全轮峰值（2 点均值口径外）
+**29.4260 @ep2**；best saved **29.4260 @ep2**（首次有权重的 val 点）。
+
+- 逐类别（moderate）：Car **42.4351**、Truck **16.0527**、Ped **25.3435**、Cyc **33.8728**。
+- 横向（Overall 3D moderate）：seed0 28.5070 → seed1 **29.4260**（**+0.9190**）；
+  BEV 37.0158、3D easy 31.8524 / hard 28.5180。
+- 逐类分解（v2 seed1 − seed0 ep2）：**Ped +4.9870、Car +4.1153** 上升，
+  **Cyc −5.6233** 下降、Truck +0.1971 基本持平 ⇒ 与 ep1 同型的 Car/Ped↑ vs Cyc↓ 再分配。
+- 运行事实：`epoch_2.pth` **699,186,484 B** @10:57 UTC + `latest.pth` symlink（interval=2 契约成立）；
+  ep2 训练段约 10:08–10:57 UTC，val 记录 11:01:29 UTC ⇒ val+eval ≈ 4 min（jit）。
