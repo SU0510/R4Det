@@ -75,6 +75,13 @@
 2. 清理 `no2d_igdr` N4 RSSM seed2 的中间权重（未执行）。
    - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则应只留 best saved（ep14）与 last（ep24），其余 10 个可删，约释放 6.4 GiB。
    - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，需并入下一轮。
+3. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
+   - 起因：MCI-v2 目前只有 seed0，**单点峰值 42.9447 @ep7**（无该轮权重）高于现役 GP-MSF seed0，但**区间均值仅 39.3786（ep12-16）**且 **ep16 崩到 33.9343**（Ped 12.53）。单 seed 无法区分「真·方法尖峰」与「seed0 对点波动」，需按 no2d_igdr/MAI/MCI-v1 的三 seed 口径补跑。
+   - 口径要求：与 seed0 同 config、同 GPU、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一按「区间均值（ep12-16，n=5）+ 全轮峰值（值@ep）+ best saved」三口径记录，并给逐类别（尤其 Ped）与机制 probe。
+4. 给 `mci_pdrop10_2x4_24e_seed0`（MCI-pdrop10，Ped 修复）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
+   - 起因：MCI-pdrop10 目前只有 seed0，**单点峰值 42.6611 @ep12** 高于现役 GP-MSF seed0，但**区间均值仅 39.8998（ep12-16）**且 **ep16 回落到 37.1772**。单 seed 不能支撑结论，需三 seed 复现。
+   - 口径要求：同 3（同 config、同 seed 配对基线、三口径 + 逐类别 + 机制 probe）。
+   - 依赖/顺序备注：与训练补充 1（fgfull / temporal baseline 补 seed）和现役 GP-MSF 队列共用 GPU 5/6/7，需排优先级；MCI-v2/pdrop10 的 seed1/seed2 属历史线的多 seed 补证，优先级应低于现役 GP-MSF 主线与 arm A/BPTT 消融。
 
 ## 训练效率
 
