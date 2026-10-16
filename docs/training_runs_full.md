@@ -22678,4 +22678,16 @@ CUDA_VISIBLE_DEVICES=4 nice -n 10 python3 me_rssm/sanity/rescore_residual_interv
 3. 重训臂的**验收必须同时**记录 `residual/raw` 与重跑 α 扫描（判据见 §104.39.5 第 4 条），否则"改好了"无法被验证。
 4. 与长窗口的关系不变：历史上限价值在 k=2 饱和（§104.37.7）；在"无归一化读出"上继续拉长窗口，只会放大公共场（§104.38.5）。
 
+#### 104.39.8 产物清理（2026-10-16 UTC，磁盘维护）
+
+三个探针目录清理前共 **5.1 GB**，其中 **4.05 GB 是写入后从未被读取的中间件**：每个目录的 `reference/stored_features.pt`（**837.0 MB**）与 `reference/stored_head_vectors.pt`（**510.1 MB**）。
+
+- **证据（为什么安全）**：`probe_rssm_residual_intervention.py:740-743` 只在 reference 臂 `torch.save` 这两份文件（32 个 paired 样本、fp16），并且**全仓库没有任何 `torch.load` 读回路径**——注意这与 §104.37 的 `probe_history_necessity.py` **不同**（后者 393-394 行确实会读回，因此阶段 0 的目录**未触碰**）；而它们的全部派生量（32 样本的 feature/head 相对 L2 的 mean/median/p90/max）已经落在各自 `report.json.feature_level` 中。
+- **冗余**：三个目录的这两份文件**逐字节相同**（`96db25c8ddcd…c116d9` / `3f6933c767af…c5ac`）——都来自同一个 bit-exact reference 臂，三份互为副本。
+- **已删除**：6 个 `stored_*` 文件 → 释放 **4.05 GB**；目录体积 2.1 G→**720 M**、1.6 G→**270 M**、1.4 G→**34 M**。
+- **完整保留**：全部 `report.json` / `canonical_report.json` / `canonical/*.json` / `<arm>/{ap.json, summary.json}` 与 **24 个 `predictions.pkl`**（canonical 重打分与逐样本重分析仍然可用）。
+- **未删除（可按需再清）**：`residual_intervention_ep16/common_maps.pt`（209 MB，4 张 (256,216,248) fp32 校准图，sha256 `1190ae7edf…` 已记在 `report.json.maps.map_sha`，重算 74 s）；`residual_intervention_fixcheck_ep16/reference/predictions.pkl`（33.5 MB；tensor-level `prediction_sha` 与 §104.38 reference 相同，但**文件级 sha 不同**（`c0c66c55…` vs `36d2cb56…`，pickle 容器差异）⇒ 保留更保险）。
+- **未触碰**：阶段 0 的 `history_necessity_ep16_20261015`（**9.2 GB**，13 臂各自一份 ~1.3 GB 中间件）与 `history_depth_ep16_20261015`（**4.0 GB**）——那批文件确有读回路径，清理需单独决定。
+- 每个目录内已留 `CLEANED_20261016.md`（清单 + 删除前 sha256 + 重生成命令）。
+
 **统一口径**：本节**无新 val 点**（8 臂全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线）。所引用 checkpoint（`epoch_16.pth`，sha256 `5fef10ba79ae…6283`）三口径为：**区间均值（fixed window ep12-16, n=5）= 41.9185**；**全轮峰值 = 43.1449 @ep15**（该 epoch 无权重落盘）；**best saved = 42.2904 @ep16**（仅用于 checkpoint 可用性，不参与性能排名）。本 run reference = **42.2445**（canonical，与 §104.37/§104.38 一致）。本节所有 Δ 均为**对 reference / 2040 样本**的配对差值（不用 `report.json` 的 `ap_deltas`，原因见 §104.39.6）。
