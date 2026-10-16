@@ -8,7 +8,7 @@
 ## 进行中（GPU 5/6/7）
 
 - **现役 = arm A：BPTT1 + GP-MSF 24e（seed 0）**（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
-  - [ ] **arm A 逐轮监控与记录**：每轮按「同 seed Δ + 三 seed 均值」双口径记入 §104.40+（**ep1 = 18.3099 已记入 §104.40.1**：同 seed s0 +3.05 / 三 seed 均值 +1.01 / 比 BPTT0 ep1 +1.87；**ep2 = 29.4137 已记入 §104.40.2**：同 seed s0 +3.04 / 三 seed 均值 +3.44 / 比 BPTT0 ep2 +2.48；**ep3 = 35.6450 已记入 §104.40.3**：同 seed s0 +3.99 / 三 seed 均值 +2.85 / 比 BPTT0 ep3 +2.40）→ 全轮峰值/逐曲线终值 → 逐类别汇总。
+  - [ ] **arm A 逐轮监控与记录**：每轮按「同 seed Δ + 三 seed 均值」双口径记入 §104.40+（**ep1 = 18.3099 已记入 §104.40.1**：同 seed s0 +3.05 / 三 seed 均值 +1.01 / 比 BPTT0 ep1 +1.87；**ep2 = 29.4137 已记入 §104.40.2**：同 seed s0 +3.04 / 三 seed 均值 +3.44 / 比 BPTT0 ep2 +2.48；**ep3 = 35.6450 已记入 §104.40.3**：同 seed s0 +3.99 / 三 seed 均值 +2.85 / 比 BPTT0 ep3 +2.40；**ep4 = 33.6099 已记入 §104.40.4**：同 seed s0 +0.76 / 三 seed 均值 −0.08 / 比 BPTT0 ep4 −2.97，早期领先首次转负但非塌陷）→ 全轮峰值/逐曲线终值 → 逐类别汇总。
   - [ ] **arm A ep12–16 窗口对齐**：落地后做 BPTT1 vs BPTT0 的**干净同 seed 单变量 Δ**，并重做此前作废的 §104.24.9 平移检验。
 - **已完成的 BPTT0 + GP-MSF 24e（seed 0）**：work_dir `gpmsf_formal24e_dense_bptt0_seed0`，04:49:13 干净完成（三 rank FINISH）。**终值三口径**：区间均值（ep12–16，n=5）**40.6101**（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）；全轮峰值 **41.8270 @ep15**（同 seed 基线 40.3853 @ep14 ⇒ +1.4417）；best saved **41.8270 @ep15**。逐轮/逐类/训练锚点见 §104.24.1–.18。
   - [ ] **收尾分析项**：GP-MSF 融合 vs BPTT 的双变量拆分（等 arm A）；2D moderate 系统性弱项单列；论文层面对基线结论须 ≥3 seed。
