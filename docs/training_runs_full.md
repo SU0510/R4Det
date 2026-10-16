@@ -22878,3 +22878,50 @@ CUDA_VISIBLE_DEVICES=4 nice -n 10 python3 me_rssm/sanity/rescore_residual_interv
 
 **口径声明（截至 arm A ep3）**：区间均值（ep12–16，n=0，run 进行中）；全轮峰值（本 run 至今）= **35.6450 @ep3**；best saved = **35.6450 @ep3**（`epoch_3.pth` 08:11 落盘）。**arm A 未跑完，非终值。**
 
+
+---
+
+## 105. 现役 RSSM 四点疑问的代码/日志/探针审计（2026-10-16，纯 CPU 只读，无新训练）
+
+**任务来源**：用户 2026-10-16 提出四点疑问并要求取证——现役 RSSM 是否「确定性、无随机性」、
+是否「无法预测未来潜在特征」、是否「使用 posterior 且 prior 无强监督」、重建 decoder 是否
+「没做出贡献」，以便决定是否转向 GRU 增强版时序模型（非预测模型）。
+
+**本次做了**：新增 CPU-only 只读探针 `tools/probe_rssm_claims.py`（日志逐 epoch 重算 +
+checkpoint prior/posterior 参数取证 + 合成输入采样演示 + 噪声/信号比），对主线
+`fgfull_N4_no2d_igdr_2x4_24e_seed0`（sequence B0 参考）与现役 arm A ep2 checkpoint 各跑一次；
+审计正文 `docs/rssm_claims_audit_20261016.md`，产物
+`docs/rssm_claims_audit_20261016.json`、`docs/rssm_claims_audit_armA_ep2_20261016.json`。
+**没有** GPU、没有新训练、没有触碰 GPU 5/6/7 上的现役 arm A。
+
+**统一口径**：本节无新 val 点（全部是读日志/冻结点上的只读探针），
+区间均值（ep12-16，n=0）/ 全轮峰值 / best saved 均为 **N/A**。以下引用的 AP 均为他人已记录的
+读数并标注来源；`prior_only` 等全 val 干预取自 §104.37（seed1 ep16 冻结权重、canonical
+重打分口径，2040 样本/臂），只取**同 run 配对 Δ**。
+
+**结论摘要（逐条）**：
+
+1. **确定性**——部署路径成立（eval 时 `z=μ_q`，`R4Det.py:1017` + `rssm_fusion.py:705`），
+   但整模型不成立：训练每帧从 posterior 采样，ep12-16 实测 `σ_q≈0.119`，约为 z 逐元素 RMS
+   的 **27%–34%**（`stat_posterior_std` 0.115–0.122 / z RMS 0.33–0.44，两个独立口径）；
+   本审计合成演示中 `deterministic=True` 两次前向逐位相同、`deterministic=False` 每次不同。
+2. **预测能力**——成立（现役主线无任何未来预测目标；prior 只进 KL；KL 在 ep2 起
+   ≥95.8% 元素被 free-bits 钳死、ep12-16 均值 **0.9981**；全 val `prior_only`
+   **42.2445→33.0085（−9.236，Ped −19.62）**；唯一显式未来任务（低维 future-consistent）
+   为 −6.51 AP 负结果，§50.6）。
+3. **使用 posterior**——成立且硬编码（两处调用 `use_posterior=True`）；
+   ‖residual‖/‖raw‖=**7.909** 且残差唯一来源是 z；`shuffle_z −13.71`、`zero_z −39.53`（§104.37）。
+4. **prior 无强监督**——成立：prior 只出现在 KL；ep12-16 有 **99.81%** 元素零梯度；
+   checkpoint 取证显示 prior 头只在 ep1-2（clamp 0.54/0.96）动过、之后基本冻结
+   （prior_logstd bias 漂移 0.128）。但 §25 三 seed KL0 配对均值 **−1.05**（seed2 −4.03）
+   ⇒ 「无监督」≠「可直接删」，删 prior/KL 需匹配容量多 seed 对照。
+5. **重建 decoder**——半成立：recon ep12-16 均值 **0.00362**、ep24 **0.00263**，
+   占总 loss **≈0.18%**；但目标本身 56.5% 是样本特异、§50.6 事后归因认为它是 z 的观测锚，
+   且主线**从未做过 recon-off 全 val AP 消融** ⇒ 「数值可忽略」为真，「无贡献」未证。
+
+**对下一步的直接影响**：证据支持放弃「预测 / world-model」叙事（不补真实预测目标就不要保留该
+措辞），支持把投入放到读出/残差契约与最近 1–2 帧历史（§104.37/§104.38）；但「删掉随机件换
+纯 GRU」在现有证据下不是稳赚（§21/§25），需要
+{完整 RSSM} × {posterior+noise} × {deterministic} 同容量多 seed 对照。
+遗留决定性实验：①主线 recon-off 单变量全 val AP；②上述三臂匹配训练；
+③若要保留预测叙事，训练 prior 的真实预测目标并给出证据。三项均未执行。

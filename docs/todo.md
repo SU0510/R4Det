@@ -183,6 +183,17 @@
   - ④ KL 口径改动**仍后置**：待结构有效性过 ep6 门控后再做 stop-gradient 拆分（`L_dyn=KL(sg(q)||p)`、`L_rep=KL(q||sg(p))`，建议 `beta_dyn=1.0`、`beta_rep=0.1`）与按 cell 聚合的 free-bits（沿 channel 求和后 ~1.0 nat/cell，先固定不退火）。**不要在缺重建项时单独调 free-bits。**
   - 低维 bottleneck 与排他未来任务这两个设计方向**尚未被证伪**；本轮证伪的是「在无重建锚定 + prior 脱离 `h_t` 的前提下使用它们」。标准 RSSM 的四条关键要素（prior 依赖 `h_t`、观测似然/重建项、KL balancing、输出吃 `(h_t,z_t)`）与逐条对照见第 50.6.7 节。
   - categorical/unimix 放在上述步骤之后验证，只在低维 z 仍表现出多峰/离散切换表达不足时再引入；不要直接把逐像素 256ch Gaussian 全量替换成 categorical。
+- [ ] **RSSM 机制审计（§105，2026-10-16）遗留的决定性实验**：CPU 只读审计已完成
+  （`tools/probe_rssm_claims.py` + `docs/rssm_claims_audit_20261016.md` + 两份 JSON）：部署确定性、
+  训练真采样（σ_q≈0.119，≈ z 逐元素 RMS 的 27–34%）、主线无未来预测目标、prior 稳态
+  99.81% 元素零 KL 梯度、recon 占总 loss ≈0.18%（ep24）。以下三项**未跑**：
+  ① **主线 recon-off / recon 权重单变量全 val AP**——唯一能直接判定「decoder 是否贡献」的实验（需 GPU 窗口）；
+  ② **匹配容量三臂对照** {完整 RSSM} × {posterior+noise} × {deterministic}（多 seed、ep12-16 窗口），
+  回答「随机件可否被替换」（§21/§25 目前只有单 seed/不稳定证据）；
+  ③ 若仍要保留「预测 / world model」叙事，需先给 prior 定义并训练真实未来预测目标，再复测 prior_only AP。
+  注：§104.37 已提供 prior_only 的 AP 层证据（42.2445→33.0085），无需重跑推理期四臂。
+
+
 - [ ] **DreamerV3 BlockGRU scaling 与超参数用法探索**：未开始。官方尺寸基线已核对并记录于 `training_runs_full.md` §104.35：输入图像 64×64（多数环境）/96×96（Atari、procgen），编码器 4 级 conv+2×2 max-pool ⇒ ÷16（96→6×6、64→4×4）后 flatten；默认档 `h_t=(B,8192)`、`z_t=(B,32,64)` 展平 2048、`feat=(B,10240)`；现役空间 RSSM 为 `(B,256,248,216)`，约 2680× —— 两者不是同一类状态，scaling 探索必须以这个差异为前提。
 - [ ] **ep6 报告器跨窗口基线展示与泛用 A 提示清理**：现有输出仍旁列成熟基线，不可用于早期性能排名；未改代码。
 - [ ] **M4 门槛基数 landmine 去留需拍板**：把 M4 门槛基数 `chance_1_over_c` 渲染进共用 M4 块 ⇒
