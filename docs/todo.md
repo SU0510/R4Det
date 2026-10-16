@@ -7,14 +7,15 @@
 
 ## 进行中（GPU 5/6/7）
 
-- **现役正式 24e = BPTT0 + GP-MSF（seed 0）**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver **pgid 1339867**（三 rank，GPU 5/6/7），2026-10-15 03:52 启动、09:39 从 `epoch_5.pth` 原地续训并切到 jit eval（§104.31）。config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`（与 `_bptt1` 版唯一差异 = `rssm_bptt_steps`；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1）；实测 1.70–1.77 s/iter。
-  - 进度（2026-10-16 03:52 UTC）：**ep24 训练中（最后一轮）**，`gate.log` 空；ep1–23 val 已记入 §104.24.1–.17。区间均值（ep12–16，n=5）**40.6101**；全轮峰值至今 **41.8270 @ep15**（best saved 同点）；ep22 = 40.8301（同 seed +2.12）、ep23 = **39.6415**（同 seed +1.16）。
-  - [ ] **ep24 终值与 arm A 核验**：ep24 按「同 seed Δ + 可用 seed 并列」记入 §104.24.18 → 全轮峰值/逐曲线终值 → 逐类别汇总 → 核验 arm A（BPTT1+GP-MSF seed0）自动启动。arm-A chain **pgid 1340073**（等 pgid 1339867 结束）；arm A work_dir `gpmsf_formal24e_armA_dense_bptt1_seed0`，≈30 h。
-  - [ ] **逐轮 val 三口径补记**（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）+ 逐类别拆解，补入 §104.24.16+（ep1–21 已完成，见归档）。
-  - [ ] **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 run 1339867 不得热改。**
-  - [ ] **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
+- **现役 = arm A：BPTT1 + GP-MSF 24e（seed 0）**（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
+  - [ ] **arm A 逐轮监控与记录**：每轮按「同 seed Δ + 可用 seed 并列」双口径记入 §104.24.19+ → 全轮峰值/逐曲线终值 → 逐类别汇总。
+  - [ ] **arm A ep12–16 窗口对齐**：落地后做 BPTT1 vs BPTT0 的**干净同 seed 单变量 Δ**，并重做此前作废的 §104.24.9 平移检验。
+- **已完成的 BPTT0 + GP-MSF 24e（seed 0）**：work_dir `gpmsf_formal24e_dense_bptt0_seed0`，04:49:13 干净完成（三 rank FINISH）。**终值三口径**：区间均值（ep12–16，n=5）**40.6101**（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）；全轮峰值 **41.8270 @ep15**（同 seed 基线 40.3853 @ep14 ⇒ +1.4417）；best saved **41.8270 @ep15**。逐轮/逐类/训练锚点见 §104.24.1–.18。
+  - [ ] **收尾分析项**：GP-MSF 融合 vs BPTT 的双变量拆分（等 arm A）；2D moderate 系统性弱项单列；论文层面对基线结论须 ≥3 seed。
   - [ ] **重启后必办**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在健康 legacy entrypoint 上重跑。
   - [ ] **GPU-4 例外留痕**（§104.20.10 已记录）：后续仍严格执行「只用 5/6/7」。
+- **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 arm A 不得热改。**
+- **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
 
 - **A2-R ep6→ep16 续训**（2026-10-13 起，§88）：`queue_semA2R_resume.sh` 从 `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为 NOT ALL PASS（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
   - [ ] 收尾：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
