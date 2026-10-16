@@ -23006,3 +23006,18 @@ numba-CPU-jit 版 eval（cpujit）。
 **下一步**：①逐轮记录 val 曲线（§106.x）并留意 ep16 是否再现 seed0 式急跌；
 ②ep12-16 窗口 + 逐类别（尤其 Ped）与 seed0/配对基线做三口径对照；
 ③机制 probe（innov 幅值非零且空间结构、shuffle_z、h/e）与 seed2 补充决策。
+
+#### 106.1 ep1 = **21.1456**（10:04:48 UTC；seed0 +2.0279）
+
+**统一口径（本节点）**：区间均值（ep12-16，n=0）N/A；全轮峰值（1 个 val 点）
+**21.1456 @ep1**；best saved N/A（interval=2，ep1 无权重落盘）。
+
+- 逐类别（moderate；Car/Truck strict，Ped/Cyc loose）：Car **28.4409**、
+  Truck **18.9494**、Ped **14.9773**、Cyc **22.2147**。
+- 横向（3D moderate Overall）：seed0 19.1177 → seed1 **21.1456**（**+2.0279**）；
+  BEV 29.7574（seed0 29.2402）、3D easy 22.8979 / hard 20.2581。
+- 逐类分解：相对 seed0，**Car +7.0109、Truck +4.4456、Ped +1.7411** 三项上升，
+  **Cyc −5.0862** 下降 ⇒ ep1 差异是类别再分配，不是全面上升。
+- 运行事实：ep1 训练约 09:10:43–10:02 UTC（~1.64–2.13 s/iter，1902 iter），
+  val 记录 10:04:48 UTC ⇒ **val+eval 约 2–3 min**（jit eval 生效，对照未 jit 代际 ~12 min）。
+  无 checkpoint（interval=2）；`epoch_2.pth` 与 ep2 val 预计 ~11:1x UTC。
