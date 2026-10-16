@@ -22792,3 +22792,31 @@ CUDA_VISIBLE_DEVICES=4 nice -n 10 python3 me_rssm/sanity/rescore_residual_interv
 **合计**：本轮释放 **6.95 GB**（4.05 + 2.90），探针相关目录从 **7.9 GB 降到 1.0 GB**；`/data` 可用空间 82 GB → **88 GB**。
 
 **统一口径**：本节**无新 val 点**（8 臂全部是 ep16 冻结权重上的推理期反事实，不产生训练曲线）。所引用 checkpoint（`epoch_16.pth`，sha256 `5fef10ba79ae…6283`）三口径为：**区间均值（fixed window ep12-16, n=5）= 41.9185**；**全轮峰值 = 43.1449 @ep15**（该 epoch 无权重落盘）；**best saved = 42.2904 @ep16**（仅用于 checkpoint 可用性，不参与性能排名）。本 run reference = **42.2445**（canonical，与 §104.37/§104.38 一致）。本节所有 Δ 均为**对 reference / 2040 样本**的配对差值（不用 `report.json` 的 `ap_deltas`，原因见 §104.39.6）。
+
+
+---
+
+### 104.40 arm A = BPTT1 + GP-MSF 24e（seed 0）逐轮记录（2026-10-16 04:49:50 UTC 自动启动）
+
+**本节性质**：arm A 是 §104.24 现役 BPTT0+GP-MSF run 的**配对对照臂**（同 pretrained 起点、同 GP-MSF、同 seed0、同 bs2+GA2/DDP3/24e jit eval），**唯一变量 = `rssm_bptt_steps`（1 vs 0）**。由 chain `1340073` 在 BPTT0 run 干净收尾后经 5 道守卫自动启动（§104.24.18）。工作目录 `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**，config `…_gpmsf_formal24e_dense_bptt1.py`。三口径口径同全文件顶部；本节逐轮记录，最后出与 BPTT0 run 的**干净同 seed 单变量 Δ**。
+
+**启动与早期健康**：04:49:50 启动；契约 PASS（dense GP-MSF bptt=1 bs2+GA2 24e）；eval sources clean vs HEAD。it50 s/iter 2.391（含 warmup）、稳态 **1.98–2.00 s/iter**、memory **≈21.1–21.8 GiB**（BPTT0 为 ~13.7 GiB）⇒ BPTT1 比 BPTT0 **慢 ~19%、显存高 ~4–8 GiB**，与 §104.10 探针一致。`gate.log` 0 字节，无 NaN/OOM/traceback。
+
+#### 104.40.1 ep1 = **18.3099**（05:59:51 UTC）
+
+**对照**（基线三 seed 同 epoch 均有 ep1）：
+
+| ep1 指标 | arm A(BPTT1) | 基线 s0 | Δ(s0) | 基线 s1 | 基线 s2 | 三 seed 均值 | Δ(3seed) |
+|---|---|---|---|---|---|---|---|
+| Overall 3D moderate | **18.3099** | 15.2640 | **+3.0459** | 17.9825 | 18.6445 | 17.2970 | **+1.0129** |
+| Overall BEV moderate | 27.0404 | — | — | — | — | — | — |
+| Overall 2D moderate | 24.7372 | — | — | — | — | — | — |
+
+**与 BPTT0 run（同 GP-MSF、同 seed0）对比**：arm A ep1 = **18.3099** vs BPTT0 ep1 = **16.4442** ⇒ **BPTT1 +1.8657**。这是 BPTT1/BPTT0 第一次可比分叉点，方向与用户假设「BPTT1 每次反向两帧 ⇒ 早期进展更快」一致。
+
+**ep1 逐类别（moderate strict）**：Car 3D 28.997 / BEV 44.291；Ped 3D 0.160 / BEV 0.800；Cyclist 3D 1.589 / BEV 8.057；Truck 3D 10.277 / BEV 26.320。
+
+**ep1 训练锚点**：it50 loss 5.1278 / gn 12.48；it950 loss 2.0866 / gn 15.57；it1900 loss 1.6083 / cls 0.3594 / bbox 0.6901 / gn 13.2592 / recon 0.0081 / post_std 0.1131 vs prior_std 0.2018（`loss_rssm_kl=0`，KL 调度未起步）。
+
+**口径声明（截至 arm A ep1）**：区间均值（ep12–16，n=0，run 进行中）；全轮峰值（本 run 至今）= **18.3099 @ep1**；best saved = **18.3099 @ep1**。**arm A 未跑完，非终值。**
+
