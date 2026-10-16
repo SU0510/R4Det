@@ -1,72 +1,27 @@
 # TODO
 
-> 整理说明（2026-10-13）：本文件正文只保留**未完成 / 进行中**事项；已完成条目（含此前散落在
-> 「方法探索」「当前状态快照」中的 `[x]` 与「完成」条目）已全部移入文末 `## 已完成` 归档。
-> 归档条目保留移入时的原始记录与出处、不再作为待办；如与训练记录冲突，以
-> `docs/training_runs_full.md` 为准（统一记录口径见该文件顶部）。
+> 整理说明（2026-10-16 更新）：本文件正文只保留**未完成 / 进行中**事项；所有已完成条目（`[x]`、
+> 「已完成」叙述、以及被新 run 取代的历史过程记录）统一移入文末 `## 已完成` 归档。归档条目保留
+> 移入时的原始记录与出处、不再作为待办；如与训练记录冲突，以 `docs/training_runs_full.md` 为准
+> （统一记录口径见该文件顶部）。
 
 ## 进行中（GPU 5/6/7）
 
-- [x] **阶段 0「历史到底有没有帮助」全 val 反事实电池已完成，归档为 §104.37**（2026-10-15 13:13–15:20 UTC，GPU 4 只读；未触碰 pgid 995373）：13 臂（10 主 + 3 深度）全 val 各 2040 样本，identity 门控 bit-exact、`state_sha` 零改动、跨进程预测逐位相同。**判据被否**：`shuffle_history` −7.18 AP、`reverse_history` −3.70、`shuffle_z` −13.71、`prior_only` −9.24、`current_only` −17.83、`zero_history` −20.46、`direct_only` −39.30、`zero_z` −39.53。历史深度收益在 **k=2 饱和**（k=0 24.41 → k=1 40.10 → k=2 42.27 → k=3 42.24）。真瓶颈是**残差量级 7.91× raw + 85.6% 样本无关公共图**，不是窗口长度。下一步（建议）＝推理期残差缩放/公共图扣除对照，先于 `seq_len=8`。**（2026-10-15 16:45–19:22 UTC 更新：该「下一步」已执行完并归档为 §104.38** —— 16 臂推理期反事实（residual scale α 扫描 + common-mode β 扣除 + 随机图/A-B 交叉两个对照，全 val，GPU 4 只读；未触碰现役 BPTT0 run **pgid 1339867**（三 rank，GPU 5/6/7，§104.31 续训后的存活进程）与 arm-A chain **pgid 1340073**；§104.21 时代的旧 driver pgid 995373 已被 §104.31 原地续训取代）。结果：用户 §7 判定表命中 **Case B（head 已依赖 residual 绝对幅度）**——canonical α=0.75 → 42.0423 只 −0.20，但 α=0.5 → 34.3706（−7.87）、α=0.25 → 22.2762（−19.97）、α=0 → 2.9495（−39.30）、α=1.25 → 37.3926（−4.85），**无可用平台**；**公共图不可扣**（β=0.25 −0.31 / β=0.5 −4.55 / β=1.0 → 2.7368，比残差清零还差；随机置换图 0.0784；mapA/mapB 128 交叉 2.7214/2.7612 ⇒ 非校准噪声）。⇒ §8 gating：**先重设计 readout 并重训**，h/z 降维（256→64）与 `seq_len=8` 都后置。另发现并修掉一个评估口径事故（`use_old_version()` 晚于 mmdet3d import ⇒ evaluator 静默降级，in-run 39.5118 vs canonical 42.2445，预测逐位不变），详见 §104.38.3/§104.38.10。）
-- [x] **「4 帧只反传 1 次为何还慢 4–5 倍」真机逐步 profile 归因已归档为 §104.26**（2026-10-15 05:20–05:50 UTC，只读 + idle 单卡真 batch）：实测**前向 4 帧占 76%（1.23 s）、反向仅 24%（0.386 s）**；GP-MSF 每步只 0.35 s（21%），墙钟只 +8.6%；**「4–5 倍」= anomaly ON 2.58× × N=2→4 约 1.9× × BPTT1→0 1.19×**，其中最大项与 GP-MSF 无关。单卡 1.62 s vs 三卡实测 1.683 s ⇒ DDP 只差 0.07 s。**未触碰现役 run。**
-- [x] **运行时耗时审计（2026-10-15 04:20–05:10 UTC，只读 + idle GPU 0 微基准）已归档为 §104.25**：现役 1.683 s/iter（data_time 3.4%）、epoch 64.9 min、val+eval 11.5 min（其中 IoU/AP 后处理 8.2 min 纯 CPU）、GP-MSF 模块级 120 ms 前向 / 608 ms 前向+反向、GPU 利用率 66–69%、算子 profile（grid_sampler 31.6% / elementwise 21.3% / sgemm 6.3%）。**未改动现役源码或配置，未触碰 pgid 995373。**
+- **现役正式 24e = BPTT0 + GP-MSF（seed 0）**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver **pgid 1339867**（三 rank，GPU 5/6/7），2026-10-15 03:52 启动、09:39 从 `epoch_5.pth` 原地续训并切到 jit eval（§104.31）。config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`（与 `_bptt1` 版唯一差异 = `rssm_bptt_steps`；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1）；实测 1.70–1.77 s/iter。
+  - 进度（2026-10-16 02:45 UTC）：ep22 训练中（it≈1850/1902），errs=0，`gate.log` 空；ep1–21 val 已记入 §104.24.1–.15。区间均值（ep12–16，n=5）**40.6101**；全轮峰值至今 **41.8270 @ep15**（best saved 同点）。
+  - [ ] **ep22–ep24 收尾 + arm A 核验**：ep22–24 每轮按「同 seed Δ + 三 seed 区间」双口径记入 §104.24.16+ → 全轮峰值/逐曲线终值 → 逐类别汇总 → 核验 arm A（BPTT1+GP-MSF seed0）自动启动。arm-A chain **pgid 1340073**（等 pgid 1339867 结束）；arm A work_dir `gpmsf_formal24e_armA_dense_bptt1_seed0`，≈30 h。
+  - [ ] **逐轮 val 三口径补记**（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）+ 逐类别拆解，补入 §104.24.16+（ep1–21 已完成，见归档）。
+  - [ ] **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 run 1339867 不得热改。**
+  - [ ] **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
+  - [ ] **重启后必办**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在健康 legacy entrypoint 上重跑。
+  - [ ] **GPU-4 例外留痕**（§104.20.10 已记录）：后续仍严格执行「只用 5/6/7」。
 
-- **现役正式 24e = BPTT0 + GP-MSF（2026-10-15 03:52:14 UTC 启动，§104.21）**：用户指令「换成 BPTT0+GP-MSF，与 noigdr 最高 43.x 那版对比」已执行。
-  - work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，driver pid 995038，**pgid 995373**，driver `me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（新增第 4 参数 `expected_bptt` 并断言进契约）。
-  - config `me_rssm/configs/…_gpmsf_formal24e_dense_bptt0.py`；与 `_bptt1` 版**唯一差异 = `rssm_bptt_steps=0`**；bs2+GA2、dense GP-MSF、require_geo、pretrained、24e cosine、seed0、ckpt interval=1。
-  - 旧 BPTT1 run（pgid 936187）已于 **03:50:44 UTC 受控停止**（仅自有 PG，停于 ep1 it1650、无权重落盘，零证据损失）；GPU 5/6/7 已核回到 7 MiB/0% 后重启。
-  - 三 rank receipt 均 `anomaly=off`；契约 PASS；`gate.log` 空；it50 指纹 **loss 5.1688 / cls 1.1601 / bbox 1.7658 / gn 13.1777** —— 与三个健康臂同带。
-  - **实测 1.70 s/iter**（BPTT1 为 2.02，基线 noigdr B0 为 1.54–1.56）；≈63 min/epoch ⇒ 24e 预计 **2026-10-16 05:00–05:30 UTC** 收尾。ep1 val ≈ **04:55 UTC**。
-  - [x] **对照口径警告（已决，2026-10-15 04:52 UTC）**：用户指令「跑完直接续接 a 吧」⇒ 采用 **(a) BPTT1+GP-MSF 24e**（与 43.1449 基线构成**融合单变量**对照）。链路脚本 `me_rssm/sanity/chain_armA_after_bptt0.sh`（commit `0863b72`）已于 **04:52:09Z** 以 setsid 独立会话进入只读等待（首次 pid 1077979 → 06:40 重挂 1203453 → **08:40:20Z 再次重挂 pid 1289754，当前唯一存活 chain**；重挂原因 = chain 升级为 v2 driver + 显式 `rssm_bptt_steps` 契约，§104.29.3）：现役 driver 995038/pgid 995373 结束后，经 5 道守卫（GPU 5/6/7 全空、CPU 重放 spawn 指纹 = legacy、入口 flag 断言、`bptt==1` 契约、work_dir 干净）自动启动 arm (a)。work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，tag `formal24e_armA_bptt1`，预计 ≈30 h  ⚠️ 并注意：并行会话存在未提交的 `me_rssm/sanity/resume_gpmsf_bptt0_jit.sh`（08:42 仅 dry-run，未武装），若其真跑会**先杀 chain 再原地重启现役 run** ⇒ arm A 不会自动接续，需人工重挂。详 §104.23。**基线 `…_no2d_igdr_2x4_24e_seed1` 口径：区间均值 ep12-16 = 41.9185（n=5）；全轮峰值 43.1449 @ep15（该轮无权重落盘）；best saved 42.2904 @ep16。** 三个 run（seed1 基线 / 现役 BPTT0+GP-MSF / arm A BPTT1+GP-MSF）全部完成前不得下 GP-MSF 结论。
-  - [ ] 逐轮 val 按统一三口径（区间均值 ep12-16 / 全轮峰值 值+epoch / best saved 值+epoch）补记入 §104.21 及后续小节，并追加逐类别拆解。
-    - [x] **ep1 = 16.4442**（04:57:24 UTC，闸门 ≥5.0 **PASS**，余量 11.44）已记入 **§104.24.1**：三口径（窗口 n=0 / 峰值 16.4442@ep1 / best saved 16.4442@ep1）+ 逐类 3D/BEV 表 + 训练锚点 + KL 观察项。对照：塌缩臂 0.4622/0.2000/0.5177/0.4012，健康 legacy BPTT1 ep1 17.1547。
-    - [x] **ep2 = 26.9294**（06:08:05 UTC，闸门 ≥10.0 **PASS**，余量 16.93）已记入 **§104.24.2**；**同栈 BPTT1 差从 −0.71（ep1）拉大到 −5.10（ep2）**（Truck 3D −8.85、BEV Car·Cyc −6+）；ep1 末 `kl_eff 29.3` 尖峰经 ep2 证为瞬态（回落 1.0–1.5）。观察项：ep3–ep6 若差距持续 ≥5，则 arm A 升为主线候选。
-    - [x] **ep3 = 33.2489**（07:13 UTC，观察段无触发）已记入 **§104.24.3**：与 43.1449 基线**同 epoch 打平**（3D moderate −0.06 / hard −0.04），BEV/2D 仍落后 2.5–3.2；Car 3D +7.09 与 Truck 3D −1.65 对冲。三口径：窗口 n=0 / 峰值 33.2489@ep3 / best saved 33.2489@ep3。
-    - [x] **ep4 = 36.5781**（08:18 UTC）已记入 **§104.24.4**：**首次反超 43.1449 基线同 epoch**（+2.15 3D moderate / +2.33 hard / +2.00 easy；BEV 由 −3.23 转 **+1.04**），仍落后 2D moderate −1.06。驱动项 Car 3D **+9.28**、Cyclist BEV +5.54；**强负项 Truck 3D −7.21**。posterior 未坍缩（post_std 0.12–0.14 / prior_std 0.34）。三口径：窗口 n=0 / 峰值 36.5781@ep4 / best saved 36.5781@ep4（`epoch_4.pth`）。**结论仍等 ep12–16 窗口，不提前停、不调参。**
-    - [x] **ep5 = 33.95**（09:24:39 UTC，观察段无触发）已记入 **§104.24.5**：**首次相邻 epoch 回落（36.5781→33.95，−2.6281）**，与 43.1449 基线同 epoch 由 ep4 的 **+2.1450** 转 **−2.2703**；回落由 Car 3D −9.19 驱动，同期 Cyclist +3.31 / Truck +4.01 反向上升 ⇒ 类别方差再分配而非全面退化；数值侧无退化签名（loss 1.4489→1.3298、gn 6.43–7.07、`post_std` 0.117–0.140 vs `prior_std`≈0.34，未坍缩）。三口径：窗口 n=0 / 峰值 **36.5781@ep4** / best saved **36.5781@ep4**。**ep5 val 是本 run 最后一个由未 jit eval 产生的读数。**
-    - [x] **ep6 = 35.3563**（10:39:21 UTC，观察段无触发）已记入 **§104.24.6**：**首个 jit eval 读数**；从 ep5 的 33.95 回升 +1.41 但仍低于 ep4 峰值 36.5781，对基线差由 −2.27 微收至 **−1.9691**；回升由 Car 3D +6.15 / Truck 3D +2.74 驱动、Cyclist 3D −7.46 回落 —— 与 ep5 互为镜像 ⇒ 类别方差再分配。**训练段 s/iter 1.642–1.758 与重启前一致**（§104.31 预期成立）。三口径：窗口 n=0（跨度 ep1–ep6，n=6）/ 峰值 **36.5781@ep4** / best saved **36.5781@ep4**（`latest.pth`=ep6）。**✅ jit 加速实测：val+eval 12.03 min（ep5，未 jit）→ 4.42 min（ep6，jit），每 epoch 省 7.61 min（−63%），24e 剩余 18 轮 ≈ 省 2.3 h。**
-    - [x] **ep7 = 36.1336**（11:39:52 UTC，观察段无触发）已记入 **§104.24.7**：同 epoch 对 43.1449 基线 **3D moderate −2.40**（ep5/6/7 连续 −2.27/−1.97/−2.40，ep4 的 +2.15 未守住），但 **BEV moderate 仅 −0.35**、落后集中在 Car/Truck 3D 回归（各 −4.42）与 2D mod（−4.67）；posterior 未坍缩。三口径：窗口 n=0 / 峰值 36.5781@ep4 / best saved 36.5781@ep4。
-- [x] **ep8 = 39.8744**（12:44:54 UTC，观察段无触发）已记入 **§104.24.8**：3D moderate 从 36.13 跳到 **39.87**，与 43.1449 基线差距 **−2.40 → −0.80**；**差距几乎全在 Car 3D（−5.90）**，Cyclist（+1.05）/Truck（+2.49）已反超；posterior 未坍缩。三口径：窗口 n=0 / 峰值 39.8744@ep8 / best saved 39.8744@ep8。
-- [x] **ep9 = 40.7181**（13:44:55 UTC，观察段无触发）已记入 **§104.24.10**：差距 **ep7 −2.40 → ep8 −0.80 → ep9 −0.35**；easy −0.09、**BEV moderate 首次反超（+0.94）**；Truck（3D +5.44 / BEV +10.40）、Cyclist 3D +1.26 反超；落后收敛到 **Car 一类**（3D −4.10 / BEV −4.72），2D −1.21。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
-- [x] **ep10 = 40.5409**（14:44:57 UTC，观察段无触发）已记入 **§104.24.11**：差距 **−0.35 → −0.21**，easy/hard 压到 −0.16/−0.09（实质持平）；**逐类落后位置翻转**（ep9 Car −4.10 → ep10 Car +6.59、Truck −5.59）⇒ 单 epoch 的逐类差是噪声主导，不能据此下"某类拖后腿"的结论；2D mod 波动大（−3.76）。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
-- [x] **ep11 = 38.9518**（15:44:58 UTC，无触发）已记入 **§104.24.12**：**差距重新拉开 −0.21 → −1.69**（基线微降 40.75→40.64，现役 40.54→38.95）；Truck 连续两轮为最大负项（−5.59/−4.99）、Cyclist 转负 −2.22，Car 回到持平；KL 走完最终档 1.00，posterior 未坍缩。**§104.24.9 的"同相位"结论本轮出现反例**。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
-- [x] **ep12–ep20 逐轮补记 + ep12–16 窗口首个正式读数** 已记入 **§104.24.13**：窗口均值（n=5）**3D moderate 40.6101 vs 基线 41.9185，Δ −1.3083**；easy/hard/BEV 的窗口 Δ 一致（−1.38/−1.28/−1.32），**2D mod −3.41**；窗口内逐点全负（−2.25/−1.55/−0.49/−1.32/−0.94），仅 ep14 在噪声带边缘。逐类落后位置继续轮换（无稳定落后者）。全轮峰值（至今）**41.8270 @ep15**，best saved 同上。
-  - ⚠️ 该窗口仍捆绑 GP-MSF 融合变量（现役 GP-MSF+BPTT0 vs 基线 ConcatConv+BPTT1），**−1.31 不能归因给 BPTT0**；BPTT 归因等 arm A。训练侧无异常（kl 走完 1.00、post_std 0.113–0.118 vs prior 0.285–0.299、未坍缩），ep16→ep20 loss 仍在降（1.557→1.507）。
-- [x] **⚠️ 用户纠正：不能拿 seed0 比 seed1（2026-10-16 01:50 UTC，§104.24.14）**：已核实现役 = **seed 0**，此前参照 = seed 1。同 config 三 seed 的 ep12–16 窗口均值为 **39.2809 / 41.9185 / 40.1207（均值 40.4401，极差 2.6376）**；现役 seed0 = 40.6101 ⇒ **对同 seed 基线 +1.3293（领先）**、对三 seed 均值 **+0.1699（持平）**、对 seed1 才 −1.3083。**此前的"落后 1.31、实质差距"作废**；§104.24.9 的平移检验同样作废（跨 seed）。**真实 seed 噪声 sd ≈1.32，远大于此前用的 0.3–0.5 带宽**；且"43.1449 版"是三 seed 最高值（乐观约 +1.48）。后续对照一律并列「同 seed Δ + 三 seed 区间」，论文须给 ≥3 seed。
-- [x] **ep21 已记入 §104.24.15**（seed0 = 39.5462；**自本节起执行 §104.24.14 同 seed 口径**：同 seed Δ +0.769、对三 seed 均值 +0.261）：改用同 seed 后 ep21 为领先；2D moderate 系统性为负（同 seed −1.40 / 三 seed −2.63）。三口径：窗口均值 n=5 = 40.6101（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）/ 全轮峰值 41.8270 @ep15 / best saved 41.8270 @ep15。
-- [ ] **ep22–ep24 收尾**（ep22 训练中，it≈1500/1902 @02:35Z）→ 全轮峰值/逐轮曲线终值 → 逐类别汇总 → arm A 启动核验（chain pid 1340073，pred_pgid 1339867；每个 epoch 仍按「同 seed Δ + 三 seed 区间」双口径记入 §104.24.16+）。
-    - [ ] **时序信用分配阶梯未立项（§104.32，2026-10-15 讨论，未改代码/未占 GPU）**：审计结论 = 现役 BPTT0 的三项语义是「状态携带 4 帧且每步归零 / 损失覆盖 1 个检测步 / 递归边梯度 0 步」；arm A（BPTT1）也只 1 步；且 `free_nats=1.0` 下 ~99.5% 逐元素 KL 被夹住（`clamped_ratio≈0.9955`、`kl_eff≈1.0055`），prior 从未作为生成模型使用（推理取后验均值，`action_dim=0`）。待排：**① BPTT3 满窗口 = `rssm_bptt_steps=None`（1 key，递归边 3 步梯度）** → **② 状态跨 step 携带（真流式 TBPTT；这是把观测前向从 4×/监督帧降到 ~1× 的唯一来源，也是缓存答复里 7 帧 clip 的激进版）** → ③ 4 帧全监督（GT 已加载，前向不变、检测信号 ×4，须另立项）。机制验收必须含 **prior-only rollout / h·z 干预**，不能只看 AP。**现役 run 1339867 不得热改。**（2026-10-15 更新：h·z 干预的推理期一半已由 §104.37 完成 —— 冻结 ep16 上 `zero_z/shuffle_z/prior_only/zero_history/shuffle_history/reverse_history` 全部有全 val AP + 特征层读数；**仍缺 prior-only 多步 rollout**，且 §104.37 把「残差量级 7.9× + 86% 公共图」提为比 BPTT/窗口更紧的瓶颈，建议 arm A 后先做该项。BPTT3/流式携带/4 帧全监督三项仍全未做。） **§104.38（2026-10-15 16:45–19:22 UTC，GPU 4 只读）已把「残差量级 7.9× + 86% 公共图」从能量分解升级为功能级证据**：Case B（head 依赖 residual 绝对幅度）成立、公共图是**功能载体**（β=1 扣除后 2.7368，比残差清零 2.9495 还差），α 曲线在 1.0 附近单峰（只有 0.75 的 −0.20 近乎免费）⇒ **h/z 降维与拉长窗口都必须等 readout 重设计 + 重训之后**，顺序上先于本阶梯；仍缺 prior-only 多步 rollout。对照官方 DreamerV3（§104.33，已联网核对 main 分支：`batch_length=64`、序列内全深度一次反向、64 个时刻**每步都有损失**、`dyn/rep` 双支 stop-grad + `free_nats` 且 `rep` 权重 0.1、prior 在 `imagine()` 里当生成模型、状态只在 episode 边界 reset）⇒ **我们的 A 就是 Dreamer 式满深度 BPTT 的最小退化版**；B 是把 64 步长序列搬进流式检测器的必需改造；D（逐帧 step）与 Dreamer 不符，不采用。
-  - [x] **用户质询「已知历史帧梯度不值，为何后面还用 BPTT1」已闭环（§104.29.2/§104.29.3，commit `c8a3604`）**：结论 = **静默默认值，不是决策**。`094d663`（08-19）把 z 接回计算图并引入 `rssm_bptt_steps`，**类签名默认 = 1**；`no2d_igdr`（09-21 `8eeadbc`）头注释只写「RSSM 分支继承不改」，**全文无该 key** ⇒ 43.1449 基线及整套 noigdr 家族**全部靠默认值拿到 BPTT1**。Run 10/Run 14（08-19）的负结果只约束「**零梯度**」（比 BPTT0 更狠），且**近两个月未在同栈重跑**。堵口已落地：arm A config 显式 `rssm_bptt_steps=1`；新 driver **v2** 与 chain 在 key 缺失时 **ABORT**（v1 不动，现役 run 零影响）。**取证补充（§104.29.4，09:05–09:30 UTC，只读）**：扫了 `/data/lurui/work_dirs/` **98 个 run 的 config 快照** ⇒ 08-19 之后 90 个 RSSM run 里 **76 个从不写该 key（静默默认 1）**，包括 43.1449 的 seed1 与整个 noigdr/mai/mci/dcrssm/semA/c1valid 家族；主线血缘来自 **08-14 的 head-v2 base（早于该 flag）**，后代 config 只覆盖自己想改的东西。**同时更正 §104.29 初稿的一处错误**：Run 10 并非「零 recon/KL 梯度」——pre-094d663 代码里历史帧 no_grad 但**当前帧 full-grad**，且 `loss_rssm_kl/recon` 早已进 loss，Run 10 自己的日志打印 `loss_rssm_kl 1.0000`（ep6 起）⇒ Run 10 ≈ **BPTT0 + 均值 z**；`094d663` 是**三合一**改动（开采样 + 1 帧历史入图 + 历史 loss 并入），当年那对 run 不是干净的单变量 BPTT 消融。**遗留**：主线历史 config 仍普遍不写该 key，后续新增实验一律显式写。
-  - [x] **交接动作已完成：现役 run 已于 ep5 落盘 + val 后原地切到 jit eval（2026-10-15 09:39:35–09:40:09Z；§104.31）** —— `me_rssm/sanity/resume_gpmsf_bptt0_jit.sh` 以 `RESUME_EPOCH=5 SKIP_STOP=1 SKIP_PROVENANCE=1` 执行：`WAIT satisfied (ep5=33.95)` → `PREFLIGHT ok (eval sha=af4079a3… jit)` → `train.log` 轮转 → `START pgid=1339867` → **`ATTEST resumed epoch=5, dst sha=af4079a3…`** → **arm-A chain 已自动重挂（pid 1340073，等 pgid 1339867）**，不再需要人工重挂。⚠️ **中途事故已闭环**：09:25:08Z 的第一次武装在 attest 通过后 **25 秒被自身看门狗误杀**（`reason=exception`），根因 = 续训输出**追加**到前一个进程已写入 SIGTERM traceback 的同一 `train.log`，而看门狗整文件 grep 历史文本；已修并提交 **`afe3f28`**（轮转 `train.log` → `train.ep1-5.log` + `SKIP_STOP` 互斥守卫 + pgrep 发现 chain）。副作用：该误杀触发 chain 于 09:27:11Z 自动启动 arm A（pgid 1330049），已 TERM/KILL，其产物目录整目录隔离为 `…armA_dense_bptt1_seed0.prelaunch_abort_0927`（原路径清空，否则 chain 的干净目录守卫会在真正需要时 ABORT）。口径：ep1–5 val 用未 jit eval、ep6–24 用 jit eval，两者 81/81 AP key 逐位相等（§104.28）+ 阈值/argmax 穷举 0 翻转，故曲线可直接拼接；`eval_source.sha256` 已记录该分界。**最简单后续动作 = 等 ep6 val 落盘，确认 s/iter 不变且 val 段耗时下降（预期省 6.6–7.5 min/epoch）。**
-  - [x] **评测代码 provenance / numba jit 恢复（2026-10-15 07:10 UTC 闭环，§104.28；原 §104.29.1 待办）**：4 个 `@numba.jit(nopython=True)` 已恢复并提交 **`db230ef`**（`tools/eval_tools/TJ4D-eval.py` 与 `mmdet3d/core/evaluation/kitti_utils/eval.py` 同步，sha256 `af4079a3…`，clean vs HEAD，基线 `27a75687…`）。**等价性 PASS（全量 2040 帧）**：阈值翻转 0 / argmax 变化 0（穷举 3×2,574,336 pair）、`compute_statistics_jit` 18,360 次调用决策不一致 0、端到端 **81/81 AP key 逐位相等**且 `ap_str` 相同。`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 **6.6–7.5 min**（24e ≈ 2.7–3.0 h）。现役 BPTT0 run 不受影响（模块 ep1 val 已入内存，ep1–ep24 口径不变）；**arm A 启动即用 jit**，chain 守卫此后记 clean_vs_HEAD，**无需冻结 eval 重评**。复现：`me_rssm/sanity/check_eval_jit_equivalence.py`；证据：`docs/eval_jit_equivalence_audit_20261015.json`。
-  - [x] **交付前总检查完成（§104.22，04:16 UTC）**：防塌缩再验证（spawn 重放指纹与 legacy 仅差 `pid`、阴性对照复现塌陷、`runtime_source.sha256` 4/4 MATCH）、现役全量配置表、与 43.1449 基线逐 key 差异（37 key = 5 非语义 + 32 实质，实质仅 4 组）、GP-MSF 问题史索引 14 条。**双变量警告仍在**：现役 BPTT0+GP-MSF vs 基线 BPTT1+ConcatConv，单变量归因需配对 B0。
+- **A2-R ep6→ep16 续训**（2026-10-13 起，§88）：`queue_semA2R_resume.sh` 从 `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为 NOT ALL PASS（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
+  - [ ] 收尾：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
 
-- **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
-  - bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；GPU 已释放）。其 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**（口径：区间均值 ep12-16 n=0；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1，`epoch_1.pth` 在盘）。
-  - 三探针（16:59:25 UTC 起顺序执行，各自跑完 ep1 val 即受控停止）**全部塌缩**：①`bs2_active_bptt0` **0.2000** ②`bs2_active_bptt1` **0.5177** ③`bs2_dense_bptt0` **0.4012**（口径同上，各自 best saved = 同点，区间均值 n=0）。→ 单变量隔离**证伪**「bs4/active/BPTT0 任一单独致因」；但三探针与 104.18 现役 run **共用被污染 entrypoint**，故其致因归因**全部作废**（§104.19 结论 VOID）。
-  - 决定性对照：**唯一有效变量 = 执行方式**。`tools/dist_train.sh`（真实 `python tools/train_vod.py`）= 健康，窗口 it1-50 `loss 5.1713 / bbox 1.7661 / gn 13.87` 对 2026-10-13 参照 `5.1913 / 1.7832 / 14.61` 逐项 <1.5%；`dist_train_runtime.sh`（runpy 包装，commit `c85516b`）与自写 exec 最小复现（`diag_entry_legacy_exec.py`）**在 it2 逐项完全相同**并持续塌缩（窗口 `7.62–7.82 / 3.99–4.14 / 33.3–34.1`）。融合文件版本（arm C）、anomaly 开关（B/C/E）、数据、环境、pretrained、bs4/active/BPTT0 全部被反证排除。
-  - [x] **机制已闭环（2026-10-14，§104.20.10）**：runpy/exec 包装入口下，spawn DataLoader worker 重放的是**包装文件**而非 `tools/train_vod.py`（CPython `spawn._fixup_main_from_path` + `mmcv init_dist` 的 `set_start_method('spawn')`），于是 worker 内 `training_old_version.use_old_version()` 从未执行，`mmdet3d/core/bbox/structures/*` 在 import 时把 `TRAINING_OLD_VERSION` 冻结为 `False`，flip/rotate/translate 等盒变换静默切到*当前*实现 → worker 产出的 GT 盒与 legacy 不同（122 个 sha 中恰 2 个 GT 盒差异，图像/点云/矩阵全同）→ it1 起 image/GT 损失分叉 → ep1 塌缩。证据：真实 spawn 子进程 `root_flag=True`（legacy）vs False（包装）；受控复现表与行为摘要见 §104.20.10。
-  - [x] **CPU-only 探针完成**：`me_rssm/sanity/probe_entry_diff.py`（in-main 数据/权重 digest：逐位相同）+ `me_rssm/sanity/probe_mp_child_oldver.py`（spawn boot 重放：flag/字节码行号/行为/数据摘要，定位到具体分支）。二者均 CPU-only、无 CUDA 上下文，`nvidia-smi -i 5,6,7` 前后不变。
-  - [x] **修复（§104.20.11）**：`tools/train_vod_runtime.py` 与 `me_rssm/sanity/diag_entry_legacy_exec.py` 模块顶层补 `training_old_version.use_old_version()`（等价 legacy 第一条语句）；CPU 复验：两臂 flag 全 True、flip sha `d62576ff…`、dataset 与 legacy direct 差异 **0/122**。
-  - [x] **修复的 GPU 级验证：已完成并通过（2026-10-15，§104.20.12）**。修复后入口 + `--detect-anomaly off` 在真实 GPU 管线实跑，it50 指纹 **loss 5.1483 / cls 1.1590 / bbox 1.7457 / gn 12.5671**，与 legacy 验证 run（5.1855 / 1.1598 / 1.7946 / 15.6344）及 2026-10-13 健康参照（5.1913 / — / — / 14.61）落在同一窄带；而**修复前同一入口、同一 config、同 anomaly=off** 是 7.6248 / 1.0550 / 3.9975 / 33.3417 ⇒ 唯一变量 = flag 修复，修复充分性 GPU 级证实，anomaly-off 无数值偏移。**anomaly-off 2.58× 提速路径自此正式纳入配方。**
-  - **速度归因（与塌陷无关的第二条原因，§104.20.12）**：慢 = `tools/train_vod.py:12` 无条件 `torch.autograd.set_detect_anomaly(True)`（纯性能项，§104.20.6 已证明只影响速度不影响数值）。legacy 5.22 s/iter vs 修复入口 2.02 s/iter（同配方同 DDP3，it100→it300 各 200 步；两臂 data_time 均 ≈0.06 ⇒ 差异全在 compute）。
-  - [ ] GPU-4 例外留痕已记录（§104.20.10：事前核实 idle、<10 分钟、自有 PID 全清、恢复 7 MiB/0%）；后续仍严格执行「只用 5/6/7」。
-  - 正式 24e 已按预登记 fallback 在**真实 legacy entrypoint** 重启：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_legacy_seed0`，pgid 789757，2026-10-14 20:37:05 UTC 启动，驱动 `me_rssm/sanity/run_gpmsf_24e_legacy.sh`（gate ep1≥5.0 / ep2≥10.0，只停自有 PG；首个窗口 it1-50 已核对健康 5.1855/1.7945/15.63）。整夜自动监控，异常即受控停止+分析，不盲目重启。
-  - **（2026-10-15 02:53:10 UTC）该 legacy 验证 run 已受控停止**（仅自有 PG 789757），使命完成：ep1 17.1547 / ep2 32.0286 两道门已归档（§104.20.7.1/7.2），权重与完整日志留盘。停跑理由：修复已充分（上一行），且 legacy 入口的 anomaly 模式使每 epoch 多花 ≈1.8 h。
-  - **现役正式 24e = `gpmsf_formal24e_fast_seed0`（进行中）**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_fast_seed0`，pgid **936187**，driver `me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（commit `409b04d`），2026-10-15 02:54:00 UTC 启动。契约校验 PASS；三 rank receipt 均 `anomaly=off`；driver 硬断言入口含 flag 修复，否则 ABORT。实测 **2.02 s/iter（2.58×）**，含 val 预计 ≈1h13m/epoch，24e 预计 **2026-10-16 ≈08:00–10:00 UTC** 收尾；逐轮 val 按统一三口径记入 §104.20.12 及后续小节。gate ep1≥5.0 / ep2≥10.0，只停自有 PG。
-  - **ep2 val 完成（2026-10-15 02:28:01 UTC）：Overall 3D moderate 32.0286**（口径：区间均值 ep12-16 n=0，run 进行中；全轮峰值 32.0286 @ ep2；best saved 32.0286 @ ep2，`epoch_2.pth` 在盘）。逐类别 Car 42.0862 / Truck 20.9714 / Ped 18.6912 / Cyc 46.3655；对照健康参照 ep2 31.1923（+0.8363）。门禁 ep2≥10.0 **PASS**。详见 §104.20.7.2。
-  - **ep1 val 完成（2026-10-14 23:32:57 UTC）：Overall 3D moderate 17.1547**（口径：区间均值 ep12-16 n=0，run 进行中；全轮峰值 17.1547 @ ep1；best saved 17.1547 @ ep1，`epoch_1.pth` 在盘）。逐类别 Car 29.4915 / Truck 7.9195 / Ped 13.9116 / Cyc 17.2964；对照 2026-10-13 健康参照 ep1 16.7038（+0.4509），塌缩臂 ≤0.52。门禁 ep1≥5.0 **PASS**（gate rc=0，无 tripped）。详见 §104.20.7.1。
-  - **重启后必办（未完成）**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在**健康 legacy entrypoint** 上重跑（现结论仅在被污染入口上成立，不能作为配方结论）。
+- **GP-MSF bs4/BPTT0 续训已受控停止、AP 退化诊断（§104.15）**：ep5 Overall 3D moderate **7.4085**，旧 ep4 **37.1528**；最后 ep6/250，13:45:26 UTC 停自有训练组，原 ep4 保留。
+  - [ ] 短更新 AP 与单变量 BS4/BPTT0 归因；同协议 B0 对照。ep5 未存权重，不能对坏权重直接替换 BN，需可回放的逐步 checkpoint 取证。详见 `docs/gpmsf_bs4_collapse_audit_20261014.json`。
 
-- **A2-R ep6→ep16 续训中**（2026-10-13 03:14:49 起，训练记录 §88）：`queue_semA2R_resume.sh` 从
-  `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为
-  **NOT ALL PASS**（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
-  - 收尾动作：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；
-    异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
-- **GP-MSF bs4/BPTT0续训已受控停止，AP退化诊断中**（2026-10-14，§104.15）：ep5 Overall 3D moderate **7.4085**，旧ep4 **37.1528**；最后ep6/250，13:45:26 UTC停自有训练组，原ep4保留。
-  - GPU5零更新完整val与GPU6一步配对诊断均已完成；没有重开长训。不是val程序异常，BN/BPTT因果未定。
-  - 已核对参数/Adam顺序与shape、旧冻结vs当前融合真实batch输出；完整来源AP已核验；短更新AP与单变量BS4/BPTT0仍待。
-  - ep5未存权重，不能对坏权重直接替换BN；需可回放的逐步checkpoint取证。详见 `docs/gpmsf_bs4_collapse_audit_20261014.json`。
 
 ## 训练补充
 
@@ -127,10 +82,7 @@
     arm config `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf.py`（差异键恰为 `['RCFusion']`），
     `R4Det.py` 已在融合调用点按 `accepts_geometry_sources` 传 `geo`（原生雷达三层在 SECONDFPN 前缓存），
     单测 `me_rssm/sanity/test_gpmsf_wiring.py` 7/7（§98 增至 10，§100 增至 **11 passed**；连 queue 27 项合跑 **38 passed**）；预登记 `docs/gpmsf_prereg_20261013.md` 已冻结。
-  - [x] **慢速诊断勘误 + 独立快训入口/CPU证明（2026-10-14，§103.8–103.9）**：
-    新增 `tools/train_vod_runtime.py` / `tools/dist_train_runtime.sh`，必填显式anomaly模式，保留原模型/配置/CLI及GPU5/6/7；
-    非零残差、2帧burn-in+2帧有梯度、chunk+checkpoint下，on/off的输出、60参数/输入梯度、AdamW更新及BN状态逐位一致；
-    入口测试16项PASS，完整审计见 `docs/gpmsf_runtime_fast_cpu_audit_20261014.json`。现役832源冻结未动，未停训/未切换。
+  - **已完成里程碑（2026-10-13~14）：首版实现/GPU 冒烟诊断/消息轴修复/成本拆分/head 向量化/正式启动/快训入口/异常配对/S1 候选压缩/BPTT1-vs-BPTT0 探针等，已迁入文末归档。**
   - [ ] **快训实测/安全续训与资源闭环（§103.9）**：完整checkpoint落盘后受控切换；
     真实N4/DDP两臂anomaly on/off诊断，后续off配对450iter S0、整步提速/显存/恢复证明；
     原1.20×资源门未豁免；必要时depth双通道采样合并、chunk外复用等价优化。不得把工具就绪写成已提速。
@@ -141,59 +93,10 @@
     DCN+SE 堆叠不等同完整方案。F1 已实现但**已让位**：2026-10-13 用户指令「替换当前训练队列的 F1，在当前训练结束后直接接上」，
     GP-MSF 队列 `me_rssm/sanity/queue_gpmsf.sh` 曾 armed（§97），2026-10-13 15:02前因S0资源硬门自行退出，24e未开（§99.6）；
     F1 仍是 ConcatConv+雷达可靠性门，实现与预登记保留、可随时重排。
-  - [x] **首次 GPU 冒烟只读诊断与 CPU 反例取证（2026-10-13，§99）**：确认资源超限、复现消息轴混排；
-    独立进程仅补转置后非零残差的 chunk 等价恢复。当前仓库研究代码未修、未停队列、未启动额外 GPU 任务。
-  - [x] **消息空间轴修复与漏检单测补齐（2026-10-13，§100，纯 CPU）**：写回两方向 `permute(0,1,3,2)`；
-    新增 T11/T12/T13（非零残差 chunk 等价、hook 读直接消息+60 参数梯度、雷达 impulse 只亮对应 2×2 且 +1 平移）
-    与 pytest 回归 `test_chunked_residual_messages_are_not_scrambled`；临时回退旧写法时四项**全部 FAIL**、`t8` 仍 PASS
-    （漏检机制解释），恢复后全绿。未启动 GPU；错排 checkpoint 已标记禁用。
-  - [x] **成本拆分（2026-10-13，§101，单卡只读微基准）**：融合块 kernel 数 **74,450**（B0 仅 16），
-    冻结配置 714 ms（anomaly 关）/ **3125 ms**（anomaly 开，4.37×）；ckpt 1.61×换6.1 GB；分块 2.4–3.0× 且关 ckpt 时不省显存。
-    ⇒ 成本是**算子数/调度**而非 FLOPs。证据 `docs/gpmsf_cost_decomposition_20261013.json`。
-  - [x] **head 向量化提速（2026-10-13，§102）**：头轴显式化后几何/采样一次广播，`Linear` 保持逐头
-    （einsum 合头被实测慢 20×，已回退）；CPU golden 逐位等价（输出 max|Δ|=0，梯度 8.94e-08），门禁 13/13 + 38 passed。
-    冻结配置融合块 **714→277 ms（anomaly off）、3125→1322 ms（anomaly on）**，kernel 74,450→27,105，显存不变；
-    分块不再是时间惩罚但仍是显存必需项（2.3 vs 8.9 GB）。
-  - [x] **修复确认与正式 24e 直接启动（2026-10-13，§103，GPU 5/6/7 进行中）**：冻结提交 `1188acf` 上重跑
-    CPU 门禁 **13/13**、pytest **38 passed**；用**干净 worktree @4332858 重新生成**的参考张量做 golden 比对得
-    **GOLDEN MATCH**（M_R/M_I/输出 max|Δ|=0，梯度 8.94e-08，排除"改后自比"）；真实 train/val preflight **PASS 16/16**（§103.7纠正漏数）
-    （step0 head/output 逐位一致、几何误差 ~1.2e-4 px、内部offset/key第0步梯度0、第1步非零；output projection第0步已有梯度）。随后按用户指令
-    **越过 fail-closed 的 S0 硬门**直接启动正式 24e（pgid 3551130，独立会话 + 仓库外 watchdog：异常/OOM 终止、
-    ep6 止损、ep16 报告）。启动期 iter100 = **5.050 s/iter, 17,900 MiB**，无 NaN/OOM。
-    **未跑修正实现的配对 S0**，"是否 ≤1.20×"仍 UNRESOLVED；旧 S0 数字属错排实现，禁止混用。
-  - [x] **现役训练合规核验（2026-10-14，§103.7）**：832源hash与actual配置/epoch2权重匹配；重跑CPU13/13、pytest38，独立old/current golden通过。
-    ep4运行正常；但新配对S0未跑、实测约3.40×预算未达标；仓库外watchdog吞ready错误且可假DONE，不能称全门合规。
-    本轮仅记录、未改训练或守卫；全val峰值截至ep3为36.4467@ep3，best saved31.1923@ep2，成熟窗口N/A。
   - [ ] **补外部watchdog fail-closed与结束闭环**：区分ready未到轮(code3)和证据错误(code1)，报告失败不许DONE；
     记录trainer真实exit0、源hash、epoch24与完整24轮val成功。不能热改冻结研究Python或误杀trainer；另须明确资源例外。
-  - [x] **段 A 受控停止 + anomaly on/off 配对整步测量（2026-10-14，§104，GPU 5/6/7）**：
-    ep4 检查点与 val 落盘后（04:42:33 UTC，`checkpoint_sha256=167dcad8…`，ep1–4 = 16.7038/31.1923/36.4467/37.1528）
-    先停 watchdog 再停训练，**不是崩溃也不是门通过**。真实 config/N4/DDP3、同起点跑到 iter100：
-    arm on **5.4445**、arm off **2.2210**、B0 off **1.4650** s/iter（均值口径；稳态 5.270/2.032/1.240）。
-    ⇒ 关 anomaly 对 arm **2.45×（均值）/2.59×（稳态）**，对 B0 仅 1.06×/1.25×；24e 训练 ≈**28 h vs 67 h**。
-    **但资源门仍未过**：arm/B0 = **1.516×（均值）/1.639×（稳态）** vs ≤1.20×。
-  - [x] **为什么等价四刀不够（2026-10-14，§104.6，单卡 profile）**：一次 fwd+bwd **27,105 launch**，其中
-    elementwise/reduce **81.8%**（22,181）、gemm 2,153（948 个 `sgemm_32x128`）、memcpy 980、memset 527；
-    四刀合计只减 ≈200–250 launch/iter（**≈1%**），而门要求砍掉增量（0.756 s/iter）的 **61%** ⇒ 必须重审密集取证结构。
-  - [x] **S1 有效候选压缩：全门通过 + 真实整步/真实数据等价（2026-10-14，§104.9，未开长训）**：
-    唯一变量 `RCFusion.active_cells_only`（默认 False）。跳过**可证为零**的 BEV cell（全候选无效：无图像有效性且无雷达回波支持），
-    不丢任何全局有效候选，保三尺度和 camera-only fallback，不用 GT 路由。修复 `_addresses` 强制第 0 行 cell 的 gather 错位。
-    CPU 门全过：A1–A10（10/10，等 chunk param+input grad=0.0）、`gpmsf_cpu_checks` 13/13、golden **worst|Δ|=0.0**、pytest 38。
-    真实数据（ep4 帧）：active 12,873/12,713 of 53,568 ⇒ 丢 **76.1%**；chunk4096 dense-vs-compact m_r **0.0**/m_i **7.3e-5**/out **7.1e-5**；
-    决定性对照（纯稠密 4096 vs 1365）m_i 9.09e-2/out 3.6e-3 ≈**1000×**⇒ 7e-5 是既有舍入非压缩。mask pass 仅 3.39 ms/call。
-    模块 fwd+bwd **280.31→101.21 ms（2.77×）**、kernel **27,148→8,130**。真实整步短测 arm **1.712/1.773** vs B0 **1.465** s/iter ⇒ **≈1.21×**（仍近门，短测≠S0）。
-    **提交 `bd1ac10`**。`active_cells_only` 目前只在 probe 配置；arm 主配置未开，正式 S0 前须显式打开。
-  - [x] **BPTT1 vs BPTT0 真实配对探针（2026-10-14，§104.10）**：
-    N=4 默认 `rssm_bptt_steps=1` 使 t0/t1 burn-in、**t2 历史 + t3 当前共 2 个有梯度 forward**（非两次 optimizer update；`cumulative_iters=2`）。
-    `rssm_bptt_steps=0` 只删 t2 反向图（保留 4 帧前向），预计中等收益、非数量级。探针 config 已建（arm/b0 × bptt1/bptt0，probe-only）。
-    150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
   - **旧bs2 BPTT0配对S0排程被用户新指令取代（§104.14）**：未运行、未通过，不记完成。
   - [ ] **bs4/BPTT0异常归因与重启门（§104.15）**：ep5严重退化已停，不自动完成ep5–24；记录显存/吞吐/数值、完整曲线、ep12–16均值、全轮峰值+epoch、best saved及逐类/机制诊断；另补同协议B0。
-  - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.14）**：
-    `samples_per_gpu=4`、去 `cumulative_iters`、BPTT0、GP-MSF+active，resume ep4，anomaly off，N4/DDP3，iter50/100/150。
-    **无 OOM**但显存逼近上限：mmdet **19,642 MiB**、nvidia-smi 峰值 **≈23,646 / 24,576 MiB（~96%）**，headroom ~1 GB。
-    **不减半训练时间**：单 iter 2.72–3.13 s（约 bs2 的 2×），epoch 951 iter ⇒ s/epoch ≈45.3 min vs bs2+cum2 ≈49.9 min，只省 **~5–9%**。
-    结论：**不采用 bs4+no-GA**（近 OOM + 边际收益 + BN 口径 2→4 成第二变量）；建议回 bs2+cum2+BPTT0 跑 450-iter 配对 S0。
   - **旧S0后续计划（已被§104.14覆盖）**：S0 通过后，从旧 `epoch_4.pth` 以 `--resume-from` 另开 work-dir 续训 ep5–24；该续训跨越 BPTT1+anomaly-on → BPTT0+anomaly-off 协议边界，不能与旧段合并成严格单配方 AP 结论。必须另补 BPTT0 B0 完整对照。
   - **后续优化候选（S0 未通过才执行）**：在 **S1 候选压缩**（只对有效 (view,candidate) 取证；数学精确等价、
     但放弃逐位相同、需新等价契约）、**S2 逐头 GEMM 合并**（§102 已证有退化风险）、**S3 减 DtoD/memset**、
@@ -297,6 +200,110 @@
 
 ## 已完成
 
+### 2026-10-16 整理：正文迁入的已完成 / 历史条目
+
+> 依文首「整理说明」从正文迁入；保留移入时的原始记录与出处，不再作为待办。训练明细以 `docs/training_runs_full.md` 为准。
+
+#### 原「进行中（GPU 5/6/7）」已完成 / 历史条目
+
+- [x] **阶段 0「历史到底有没有帮助」全 val 反事实电池已完成，归档为 §104.37**（2026-10-15 13:13–15:20 UTC，GPU 4 只读；未触碰 pgid 995373）：13 臂（10 主 + 3 深度）全 val 各 2040 样本，identity 门控 bit-exact、`state_sha` 零改动、跨进程预测逐位相同。**判据被否**：`shuffle_history` −7.18 AP、`reverse_history` −3.70、`shuffle_z` −13.71、`prior_only` −9.24、`current_only` −17.83、`zero_history` −20.46、`direct_only` −39.30、`zero_z` −39.53。历史深度收益在 **k=2 饱和**（k=0 24.41 → k=1 40.10 → k=2 42.27 → k=3 42.24）。真瓶颈是**残差量级 7.91× raw + 85.6% 样本无关公共图**，不是窗口长度。下一步（建议）＝推理期残差缩放/公共图扣除对照，先于 `seq_len=8`。**（2026-10-15 16:45–19:22 UTC 更新：该「下一步」已执行完并归档为 §104.38** —— 16 臂推理期反事实（residual scale α 扫描 + common-mode β 扣除 + 随机图/A-B 交叉两个对照，全 val，GPU 4 只读；未触碰现役 BPTT0 run **pgid 1339867**（三 rank，GPU 5/6/7，§104.31 续训后的存活进程）与 arm-A chain **pgid 1340073**；§104.21 时代的旧 driver pgid 995373 已被 §104.31 原地续训取代）。结果：用户 §7 判定表命中 **Case B（head 已依赖 residual 绝对幅度）**——canonical α=0.75 → 42.0423 只 −0.20，但 α=0.5 → 34.3706（−7.87）、α=0.25 → 22.2762（−19.97）、α=0 → 2.9495（−39.30）、α=1.25 → 37.3926（−4.85），**无可用平台**；**公共图不可扣**（β=0.25 −0.31 / β=0.5 −4.55 / β=1.0 → 2.7368，比残差清零还差；随机置换图 0.0784；mapA/mapB 128 交叉 2.7214/2.7612 ⇒ 非校准噪声）。⇒ §8 gating：**先重设计 readout 并重训**，h/z 降维（256→64）与 `seq_len=8` 都后置。另发现并修掉一个评估口径事故（`use_old_version()` 晚于 mmdet3d import ⇒ evaluator 静默降级，in-run 39.5118 vs canonical 42.2445，预测逐位不变），详见 §104.38.3/§104.38.10。）
+- [x] **「4 帧只反传 1 次为何还慢 4–5 倍」真机逐步 profile 归因已归档为 §104.26**（2026-10-15 05:20–05:50 UTC，只读 + idle 单卡真 batch）：实测**前向 4 帧占 76%（1.23 s）、反向仅 24%（0.386 s）**；GP-MSF 每步只 0.35 s（21%），墙钟只 +8.6%；**「4–5 倍」= anomaly ON 2.58× × N=2→4 约 1.9× × BPTT1→0 1.19×**，其中最大项与 GP-MSF 无关。单卡 1.62 s vs 三卡实测 1.683 s ⇒ DDP 只差 0.07 s。**未触碰现役 run。**
+- [x] **运行时耗时审计（2026-10-15 04:20–05:10 UTC，只读 + idle GPU 0 微基准）已归档为 §104.25**：现役 1.683 s/iter（data_time 3.4%）、epoch 64.9 min、val+eval 11.5 min（其中 IoU/AP 后处理 8.2 min 纯 CPU）、GP-MSF 模块级 120 ms 前向 / 608 ms 前向+反向、GPU 利用率 66–69%、算子 profile（grid_sampler 31.6% / elementwise 21.3% / sgemm 6.3%）。**未改动现役源码或配置，未触碰 pgid 995373。**
+
+  - [x] **对照口径警告（已决，2026-10-15 04:52 UTC）**：用户指令「跑完直接续接 a 吧」⇒ 采用 **(a) BPTT1+GP-MSF 24e**（与 43.1449 基线构成**融合单变量**对照）。链路脚本 `me_rssm/sanity/chain_armA_after_bptt0.sh`（commit `0863b72`）已于 **04:52:09Z** 以 setsid 独立会话进入只读等待（首次 pid 1077979 → 06:40 重挂 1203453 → **08:40:20Z 再次重挂 pid 1289754，当前唯一存活 chain**；重挂原因 = chain 升级为 v2 driver + 显式 `rssm_bptt_steps` 契约，§104.29.3）：现役 driver 995038/pgid 995373 结束后，经 5 道守卫（GPU 5/6/7 全空、CPU 重放 spawn 指纹 = legacy、入口 flag 断言、`bptt==1` 契约、work_dir 干净）自动启动 arm (a)。work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，tag `formal24e_armA_bptt1`，预计 ≈30 h  ⚠️ 并注意：并行会话存在未提交的 `me_rssm/sanity/resume_gpmsf_bptt0_jit.sh`（08:42 仅 dry-run，未武装），若其真跑会**先杀 chain 再原地重启现役 run** ⇒ arm A 不会自动接续，需人工重挂。详 §104.23。**基线 `…_no2d_igdr_2x4_24e_seed1` 口径：区间均值 ep12-16 = 41.9185（n=5）；全轮峰值 43.1449 @ep15（该轮无权重落盘）；best saved 42.2904 @ep16。** 三个 run（seed1 基线 / 现役 BPTT0+GP-MSF / arm A BPTT1+GP-MSF）全部完成前不得下 GP-MSF 结论。
+
+    - [x] **ep1 = 16.4442**（04:57:24 UTC，闸门 ≥5.0 **PASS**，余量 11.44）已记入 **§104.24.1**：三口径（窗口 n=0 / 峰值 16.4442@ep1 / best saved 16.4442@ep1）+ 逐类 3D/BEV 表 + 训练锚点 + KL 观察项。对照：塌缩臂 0.4622/0.2000/0.5177/0.4012，健康 legacy BPTT1 ep1 17.1547。
+    - [x] **ep2 = 26.9294**（06:08:05 UTC，闸门 ≥10.0 **PASS**，余量 16.93）已记入 **§104.24.2**；**同栈 BPTT1 差从 −0.71（ep1）拉大到 −5.10（ep2）**（Truck 3D −8.85、BEV Car·Cyc −6+）；ep1 末 `kl_eff 29.3` 尖峰经 ep2 证为瞬态（回落 1.0–1.5）。观察项：ep3–ep6 若差距持续 ≥5，则 arm A 升为主线候选。
+    - [x] **ep3 = 33.2489**（07:13 UTC，观察段无触发）已记入 **§104.24.3**：与 43.1449 基线**同 epoch 打平**（3D moderate −0.06 / hard −0.04），BEV/2D 仍落后 2.5–3.2；Car 3D +7.09 与 Truck 3D −1.65 对冲。三口径：窗口 n=0 / 峰值 33.2489@ep3 / best saved 33.2489@ep3。
+    - [x] **ep4 = 36.5781**（08:18 UTC）已记入 **§104.24.4**：**首次反超 43.1449 基线同 epoch**（+2.15 3D moderate / +2.33 hard / +2.00 easy；BEV 由 −3.23 转 **+1.04**），仍落后 2D moderate −1.06。驱动项 Car 3D **+9.28**、Cyclist BEV +5.54；**强负项 Truck 3D −7.21**。posterior 未坍缩（post_std 0.12–0.14 / prior_std 0.34）。三口径：窗口 n=0 / 峰值 36.5781@ep4 / best saved 36.5781@ep4（`epoch_4.pth`）。**结论仍等 ep12–16 窗口，不提前停、不调参。**
+    - [x] **ep5 = 33.95**（09:24:39 UTC，观察段无触发）已记入 **§104.24.5**：**首次相邻 epoch 回落（36.5781→33.95，−2.6281）**，与 43.1449 基线同 epoch 由 ep4 的 **+2.1450** 转 **−2.2703**；回落由 Car 3D −9.19 驱动，同期 Cyclist +3.31 / Truck +4.01 反向上升 ⇒ 类别方差再分配而非全面退化；数值侧无退化签名（loss 1.4489→1.3298、gn 6.43–7.07、`post_std` 0.117–0.140 vs `prior_std`≈0.34，未坍缩）。三口径：窗口 n=0 / 峰值 **36.5781@ep4** / best saved **36.5781@ep4**。**ep5 val 是本 run 最后一个由未 jit eval 产生的读数。**
+    - [x] **ep6 = 35.3563**（10:39:21 UTC，观察段无触发）已记入 **§104.24.6**：**首个 jit eval 读数**；从 ep5 的 33.95 回升 +1.41 但仍低于 ep4 峰值 36.5781，对基线差由 −2.27 微收至 **−1.9691**；回升由 Car 3D +6.15 / Truck 3D +2.74 驱动、Cyclist 3D −7.46 回落 —— 与 ep5 互为镜像 ⇒ 类别方差再分配。**训练段 s/iter 1.642–1.758 与重启前一致**（§104.31 预期成立）。三口径：窗口 n=0（跨度 ep1–ep6，n=6）/ 峰值 **36.5781@ep4** / best saved **36.5781@ep4**（`latest.pth`=ep6）。**✅ jit 加速实测：val+eval 12.03 min（ep5，未 jit）→ 4.42 min（ep6，jit），每 epoch 省 7.61 min（−63%），24e 剩余 18 轮 ≈ 省 2.3 h。**
+    - [x] **ep7 = 36.1336**（11:39:52 UTC，观察段无触发）已记入 **§104.24.7**：同 epoch 对 43.1449 基线 **3D moderate −2.40**（ep5/6/7 连续 −2.27/−1.97/−2.40，ep4 的 +2.15 未守住），但 **BEV moderate 仅 −0.35**、落后集中在 Car/Truck 3D 回归（各 −4.42）与 2D mod（−4.67）；posterior 未坍缩。三口径：窗口 n=0 / 峰值 36.5781@ep4 / best saved 36.5781@ep4。
+- [x] **ep8 = 39.8744**（12:44:54 UTC，观察段无触发）已记入 **§104.24.8**：3D moderate 从 36.13 跳到 **39.87**，与 43.1449 基线差距 **−2.40 → −0.80**；**差距几乎全在 Car 3D（−5.90）**，Cyclist（+1.05）/Truck（+2.49）已反超；posterior 未坍缩。三口径：窗口 n=0 / 峰值 39.8744@ep8 / best saved 39.8744@ep8。
+- [x] **ep9 = 40.7181**（13:44:55 UTC，观察段无触发）已记入 **§104.24.10**：差距 **ep7 −2.40 → ep8 −0.80 → ep9 −0.35**；easy −0.09、**BEV moderate 首次反超（+0.94）**；Truck（3D +5.44 / BEV +10.40）、Cyclist 3D +1.26 反超；落后收敛到 **Car 一类**（3D −4.10 / BEV −4.72），2D −1.21。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
+- [x] **ep10 = 40.5409**（14:44:57 UTC，观察段无触发）已记入 **§104.24.11**：差距 **−0.35 → −0.21**，easy/hard 压到 −0.16/−0.09（实质持平）；**逐类落后位置翻转**（ep9 Car −4.10 → ep10 Car +6.59、Truck −5.59）⇒ 单 epoch 的逐类差是噪声主导，不能据此下"某类拖后腿"的结论；2D mod 波动大（−3.76）。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
+- [x] **ep11 = 38.9518**（15:44:58 UTC，无触发）已记入 **§104.24.12**：**差距重新拉开 −0.21 → −1.69**（基线微降 40.75→40.64，现役 40.54→38.95）；Truck 连续两轮为最大负项（−5.59/−4.99）、Cyclist 转负 −2.22，Car 回到持平；KL 走完最终档 1.00，posterior 未坍缩。**§104.24.9 的"同相位"结论本轮出现反例**。三口径：窗口 n=0 / 峰值 40.7181@ep9 / best saved 40.7181@ep9。
+- [x] **ep12–ep20 逐轮补记 + ep12–16 窗口首个正式读数** 已记入 **§104.24.13**：窗口均值（n=5）**3D moderate 40.6101 vs 基线 41.9185，Δ −1.3083**；easy/hard/BEV 的窗口 Δ 一致（−1.38/−1.28/−1.32），**2D mod −3.41**；窗口内逐点全负（−2.25/−1.55/−0.49/−1.32/−0.94），仅 ep14 在噪声带边缘。逐类落后位置继续轮换（无稳定落后者）。全轮峰值（至今）**41.8270 @ep15**，best saved 同上。
+  - ⚠️ 该窗口仍捆绑 GP-MSF 融合变量（现役 GP-MSF+BPTT0 vs 基线 ConcatConv+BPTT1），**−1.31 不能归因给 BPTT0**；BPTT 归因等 arm A。训练侧无异常（kl 走完 1.00、post_std 0.113–0.118 vs prior 0.285–0.299、未坍缩），ep16→ep20 loss 仍在降（1.557→1.507）。
+- [x] **⚠️ 用户纠正：不能拿 seed0 比 seed1（2026-10-16 01:50 UTC，§104.24.14）**：已核实现役 = **seed 0**，此前参照 = seed 1。同 config 三 seed 的 ep12–16 窗口均值为 **39.2809 / 41.9185 / 40.1207（均值 40.4401，极差 2.6376）**；现役 seed0 = 40.6101 ⇒ **对同 seed 基线 +1.3293（领先）**、对三 seed 均值 **+0.1699（持平）**、对 seed1 才 −1.3083。**此前的"落后 1.31、实质差距"作废**；§104.24.9 的平移检验同样作废（跨 seed）。**真实 seed 噪声 sd ≈1.32，远大于此前用的 0.3–0.5 带宽**；且"43.1449 版"是三 seed 最高值（乐观约 +1.48）。后续对照一律并列「同 seed Δ + 三 seed 区间」，论文须给 ≥3 seed。
+- [x] **ep21 已记入 §104.24.15**（seed0 = 39.5462；**自本节起执行 §104.24.14 同 seed 口径**：同 seed Δ +0.769、对三 seed 均值 +0.261）：改用同 seed 后 ep21 为领先；2D moderate 系统性为负（同 seed −1.40 / 三 seed −2.63）。三口径：窗口均值 n=5 = 40.6101（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）/ 全轮峰值 41.8270 @ep15 / best saved 41.8270 @ep15。
+
+  - [x] **用户质询「已知历史帧梯度不值，为何后面还用 BPTT1」已闭环（§104.29.2/§104.29.3，commit `c8a3604`）**：结论 = **静默默认值，不是决策**。`094d663`（08-19）把 z 接回计算图并引入 `rssm_bptt_steps`，**类签名默认 = 1**；`no2d_igdr`（09-21 `8eeadbc`）头注释只写「RSSM 分支继承不改」，**全文无该 key** ⇒ 43.1449 基线及整套 noigdr 家族**全部靠默认值拿到 BPTT1**。Run 10/Run 14（08-19）的负结果只约束「**零梯度**」（比 BPTT0 更狠），且**近两个月未在同栈重跑**。堵口已落地：arm A config 显式 `rssm_bptt_steps=1`；新 driver **v2** 与 chain 在 key 缺失时 **ABORT**（v1 不动，现役 run 零影响）。**取证补充（§104.29.4，09:05–09:30 UTC，只读）**：扫了 `/data/lurui/work_dirs/` **98 个 run 的 config 快照** ⇒ 08-19 之后 90 个 RSSM run 里 **76 个从不写该 key（静默默认 1）**，包括 43.1449 的 seed1 与整个 noigdr/mai/mci/dcrssm/semA/c1valid 家族；主线血缘来自 **08-14 的 head-v2 base（早于该 flag）**，后代 config 只覆盖自己想改的东西。**同时更正 §104.29 初稿的一处错误**：Run 10 并非「零 recon/KL 梯度」——pre-094d663 代码里历史帧 no_grad 但**当前帧 full-grad**，且 `loss_rssm_kl/recon` 早已进 loss，Run 10 自己的日志打印 `loss_rssm_kl 1.0000`（ep6 起）⇒ Run 10 ≈ **BPTT0 + 均值 z**；`094d663` 是**三合一**改动（开采样 + 1 帧历史入图 + 历史 loss 并入），当年那对 run 不是干净的单变量 BPTT 消融。**遗留**：主线历史 config 仍普遍不写该 key，后续新增实验一律显式写。
+  - [x] **交接动作已完成：现役 run 已于 ep5 落盘 + val 后原地切到 jit eval（2026-10-15 09:39:35–09:40:09Z；§104.31）** —— `me_rssm/sanity/resume_gpmsf_bptt0_jit.sh` 以 `RESUME_EPOCH=5 SKIP_STOP=1 SKIP_PROVENANCE=1` 执行：`WAIT satisfied (ep5=33.95)` → `PREFLIGHT ok (eval sha=af4079a3… jit)` → `train.log` 轮转 → `START pgid=1339867` → **`ATTEST resumed epoch=5, dst sha=af4079a3…`** → **arm-A chain 已自动重挂（pid 1340073，等 pgid 1339867）**，不再需要人工重挂。⚠️ **中途事故已闭环**：09:25:08Z 的第一次武装在 attest 通过后 **25 秒被自身看门狗误杀**（`reason=exception`），根因 = 续训输出**追加**到前一个进程已写入 SIGTERM traceback 的同一 `train.log`，而看门狗整文件 grep 历史文本；已修并提交 **`afe3f28`**（轮转 `train.log` → `train.ep1-5.log` + `SKIP_STOP` 互斥守卫 + pgrep 发现 chain）。副作用：该误杀触发 chain 于 09:27:11Z 自动启动 arm A（pgid 1330049），已 TERM/KILL，其产物目录整目录隔离为 `…armA_dense_bptt1_seed0.prelaunch_abort_0927`（原路径清空，否则 chain 的干净目录守卫会在真正需要时 ABORT）。口径：ep1–5 val 用未 jit eval、ep6–24 用 jit eval，两者 81/81 AP key 逐位相等（§104.28）+ 阈值/argmax 穷举 0 翻转，故曲线可直接拼接；`eval_source.sha256` 已记录该分界。**最简单后续动作 = 等 ep6 val 落盘，确认 s/iter 不变且 val 段耗时下降（预期省 6.6–7.5 min/epoch）。**
+  - [x] **评测代码 provenance / numba jit 恢复（2026-10-15 07:10 UTC 闭环，§104.28；原 §104.29.1 待办）**：4 个 `@numba.jit(nopython=True)` 已恢复并提交 **`db230ef`**（`tools/eval_tools/TJ4D-eval.py` 与 `mmdet3d/core/evaluation/kitti_utils/eval.py` 同步，sha256 `af4079a3…`，clean vs HEAD，基线 `27a75687…`）。**等价性 PASS（全量 2040 帧）**：阈值翻转 0 / argmax 变化 0（穷举 3×2,574,336 pair）、`compute_statistics_jit` 18,360 次调用决策不一致 0、端到端 **81/81 AP key 逐位相等**且 `ap_str` 相同。`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 **6.6–7.5 min**（24e ≈ 2.7–3.0 h）。现役 BPTT0 run 不受影响（模块 ep1 val 已入内存，ep1–ep24 口径不变）；**arm A 启动即用 jit**，chain 守卫此后记 clean_vs_HEAD，**无需冻结 eval 重评**。复现：`me_rssm/sanity/check_eval_jit_equivalence.py`；证据：`docs/eval_jit_equivalence_audit_20261015.json`。
+  - [x] **交付前总检查完成（§104.22，04:16 UTC）**：防塌缩再验证（spawn 重放指纹与 legacy 仅差 `pid`、阴性对照复现塌陷、`runtime_source.sha256` 4/4 MATCH）、现役全量配置表、与 43.1449 基线逐 key 差异（37 key = 5 非语义 + 32 实质，实质仅 4 组）、GP-MSF 问题史索引 14 条。**双变量警告仍在**：现役 BPTT0+GP-MSF vs 基线 BPTT1+ConcatConv，单变量归因需配对 B0。
+
+- **GP-MSF 塌缩根因已定位：runpy/exec entrypoint（2026-10-14，§104.20；GPU 5/6/7）**：用户指令「受控停止 + 单变量 ep1-only 探针 + 定位后重启 24e」已执行完毕。
+  - bs4/active/BPTT0 现役 run 已于 **16:45:20 UTC 受控停止**（只停自有 PGID 503479/503175；GPU 已释放）。其 ep1 val（16:07:38 UTC，§104.18）：**Overall 3D moderate 0.4622**（口径：区间均值 ep12-16 n=0；全轮峰值 0.4622 @ ep1；best saved 0.4622 @ ep1，`epoch_1.pth` 在盘）。
+  - 三探针（16:59:25 UTC 起顺序执行，各自跑完 ep1 val 即受控停止）**全部塌缩**：①`bs2_active_bptt0` **0.2000** ②`bs2_active_bptt1` **0.5177** ③`bs2_dense_bptt0` **0.4012**（口径同上，各自 best saved = 同点，区间均值 n=0）。→ 单变量隔离**证伪**「bs4/active/BPTT0 任一单独致因」；但三探针与 104.18 现役 run **共用被污染 entrypoint**，故其致因归因**全部作废**（§104.19 结论 VOID）。
+  - 决定性对照：**唯一有效变量 = 执行方式**。`tools/dist_train.sh`（真实 `python tools/train_vod.py`）= 健康，窗口 it1-50 `loss 5.1713 / bbox 1.7661 / gn 13.87` 对 2026-10-13 参照 `5.1913 / 1.7832 / 14.61` 逐项 <1.5%；`dist_train_runtime.sh`（runpy 包装，commit `c85516b`）与自写 exec 最小复现（`diag_entry_legacy_exec.py`）**在 it2 逐项完全相同**并持续塌缩（窗口 `7.62–7.82 / 3.99–4.14 / 33.3–34.1`）。融合文件版本（arm C）、anomaly 开关（B/C/E）、数据、环境、pretrained、bs4/active/BPTT0 全部被反证排除。
+  - [x] **机制已闭环（2026-10-14，§104.20.10）**：runpy/exec 包装入口下，spawn DataLoader worker 重放的是**包装文件**而非 `tools/train_vod.py`（CPython `spawn._fixup_main_from_path` + `mmcv init_dist` 的 `set_start_method('spawn')`），于是 worker 内 `training_old_version.use_old_version()` 从未执行，`mmdet3d/core/bbox/structures/*` 在 import 时把 `TRAINING_OLD_VERSION` 冻结为 `False`，flip/rotate/translate 等盒变换静默切到*当前*实现 → worker 产出的 GT 盒与 legacy 不同（122 个 sha 中恰 2 个 GT 盒差异，图像/点云/矩阵全同）→ it1 起 image/GT 损失分叉 → ep1 塌缩。证据：真实 spawn 子进程 `root_flag=True`（legacy）vs False（包装）；受控复现表与行为摘要见 §104.20.10。
+  - [x] **CPU-only 探针完成**：`me_rssm/sanity/probe_entry_diff.py`（in-main 数据/权重 digest：逐位相同）+ `me_rssm/sanity/probe_mp_child_oldver.py`（spawn boot 重放：flag/字节码行号/行为/数据摘要，定位到具体分支）。二者均 CPU-only、无 CUDA 上下文，`nvidia-smi -i 5,6,7` 前后不变。
+  - [x] **修复（§104.20.11）**：`tools/train_vod_runtime.py` 与 `me_rssm/sanity/diag_entry_legacy_exec.py` 模块顶层补 `training_old_version.use_old_version()`（等价 legacy 第一条语句）；CPU 复验：两臂 flag 全 True、flip sha `d62576ff…`、dataset 与 legacy direct 差异 **0/122**。
+  - [x] **修复的 GPU 级验证：已完成并通过（2026-10-15，§104.20.12）**。修复后入口 + `--detect-anomaly off` 在真实 GPU 管线实跑，it50 指纹 **loss 5.1483 / cls 1.1590 / bbox 1.7457 / gn 12.5671**，与 legacy 验证 run（5.1855 / 1.1598 / 1.7946 / 15.6344）及 2026-10-13 健康参照（5.1913 / — / — / 14.61）落在同一窄带；而**修复前同一入口、同一 config、同 anomaly=off** 是 7.6248 / 1.0550 / 3.9975 / 33.3417 ⇒ 唯一变量 = flag 修复，修复充分性 GPU 级证实，anomaly-off 无数值偏移。**anomaly-off 2.58× 提速路径自此正式纳入配方。**
+  - **速度归因（与塌陷无关的第二条原因，§104.20.12）**：慢 = `tools/train_vod.py:12` 无条件 `torch.autograd.set_detect_anomaly(True)`（纯性能项，§104.20.6 已证明只影响速度不影响数值）。legacy 5.22 s/iter vs 修复入口 2.02 s/iter（同配方同 DDP3，it100→it300 各 200 步；两臂 data_time 均 ≈0.06 ⇒ 差异全在 compute）。
+
+  - 正式 24e 已按预登记 fallback 在**真实 legacy entrypoint** 重启：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_legacy_seed0`，pgid 789757，2026-10-14 20:37:05 UTC 启动，驱动 `me_rssm/sanity/run_gpmsf_24e_legacy.sh`（gate ep1≥5.0 / ep2≥10.0，只停自有 PG；首个窗口 it1-50 已核对健康 5.1855/1.7945/15.63）。整夜自动监控，异常即受控停止+分析，不盲目重启。
+  - **（2026-10-15 02:53:10 UTC）该 legacy 验证 run 已受控停止**（仅自有 PG 789757），使命完成：ep1 17.1547 / ep2 32.0286 两道门已归档（§104.20.7.1/7.2），权重与完整日志留盘。停跑理由：修复已充分（上一行），且 legacy 入口的 anomaly 模式使每 epoch 多花 ≈1.8 h。
+  - **现役正式 24e = `gpmsf_formal24e_fast_seed0`（进行中）**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_fast_seed0`，pgid **936187**，driver `me_rssm/sanity/run_gpmsf_24e_runtime_fast.sh`（commit `409b04d`），2026-10-15 02:54:00 UTC 启动。契约校验 PASS；三 rank receipt 均 `anomaly=off`；driver 硬断言入口含 flag 修复，否则 ABORT。实测 **2.02 s/iter（2.58×）**，含 val 预计 ≈1h13m/epoch，24e 预计 **2026-10-16 ≈08:00–10:00 UTC** 收尾；逐轮 val 按统一三口径记入 §104.20.12 及后续小节。gate ep1≥5.0 / ep2≥10.0，只停自有 PG。
+  - **ep2 val 完成（2026-10-15 02:28:01 UTC）：Overall 3D moderate 32.0286**（口径：区间均值 ep12-16 n=0，run 进行中；全轮峰值 32.0286 @ ep2；best saved 32.0286 @ ep2，`epoch_2.pth` 在盘）。逐类别 Car 42.0862 / Truck 20.9714 / Ped 18.6912 / Cyc 46.3655；对照健康参照 ep2 31.1923（+0.8363）。门禁 ep2≥10.0 **PASS**。详见 §104.20.7.2。
+  - **ep1 val 完成（2026-10-14 23:32:57 UTC）：Overall 3D moderate 17.1547**（口径：区间均值 ep12-16 n=0，run 进行中；全轮峰值 17.1547 @ ep1；best saved 17.1547 @ ep1，`epoch_1.pth` 在盘）。逐类别 Car 29.4915 / Truck 7.9195 / Ped 13.9116 / Cyc 17.2964；对照 2026-10-13 健康参照 ep1 16.7038（+0.4509），塌缩臂 ≤0.52。门禁 ep1≥5.0 **PASS**（gate rc=0，无 tripped）。详见 §104.20.7.1。
+
+#### 原「方法探索 · 方向 1」已完成里程碑
+
+  - [x] **慢速诊断勘误 + 独立快训入口/CPU证明（2026-10-14，§103.8–103.9）**：
+    新增 `tools/train_vod_runtime.py` / `tools/dist_train_runtime.sh`，必填显式anomaly模式，保留原模型/配置/CLI及GPU5/6/7；
+    非零残差、2帧burn-in+2帧有梯度、chunk+checkpoint下，on/off的输出、60参数/输入梯度、AdamW更新及BN状态逐位一致；
+    入口测试16项PASS，完整审计见 `docs/gpmsf_runtime_fast_cpu_audit_20261014.json`。现役832源冻结未动，未停训/未切换。
+  - [x] **首次 GPU 冒烟只读诊断与 CPU 反例取证（2026-10-13，§99）**：确认资源超限、复现消息轴混排；
+    独立进程仅补转置后非零残差的 chunk 等价恢复。当前仓库研究代码未修、未停队列、未启动额外 GPU 任务。
+  - [x] **消息空间轴修复与漏检单测补齐（2026-10-13，§100，纯 CPU）**：写回两方向 `permute(0,1,3,2)`；
+    新增 T11/T12/T13（非零残差 chunk 等价、hook 读直接消息+60 参数梯度、雷达 impulse 只亮对应 2×2 且 +1 平移）
+    与 pytest 回归 `test_chunked_residual_messages_are_not_scrambled`；临时回退旧写法时四项**全部 FAIL**、`t8` 仍 PASS
+    （漏检机制解释），恢复后全绿。未启动 GPU；错排 checkpoint 已标记禁用。
+  - [x] **成本拆分（2026-10-13，§101，单卡只读微基准）**：融合块 kernel 数 **74,450**（B0 仅 16），
+    冻结配置 714 ms（anomaly 关）/ **3125 ms**（anomaly 开，4.37×）；ckpt 1.61×换6.1 GB；分块 2.4–3.0× 且关 ckpt 时不省显存。
+    ⇒ 成本是**算子数/调度**而非 FLOPs。证据 `docs/gpmsf_cost_decomposition_20261013.json`。
+  - [x] **head 向量化提速（2026-10-13，§102）**：头轴显式化后几何/采样一次广播，`Linear` 保持逐头
+    （einsum 合头被实测慢 20×，已回退）；CPU golden 逐位等价（输出 max|Δ|=0，梯度 8.94e-08），门禁 13/13 + 38 passed。
+    冻结配置融合块 **714→277 ms（anomaly off）、3125→1322 ms（anomaly on）**，kernel 74,450→27,105，显存不变；
+    分块不再是时间惩罚但仍是显存必需项（2.3 vs 8.9 GB）。
+  - [x] **修复确认与正式 24e 直接启动（2026-10-13，§103，GPU 5/6/7 进行中）**：冻结提交 `1188acf` 上重跑
+    CPU 门禁 **13/13**、pytest **38 passed**；用**干净 worktree @4332858 重新生成**的参考张量做 golden 比对得
+    **GOLDEN MATCH**（M_R/M_I/输出 max|Δ|=0，梯度 8.94e-08，排除"改后自比"）；真实 train/val preflight **PASS 16/16**（§103.7纠正漏数）
+    （step0 head/output 逐位一致、几何误差 ~1.2e-4 px、内部offset/key第0步梯度0、第1步非零；output projection第0步已有梯度）。随后按用户指令
+    **越过 fail-closed 的 S0 硬门**直接启动正式 24e（pgid 3551130，独立会话 + 仓库外 watchdog：异常/OOM 终止、
+    ep6 止损、ep16 报告）。启动期 iter100 = **5.050 s/iter, 17,900 MiB**，无 NaN/OOM。
+    **未跑修正实现的配对 S0**，"是否 ≤1.20×"仍 UNRESOLVED；旧 S0 数字属错排实现，禁止混用。
+  - [x] **现役训练合规核验（2026-10-14，§103.7）**：832源hash与actual配置/epoch2权重匹配；重跑CPU13/13、pytest38，独立old/current golden通过。
+    ep4运行正常；但新配对S0未跑、实测约3.40×预算未达标；仓库外watchdog吞ready错误且可假DONE，不能称全门合规。
+    本轮仅记录、未改训练或守卫；全val峰值截至ep3为36.4467@ep3，best saved31.1923@ep2，成熟窗口N/A。
+  - [x] **段 A 受控停止 + anomaly on/off 配对整步测量（2026-10-14，§104，GPU 5/6/7）**：
+    ep4 检查点与 val 落盘后（04:42:33 UTC，`checkpoint_sha256=167dcad8…`，ep1–4 = 16.7038/31.1923/36.4467/37.1528）
+    先停 watchdog 再停训练，**不是崩溃也不是门通过**。真实 config/N4/DDP3、同起点跑到 iter100：
+    arm on **5.4445**、arm off **2.2210**、B0 off **1.4650** s/iter（均值口径；稳态 5.270/2.032/1.240）。
+    ⇒ 关 anomaly 对 arm **2.45×（均值）/2.59×（稳态）**，对 B0 仅 1.06×/1.25×；24e 训练 ≈**28 h vs 67 h**。
+    **但资源门仍未过**：arm/B0 = **1.516×（均值）/1.639×（稳态）** vs ≤1.20×。
+  - [x] **为什么等价四刀不够（2026-10-14，§104.6，单卡 profile）**：一次 fwd+bwd **27,105 launch**，其中
+    elementwise/reduce **81.8%**（22,181）、gemm 2,153（948 个 `sgemm_32x128`）、memcpy 980、memset 527；
+    四刀合计只减 ≈200–250 launch/iter（**≈1%**），而门要求砍掉增量（0.756 s/iter）的 **61%** ⇒ 必须重审密集取证结构。
+  - [x] **S1 有效候选压缩：全门通过 + 真实整步/真实数据等价（2026-10-14，§104.9，未开长训）**：
+    唯一变量 `RCFusion.active_cells_only`（默认 False）。跳过**可证为零**的 BEV cell（全候选无效：无图像有效性且无雷达回波支持），
+    不丢任何全局有效候选，保三尺度和 camera-only fallback，不用 GT 路由。修复 `_addresses` 强制第 0 行 cell 的 gather 错位。
+    CPU 门全过：A1–A10（10/10，等 chunk param+input grad=0.0）、`gpmsf_cpu_checks` 13/13、golden **worst|Δ|=0.0**、pytest 38。
+    真实数据（ep4 帧）：active 12,873/12,713 of 53,568 ⇒ 丢 **76.1%**；chunk4096 dense-vs-compact m_r **0.0**/m_i **7.3e-5**/out **7.1e-5**；
+    决定性对照（纯稠密 4096 vs 1365）m_i 9.09e-2/out 3.6e-3 ≈**1000×**⇒ 7e-5 是既有舍入非压缩。mask pass 仅 3.39 ms/call。
+    模块 fwd+bwd **280.31→101.21 ms（2.77×）**、kernel **27,148→8,130**。真实整步短测 arm **1.712/1.773** vs B0 **1.465** s/iter ⇒ **≈1.21×**（仍近门，短测≠S0）。
+    **提交 `bd1ac10`**。`active_cells_only` 目前只在 probe 配置；arm 主配置未开，正式 S0 前须显式打开。
+  - [x] **BPTT1 vs BPTT0 真实配对探针（2026-10-14，§104.10）**：
+    N=4 默认 `rssm_bptt_steps=1` 使 t0/t1 burn-in、**t2 历史 + t3 当前共 2 个有梯度 forward**（非两次 optimizer update；`cumulative_iters=2`）。
+    `rssm_bptt_steps=0` 只删 t2 反向图（保留 4 帧前向），预计中等收益、非数量级。探针 config 已建（arm/b0 × bptt1/bptt0，probe-only）。
+    150-iter 真实配对结果显示 BPTT0 arm/B0 = **1.190×**，显存约 **18.0→10.4 GB**；该结果仅为短测，不替代 S0。
+  - [x] **bs4 + 去 GA + BPTT0 + GP-MSF 显存/速度冒烟（2026-10-14，§104.14）**：
+    `samples_per_gpu=4`、去 `cumulative_iters`、BPTT0、GP-MSF+active，resume ep4，anomaly off，N4/DDP3，iter50/100/150。
+    **无 OOM**但显存逼近上限：mmdet **19,642 MiB**、nvidia-smi 峰值 **≈23,646 / 24,576 MiB（~96%）**，headroom ~1 GB。
+    **不减半训练时间**：单 iter 2.72–3.13 s（约 bs2 的 2×），epoch 951 iter ⇒ s/epoch ≈45.3 min vs bs2+cum2 ≈49.9 min，只省 **~5–9%**。
+    结论：**不采用 bs4+no-GA**（近 OOM + 边际收益 + BN 口径 2→4 成第二变量）；建议回 bs2+cum2+BPTT0 跑 450-iter 配对 S0。
 
 ### RCFusion与Transformer融合结构辨析（2026-10-15，§104.30）
 
