@@ -15,7 +15,7 @@
   - [ ] **重启后必办**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在健康 legacy entrypoint 上重跑。
   - [ ] **GPU-4 例外留痕**（§104.20.10 已记录）：后续仍严格执行「只用 5/6/7」。
 - **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 arm A 不得热改。**
-- **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
+- **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。2026-10-16 设计细化与双臂立项记录见「方法探索 / readout 重设计与预测监督双臂」。
 
 - **A2-R ep6→ep16 续训**（2026-10-13 起，§88）：`queue_semA2R_resume.sh` 从 `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为 NOT ALL PASS（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
   - [ ] 收尾：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
@@ -31,7 +31,8 @@
 2. 清理 `no2d_igdr` N4 RSSM seed2 的中间权重（未执行）。
    - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则应只留 best saved（ep14）与 last（ep24），其余 10 个可删，约释放 6.4 GiB。
    - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，需并入下一轮。
-3. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
+3. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 进行中**，seed2 未开始）。
+   - **[seed1 已启动 2026-10-16 09:08:56 UTC，详 §106]**：GPU **1/2/3**（用户指定；5/6/7 由 arm A §104.40 占用），同 config（work_dir 快照与 seed0 仅 3 行路径差），**唯一计划内变量 = seed 0→1**（`--seed 1 --deterministic`）；checkpoint `interval=2`（预期 epoch_2..24 共 12 个），val 每轮；eval 为 **numba-CPU-jit 代际**（`tools/eval_tools/TJ4D-eval.py` sha `af4079a3…`，§104.28 已证与未 jit 代际 81/81 AP key 逐位相等 ⇒ 与 seed0 曲线可同口径比较）；seed0 是 ep16 门控停训，seed1 按 `max_epochs=24` 全跑。tmux `mci_v2_seed1` / pgid 2789258 / work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
    - 起因：MCI-v2 目前只有 seed0，**单点峰值 42.9447 @ep7**（无该轮权重）高于现役 GP-MSF seed0，但**区间均值仅 39.3786（ep12-16）**且 **ep16 崩到 33.9343**（Ped 12.53）。单 seed 无法区分「真·方法尖峰」与「seed0 对点波动」，需按 no2d_igdr/MAI/MCI-v1 的三 seed 口径补跑。
    - 口径要求：与 seed0 同 config、同 GPU、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一按「区间均值（ep12-16，n=5）+ 全轮峰值（值@ep）+ best saved」三口径记录，并给逐类别（尤其 Ped）与机制 probe。
 4. 给 `mci_pdrop10_2x4_24e_seed0`（MCI-pdrop10，Ped 修复）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
@@ -57,6 +58,15 @@
      横向对照请统一只用一种来源。
    - 口径约束：若启用 interval 改动，seed1 与 seed2 会跑在不同代码/config 版本上；最稳做法是
      seed1 跑完后、seed2 起跑前改，并在 `training_runs_full.md` 记录该差异。
+2. [ ] **burn-in 帧跳过 RSSM decoder/output_proj/KL（未执行；零风险，≈2.4%）**：burn-in 帧只需把 h/z 递推下去，`rssm_history_losses is None and detach_state=True` 时 decoder/output_proj/KL 三个返回值必然被丢（`R4Det.py:1018-1060` 调用点、`1557-1565` burn-in 循环）⇒ 给 fusion forward 加显式 skip 开关，只在这条路径跳过。
+   - 依据（§104.25.E.3）：单次 RSSM 前向（no_grad）**56.6 ms** 中 decoder 4.5 + output_proj 2.2 + kl_loss 7.1 = **13.8 ms（24%）**；BPTT0 三个 burn-in 帧 ⇒ ≈41 ms/iter ≈ **1.3 min/epoch（2.4%）**；arm A（BPTT1）只剩两个 burn-in 帧 ⇒ ≈1.7%（折叠帧 t2 的 recon/KL 被 history loss 用掉，不能跳）。
+   - 边界：**只跳过 burn-in 计算，不得以此删 decoder/recon 支路**——recon 仅占总 loss ≈0.18%，但主线从未做 recon-off 全 val AP 消融（§105 第 5 条），且 §25 KL0 三 seed 均值 −1.05 ⇒ 删支路属未证机制变更。
+   - 验收：开关在 `detach_state=False`/带 history-loss 路径上必须不生效（或直接 raise）；先证明 h/z 数值与 AP 口径不受影响再进队列；现役 arm A 禁热改。
+3. [ ] **7 帧 clip 复用观测特征（未执行；观测前向段上限 16/7≈2.29×）**：现役 `seq_len=4`、stride 1 滑窗 ⇒ 同一物理帧最多被 4 个样本各跑一遍完整观测前向（ResNet50 + depth + LSS + radar + RCFusion/GP-MSF）；改成 7 帧 clip（覆盖 0-3/1-4/2-5/3-6 四个监督窗）复用重叠帧观测特征 ⇒ **16 次逐帧前向 → 7 次**。
+   - 已否掉的路（§104.25.F）：**跨样本缓存不可行**——`__getitem__` 每次重新 `random.randint` 播种，同一 idx 不同次访问的 `ida_aug/bda` 不同，没有稳定缓存键。
+   - 剩余两条路：① 先做同样本内 4→1 合并 backbone 调用（估 3–8%，需逐帧 img/bda 逐位等价验证）；② 再评估改 sampler 做 7 帧 clip 复用（协议变更）。
+   - 口径与风险：2.29× **只是观测前向段倍率**，不是端到端（前向占单步 76%，且 RSSM 在每个窗口内仍要重跑）；train 模式 BN 依赖 batch 组成 ⇒ 合并/复用会改数值，必须先过逐位或 AP 等价验收（§104.25.G#6，风险中高）；现役 bs2+GA2 下"每 rank 每 optimizer step 16 次观测前向"计数不变（§104.32.5）。
+   - 背景：§104.25.F、§104.32.5；同一杠杆的激进端是 §104.32 方案 B（状态跨 step 携带，前向 ~1×，但改时序语义）。改动须在新 run 预登记后生效，不得热改现役 arm A。
 
 ## 方法探索
 
@@ -161,6 +171,45 @@
   方向 3/6 是独立备选，方向 7 条件后置。新方法可由必要模块共同构成，但不一次堆七项、不偷改无关训练配方。
   ep6 仅排雷；性能按同 seed 成熟窗口（默认 ep12–16 五轮）+全轮峰值记录，保留完整逐轮/逐类曲线，成功后做多 seed。
   新架构若需更长预算，双方训练前共同定窗口/日程；本条不覆盖既有审批、冻结门或训练队列。
+
+### readout 重设计与预测监督双臂（2026-10-16 立项记录，依据 §104.37/§104.38/§105 审计）
+
+> 2026-10-16 用户指令立项记录。**两臂均未实现、未预登记、未排程**；实现与开训仍须先过本节门禁并另写预登记
+> （差异键冻结、冒烟门、单变量契约）。现役 arm A（BPTT1）不得热改。
+
+- [ ] **臂 R：readout 重设计 —— RMS 去耦合残差读出**
+  - **状态：设计完成（2026-10-16），未实现。**
+  - **依据**：§104.38 Case B 实测（α=0.5 → −7.87 AP 无平台、β=1 公共图扣除崩至 2.7368 < 残差清零 2.9495）；
+    §104.37.5 残差 7.91× raw 且 85.6% 样本无关公共图；「进行中」既有结论「先重设计 readout，降维与 seq_len 后置」。
+    根因链：`output_proj` Xavier 非零初始化（`rssm_fusion.py:265-269`，防门控冷启动）+ 加法读出无幅度上界
+    ⇒ z 以自由量级进入 head 输入并被绑定为绝对幅度契约。
+  - **改动**：`MotionAlignedRSSMFusion` 派生新类，仅改 forward 末两行：
+    `output = feat + res_scale · (r / rms(r))`（逐样本全图 RMS）；`output_proj` 保持 3×3 Xavier **不零初始化**
+    （归一化只除幅度不除方向，z 的空间模式从 step 1 全强度进 head，同时幅度钉在 `res_scale` 上）；
+    `res_scale` 可学习标量，初始化使初始 residual/raw ≈ 0.3（raw RMS 实测 0.164 ⇒ init ≈ 0.05）。
+    config 差异键仅 `temporal_fusion.type` + readout 两键。**不做**：零初始化（冷启动有案底）、
+    纯 concat 不归一化（conv 后幅度仍自由）、冻结权重上推理期改（§104.38 已证必崩，必须重训）。
+  - **验收门（重训后冻结 ckpt 重跑 §104.37/38 电池）**：① α 扫描出现平台（α=0.5 与 1.0 的 Δ 在噪声内）＝Case B 解除（核心门）；
+    ② β=1 扣除不再崩至 direct baseline 以下；③ `‖residual‖/‖raw‖ ≈ res_scale` 有界、specific_frac 从 0.144 显著上升；
+    ④ AP 门（诚实版）：机制门过 **且** 12e 同轮自比 ≥ 基线 −0.5 算 GO；掉幅 >1 即否决本方向并做机制归因。
+  - **风险留痕（先记，防事后合理化）**：当前契约运行点近最优（α 单峰）⇒ 机制门通过≠AP 提升；归一化使
+    `output_proj` 权重尺度不变，AdamW wd=0.01 下有效 lr 动力学改变；`res_scale` 若训练中被推回大量级
+    ＝「head 确需强时序项」的负结果证据，须如实记录并转入臂 P 主攻 z 内容。
+- [ ] **臂 P：BEV 空间潜预测一致性监督（LeWM 式，现有 readout 上直接加）**
+  - **状态：设计完成（2026-10-16），未实现。与 §105 ③「真实未来预测目标」同族，实现时互引；KL 口径改造（stop-grad 拆分/free-nats）不并入本臂（§105 ④ 已单列后置）。**
+  - **依据**：KL 逐元素 `clamp(min=free_nats)`（`rssm_fusion.py:353-355`）+ 99.8% 元素零 KL 梯度（§105 审计）⇒
+    prior 唯一梯度来源被切断、无任何预测压力；§104.32.1 BPTT0 递归边零梯度 ⇒ 最省力解 `h_t ≈ g(当前观测)`；
+    `shuffle_z` −13.71 AP 证明 head 对 z 内容极度敏感 ⇒ z 内容改进可穿过现有 readout 契约转化为 AP
+    （这是臂 P 不需要等臂 R 的理由：辅助损失不改部署路径，不在 §104.38.9 的降维门管辖内）。
+  - **改动**：新增小 conv predictor `g(h_t, z_t) → ê_{t+1}`，损失 `‖ê_{t+1} − sg(e_{t+1})‖²`（e_t = `self.encoder(feat)`，
+    `rssm_fusion.py:697` 每帧已有；挂点用 folded 窗口历史帧的 KL+recon 槽位，`R4Det.py:1568-1578`）。
+    **辅助损失、不改部署路径**；权重为唯一新增超参，初值须预登记。
+  - **验收门**：① 冒烟：grad_norm / stat_* 不塌、预测损失下降且非塌缩解（ê ≠ 常量图）；
+    ② 机制：prior_only Δ 收窄、`stat_mu_diff_sq` 真实增大、prior rollout 可用性提升；③ AP：12e 同轮自比超同轮基线。
+- [ ] **两臂共同排程约束**：均为单变量；单卡（GPU 4，按 §104.20.10 例外流程留痕）做冒烟 + 12e 机制筛查，
+    `cumulative_iters` 2→6 保持等效 batch 12、lr 不动；**bs4 崩塌前科（§104.15）⇒ 单卡/3 卡口径严禁混比**，
+    AP 结论只能出在 3 卡正式协议（bs2×GA2×3）；单卡 12e 仅用于机制门与单卡内部自比（自比需同协议单卡基线，2×34h）。
+    两臂各自过门后，才谈合并与 24e×3seed；任一臂否决票均按负结果归档，不回滚堆叠。
 
 ### 其他研究与工具待办
 

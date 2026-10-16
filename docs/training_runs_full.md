@@ -22925,3 +22925,53 @@ checkpoint prior/posterior 参数取证 + 合成输入采样演示 + 噪声/信�
 {完整 RSSM} × {posterior+noise} × {deterministic} 同容量多 seed 对照。
 遗留决定性实验：①主线 recon-off 单变量全 val AP；②上述三臂匹配训练；
 ③若要保留预测叙事，训练 prior 的真实预测目标并给出证据。三项均未执行。
+
+## 106. MCI-v2 seed1 24e 启动（2026-10-16 09:08:56 UTC，GPU 1/2/3，numba-jit eval 代际）
+
+**目的（训练补充 #3 之 seed1）**：MCI-v2（innov 通道复活）此前只有 seed0
+（§68.9d/e/f：区间均值 39.3786 / 全轮峰值 42.9447@ep7 / best saved 42.4026@ep12），
+单 seed 无法区分「真·方法尖峰」与 seed0 点波动；本次按用户指令补 **seed1**，
+GPU 1/2/3（5/6/7 由 arm A §104.40 占用），checkpoint 每 2 轮一存，使用
+numba-CPU-jit 版 eval（cpujit）。
+
+**配置与唯一变量**：
+- Config：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_mci.py`
+  （repo sha256 `7153ffc0edb3…`）。work_dir 内快照（sha256 `53f9bf928e96…`）与
+  seed0 快照 **diff 仅 3 行路径**（work_dir / figures_path / tmp `_cfg_dir`），
+  模型 / 数据 / 优化器 / 预训练键逐字节相同。
+- 代码代际：`me_rssm/mci_rssm.py` sha256 `efad997b5376…`，含 MCI-v2 的
+  `innovation_mag_conv` Xavier 修复（§68.9e；`8f4b9f2` 起在 HEAD）——即「innov 通道复活」代际。
+- **计划内唯一变量 = seed 0 → 1**（`--seed 1 --deterministic`）。
+- **两处代际差异（非本次调参；均已证等价，必须并列声明）**：
+  1. seed0 的 ep1–16 val 是 2026-10-07 的**未 jit** eval 代际；seed1 全程用
+     **numba-CPU-jit eval**：`tools/eval_tools/TJ4D-eval.py` sha256 `af4079a3beee…`
+     （与 §104.28 冻结判定基准同哈希；repo 内 `mmdet3d/core/evaluation/kitti_utils/eval.py`
+     同哈希，`tools/train_vod.py:139-142` 启动时 copy）。§104.28 已证新旧代际
+     **81/81 AP key 逐位相等**（阈值翻转 0 / argmax 0 / `ap_str` 相同），曲线可直接同口径比较；
+     实测收益：kitti_eval 481.3 s → 16.56 s warm（29.1×），每 epoch 省 6.6–7.5 min。
+  2. seed0 由 ep16 门控看门狗自动停训（只到 16）；seed1 按 `runner.max_epochs=24` 全跑。
+
+**运行事实**：
+- 启动命令：`CUDA_VISIBLE_DEVICES=1,2,3 SEED=1 bash tools/dist_train.sh <config> 3
+  --seed 1 --deterministic --work-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`；
+  tmux 会话 `mci_v2_seed1`，pgid **2789258**（3×rank 进程），git HEAD `a0c42e3`（clean）。
+- 时间线：tmux 创建 09:08:35 UTC → `Start running` **09:08:56 UTC** → 首 iter **09:10:43 UTC**；
+  09:15 UTC 时 `Epoch [1][200/1902]`，~2.1 s/iter，显存 ≈19.5 GB/卡，GPU1/2/3 利用率 82–95%。
+  启动窗口 loss 5.07 / grad_norm 13.2，RSSM 统计（`stat_innovation_sq` 0.99、
+  `stat_gain_std` 0.006、`posterior_std` 0.21 vs `prior_std` 0.20）在健康域。
+- Checkpoint：`checkpoint_config.interval=2`（用户要求每两轮一存）⇒ 预期 `epoch_2..24` 共
+  **12 个**权重；val `evaluation.interval=1`（每轮）。日志：work_dir 内
+  `20261016_090847.log(.json)` + `stdout.log`。
+- 启动自检：3×`USING EVAL TOOLS OF TJ4D DATASET`（三 rank 各一次）；6 条 `size mismatch`
+  全为 `pts_bbox_head.conv_{cls,reg,dir_cls}` 的类数形状差（32/56/16→48/84/24），
+  与 seed0 启动日志**同集同值**；`load_from=checkpoints/pretrained_tj4d.pth`（同 seed0）。
+
+**统一口径（截至本节点）**：尚无 val 点 ⇒ 区间均值（ep12-16，n=0）/ 全轮峰值 / best saved
+均为 **N/A**，逐 epoch 落盘后在本节下追加 `106.x`。seed0 同口径对照值：
+区间均值（ep12-16，n=5）**39.3786**；全轮峰值 **42.9447 @ep7**（该轮无权重）；best saved
+**42.4026 @ep12**；配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed1` 同口径：区间均值 41.9185（n=5）、
+全轮峰值 43.1449 @ep15（无权重）、best saved 42.2904 @ep16。
+
+**下一步**：①逐轮记录 val 曲线（§106.x）并留意 ep16 是否再现 seed0 式急跌；
+②ep12-16 窗口 + 逐类别（尤其 Ped）与 seed0/配对基线做三口径对照；
+③机制 probe（innov 幅值非零且空间结构、shuffle_z、h/e）与 seed2 补充决策。
