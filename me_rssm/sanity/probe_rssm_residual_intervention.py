@@ -746,6 +746,14 @@ def main():
                     report['feature_level'][arm] = paired_l2(
                         stored, reference_stored)
                 baseline = baseline_by_family.get(family)
+                if family == 'scale':
+                    # The scale family's matched no-op is alpha=1.0, whose
+                    # deployed predictions are bit-identical to the reference
+                    # arm (both parse as family 'identity'), and the reference
+                    # arm always runs first. Anchoring here keeps the deltas
+                    # meaningful when a sweep does not contain scale_1.0 --
+                    # otherwise the first scale arm silently becomes the base.
+                    baseline = baseline_by_family.get('identity', baseline)
                 if baseline is not None and row['ap'] is not None \
                         and baseline.get('ap') is not None:
                     base_ap = baseline['ap']
