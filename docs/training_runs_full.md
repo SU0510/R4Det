@@ -23238,3 +23238,110 @@ CUDA_VISIBLE_DEVICES=4 python me_rssm/sanity/probe_prior_prediction.py \
 （含 meta/sources/state_sha、三轴逐帧全表、三条 verdict）。
 GPU 4 当时为空闲卡（0% / 7 MiB）；GPU 5/6/7 = arm A（§104.40），GPU 0/1/2/3 = 他人 SGDet3D +
 MCI-v2 seed1（§106），均未被本实验触碰。
+
+### 107.8 arm A（BPTT1 + GP-MSF）ep18 上同一探针：臂 P 的 go/no-go 闸（2026-10-17 02:38 UTC）
+
+**动机**：§107.6-2 把臂 P 的判据由定性变为已测基线——臂 P 必须在 next_frame 轴 frame 2 上把 prior
+`cal_r2` 从 mainline ep16 的 **0.4917** 抬到高于 `posterior_now` 的 **0.5553**、two_step 同步（0.2529 → > 0.3106）、
+逐元素 win > 0.5。arm A 是与 43.1449 基线**单变量（只换融合 ConcatConvFusion→GP-MSF 且 BPTT0→1）**的一格
+（§104.21.C / §104.22.C / §104.40），现已跑到 ep18；在 arm A 上重跑本探针直接构成**臂 P 的 go/no-go 闸**：
+如果 arm A 把 prior 抬过了 `posterior_now`（说明更强的融合+更长的时序反传能激活 prior 的真实预测），
+则臂 P（在 prior 上加辅助预测监督）有理由值得做；否则臂 P 判负归档。
+
+**探针改动（仅一处，不改变测量语义）**：arm A 用 GP-MSF（`GeometryPairedMultiScaleFusion`）作 `cross_attention`，
+其 `offset_bounds` / `z_refs` / `_pos_enc` 三个 buffer 均以 `persistent=False` 注册
+（[geometry_multiscale_fusion.py:245-266](file:///home/lurui/workspace/R4Det/mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py#L245)），
+是**几何常量**、在 `__init__` 中重算、非学习权重。`persistent=False` 使新构模型 `state_dict` 不含这三个键，
+而 checkpoint 含有它们 ⇒ `strict=True` 报 "unexpected key"。探针改为 `strict=False` 但断言**缺失键为空**且
+**唯一多出键就是这三个 GP-MSF 几何 buffer**（非几何键出现即 ABORT）；真实安全保障仍由 `state_sha` 前后对比
+（下文 `state_sha_unchanged=True`）承担。探针的模型构建**正确**（config 含 GP-MSF 类型，[R4Det.py:952-967](file:///home/lurui/workspace/R4Det/mmdet3d/models/detectors/R4Det.py#L952) 的 GP-MSF 前向路径被激活），
+BEV 特征与 arm A 训练分布一致。
+
+**运行**：`CUDA_VISIBLE_DEVICES=4`（仅 GPU 4），128 序列 / cal 64 / stride 8 / 2 样本×2 进程，63.4 s。
+
+**元数据（安全 + 可信度）**：
+- `state_sha_before=9e2aff639e6e6150…`、`state_sha_unchanged=True`（**只读安全通过**，模型权重未被探针修改）；
+- `num_sequences_usable=128`、`calibration_disjoint=True`（cal/eval 不重叠，无泄漏）；
+- `cold_rows_total=131`（frame-0 冷启动行被正确剥离——h_state=0 ⇒ prior 为常量 ⇒ R²=0 恰好，不能算入分母）；
+- `legacy_evaluator_pinned=True`（防 §104.38.3 的评估器静默降级事故）。
+
+**三轴逐预测器全表**（frame 列为各轴最后一个可用帧；`cal_r2` = 校准半上的逐元素最小二乘仿射后的 specific_r2）：
+
+| 轴（视界） | 预测器 | total_mse | predictor_rms | specific_r2 | calibrated_specific_r2 | affine_gain_mean | win_vs_rival |
+|---|---|---|---|---|---|---|---|
+| **same_frame h=0** frame 3 | prior | 0.00962 | 0.4284 | +0.8601 | **+0.8791** | +0.882 | 0.774 |
+|  | persist_aligned（rival） | 0.27153 | 0.2941 | −0.4693 | +0.1089 | −0.013 | — |
+|  | persist_raw | 0.06543 | 0.3880 | +0.5250 | +0.5937 | +0.681 | 0.620 |
+|  | mean | 0.03625 | 0.3842 | +0.0000 | +0.0000 | +0.000 | 0.593 |
+|  | linear | 0.19340 | 0.6164 | −0.1991 | +0.4868 | +0.362 | 0.496 |
+| **next_frame h=1** frame 2 ⭐PRIMARY | prior | 0.07176 | 0.3866 | +0.4201 | **+0.5134** | +0.708 | **0.437** |
+|  | posterior_now（rival） | 0.06543 | 0.3880 | +0.5252 | **+0.5925** | +0.655 | — |
+|  | linear | 0.19340 | 0.6164 | −0.1987 | +0.4854 | +0.425 | 0.289 |
+|  | mean | 0.03629 | 0.3786 | +0.0000 | +0.0000 | +0.000 | 0.417 |
+| **two_step h=2** frame 1 | prior | 0.13278 | 0.3417 | +0.1419 | **+0.3065** | +0.599 | **0.454** |
+|  | posterior_now（rival） | 0.12372 | 0.3276 | +0.2557 | **+0.3756** | +0.524 | — |
+|  | linear | 0.53612 | 0.8638 | −2.2298 | +0.3189 | +0.058 | 0.241 |
+|  | mean | 0.03629 | 0.3786 | +0.0000 | +0.0000 | +0.000 | 0.477 |
+
+**Verdict**：
+- **next_frame（PRIMARY）= PRIOR_BELOW_PERSISTENCE**（`r2_gap=-0.1051`、`cal_gap=-0.0792`、win 0.437 < 0.55）；
+- same_frame = PRIOR_BEATS_PERSISTENCE（cal_r2 0.8791 > 0.1089，win 0.774）—— 与 mainline 一致，shared-h_t 假象依旧；
+- two_step = PRIOR_BELOW_PERSISTENCE（cal_gap=-0.0691、win 0.454）。
+
+**与 mainline ep16 逐条对照**（§107.2，相同探针、相同口径、唯一变量 = 融合 ConcatConvFusion→GP-MSF 且 BPTT0→1）：
+
+| 指标（next_frame frame 2） | mainline ep16（ConcatConvFusion, BPTT0） | arm A ep18（GP-MSF, BPTT1） | Δ（arm A − mainline） |
+|---|---|---|---|
+| prior `cal_r2` | 0.4917 | **0.5134** | **+0.0217** |
+| `posterior_now` `cal_r2` | 0.5553 | 0.5925 | +0.0372 |
+| prior vs rival `cal_gap` | −0.0636 | −0.0792 | −0.0156（**差距反而扩大**） |
+| prior `win` | 0.439 | **0.437** | −0.002 |
+| two_step prior `cal_r2` | 0.2529 | 0.3065 | +0.0536 |
+| two_step `posterior_now` `cal_r2` | 0.3106 | 0.3756 | +0.0650 |
+| two_step prior `win` | 0.454 | 0.454 | 0.000 |
+| same_frame prior `cal_r2` | 0.8990 | 0.8791 | −0.0199 |
+| same_frame prior `win` vs persist_aligned | 0.764 | 0.774 | +0.010 |
+
+**判读（关键）**：
+1. **臂 P 的 go/no-go 闸 FAIL。** arm A 的 prior `cal_r2` = 0.5134 仍**低于 mainline 的 `posterior_now` 基线 0.5553**
+   （更低于 arm A 自己的 `posterior_now` 0.5925）；win = 0.437 仍**低于 0.5**；two_step win = 0.454 恒定低于 0.5。
+   三条门槛（§107.6-2）**一条都没过**。⇒ **臂 P 判负归档**：在现役 RSSM 结构上给 prior 加辅助预测监督
+   不能把它抬过平凡 persistence，不立项、不排程。
+2. **GP-MSF + BPTT1 没有改变 prior 的性质。** prior 与 posterior_now 都同比抬升（prior +0.0217 / rival +0.0372），
+   说明 GP-MSF 与 BPTT1 改善的是**BEV 特征整体的可预测性**（更平滑的时序特征让一切预测器都更准），
+   而非 prior 本身的预测能力；`cal_gap` 反而从 −0.0636 扩到 −0.0792，**prior 相对 posterior 的劣势不减反增**，
+   win 几乎不动（0.439→0.437）—— 坐实「prior 不是预测器，它只是 h_t 的有损副本」的归因（§107.3）依旧成立。
+3. **same_frame 假象依旧**：prior `cal_r2`=0.8791、win 0.774，与 mainline 同量级，再次说明 prior 在 same_frame 上
+   之所以强，是 shared-h_t 给它的"免费"相关性，**不构成预测证据**（h=1 时立刻跌到 0.5134）。
+4. 本节**不触碰** arm A 的 AP 曲线（§104.40 仍在跑、未完训）；本探针只读 ep18 权重，不影响 arm A 续训。
+
+**对方向的决定（依据本节）**：
+- **臂 P 判负归档** —— 在现役 RSSM 的 prior 上加辅助预测监督，不能把它从"有损 h_t 副本"变成"真预测器"。
+  不立项、不预登记、不排程。这是**负结果**，按 AGENTS.md 须给机制级归因：
+  prior 的梯度来源被 free-bits KL 切断（§105 审计：99.8% 元素零 KL 梯度）+ 无任何重建/未来预测目标
+  ⇒ 训练对 prior 只施加"贴近 posterior"的约束，而 posterior 自身已被 §107 证明是 h_t 的有损副本，
+  ⇒ prior 永远学不到超出 h_t 已含信息的新内容。加辅助预测监督的**前提**（prior 至少在结构上能被引导到
+  预测方向）在 arm A 上仍未满足。
+- **不改变 arm R / readout 的优先级**（§107.6-3 仍成立）：本探针只读权重、未改 readout / 残差尺度，
+  §104.38 的 Case B 证据（α 单峰、β=1 崩到 2.7368）未被触碰。
+- **align_z 通道混合不变检验（§107.6-4）仍后置**，未跑。
+- **Option A 重新成为主线候选**：既然 prior 是死的、臂 P 无救，考虑直接把 prior/KL/decoder 从主线裁掉
+  （保留 posterior 作为随机扰动、或改 deterministic），把 RSSM 的价值压到"时序特征平滑"这一条上；
+  但这要先与 §105-②（匹配容量三臂对照：完整 RSSM × posterior+noise × deterministic）的结果对齐才能动。
+  本节只是把臂 P 这一路堵死，**不等于已决定走 Option A**。
+
+**复现**：
+
+```bash
+CUDA_VISIBLE_DEVICES=4 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python me_rssm/sanity/probe_prior_prediction.py \
+  --config /data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py \
+  --checkpoint /data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_18.pth \
+  --out /data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/prior_prediction_ep18.json \
+  --num-samples 128 --calibration-count 64 --spatial-stride 8 --samples-per-gpu 2 --workers 2   # 63.4 s
+```
+
+产物：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/prior_prediction_ep18.json`
+（含 meta/sources/state_sha、三轴逐帧全表、三条 verdict）。
+GPU 4 为空闲卡（0% / 7 MiB）；arm A 训练在 GPU 5/6/7（§104.40），本探针未触碰。
+探针 sha256：`6692c6fd0f53096d…`（与 §107.7 同版本，仅 §107.8 增加对 GP-MSF `persistent=False` buffer 的
+strict=False 安全加载逻辑）。

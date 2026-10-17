@@ -391,7 +391,38 @@ def main():
         project_name=Path(args.config).stem,
         figures_path='/tmp/r4det_prior_prediction_figures')
     model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
-    load_checkpoint(model, args.checkpoint, map_location='cpu', strict=True)
+    # GP-MSF cross_attention registers offset_bounds/z_refs/_pos_enc as
+    # persistent=False (geometry constants recomputed at __init__, not
+    # learned). Freshly-built state_dict excludes them, so strict=True raises
+    # "unexpected key". Safe to skip — these 3 keys are identical to what
+    # __init__ already built. Real safety comes from state_sha below. Load
+    # the raw state_dict and apply with strict=False so we can assert the
+    # ONLY mismatches are these known non-persistent geometry buffers.
+    GP_MSF_NON_PERSISTENT_KEYS = frozenset({
+        'cross_attention.offset_bounds',
+        'cross_attention.z_refs',
+        'cross_attention._pos_enc'})
+    ckpt = torch.load(args.checkpoint, map_location='cpu')
+    raw_state = ckpt.get('state_dict', ckpt)
+    # strip DDP 'module.' prefix if present
+    raw_state = {('.'.join(k.split('.')[1:]) if k.startswith('module.')
+                  else k): v for k, v in raw_state.items()}
+    result = model.load_state_dict(raw_state, strict=False)
+    missing_keys, unexpected_keys = result.missing_keys, result.unexpected_keys
+    if missing_keys:
+        raise RuntimeError(
+            'strict=False revealed missing keys (learned weights absent '
+            'from checkpoint): %s' % sorted(missing_keys))
+    extra = set(unexpected_keys) - GP_MSF_NON_PERSISTENT_KEYS
+    if extra:
+        raise RuntimeError(
+            'unexpected non-geometry keys in checkpoint (not safe to skip): '
+            '%s' % sorted(extra))
+    skipped_geo = set(unexpected_keys) & GP_MSF_NON_PERSISTENT_KEYS
+    if skipped_geo:
+        print('[checkpoint] skipped %d non-persistent GP-MSF geometry '
+              'buffers (safe, recomputed at __init__): %s'
+              % (len(skipped_geo), sorted(skipped_geo)))
     model.CLASSES = dataset.CLASSES
     model.eval()
     parallel = MMDataParallel(model, device_ids=[0])
