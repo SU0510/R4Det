@@ -47,9 +47,9 @@
 
 1. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。
    - 起因：no2d_igdr 三 seed 的 ep12-16 标准差 1.35，与 47.2 节单 seed 得到的 0.74 效应量同量级，配对比较目前的样本量不足以支撑结论。
-2. 清理 `no2d_igdr` N4 RSSM seed2 的中间权重（未执行）。
-   - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则应只留 best saved（ep14）与 last（ep24），其余 10 个可删，约释放 6.4 GiB。
-   - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，需并入下一轮。
+2. ~~清理 `no2d_igdr` N4 RSSM seed2 的中间权重~~（**已完成 2026-10-03，§17.5.3**；目录现只剩 ep14 = best saved 41.9586 + ep24 = last）。
+   - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则只留 best saved（ep14）与 last（ep24），其余删除约释放 6.40 GB。
+   - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，已在第二轮（2026-10-03）并入并执行。
 3. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 进行中**，seed2 未开始）。
    - **[seed1 已启动 2026-10-16 09:08:56 UTC，详 §106]**：GPU **1/2/3**（用户指定；5/6/7 由 arm A §104.40 占用），同 config（work_dir 快照与 seed0 仅 3 行路径差），**唯一计划内变量 = seed 0→1**（`--seed 1 --deterministic`）；checkpoint `interval=2`（预期 epoch_2..24 共 12 个），val 每轮；eval 为 **numba-CPU-jit 代际**（`tools/eval_tools/TJ4D-eval.py` sha `af4079a3…`，§104.28 已证与未 jit 代际 81/81 AP key 逐位相等 ⇒ 与 seed0 曲线可同口径比较）；seed0 是 ep16 门控停训，seed1 按 `max_epochs=24` 全跑。tmux `mci_v2_seed1` / pgid 2789258 / work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
    - 起因：MCI-v2 目前只有 seed0，**单点峰值 42.9447 @ep7**（无该轮权重）高于现役 GP-MSF seed0，但**区间均值仅 39.3786（ep12-16）**且 **ep16 崩到 33.9343**（Ped 12.53）。单 seed 无法区分「真·方法尖峰」与「seed0 对点波动」，需按 no2d_igdr/MAI/MCI-v1 的三 seed 口径补跑。

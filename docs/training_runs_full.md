@@ -1592,6 +1592,49 @@ home 脚本/配置零引用。manifest 存档 `/tmp/archive_manifest_20261016.tx
 **未动**：同盘 `/data/lurui/internvl_venv_backup.tar.gz`（5.6 GB，2026-05-20，
 内含 `.venv/`，与本套 InternVL 环境疑似同源的第二份拷贝，是否清理待用户决定）。
 
+#### 17.5.7 第四轮删除：GP-MSF 完成 run + C1 中间 epoch（2026-10-17，26 个文件，18.20 GB）
+
+触发原因：用户指令「先执行 A」。`/data` 清理前已用 90%（可用 57 GB）。范围仅限
+**已完成/已停止且已有正文归档**的正式 run 中间 `epoch_<N>.pth`；不动任何
+`load_from` / `resume_from` / `--checkpoint` / 脚本变量式依赖目标，不动在跑 run
+（`gpmsf_formal24e_armA_dense_bptt1_seed0`、`balanced_pred_12e_screen_seed0`）。
+
+保留判定（§17.1 = best saved + last，另加显式依赖）：
+
+- 自动扫描会漏掉**变量式引用**，本轮逐 run 人工复核后补回：
+  - `resume_gpmsf_bptt0_jit.sh:38/73/95/200` 默认 `RESUME_EPOCH=5` ⇒ 保留
+    `gpmsf_formal24e_dense_bptt0_seed0/epoch_5.pth`；
+  - `chain_armA_after_bptt0.sh:52` ⇒ 保留 `.../epoch_24.pth`；
+  - `watch_c1valid_ep6.sh:29/40/42` 与 `queue_semA2R_resume.sh:42` ⇒ 保留
+    `fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0/epoch_6.pth`、`epoch_14.pth`。
+- 删除前 `fuser` 无占用；两 run 均已不在运行（dense_bptt0 于 2026-10-16 04:49
+  FINISH；c1valid 停于 ep16）。
+
+| run | 保留（值 = Overall 3D moderate） | 删除 epoch | 释放 |
+|---|---|---|---:|
+| `gpmsf_formal24e_dense_bptt0_seed0` | ep5（脚本依赖）、ep15 = **41.8270**（best saved = 全轮峰值）、ep24（last，脚本依赖） | 1–4, 6–14, 16–23（21 个） | 14.76 GB |
+| `fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0` | ep6（watch 依赖）、ep14（watch/queue 依赖）、ep16 = **40.6389**（best saved = 磁盘 last；val ep17 无权重） | 2, 4, 8, 10, 12（5 个） | 3.44 GB |
+
+合计 **26 个文件 / 18.20 GB**；删除前 manifest（大小 + mtime）
+`/tmp/checkpoint_cleanup_A_manifest_20261017.txt`。删除采用显式文件列表 + Python
+`os.remove`，未用通配删除。
+
+删除后复验全部通过：两目录只剩预定保留集合；全仓库 `latest.pth` 悬挂 **0** 个；
+6 个依赖权重（dense_bptt0 ep5/ep15/ep24、c1valid ep6/ep14/ep16）全部在位；
+`/data` 可用 **57 GB → 74 GB（90% → 87%）**。
+
+遗留（未动，对应本轮清单 B/C）：
+
+- B（非 `epoch_*.pth` 权重，约 4.9 GB）：`gpmsf_ep1_probes` 三个 §104.19 VOID
+  探针 `epoch_1.pth`（2.01 GB）、GP-MSF S0 `iter_450.pth` ×2（1.39 GB）、
+  `resume_epoch4_bs4.pth`（703 MB，仍被 `run_gpmsf_bs4_resume.sh` 引用）、
+  `lowdim_z_future_consistent_..._INVALID_loss_wiring_bug/epoch_2.pth`（565 MB）、
+  `ped_highres_geometry_probe_crop9_3e_seed0`（210 MB）。
+- C：`fgfull_N4_no2d_igdr_2x4_24e_seed1/` 下 §107 探针特征缓存（`stored_features.pt`
+  等）约 15 GB。
+- 只读 watcher `watch_formal24e_status.sh`（pid 1339869，针对已 FINISH 的
+  dense_bptt0）仍在轮询日志；不持有权重，本轮未处理。
+
 ---
 
 ## 18. 论文最终报告口径（定稿）
