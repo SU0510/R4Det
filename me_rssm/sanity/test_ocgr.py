@@ -19,8 +19,8 @@ from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
 
 ANCHOR_GENERATOR = dict(
     type='Anchor3DRangeGenerator',
-    range=[0, -4, -1.0, 8, 4, -1.0],
-    strides=[2],
+    ranges=[[0, -4, -1.0, 8, 4, -1.0]],
+    scales=[2],
     sizes=[[1.8, 4.0, 1.6]],
     rotations=[0, 1.57],
     custom_values=[],
