@@ -89,6 +89,12 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  cyc_cls_branch=False,
                  cyc_cls_branch_channels=64,
                  cyc_cls_branch_class=1,
+                 ocgr_refine=False,
+                 ocgr_channels=64,
+                 ocgr_dims=(2, 3, 4, 5, 6),
+                 ocgr_residual_scale=(0.5, 0.5, 0.5, 0.5, 0.5),
+                 ocgr_detach_condition=True,
+                 ocgr_detach_features=True,
                  norm_cfg=dict(type='GN', num_groups=32),
                  **kwargs):
         super().__init__(init_cfg=init_cfg)
@@ -123,6 +129,15 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         self.cyc_cls_branch = cyc_cls_branch
         self.cyc_cls_branch_channels = cyc_cls_branch_channels
         self.cyc_cls_branch_class = cyc_cls_branch_class
+        self.ocgr_refine = ocgr_refine
+        self.ocgr_channels = ocgr_channels
+        self.ocgr_dims = tuple(int(d) for d in ocgr_dims)
+        self.ocgr_residual_scale = tuple(float(s) for s in ocgr_residual_scale)
+        self.ocgr_detach_condition = ocgr_detach_condition
+        self.ocgr_detach_features = ocgr_detach_features
+        if len(self.ocgr_dims) != len(self.ocgr_residual_scale):
+            raise ValueError(
+                'ocgr_dims and ocgr_residual_scale must have equal length')
         self.norm_cfg = norm_cfg
         self.train_cfg = train_cfg
         self.test_cfg = test_cfg
@@ -142,6 +157,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         # build box coder
         self.bbox_coder = build_bbox_coder(bbox_coder)
         self.box_code_size = self.bbox_coder.code_size
+        if any(d < 0 or d >= self.box_code_size for d in self.ocgr_dims):
+            raise ValueError(
+                f'ocgr_dims must be in [0, {self.box_code_size}), '
+                f'got {self.ocgr_dims}')
 
         # build loss function
         self.use_sigmoid_cls = loss_cls.get('use_sigmoid', False)
@@ -423,6 +442,32 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             nn.init.constant_(self.cyc_cls_branch_conv[-1].weight, 0.0)
             nn.init.constant_(self.cyc_cls_branch_conv[-1].bias, 0.0)
 
+        # --- Object/candidate-conditioned geometry refinement (OCGR) ---
+        # This v1 branch is deliberately head-local: it conditions on the
+        # coarse bbox code at each anchor/grid cell, while the default config
+        # detaches both conditions so the shared coarse detector is protected.
+        # Only the registered geometry dimensions are touched; the final 1x1
+        # is zero-initialized, making the branch an exact identity at start.
+        self._ocgr_inds = None
+        if self.ocgr_refine:
+            self._ocgr_inds = [
+                a * self.box_code_size + d
+                for a in range(self.num_anchors)
+                for d in self.ocgr_dims
+            ]
+            n_out = len(self._ocgr_inds)
+            self.ocgr_conv = nn.Sequential(
+                nn.Conv2d(
+                    self.feat_channels + self.num_anchors * self.box_code_size,
+                    self.ocgr_channels,
+                    3,
+                    padding=1),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(self.ocgr_channels, n_out, 1),
+            )
+            nn.init.constant_(self.ocgr_conv[-1].weight, 0.0)
+            nn.init.constant_(self.ocgr_conv[-1].bias, 0.0)
+
     def init_weights(self):
         super().init_weights()
         # init_cfg applies Normal over every Conv2d in super().init_weights(),
@@ -442,6 +487,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if self.cyc_cls_branch:
             nn.init.constant_(self.cyc_cls_branch_conv[-1].weight, 0.0)
             nn.init.constant_(self.cyc_cls_branch_conv[-1].bias, 0.0)
+        if self.ocgr_refine:
+            nn.init.constant_(self.ocgr_conv[-1].weight, 0.0)
+            nn.init.constant_(self.ocgr_conv[-1].bias, 0.0)
 
     def forward_single(self, x, cls_logit_residual=None):
         """Forward function on a single-scale feature map.
@@ -466,6 +514,24 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         cls_score = self.conv_cls(x)
         bbox_pred = self.conv_reg(x)
+
+        if self.ocgr_refine:
+            ocgr_x = x.detach() if self.ocgr_detach_features else x
+            ocgr_bbox = (bbox_pred.detach()
+                         if self.ocgr_detach_condition else bbox_pred)
+            ocgr_input = torch.cat([ocgr_x, ocgr_bbox], dim=1)
+            ocgr_raw = self.ocgr_conv(ocgr_input)
+            scale = x.new_tensor(self.ocgr_residual_scale).repeat(
+                self.num_anchors)
+            ocgr_residual = torch.tanh(ocgr_raw) * scale.view(1, -1, 1, 1)
+            inds = torch.as_tensor(self._ocgr_inds, device=x.device,
+                                   dtype=torch.long)
+            bbox_pred = bbox_pred.clone()
+            bbox_pred.index_add_(1, inds, ocgr_residual)
+            self._ocgr_residual_rms = ocgr_residual.detach().float().pow(
+                2).mean().sqrt()
+            self._ocgr_active_ratio = (
+                (ocgr_residual.detach().abs() > 1e-6).float().mean())
 
         if self.cyc_cls_branch:
             cyc_res = self.cyc_cls_branch_conv(x)  # [B, num_anchors, H, W]
