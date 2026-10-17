@@ -23986,7 +23986,12 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 ### 113.3 训练前验收门
 
-必须先完成 CPU config build、baseline checkpoint `strict=False` 加载兼容性、关闭/零初始化逐位
-等价、残差维度隔离、forward/backward 有限性与短冒烟；正式训练须使用 anomaly off runtime
+已完成的 CPU 门：
+
+- `me_rssm/sanity/test_ocgr.py`：三项 PASS（零初始化逐位 identity、五个几何维隔离、forward/backward 有限且梯度存在）；
+- `me_rssm/sanity/ocgr_config_preflight.py`：真实 config build PASS；baseline checkpoint 兼容性 PASS，仅新增 `pts_bbox_head.ocgr_conv.*` missing keys；
+- 以上均为训练前可运行性证据，不是 AP 证据。
+
+未完成的 GPU 门：真实 batch 的短冒烟（训练一步/若干步 + val forward + 峰值显存）；因 GPU 5/6/7 当前被既有训练占用，尚未启动。正式训练须使用 anomaly off runtime
 入口和 numba-jit eval，并限制 GPU 5/6/7。正式训练后按 ep12–16 区间均值、全轮峰值“值 @ epoch”、
 best saved 三个口径分别记录，另附逐 epoch、逐类和 TP/FN/几何误差诊断。

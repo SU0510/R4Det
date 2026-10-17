@@ -127,5 +127,8 @@
 - 区间均值：`N/A（无 val 记录）`；
 - 全轮峰值：`N/A（无 val 记录）`；
 - best saved：`N/A（无训练 checkpoint）`；
-- 代码状态：准备实现 identity-safe dense OCGR v1；
+- 代码状态：dense OCGR v1 已实现；
+- CPU head preflight：`PASS`（逐位 identity、几何维隔离、forward/backward 有限且梯度存在）；
+- full config preflight：`PASS`（真实 OCGR config build；pretrained compatibility 仅新增 `pts_bbox_head.ocgr_conv.*` missing keys）；
+- GPU real-batch smoke：待 GPU 5/6/7 当前训练结束后执行，未启动正式 24e；
 - 结论：尚无 AP 证据，不得提前宣称提升。
