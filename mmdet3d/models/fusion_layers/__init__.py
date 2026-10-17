@@ -14,6 +14,7 @@ from .rssm_fusion import (
     FixedNoisePosteriorLatentFusion,
     PosteriorOnlyLearnableStdLatentFusion,
     LowDimFutureConsistentLatentFusion,
+    BalancedPredictiveRSSMFusion,
 )
 from .concat_conv_fusion import ConcatConvFusion
 from .geometry_multiscale_fusion import GeometryPairedMultiScaleFusion
@@ -26,5 +27,6 @@ __all__ = [
     'DeterministicMotionAlignedLatentFusion', 'FixedNoisePosteriorLatentFusion',
     'PosteriorOnlyLearnableStdLatentFusion',
     'LowDimFutureConsistentLatentFusion',
+    'BalancedPredictiveRSSMFusion',
     'ConcatConvFusion', 'GeometryPairedMultiScaleFusion', 'PedHighresBranch'
 ]

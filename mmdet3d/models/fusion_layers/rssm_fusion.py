@@ -2042,3 +2042,250 @@ class MotionAlignedInnovationRSSMFusion(MotionAlignedRSSMFusion):
         # for its own MSE term; keep it so the legacy recon path keeps working
         # exactly as for MotionAlignedRSSMFusion.
         return output, reconstruction, latent_loss, h_t, z_t, stats
+
+
+@FUSION_LAYERS.register_module()
+class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
+    """Motion-aligned RSSM with KL balancing, per-cell free-bits, and
+    next-frame prediction supervision on the prior.
+
+    Three changes over MotionAlignedRSSMFusion:
+    1. KL balancing (Dreamer): L_dyn = KL(sg(q)||p) + L_rep = KL(q||sg(p)),
+       beta_dyn=1.0 / beta_rep=0.1. Prior gets dedicated "learn dynamics"
+       gradient; posterior gets reduced "representation" gradient.
+    2. Per-cell free-bits: sum KL over latent channels per spatial cell,
+       clamp per-cell sum at free_nats_per_cell (~1.0 nat/cell). Far fewer
+       elements zeroed than per-element clamp(min=1.0) (99.8% -> mostly active).
+    3. Next-frame prediction: predictor g(h_t, mu_p) -> e_hat_{t+1}, loss
+       smooth_l1(e_hat_{t+1}, sg(e_{t+1})). Directly trains prior to forecast
+       the next-frame observation encoding. Prediction loss is NOT gated
+       by kl_scale (only the balanced KL is), so the prediction signal
+       is active from step 1 while KL ramps up via KLScaleSchedulerHook.
+
+    All new parameters are built after super().__init__() to preserve
+    the RNG stream of inherited modules. Existing checkpoints remain
+    bitwise loadable for shared keys.
+    """
+
+    def __init__(
+        self,
+        in_channels,
+        out_channels,
+        kernel_size=3,
+        latent_dim=None,
+        hidden_dim=64,
+        action_dim=2,
+        kl_scale=1.0,
+        free_nats=0.0,
+        min_std=0.1,
+        init_std=0.2,
+        beta_dyn=1.0,
+        beta_rep=0.1,
+        free_nats_per_cell=1.0,
+        pred_weight=1.0,
+        norm_cfg=dict(type='BN', requires_grad=True),
+        act_cfg=dict(type='ReLU', inplace=True),
+        align_kernel_size=3,
+        align_deform_groups=1,
+        align_z_state=True,
+        init_cfg=None
+    ):
+        self.beta_dyn = beta_dyn
+        self.beta_rep = beta_rep
+        self.free_nats_per_cell = free_nats_per_cell
+        self.pred_weight = pred_weight
+        self._pred_buffer = None
+
+        super().__init__(
+            in_channels=in_channels,
+            out_channels=out_channels,
+            kernel_size=kernel_size,
+            latent_dim=latent_dim,
+            hidden_dim=hidden_dim,
+            action_dim=action_dim,
+            kl_scale=kl_scale,
+            free_nats=free_nats,
+            min_std=min_std,
+            init_std=init_std,
+            norm_cfg=norm_cfg,
+            act_cfg=act_cfg,
+            align_kernel_size=align_kernel_size,
+            align_deform_groups=align_deform_groups,
+            align_z_state=align_z_state,
+            init_cfg=init_cfg,
+        )
+
+        # Predictor: built AFTER super().__init__() to preserve RNG.
+        # g(h_t, mu_p) -> e_hat_{t+1} (matches encoder output shape)
+        pred_in = self.channels + self.latent_dim
+        self.next_frame_predictor = nn.Sequential(
+            ConvModule(
+                pred_in, hidden_dim, 3, padding=1,
+                norm_cfg=norm_cfg, act_cfg=act_cfg),
+            ConvModule(
+                hidden_dim, self.latent_dim, 3, padding=1,
+                norm_cfg=norm_cfg, act_cfg=None),
+        )
+        xavier_init(self.next_frame_predictor[-1], distribution='uniform')
+
+    def kl_loss(self, mu_q, logstd_q, mu_p, logstd_p):
+        """KL balancing (L_dyn + L_rep) with per-cell free-bits."""
+        logstd_q = self.min_logstd + F.softplus(logstd_q - self.min_logstd)
+        logstd_p = self.min_logstd + F.softplus(logstd_p - self.min_logstd)
+        logstd_q = torch.clamp(logstd_q, max=0.0)
+        logstd_p = torch.clamp(logstd_p, max=0.0)
+
+        def kl_elementwise(mu_q_, logstd_q_, mu_p_, logstd_p_):
+            var_q_ = torch.exp(2.0 * logstd_q_)
+            var_p_ = torch.exp(2.0 * logstd_p_)
+            return (logstd_p_ - logstd_q_
+                    + (var_q_ + (mu_q_ - mu_p_) ** 2) / (2.0 * var_p_)
+                    - 0.5)
+
+        fnc = self.free_nats_per_cell
+
+        # L_dyn = KL(sg(q) || p) — gradient to prior only
+        kl_dyn = kl_elementwise(
+            mu_q.detach(), logstd_q.detach(), mu_p, logstd_p)
+        kl_dyn_cell = kl_dyn.sum(dim=1)  # (B, H, W) — sum over latent channels
+        if fnc > 0:
+            kl_dyn_cell = torch.clamp(kl_dyn_cell, min=fnc)
+        # Divide by latent_dim: per-cell sum (~3328 nats) -> per-element
+        # average (~13), comparable scale to the old per-element scheme.
+        kl_dyn_loss = kl_dyn_cell.mean() / self.latent_dim
+
+        # L_rep = KL(q || sg(p)) — gradient to posterior only
+        kl_rep = kl_elementwise(
+            mu_q, logstd_q, mu_p.detach(), logstd_p.detach())
+        kl_rep_cell = kl_rep.sum(dim=1)  # (B, H, W)
+        if fnc > 0:
+            kl_rep_cell = torch.clamp(kl_rep_cell, min=fnc)
+        kl_rep_loss = kl_rep_cell.mean() / self.latent_dim
+
+        kl_total = self.beta_dyn * kl_dyn_loss + self.beta_rep * kl_rep_loss
+
+        # Stats (all detached — no graph retained)
+        kl_raw = kl_elementwise(mu_q, logstd_q, mu_p, logstd_p)
+        kl_raw_cell = kl_raw.sum(dim=1)
+        std_q = torch.exp(logstd_q)
+        std_p = torch.exp(logstd_p)
+        stats = dict(
+            stat_kl_raw_mean=kl_raw.mean().detach(),
+            stat_kl_effective_mean=kl_total.detach(),
+            stat_clamped_ratio=(
+                (kl_raw_cell < fnc).float().mean().detach()
+                if fnc > 0 else torch.zeros((), device=kl_raw.device)),
+            stat_mu_diff_sq=(mu_q - mu_p).square().mean().detach(),
+            stat_posterior_std=std_q.mean().detach(),
+            stat_prior_std=std_p.mean().detach(),
+            stat_kl_dyn_mean=kl_dyn_loss.detach(),
+            stat_kl_rep_mean=kl_rep_loss.detach(),
+        )
+        return kl_total, stats
+
+    @auto_fp16(apply_to=['feat', 'velocity'])
+    def forward(self, feat, velocity=None, use_posterior=True,
+                deterministic=True, detach_state=True):
+        """Same interface as MotionAlignedRSSMFusion.forward().
+
+        Returns:
+            output, reconstruction, latent_loss, h_t, z_t, stats
+        """
+        B, C, H, W = feat.shape
+
+        if self.use_action:
+            if velocity is None:
+                velocity = torch.zeros(
+                    B, self.action_dim, device=feat.device)
+            velocity_map = velocity[:, :, None, None].expand(
+                B, self.action_dim, H, W)
+        else:
+            velocity_map = None
+
+        # ---- state init (clear prediction buffer on new sequence) ------
+        if self.h_state is None or self.h_state.shape[0] != B:
+            self.h_state = torch.zeros(
+                B, self.channels, H, W,
+                device=feat.device, dtype=feat.dtype)
+            self.z_state = torch.zeros(
+                B, self.latent_dim, H, W,
+                device=feat.device, dtype=feat.dtype)
+            self._pred_buffer = None
+
+        # ---- motion-aware alignment --------------------------------------
+        h_aligned = self._deform_align(
+            self.h_state, feat,
+            self.align_h_offset_mask, self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                self.z_state, feat,
+                self.align_z_offset_mask, self.align_z_deform_conv)
+        else:
+            z_aligned = self.z_state
+
+        # ---- 1. transition -----------------------------------------------
+        if self.use_action:
+            x = torch.cat([z_aligned, velocity_map], dim=1)
+        else:
+            x = z_aligned
+        h_t = self.transition(x, h_aligned)
+
+        # ---- 2. prior ----------------------------------------------------
+        mu_p = self.prior_mu(h_t)
+        logstd_p = self.prior_logstd(h_t)
+
+        # ---- 3. encode observation ---------------------------------------
+        e_t = self.encoder(feat)
+
+        # ---- 4. posterior ------------------------------------------------
+        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
+        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
+
+        # ---- 5. select z_t -----------------------------------------------
+        if use_posterior:
+            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
+        else:
+            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+
+        # ---- 6. KL (balanced + per-cell free-bits) -----------------------
+        kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+
+        # ---- 7. Next-frame prediction supervision (training only) -------
+        pred_loss = torch.zeros((), device=feat.device, dtype=feat.dtype)
+        if self.training and self.pred_weight > 0:
+            # Predict next frame's observation from current (h_t, mu_p)
+            e_hat_next = self.next_frame_predictor(
+                torch.cat([h_t, mu_p], dim=1))
+            # If previous frame left a prediction, compute loss vs current e_t
+            if self._pred_buffer is not None:
+                pred_loss = F.smooth_l1_loss(
+                    self._pred_buffer, e_t.detach())
+            # Store current prediction for next frame (keep graph)
+            self._pred_buffer = e_hat_next
+        else:
+            self._pred_buffer = None
+
+        stats['stat_pred_loss'] = pred_loss.detach()
+
+        # ---- 8. Reconstruction -------------------------------------------
+        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+
+        # ---- 9. Output ---------------------------------------------------
+        output = self.output_proj(z_t)
+        output = output + feat
+
+        # ---- 10. Store state ---------------------------------------------
+        if detach_state:
+            self.h_state = h_t.detach()
+            self.z_state = z_t.detach()
+        else:
+            self.h_state = h_t
+            self.z_state = z_t
+
+        # kl_scale gates the balanced KL (ramped by KLScaleSchedulerHook);
+        # prediction loss is NOT gated — active from step 1.
+        latent_loss = kl * self.kl_scale
+        if self.pred_weight > 0:
+            latent_loss = latent_loss + self.pred_weight * pred_loss
+
+        return output, reconstruction, latent_loss, h_t, z_t, stats
