@@ -429,10 +429,13 @@ def main():
     parallel.cuda(0).eval()
 
     fusion = model.temporal_fusion
-    if type(fusion).__name__ != 'MotionAlignedRSSMFusion':
+    from mmdet3d.models.fusion_layers.rssm_fusion import \
+        MotionAlignedRSSMFusion as _MARF
+    if not isinstance(fusion, _MARF):
         raise ValueError(
-            'mainline MotionAlignedRSSMFusion expected, got %s'
+            'MotionAlignedRSSMFusion (or subclass) expected, got %s'
             % type(fusion).__name__)
+    fusion_type = type(fusion).__name__
     state_sha_before = fingerprint(model.state_dict())
     sources = {str(Path(p).resolve()): sha256_file(p) for p in (
         args.config, args.checkpoint, __file__,
@@ -646,6 +649,7 @@ def main():
             seconds=time.time() - started,
             torch=torch.__version__,
             legacy_evaluator_pinned=True,
+            fusion_type=fusion_type,
             horizon_unit=(
                 'one window frame = one consecutive sequence frame '
                 '(TJ4D_dataset.py:364-365, j = idx - seq_len + 1 + t); the '
