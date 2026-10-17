@@ -65,9 +65,11 @@ def main():
     baseline.load_state_dict(ocgr_state, strict=False)
 
     x = torch.randn(2, 8, 6, 7)
-    old = baseline([x])[0]
-    new = ocgr([x])[0]
-    for i, (lhs, rhs) in enumerate(zip(old, new)):
+    old_cls, old_bbox, old_dir = baseline([x])
+    new_cls, new_bbox, new_dir = ocgr([x])
+    for i, (lhs, rhs) in enumerate(zip(
+            (old_cls[0], old_bbox[0], old_dir[0]),
+            (new_cls[0], new_bbox[0], new_dir[0]))):
         assert torch.equal(lhs, rhs), f'identity mismatch in output {i}'
     print('[PASS] zero-initialized OCGR is bit-identical to coarse head')
 
@@ -77,8 +79,8 @@ def main():
     with torch.no_grad():
         ocgr.ocgr_conv[-1].weight.zero_()
         ocgr.ocgr_conv[-1].bias.fill_(0.1)
-    changed = ocgr([x])[0]
-    bbox_delta = changed[1] - old[1]
+    changed_cls, changed_bbox, changed_dir = ocgr([x])
+    bbox_delta = changed_bbox[0] - old_bbox[0]
     selected = set(ocgr._ocgr_inds)
     for channel in range(bbox_delta.shape[1]):
         if channel in selected:
@@ -86,8 +88,8 @@ def main():
         else:
             assert torch.equal(bbox_delta[:, channel],
                                torch.zeros_like(bbox_delta[:, channel]))
-    assert torch.equal(changed[0], old[0])
-    assert torch.equal(changed[2], old[2])
+    assert torch.equal(changed_cls[0], old_cls[0])
+    assert torch.equal(changed_dir[0], old_dir[0])
     print('[PASS] OCGR residual is isolated to dz/dw/dl/dh/dyaw channels')
 
     # Nonzero branch weights must receive a finite gradient; detached input
@@ -95,8 +97,8 @@ def main():
     # the coarse path, while the OCGR branch itself remains trainable.
     ocgr.ocgr_conv[-1].weight.data.normal_(mean=0.0, std=0.01)
     x_grad = x.detach().clone().requires_grad_(True)
-    outputs = ocgr([x_grad])[0]
-    loss = outputs[1].square().mean() + outputs[0].square().mean()
+    output_cls, output_bbox, _ = ocgr([x_grad])
+    loss = output_bbox[0].square().mean() + output_cls[0].square().mean()
     loss.backward()
     assert torch.isfinite(loss)
     assert ocgr.ocgr_conv[-1].weight.grad is not None
