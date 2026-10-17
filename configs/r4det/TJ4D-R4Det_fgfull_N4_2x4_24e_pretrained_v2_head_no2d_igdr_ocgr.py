@@ -9,7 +9,7 @@
 # baseline detector remains a protected reference path.
 # ---------------------------------------------------------------------------
 
-_base_ = ./TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py
+_base_ = './TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py'
 
 model = dict(
     pts_bbox_head=dict(
