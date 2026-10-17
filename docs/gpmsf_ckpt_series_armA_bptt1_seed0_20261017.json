@@ -1,0 +1,5207 @@
+{
+  "capture": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_ops/real_frame_ep4_capture.pt",
+  "capture_meta": {
+    "bev_shape": [
+      248,
+      216
+    ],
+    "cells": 53568,
+    "checkpoint": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0/epoch_4.pth",
+    "config": "me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf.py",
+    "query_chunk": 4096
+  },
+  "caveat": "forward statistics replay upstream features captured from an ep4-vintage run: they characterise the module operator, not the mature detector; weight invariants are exact for their ckpt",
+  "config": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+  "module": {
+    "bev_shape": [
+      248,
+      216
+    ],
+    "embed_dim": 64,
+    "num_heads": 4,
+    "num_image_levels": 3,
+    "num_offsets": 4,
+    "num_rad_levels": 3
+  },
+  "non_persistent_expected": [
+    "_pos_enc",
+    "offset_bounds",
+    "z_refs"
+  ],
+  "series": {
+    "ep1": {
+      "ckpt_epoch": 1,
+      "drift_from_prev": {},
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.008599168621003628
+        },
+        "key_mlp": {
+          "cosine": 0.9988158345222473,
+          "rel_l2": 0.04865279421210289
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.01959897391498089
+        },
+        "norms": {
+          "cosine": 0.9999581575393677,
+          "rel_l2": 0.009312139824032784
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.032385606318712234
+        },
+        "offset_conv": {
+          "cosine": 0.9931883811950684,
+          "rel_l2": 0.11693690717220306
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 0.5482876896858215
+        },
+        "proj_inputs": {
+          "cosine": 0.9802003502845764,
+          "rel_l2": 0.20216161012649536
+        },
+        "proj_levels": {
+          "cosine": 0.9917587637901306,
+          "rel_l2": 0.12875191867351532
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 0.5657631158828735
+        },
+        "score_heads": {
+          "cosine": 0.9990174770355225,
+          "rel_l2": 0.04433101415634155
+        }
+      },
+      "forward": {
+        "fused_rms": 0.7438085079193115,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.04572628998545888,
+            0.043391046227760424,
+            0.06665819105575375
+          ],
+          "level_rad_weight": [
+            0.08433597449106447,
+            0.07983082484814429,
+            0.07649461072875162
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.8180367892809444,
+          "null_rad_weight": 0.988301111948248,
+          "radar_support_rate": 0.009931885640681004
+        },
+        "no_both": {
+          "fused_rms": 0.7428992390632629,
+          "rel_l2_vs_ref": 0.040808133528011145
+        },
+        "no_i2r": {
+          "fused_rms": 0.7429673075675964,
+          "rel_l2_vs_ref": 0.040351095551895554
+        },
+        "no_r2c": {
+          "fused_rms": 0.7437376379966736,
+          "rel_l2_vs_ref": 0.005669874613118132
+        }
+      },
+      "gamma": 0.9970600008964539,
+      "level_img_bias_mean": 0.00019099598284810781,
+      "level_rad_bias_mean": -0.0006495220004580915,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.024876166135072708,
+        0.008700658567249775,
+        0.001443243119865656,
+        0.013860933482646942
+      ],
+      "null_rad": [
+        -0.004908510483801365,
+        -0.0064445859752595425,
+        -0.005698423832654953,
+        -0.007873746566474438
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_1.pth",
+      "seconds": 6.5577569007873535,
+      "weights": {
+        "gamma": {
+          "absmax": 0.536669909954071,
+          "fro": 0.536669909954071,
+          "n_param": 1,
+          "rms": 0.536669909954071
+        },
+        "key_mlp": {
+          "absmax": 0.26031896471977234,
+          "fro": 6.844109058380127,
+          "n_param": 2176,
+          "rms": 0.14671938121318817
+        },
+        "level_bias": {
+          "absmax": 0.009900279343128204,
+          "fro": 0.01959897391498089,
+          "n_param": 24,
+          "rms": 0.00400062371045351
+        },
+        "norms": {
+          "absmax": 1.013141393661499,
+          "fro": 11.294172286987305,
+          "n_param": 256,
+          "rms": 0.7058857679367065
+        },
+        "null_head": {
+          "absmax": 0.024876166135072708,
+          "fro": 0.032385606318712234,
+          "n_param": 8,
+          "rms": 0.011450041085481644
+        },
+        "offset_conv": {
+          "absmax": 0.5573760271072388,
+          "fro": 5.7698140144348145,
+          "n_param": 13912,
+          "rms": 0.04891781136393547
+        },
+        "proj_i2r": {
+          "absmax": 0.016043275594711304,
+          "fro": 0.5482876896858215,
+          "n_param": 24960,
+          "rms": 0.0034704532008618116,
+          "spectral": 0.20497341454029083,
+          "stable_rank": 6.966167449951172
+        },
+        "proj_inputs": {
+          "absmax": 0.0882086455821991,
+          "fro": 6.676708698272705,
+          "n_param": 41088,
+          "rms": 0.03293858468532562
+        },
+        "proj_levels": {
+          "absmax": 0.14378246665000916,
+          "fro": 11.393498420715332,
+          "n_param": 78208,
+          "rms": 0.04074098914861679
+        },
+        "proj_r2c": {
+          "absmax": 0.02449832297861576,
+          "fro": 0.5657631158828735,
+          "n_param": 16640,
+          "rms": 0.004385892767459154,
+          "spectral": 0.27059683203697205,
+          "stable_rank": 4.336048126220703
+        },
+        "score_heads": {
+          "absmax": 0.5211783647537231,
+          "fro": 4.616563320159912,
+          "n_param": 453,
+          "rms": 0.21690505743026733
+        }
+      }
+    },
+    "ep10": {
+      "ckpt_epoch": 10,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.007905206643044949
+        },
+        "key_mlp": {
+          "cosine": 0.9998946785926819,
+          "rel_l2": 0.014523046091198921
+        },
+        "level_bias": {
+          "cosine": 0.9978976249694824,
+          "rel_l2": 0.08188431710004807
+        },
+        "norms": {
+          "cosine": 0.9999904036521912,
+          "rel_l2": 0.004582997877150774
+        },
+        "null_head": {
+          "cosine": 0.9997692108154297,
+          "rel_l2": 0.05243484303355217
+        },
+        "offset_conv": {
+          "cosine": 0.9987568855285645,
+          "rel_l2": 0.05015406757593155
+        },
+        "proj_i2r": {
+          "cosine": 0.9726263880729675,
+          "rel_l2": 0.24047313630580902
+        },
+        "proj_inputs": {
+          "cosine": 0.9979778528213501,
+          "rel_l2": 0.0648735910654068
+        },
+        "proj_levels": {
+          "cosine": 0.998997151851654,
+          "rel_l2": 0.04488716274499893
+        },
+        "proj_r2c": {
+          "cosine": 0.9916984438896179,
+          "rel_l2": 0.13742586970329285
+        },
+        "score_heads": {
+          "cosine": 0.9999142289161682,
+          "rel_l2": 0.013209206983447075
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.06867201626300812
+        },
+        "key_mlp": {
+          "cosine": 0.9874721765518188,
+          "rel_l2": 0.1578013002872467
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.0872960165143013
+        },
+        "norms": {
+          "cosine": 0.9991455674171448,
+          "rel_l2": 0.04693683236837387
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.21427376568317413
+        },
+        "offset_conv": {
+          "cosine": 0.9382234215736389,
+          "rel_l2": 0.36469903588294983
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.3813108205795288
+        },
+        "proj_inputs": {
+          "cosine": 0.8334848284721375,
+          "rel_l2": 0.6587037444114685
+        },
+        "proj_levels": {
+          "cosine": 0.9461238384246826,
+          "rel_l2": 0.3332902193069458
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.7081975936889648
+        },
+        "score_heads": {
+          "cosine": 0.9711377024650574,
+          "rel_l2": 0.24399253726005554
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2164210081100464,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03690746947544379,
+            0.03908950434841901,
+            0.08088306778665796
+          ],
+          "level_rad_weight": [
+            0.07741988025852696,
+            0.08413545898492297,
+            0.08691972758333903
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9092289849741911,
+          "null_rad_weight": 0.9897230638929931,
+          "radar_support_rate": 0.009826878919142551
+        },
+        "no_both": {
+          "fused_rms": 1.2161271572113037,
+          "rel_l2_vs_ref": 0.02875348972623218
+        },
+        "no_i2r": {
+          "fused_rms": 1.2162277698516846,
+          "rel_l2_vs_ref": 0.028203598758867174
+        },
+        "no_r2c": {
+          "fused_rms": 1.2163203954696655,
+          "rel_l2_vs_ref": 0.0058324254246661655
+        }
+      },
+      "gamma": 0.976662814617157,
+      "level_img_bias_mean": 0.0011887700529769063,
+      "level_rad_bias_mean": 0.0022166811395436525,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1570831686258316,
+        0.06827784329652786,
+        0.034958820790052414,
+        0.10684261471033096
+      ],
+      "null_rad": [
+        -0.025526227429509163,
+        -0.04327646642923355,
+        -0.00452116085216403,
+        -0.03733515739440918
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_10.pth",
+      "seconds": 4.279250383377075,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5041509866714478,
+          "fro": 0.5041509866714478,
+          "n_param": 1,
+          "rms": 0.5041509866714478
+        },
+        "key_mlp": {
+          "absmax": 0.34810787439346313,
+          "fro": 6.752590656280518,
+          "n_param": 2176,
+          "rms": 0.1447574645280838
+        },
+        "level_bias": {
+          "absmax": 0.0452684685587883,
+          "fro": 0.0872960165143013,
+          "n_param": 24,
+          "rms": 0.017819225788116455
+        },
+        "norms": {
+          "absmax": 1.0581599473953247,
+          "fro": 11.052361488342285,
+          "n_param": 256,
+          "rms": 0.6907726526260376
+        },
+        "null_head": {
+          "absmax": 0.1570831686258316,
+          "fro": 0.21427376568317413,
+          "n_param": 8,
+          "rms": 0.0757572129368782
+        },
+        "offset_conv": {
+          "absmax": 0.5677553415298462,
+          "fro": 6.059490203857422,
+          "n_param": 13912,
+          "rms": 0.05137374997138977
+        },
+        "proj_i2r": {
+          "absmax": 0.0396755076944828,
+          "fro": 1.3813108205795288,
+          "n_param": 24960,
+          "rms": 0.008743173442780972,
+          "spectral": 0.3419291377067566,
+          "stable_rank": 16.198869705200195
+        },
+        "proj_inputs": {
+          "absmax": 0.14560286700725555,
+          "fro": 7.795716285705566,
+          "n_param": 41088,
+          "rms": 0.03845905512571335
+        },
+        "proj_levels": {
+          "absmax": 0.16796371340751648,
+          "fro": 11.62739372253418,
+          "n_param": 78208,
+          "rms": 0.041577354073524475
+        },
+        "proj_r2c": {
+          "absmax": 0.06814859807491302,
+          "fro": 1.7081975936889648,
+          "n_param": 16640,
+          "rms": 0.01324224192649126,
+          "spectral": 0.5586260557174683,
+          "stable_rank": 9.318883895874023
+        },
+        "score_heads": {
+          "absmax": 0.6037742495536804,
+          "fro": 4.719833850860596,
+          "n_param": 453,
+          "rms": 0.22175712883472443
+        }
+      }
+    },
+    "ep11": {
+      "ckpt_epoch": 11,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.01161103043705225
+        },
+        "key_mlp": {
+          "cosine": 0.9999114274978638,
+          "rel_l2": 0.013336017727851868
+        },
+        "level_bias": {
+          "cosine": 0.9979615807533264,
+          "rel_l2": 0.07039529085159302
+        },
+        "norms": {
+          "cosine": 0.9999929070472717,
+          "rel_l2": 0.0041005536913871765
+        },
+        "null_head": {
+          "cosine": 0.9997856020927429,
+          "rel_l2": 0.029385458678007126
+        },
+        "offset_conv": {
+          "cosine": 0.9988555908203125,
+          "rel_l2": 0.04826059937477112
+        },
+        "proj_i2r": {
+          "cosine": 0.9791074395179749,
+          "rel_l2": 0.20929044485092163
+        },
+        "proj_inputs": {
+          "cosine": 0.9981669783592224,
+          "rel_l2": 0.061591148376464844
+        },
+        "proj_levels": {
+          "cosine": 0.9991190433502197,
+          "rel_l2": 0.04205197095870972
+        },
+        "proj_r2c": {
+          "cosine": 0.993661105632782,
+          "rel_l2": 0.118193618953228
+        },
+        "score_heads": {
+          "cosine": 0.9999457597732544,
+          "rel_l2": 0.010464955121278763
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0794856920838356
+        },
+        "key_mlp": {
+          "cosine": 0.9867214560508728,
+          "rel_l2": 0.1624317169189453
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.08971185237169266
+        },
+        "norms": {
+          "cosine": 0.9990649819374084,
+          "rel_l2": 0.04932564124464989
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.21869520843029022
+        },
+        "offset_conv": {
+          "cosine": 0.9331808090209961,
+          "rel_l2": 0.3808097541332245
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.4208815097808838
+        },
+        "proj_inputs": {
+          "cosine": 0.8247413635253906,
+          "rel_l2": 0.6806297898292542
+        },
+        "proj_levels": {
+          "cosine": 0.9431790113449097,
+          "rel_l2": 0.34265491366386414
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.7597023248672485
+        },
+        "score_heads": {
+          "cosine": 0.9697276949882507,
+          "rel_l2": 0.2500525712966919
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2459897994995117,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03798171163318521,
+            0.03838033126884117,
+            0.08063000570504238
+          ],
+          "level_rad_weight": [
+            0.07725350900520898,
+            0.08442628201322014,
+            0.08799059995647025
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9129528748861814,
+          "null_rad_weight": 0.9897512866633643,
+          "radar_support_rate": 0.009819295100998994
+        },
+        "no_both": {
+          "fused_rms": 1.2457809448242188,
+          "rel_l2_vs_ref": 0.027565065942356057
+        },
+        "no_i2r": {
+          "fused_rms": 1.2458827495574951,
+          "rel_l2_vs_ref": 0.027040922061720495
+        },
+        "no_r2c": {
+          "fused_rms": 1.245889663696289,
+          "rel_l2_vs_ref": 0.0057759785459376885
+        }
+      },
+      "gamma": 0.9730174541473389,
+      "level_img_bias_mean": 0.0012661567889153957,
+      "level_rad_bias_mean": 0.0022736121900379658,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.15907835960388184,
+        0.06992820650339127,
+        0.03853217512369156,
+        0.10887204110622406
+      ],
+      "null_rad": [
+        -0.028565222397446632,
+        -0.043924033641815186,
+        -0.006585828494280577,
+        -0.038796909153461456
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_11.pth",
+      "seconds": 4.484606981277466,
+      "weights": {
+        "gamma": {
+          "absmax": 0.4982972741127014,
+          "fro": 0.4982972741127014,
+          "n_param": 1,
+          "rms": 0.4982972741127014
+        },
+        "key_mlp": {
+          "absmax": 0.3504427969455719,
+          "fro": 6.745789527893066,
+          "n_param": 2176,
+          "rms": 0.1446116715669632
+        },
+        "level_bias": {
+          "absmax": 0.04419982433319092,
+          "fro": 0.08971185237169266,
+          "n_param": 24,
+          "rms": 0.018312355503439903
+        },
+        "norms": {
+          "absmax": 1.0557676553726196,
+          "fro": 11.034463882446289,
+          "n_param": 256,
+          "rms": 0.6896539926528931
+        },
+        "null_head": {
+          "absmax": 0.15907835960388184,
+          "fro": 0.21869520843029022,
+          "n_param": 8,
+          "rms": 0.07732043415307999
+        },
+        "offset_conv": {
+          "absmax": 0.5726510882377625,
+          "fro": 6.091901779174805,
+          "n_param": 13912,
+          "rms": 0.05164853855967522
+        },
+        "proj_i2r": {
+          "absmax": 0.038923777639865875,
+          "fro": 1.4208815097808838,
+          "n_param": 24960,
+          "rms": 0.008993640542030334,
+          "spectral": 0.34591493010520935,
+          "stable_rank": 16.76483154296875
+        },
+        "proj_inputs": {
+          "absmax": 0.142854243516922,
+          "fro": 7.8704047203063965,
+          "n_param": 41088,
+          "rms": 0.03882751613855362
+        },
+        "proj_levels": {
+          "absmax": 0.17073523998260498,
+          "fro": 11.647505760192871,
+          "n_param": 78208,
+          "rms": 0.04164925590157509
+        },
+        "proj_r2c": {
+          "absmax": 0.0702870786190033,
+          "fro": 1.7597023248672485,
+          "n_param": 16640,
+          "rms": 0.013641513884067535,
+          "spectral": 0.5701330304145813,
+          "stable_rank": 9.494811058044434
+        },
+        "score_heads": {
+          "absmax": 0.6059557199478149,
+          "fro": 4.724600315093994,
+          "n_param": 453,
+          "rms": 0.22198109328746796
+        }
+      }
+    },
+    "ep12": {
+      "ckpt_epoch": 12,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.004270194564014673
+        },
+        "key_mlp": {
+          "cosine": 0.9999270439147949,
+          "rel_l2": 0.012121930718421936
+        },
+        "level_bias": {
+          "cosine": 0.9984866380691528,
+          "rel_l2": 0.06861905753612518
+        },
+        "norms": {
+          "cosine": 0.9999944567680359,
+          "rel_l2": 0.00357932411134243
+        },
+        "null_head": {
+          "cosine": 0.9999637007713318,
+          "rel_l2": 0.02380666323006153
+        },
+        "offset_conv": {
+          "cosine": 0.9991447329521179,
+          "rel_l2": 0.04198509454727173
+        },
+        "proj_i2r": {
+          "cosine": 0.9838088750839233,
+          "rel_l2": 0.18319351971149445
+        },
+        "proj_inputs": {
+          "cosine": 0.9987303018569946,
+          "rel_l2": 0.05152208358049393
+        },
+        "proj_levels": {
+          "cosine": 0.9992908239364624,
+          "rel_l2": 0.03771049156785011
+        },
+        "proj_r2c": {
+          "cosine": 0.9948433041572571,
+          "rel_l2": 0.10438553243875504
+        },
+        "score_heads": {
+          "cosine": 0.9999501705169678,
+          "rel_l2": 0.010037670843303204
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.08341646194458008
+        },
+        "key_mlp": {
+          "cosine": 0.9860455989837646,
+          "rel_l2": 0.1664913147687912
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.0932573527097702
+        },
+        "norms": {
+          "cosine": 0.9989680647850037,
+          "rel_l2": 0.05181732401251793
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.2235485464334488
+        },
+        "offset_conv": {
+          "cosine": 0.9273149967193604,
+          "rel_l2": 0.3991115093231201
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.4517854452133179
+        },
+        "proj_inputs": {
+          "cosine": 0.8166253566741943,
+          "rel_l2": 0.7012953162193298
+        },
+        "proj_levels": {
+          "cosine": 0.9405493140220642,
+          "rel_l2": 0.35084500908851624
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.7940490245819092
+        },
+        "score_heads": {
+          "cosine": 0.9687305092811584,
+          "rel_l2": 0.25430893898010254
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2014423608779907,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03811591754644095,
+            0.0381950487701496,
+            0.08070480370095162
+          ],
+          "level_rad_weight": [
+            0.07720802774209988,
+            0.0848980904740405,
+            0.08893928000994979
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9152486797326479,
+          "null_rad_weight": 0.9897501635172693,
+          "radar_support_rate": 0.009776709043850838
+        },
+        "no_both": {
+          "fused_rms": 1.2011953592300415,
+          "rel_l2_vs_ref": 0.027420123645296054
+        },
+        "no_i2r": {
+          "fused_rms": 1.2012909650802612,
+          "rel_l2_vs_ref": 0.026878884968384302
+        },
+        "no_r2c": {
+          "fused_rms": 1.2013473510742188,
+          "rel_l2_vs_ref": 0.005693712854552399
+        }
+      },
+      "gamma": 0.9716943502426147,
+      "level_img_bias_mean": 0.0013244380243122578,
+      "level_rad_bias_mean": 0.0023337777238339186,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16279049217700958,
+        0.07125841081142426,
+        0.03966816887259483,
+        0.11041151732206345
+      ],
+      "null_rad": [
+        -0.030233751982450485,
+        -0.04606342315673828,
+        -0.00625200429931283,
+        -0.03944835066795349
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_12.pth",
+      "seconds": 4.172810316085815,
+      "weights": {
+        "gamma": {
+          "absmax": 0.49616944789886475,
+          "fro": 0.49616944789886475,
+          "n_param": 1,
+          "rms": 0.49616944789886475
+        },
+        "key_mlp": {
+          "absmax": 0.35202324390411377,
+          "fro": 6.73765754699707,
+          "n_param": 2176,
+          "rms": 0.14443732798099518
+        },
+        "level_bias": {
+          "absmax": 0.044800590723752975,
+          "fro": 0.0932573527097702,
+          "n_param": 24,
+          "rms": 0.019036076962947845
+        },
+        "norms": {
+          "absmax": 1.0552045106887817,
+          "fro": 11.019816398620605,
+          "n_param": 256,
+          "rms": 0.6887385249137878
+        },
+        "null_head": {
+          "absmax": 0.16279049217700958,
+          "fro": 0.2235485464334488,
+          "n_param": 8,
+          "rms": 0.07903634756803513
+        },
+        "offset_conv": {
+          "absmax": 0.5764352679252625,
+          "fro": 6.131255149841309,
+          "n_param": 13912,
+          "rms": 0.05198219418525696
+        },
+        "proj_i2r": {
+          "absmax": 0.039723947644233704,
+          "fro": 1.4517854452133179,
+          "n_param": 24960,
+          "rms": 0.009189254604279995,
+          "spectral": 0.3461378812789917,
+          "stable_rank": 17.478363037109375
+        },
+        "proj_inputs": {
+          "absmax": 0.14293387532234192,
+          "fro": 7.945559978485107,
+          "n_param": 41088,
+          "rms": 0.039198268204927444
+        },
+        "proj_levels": {
+          "absmax": 0.171311154961586,
+          "fro": 11.665716171264648,
+          "n_param": 78208,
+          "rms": 0.041714370250701904
+        },
+        "proj_r2c": {
+          "absmax": 0.07346824556589127,
+          "fro": 1.7940490245819092,
+          "n_param": 16640,
+          "rms": 0.013907778076827526,
+          "spectral": 0.5763074159622192,
+          "stable_rank": 9.660160064697266
+        },
+        "score_heads": {
+          "absmax": 0.6065402030944824,
+          "fro": 4.729001045227051,
+          "n_param": 453,
+          "rms": 0.2221878618001938
+        }
+      }
+    },
+    "ep13": {
+      "ckpt_epoch": 13,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.007699647452682257
+        },
+        "key_mlp": {
+          "cosine": 0.9999417066574097,
+          "rel_l2": 0.01080518402159214
+        },
+        "level_bias": {
+          "cosine": 0.9981098175048828,
+          "rel_l2": 0.06183192878961563
+        },
+        "norms": {
+          "cosine": 0.9999954700469971,
+          "rel_l2": 0.003245614469051361
+        },
+        "null_head": {
+          "cosine": 0.9997963309288025,
+          "rel_l2": 0.02024485543370247
+        },
+        "offset_conv": {
+          "cosine": 0.9994532465934753,
+          "rel_l2": 0.033195558935403824
+        },
+        "proj_i2r": {
+          "cosine": 0.9870169758796692,
+          "rel_l2": 0.16350318491458893
+        },
+        "proj_inputs": {
+          "cosine": 0.9990506768226624,
+          "rel_l2": 0.04401779919862747
+        },
+        "proj_levels": {
+          "cosine": 0.9994620680809021,
+          "rel_l2": 0.03285158425569534
+        },
+        "proj_r2c": {
+          "cosine": 0.9962097406387329,
+          "rel_l2": 0.09022890776395798
+        },
+        "score_heads": {
+          "cosine": 0.99996417760849,
+          "rel_l2": 0.008503787219524384
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09047383815050125
+        },
+        "key_mlp": {
+          "cosine": 0.9855613708496094,
+          "rel_l2": 0.16933497786521912
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09371557831764221
+        },
+        "norms": {
+          "cosine": 0.9988937973976135,
+          "rel_l2": 0.053776808083057404
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.22386473417282104
+        },
+        "offset_conv": {
+          "cosine": 0.9246559143066406,
+          "rel_l2": 0.4070626497268677
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.4773329496383667
+        },
+        "proj_inputs": {
+          "cosine": 0.8114064335823059,
+          "rel_l2": 0.7140422463417053
+        },
+        "proj_levels": {
+          "cosine": 0.9385722875595093,
+          "rel_l2": 0.3569372892379761
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.8302639722824097
+        },
+        "score_heads": {
+          "cosine": 0.9688127636909485,
+          "rel_l2": 0.25380927324295044
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2280497550964355,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.037589626442396225,
+            0.03902217350219206,
+            0.08039677853327748
+          ],
+          "level_rad_weight": [
+            0.07700320392882667,
+            0.0848892360120086,
+            0.0896616575921237
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9144394394775837,
+          "null_rad_weight": 0.9896622981003785,
+          "radar_support_rate": 0.009737039835773228
+        },
+        "no_both": {
+          "fused_rms": 1.2277288436889648,
+          "rel_l2_vs_ref": 0.028464796122195334
+        },
+        "no_i2r": {
+          "fused_rms": 1.2278406620025635,
+          "rel_l2_vs_ref": 0.027900617453158156
+        },
+        "no_r2c": {
+          "fused_rms": 1.2279386520385742,
+          "rel_l2_vs_ref": 0.005957750772155336
+        }
+      },
+      "gamma": 0.9693214893341064,
+      "level_img_bias_mean": 0.0013246256858110428,
+      "level_rad_bias_mean": 0.002383551327511668,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16108888387680054,
+        0.0705060362815857,
+        0.04086018353700638,
+        0.11152861267328262
+      ],
+      "null_rad": [
+        -0.031727567315101624,
+        -0.04726075008511543,
+        -0.007985590025782585,
+        -0.0422198660671711
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_13.pth",
+      "seconds": 4.640732765197754,
+      "weights": {
+        "gamma": {
+          "absmax": 0.49234911799430847,
+          "fro": 0.49234911799430847,
+          "n_param": 1,
+          "rms": 0.49234911799430847
+        },
+        "key_mlp": {
+          "absmax": 0.3523702025413513,
+          "fro": 6.734140872955322,
+          "n_param": 2176,
+          "rms": 0.1443619579076767
+        },
+        "level_bias": {
+          "absmax": 0.04206853732466698,
+          "fro": 0.09371557831764221,
+          "n_param": 24,
+          "rms": 0.019129613414406776
+        },
+        "norms": {
+          "absmax": 1.0569804906845093,
+          "fro": 11.006004333496094,
+          "n_param": 256,
+          "rms": 0.6878752708435059
+        },
+        "null_head": {
+          "absmax": 0.16108888387680054,
+          "fro": 0.22386473417282104,
+          "n_param": 8,
+          "rms": 0.07914813607931137
+        },
+        "offset_conv": {
+          "absmax": 0.579836905002594,
+          "fro": 6.146213054656982,
+          "n_param": 13912,
+          "rms": 0.0521090067923069
+        },
+        "proj_i2r": {
+          "absmax": 0.039739519357681274,
+          "fro": 1.4773329496383667,
+          "n_param": 24960,
+          "rms": 0.009350958280265331,
+          "spectral": 0.3542950451374054,
+          "stable_rank": 17.28203010559082
+        },
+        "proj_inputs": {
+          "absmax": 0.1435592621564865,
+          "fro": 7.988624095916748,
+          "n_param": 41088,
+          "rms": 0.039410725235939026
+        },
+        "proj_levels": {
+          "absmax": 0.1738918572664261,
+          "fro": 11.680994987487793,
+          "n_param": 78208,
+          "rms": 0.041769035160541534
+        },
+        "proj_r2c": {
+          "absmax": 0.07486634701490402,
+          "fro": 1.8302639722824097,
+          "n_param": 16640,
+          "rms": 0.014188517816364765,
+          "spectral": 0.5865371823310852,
+          "stable_rank": 9.706474304199219
+        },
+        "score_heads": {
+          "absmax": 0.6059876680374146,
+          "fro": 4.725435256958008,
+          "n_param": 453,
+          "rms": 0.22202031314373016
+        }
+      }
+    },
+    "ep14": {
+      "ckpt_epoch": 14,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0013452381826937199
+        },
+        "key_mlp": {
+          "cosine": 0.9999471306800842,
+          "rel_l2": 0.010289832018315792
+        },
+        "level_bias": {
+          "cosine": 0.9989340901374817,
+          "rel_l2": 0.04673481360077858
+        },
+        "norms": {
+          "cosine": 0.9999967813491821,
+          "rel_l2": 0.00280007254332304
+        },
+        "null_head": {
+          "cosine": 0.9998376965522766,
+          "rel_l2": 0.024421319365501404
+        },
+        "offset_conv": {
+          "cosine": 0.9995361566543579,
+          "rel_l2": 0.03070759028196335
+        },
+        "proj_i2r": {
+          "cosine": 0.9903571009635925,
+          "rel_l2": 0.1401694118976593
+        },
+        "proj_inputs": {
+          "cosine": 0.9992274045944214,
+          "rel_l2": 0.039853375405073166
+        },
+        "proj_levels": {
+          "cosine": 0.9995682835578918,
+          "rel_l2": 0.02942684479057789
+        },
+        "proj_r2c": {
+          "cosine": 0.9970136880874634,
+          "rel_l2": 0.07955197989940643
+        },
+        "score_heads": {
+          "cosine": 0.9999597072601318,
+          "rel_l2": 0.008976531215012074
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09169736504554749
+        },
+        "key_mlp": {
+          "cosine": 0.9848776459693909,
+          "rel_l2": 0.1732659488916397
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09293263405561447
+        },
+        "norms": {
+          "cosine": 0.9988287091255188,
+          "rel_l2": 0.05546388775110245
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.22751927375793457
+        },
+        "offset_conv": {
+          "cosine": 0.9213559627532959,
+          "rel_l2": 0.4169454574584961
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.494601845741272
+        },
+        "proj_inputs": {
+          "cosine": 0.8064934611320496,
+          "rel_l2": 0.7265106439590454
+        },
+        "proj_levels": {
+          "cosine": 0.9367275238037109,
+          "rel_l2": 0.36245667934417725
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.859772801399231
+        },
+        "score_heads": {
+          "cosine": 0.9680632948875427,
+          "rel_l2": 0.2568385601043701
+        }
+      },
+      "forward": {
+        "fused_rms": 1.151123285293579,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03785840511820507,
+            0.03874749659138911,
+            0.08034278482661594
+          ],
+          "level_rad_weight": [
+            0.07708680853158627,
+            0.08423120149254372,
+            0.089992236448374
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9166114229170368,
+          "null_rad_weight": 0.9895649255568266,
+          "radar_support_rate": 0.009780792639342669
+        },
+        "no_both": {
+          "fused_rms": 1.150844693183899,
+          "rel_l2_vs_ref": 0.027660089243672394
+        },
+        "no_i2r": {
+          "fused_rms": 1.1509321928024292,
+          "rel_l2_vs_ref": 0.027131618106166967
+        },
+        "no_r2c": {
+          "fused_rms": 1.151036262512207,
+          "rel_l2_vs_ref": 0.005635920356618492
+        }
+      },
+      "gamma": 0.9689104557037354,
+      "level_img_bias_mean": 0.001329062506556511,
+      "level_rad_bias_mean": 0.002367014065384865,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16241881251335144,
+        0.07111722230911255,
+        0.04249884933233261,
+        0.11313121020793915
+      ],
+      "null_rad": [
+        -0.03477708250284195,
+        -0.0487116202712059,
+        -0.008114620111882687,
+        -0.045547306537628174
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_14.pth",
+      "seconds": 4.432746887207031,
+      "weights": {
+        "gamma": {
+          "absmax": 0.49168679118156433,
+          "fro": 0.49168679118156433,
+          "n_param": 1,
+          "rms": 0.49168679118156433
+        },
+        "key_mlp": {
+          "absmax": 0.3537534773349762,
+          "fro": 6.729969024658203,
+          "n_param": 2176,
+          "rms": 0.14427250623703003
+        },
+        "level_bias": {
+          "absmax": 0.04140997678041458,
+          "fro": 0.09293263405561447,
+          "n_param": 24,
+          "rms": 0.018969794735312462
+        },
+        "norms": {
+          "absmax": 1.0547783374786377,
+          "fro": 10.993734359741211,
+          "n_param": 256,
+          "rms": 0.6871084570884705
+        },
+        "null_head": {
+          "absmax": 0.16241881251335144,
+          "fro": 0.22751927375793457,
+          "n_param": 8,
+          "rms": 0.0804402083158493
+        },
+        "offset_conv": {
+          "absmax": 0.5830230712890625,
+          "fro": 6.1672821044921875,
+          "n_param": 13912,
+          "rms": 0.052287645637989044
+        },
+        "proj_i2r": {
+          "absmax": 0.039414677768945694,
+          "fro": 1.494601845741272,
+          "n_param": 24960,
+          "rms": 0.009460261091589928,
+          "spectral": 0.3558538556098938,
+          "stable_rank": 17.539213180541992
+        },
+        "proj_inputs": {
+          "absmax": 0.14613758027553558,
+          "fro": 8.035155296325684,
+          "n_param": 41088,
+          "rms": 0.03964029252529144
+        },
+        "proj_levels": {
+          "absmax": 0.17135559022426605,
+          "fro": 11.691437721252441,
+          "n_param": 78208,
+          "rms": 0.041806358844041824
+        },
+        "proj_r2c": {
+          "absmax": 0.0754353255033493,
+          "fro": 1.859772801399231,
+          "n_param": 16640,
+          "rms": 0.014417276717722416,
+          "spectral": 0.5918641090393066,
+          "stable_rank": 9.844637870788574
+        },
+        "score_heads": {
+          "absmax": 0.6079210042953491,
+          "fro": 4.725959777832031,
+          "n_param": 453,
+          "rms": 0.2220449447631836
+        }
+      }
+    },
+    "ep15": {
+      "ckpt_epoch": 15,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0024458926636725664
+        },
+        "key_mlp": {
+          "cosine": 0.99996417760849,
+          "rel_l2": 0.008482317440211773
+        },
+        "level_bias": {
+          "cosine": 0.9993394613265991,
+          "rel_l2": 0.037299755960702896
+        },
+        "norms": {
+          "cosine": 0.9999974370002747,
+          "rel_l2": 0.0024281293153762817
+        },
+        "null_head": {
+          "cosine": 0.9998828768730164,
+          "rel_l2": 0.017018498852849007
+        },
+        "offset_conv": {
+          "cosine": 0.9997101426124573,
+          "rel_l2": 0.024198999628424644
+        },
+        "proj_i2r": {
+          "cosine": 0.9927278757095337,
+          "rel_l2": 0.1214001476764679
+        },
+        "proj_inputs": {
+          "cosine": 0.9994547963142395,
+          "rel_l2": 0.033299557864665985
+        },
+        "proj_levels": {
+          "cosine": 0.9996702671051025,
+          "rel_l2": 0.02573421783745289
+        },
+        "proj_r2c": {
+          "cosine": 0.9976646304130554,
+          "rel_l2": 0.06974727660417557
+        },
+        "score_heads": {
+          "cosine": 0.9999794960021973,
+          "rel_l2": 0.006416604854166508
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.08947575092315674
+        },
+        "key_mlp": {
+          "cosine": 0.984478771686554,
+          "rel_l2": 0.17552077770233154
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.093651182949543
+        },
+        "norms": {
+          "cosine": 0.9987702369689941,
+          "rel_l2": 0.05689114332199097
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.22918443381786346
+        },
+        "offset_conv": {
+          "cosine": 0.9189417362213135,
+          "rel_l2": 0.423940509557724
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.5072271823883057
+        },
+        "proj_inputs": {
+          "cosine": 0.8029958605766296,
+          "rel_l2": 0.7351048588752747
+        },
+        "proj_levels": {
+          "cosine": 0.9354403614997864,
+          "rel_l2": 0.36631059646606445
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.8816883563995361
+        },
+        "score_heads": {
+          "cosine": 0.9677552580833435,
+          "rel_l2": 0.2580052614212036
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1790903806686401,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.037344205079727064,
+            0.03845993128717569,
+            0.08118790657434216
+          ],
+          "level_rad_weight": [
+            0.07690030544453268,
+            0.08393336441412372,
+            0.09091994439762446
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9167977842372111,
+          "null_rad_weight": 0.9895679242719797,
+          "radar_support_rate": 0.009761541406816131
+        },
+        "no_both": {
+          "fused_rms": 1.1788456439971924,
+          "rel_l2_vs_ref": 0.026679449086315633
+        },
+        "no_i2r": {
+          "fused_rms": 1.178938388824463,
+          "rel_l2_vs_ref": 0.026113077492033492
+        },
+        "no_r2c": {
+          "fused_rms": 1.1789982318878174,
+          "rel_l2_vs_ref": 0.005751852225786431
+        }
+      },
+      "gamma": 0.9696568846702576,
+      "level_img_bias_mean": 0.001309673418290913,
+      "level_rad_bias_mean": 0.0023320692125707865,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16191858053207397,
+        0.07162774354219437,
+        0.04347847402095795,
+        0.11435279995203018
+      ],
+      "null_rad": [
+        -0.03697314113378525,
+        -0.04995935410261154,
+        -0.00943697802722454,
+        -0.04752258211374283
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_15.pth",
+      "seconds": 4.525952577590942,
+      "weights": {
+        "gamma": {
+          "absmax": 0.492889404296875,
+          "fro": 0.492889404296875,
+          "n_param": 1,
+          "rms": 0.492889404296875
+        },
+        "key_mlp": {
+          "absmax": 0.35552719235420227,
+          "fro": 6.7265520095825195,
+          "n_param": 2176,
+          "rms": 0.14419928193092346
+        },
+        "level_bias": {
+          "absmax": 0.04150598868727684,
+          "fro": 0.093651182949543,
+          "n_param": 24,
+          "rms": 0.019116466864943504
+        },
+        "norms": {
+          "absmax": 1.0550994873046875,
+          "fro": 10.984075546264648,
+          "n_param": 256,
+          "rms": 0.6865047216415405
+        },
+        "null_head": {
+          "absmax": 0.16191858053207397,
+          "fro": 0.22918443381786346,
+          "n_param": 8,
+          "rms": 0.08102893084287643
+        },
+        "offset_conv": {
+          "absmax": 0.585281491279602,
+          "fro": 6.180430889129639,
+          "n_param": 13912,
+          "rms": 0.05239911377429962
+        },
+        "proj_i2r": {
+          "absmax": 0.04005449637770653,
+          "fro": 1.5072271823883057,
+          "n_param": 24960,
+          "rms": 0.009540176950395107,
+          "spectral": 0.36034512519836426,
+          "stable_rank": 17.402976989746094
+        },
+        "proj_inputs": {
+          "absmax": 0.14611966907978058,
+          "fro": 8.065470695495605,
+          "n_param": 41088,
+          "rms": 0.0397898405790329
+        },
+        "proj_levels": {
+          "absmax": 0.17202314734458923,
+          "fro": 11.700541496276855,
+          "n_param": 78208,
+          "rms": 0.04183894768357277
+        },
+        "proj_r2c": {
+          "absmax": 0.0773257166147232,
+          "fro": 1.8816883563995361,
+          "n_param": 16640,
+          "rms": 0.014587169513106346,
+          "spectral": 0.5978697538375854,
+          "stable_rank": 9.8771333694458
+        },
+        "score_heads": {
+          "absmax": 0.6086153984069824,
+          "fro": 4.724701881408691,
+          "n_param": 453,
+          "rms": 0.22198586165905
+        }
+      }
+    },
+    "ep16": {
+      "ckpt_epoch": 16,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0032254799734801054
+        },
+        "key_mlp": {
+          "cosine": 0.9999772906303406,
+          "rel_l2": 0.006762715056538582
+        },
+        "level_bias": {
+          "cosine": 0.9995238184928894,
+          "rel_l2": 0.03085816279053688
+        },
+        "norms": {
+          "cosine": 0.9999977350234985,
+          "rel_l2": 0.002215482061728835
+        },
+        "null_head": {
+          "cosine": 0.9999197721481323,
+          "rel_l2": 0.013830555602908134
+        },
+        "offset_conv": {
+          "cosine": 0.9998090267181396,
+          "rel_l2": 0.019703974947333336
+        },
+        "proj_i2r": {
+          "cosine": 0.9948236346244812,
+          "rel_l2": 0.10215771943330765
+        },
+        "proj_inputs": {
+          "cosine": 0.9996240735054016,
+          "rel_l2": 0.027774179354310036
+        },
+        "proj_levels": {
+          "cosine": 0.9997576475143433,
+          "rel_l2": 0.022054998204112053
+        },
+        "proj_r2c": {
+          "cosine": 0.9984768629074097,
+          "rel_l2": 0.05628444254398346
+        },
+        "score_heads": {
+          "cosine": 0.9999820590019226,
+          "rel_l2": 0.005993776023387909
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09241262823343277
+        },
+        "key_mlp": {
+          "cosine": 0.9841540455818176,
+          "rel_l2": 0.1773335337638855
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09362407773733139
+        },
+        "norms": {
+          "cosine": 0.9987011551856995,
+          "rel_l2": 0.05833815783262253
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.23043960332870483
+        },
+        "offset_conv": {
+          "cosine": 0.9164907336235046,
+          "rel_l2": 0.43104857206344604
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.5152220726013184
+        },
+        "proj_inputs": {
+          "cosine": 0.7995290756225586,
+          "rel_l2": 0.7438101172447205
+        },
+        "proj_levels": {
+          "cosine": 0.934214174747467,
+          "rel_l2": 0.36992591619491577
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.899779200553894
+        },
+        "score_heads": {
+          "cosine": 0.967589795589447,
+          "rel_l2": 0.2586008310317993
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1973817348480225,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03690867218397015,
+            0.0389213678054289,
+            0.0812119812667904
+          ],
+          "level_rad_weight": [
+            0.0767075734640268,
+            0.0841528092541041,
+            0.09085006707680625
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.916113132575311,
+          "null_rad_weight": 0.9895269376834411,
+          "radar_support_rate": 0.009732372873976174
+        },
+        "no_both": {
+          "fused_rms": 1.1971344947814941,
+          "rel_l2_vs_ref": 0.026892745562443317
+        },
+        "no_i2r": {
+          "fused_rms": 1.197226643562317,
+          "rel_l2_vs_ref": 0.02633451727117635
+        },
+        "no_r2c": {
+          "fused_rms": 1.1972899436950684,
+          "rel_l2_vs_ref": 0.005716089260871991
+        }
+      },
+      "gamma": 0.9686702489852905,
+      "level_img_bias_mean": 0.0012975916033610702,
+      "level_rad_bias_mean": 0.0022924647200852633,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16262279450893402,
+        0.07099452614784241,
+        0.043650977313518524,
+        0.1148528978228569
+      ],
+      "null_rad": [
+        -0.0385563038289547,
+        -0.050139833241701126,
+        -0.01158544048666954,
+        -0.048832427710294724
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+      "seconds": 4.2018866539001465,
+      "weights": {
+        "gamma": {
+          "absmax": 0.4912995994091034,
+          "fro": 0.4912995994091034,
+          "n_param": 1,
+          "rms": 0.4912995994091034
+        },
+        "key_mlp": {
+          "absmax": 0.3552379608154297,
+          "fro": 6.72340202331543,
+          "n_param": 2176,
+          "rms": 0.14413174986839294
+        },
+        "level_bias": {
+          "absmax": 0.04151704162359238,
+          "fro": 0.09362407773733139,
+          "n_param": 24,
+          "rms": 0.01911093480885029
+        },
+        "norms": {
+          "absmax": 1.0560276508331299,
+          "fro": 10.977543830871582,
+          "n_param": 256,
+          "rms": 0.6860964894294739
+        },
+        "null_head": {
+          "absmax": 0.16262279450893402,
+          "fro": 0.23043960332870483,
+          "n_param": 8,
+          "rms": 0.08147270232439041
+        },
+        "offset_conv": {
+          "absmax": 0.5861088633537292,
+          "fro": 6.195070266723633,
+          "n_param": 13912,
+          "rms": 0.052523232996463776
+        },
+        "proj_i2r": {
+          "absmax": 0.0409797728061676,
+          "fro": 1.5152220726013184,
+          "n_param": 24960,
+          "rms": 0.009590782225131989,
+          "spectral": 0.3575938045978546,
+          "stable_rank": 17.861448287963867
+        },
+        "proj_inputs": {
+          "absmax": 0.14897702634334564,
+          "fro": 8.097851753234863,
+          "n_param": 41088,
+          "rms": 0.039949603378772736
+        },
+        "proj_levels": {
+          "absmax": 0.17046597599983215,
+          "fro": 11.708361625671387,
+          "n_param": 78208,
+          "rms": 0.041866857558488846
+        },
+        "proj_r2c": {
+          "absmax": 0.07828942686319351,
+          "fro": 1.899779200553894,
+          "n_param": 16640,
+          "rms": 0.014727413654327393,
+          "spectral": 0.6058865189552307,
+          "stable_rank": 9.803925514221191
+        },
+        "score_heads": {
+          "absmax": 0.6084249019622803,
+          "fro": 4.723433971405029,
+          "n_param": 453,
+          "rms": 0.2219262719154358
+        }
+      }
+    },
+    "ep17": {
+      "ckpt_epoch": 17,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0007830015965737402
+        },
+        "key_mlp": {
+          "cosine": 0.9999829530715942,
+          "rel_l2": 0.005854032933712006
+        },
+        "level_bias": {
+          "cosine": 0.9991501569747925,
+          "rel_l2": 0.043360669165849686
+        },
+        "norms": {
+          "cosine": 0.999998927116394,
+          "rel_l2": 0.0015955277485772967
+        },
+        "null_head": {
+          "cosine": 0.9999273419380188,
+          "rel_l2": 0.01340499147772789
+        },
+        "offset_conv": {
+          "cosine": 0.9998176097869873,
+          "rel_l2": 0.01929647848010063
+        },
+        "proj_i2r": {
+          "cosine": 0.996363639831543,
+          "rel_l2": 0.08597421646118164
+        },
+        "proj_inputs": {
+          "cosine": 0.999764621257782,
+          "rel_l2": 0.02205032669007778
+        },
+        "proj_levels": {
+          "cosine": 0.9998392462730408,
+          "rel_l2": 0.01793074421584606
+        },
+        "proj_r2c": {
+          "cosine": 0.9990056157112122,
+          "rel_l2": 0.04507456719875336
+        },
+        "score_heads": {
+          "cosine": 0.9999724626541138,
+          "rel_l2": 0.007455491926521063
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09312327206134796
+        },
+        "key_mlp": {
+          "cosine": 0.9839968085289001,
+          "rel_l2": 0.17820769548416138
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09228430688381195
+        },
+        "norms": {
+          "cosine": 0.9986603856086731,
+          "rel_l2": 0.05926212668418884
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.22907575964927673
+        },
+        "offset_conv": {
+          "cosine": 0.9138848781585693,
+          "rel_l2": 0.43856358528137207
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.5271075963974
+        },
+        "proj_inputs": {
+          "cosine": 0.7965571284294128,
+          "rel_l2": 0.7513238191604614
+        },
+        "proj_levels": {
+          "cosine": 0.9334554672241211,
+          "rel_l2": 0.3721715211868286
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.9105539321899414
+        },
+        "score_heads": {
+          "cosine": 0.9679450988769531,
+          "rel_l2": 0.25699809193611145
+        }
+      },
+      "forward": {
+        "fused_rms": 1.153242588043213,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03775146045402725,
+            0.03906771831068109,
+            0.08021039857107394
+          ],
+          "level_rad_weight": [
+            0.07736835651613745,
+            0.08398118333194489,
+            0.09100552801857285
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9147557389534111,
+          "null_rad_weight": 0.9894688812328175,
+          "radar_support_rate": 0.009762124775277192
+        },
+        "no_both": {
+          "fused_rms": 1.1529957056045532,
+          "rel_l2_vs_ref": 0.026977469619562437
+        },
+        "no_i2r": {
+          "fused_rms": 1.1530877351760864,
+          "rel_l2_vs_ref": 0.026391518040182464
+        },
+        "no_r2c": {
+          "fused_rms": 1.1531509160995483,
+          "rel_l2_vs_ref": 0.005859685977086317
+        }
+      },
+      "gamma": 0.9684315919876099,
+      "level_img_bias_mean": 0.0012459433637559414,
+      "level_rad_bias_mean": 0.0022468140814453363,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1599784642457962,
+        0.07085094600915909,
+        0.04359835013747215,
+        0.11495658755302429
+      ],
+      "null_rad": [
+        -0.03968145698308945,
+        -0.05045735836029053,
+        -0.011986540630459785,
+        -0.049826350063085556
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_17.pth",
+      "seconds": 4.344603061676025,
+      "weights": {
+        "gamma": {
+          "absmax": 0.490914911031723,
+          "fro": 0.490914911031723,
+          "n_param": 1,
+          "rms": 0.490914911031723
+        },
+        "key_mlp": {
+          "absmax": 0.3562453091144562,
+          "fro": 6.720617771148682,
+          "n_param": 2176,
+          "rms": 0.1440720558166504
+        },
+        "level_bias": {
+          "absmax": 0.04200061783194542,
+          "fro": 0.09228430688381195,
+          "n_param": 24,
+          "rms": 0.018837453797459602
+        },
+        "norms": {
+          "absmax": 1.0560331344604492,
+          "fro": 10.971705436706543,
+          "n_param": 256,
+          "rms": 0.6857315897941589
+        },
+        "null_head": {
+          "absmax": 0.1599784642457962,
+          "fro": 0.22907575964927673,
+          "n_param": 8,
+          "rms": 0.0809905081987381
+        },
+        "offset_conv": {
+          "absmax": 0.5872616767883301,
+          "fro": 6.2111968994140625,
+          "n_param": 13912,
+          "rms": 0.052659954875707626
+        },
+        "proj_i2r": {
+          "absmax": 0.04203968495130539,
+          "fro": 1.5271075963974,
+          "n_param": 24960,
+          "rms": 0.009666011668741703,
+          "spectral": 0.35788413882255554,
+          "stable_rank": 18.114797592163086
+        },
+        "proj_inputs": {
+          "absmax": 0.151044562458992,
+          "fro": 8.12639045715332,
+          "n_param": 41088,
+          "rms": 0.040090397000312805
+        },
+        "proj_levels": {
+          "absmax": 0.17038846015930176,
+          "fro": 11.71400260925293,
+          "n_param": 78208,
+          "rms": 0.041887056082487106
+        },
+        "proj_r2c": {
+          "absmax": 0.07963109761476517,
+          "fro": 1.9105539321899414,
+          "n_param": 16640,
+          "rms": 0.014810938388109207,
+          "spectral": 0.606451690196991,
+          "stable_rank": 9.896422386169434
+        },
+        "score_heads": {
+          "absmax": 0.6073445081710815,
+          "fro": 4.719268321990967,
+          "n_param": 453,
+          "rms": 0.2217305451631546
+        }
+      }
+    },
+    "ep18": {
+      "ckpt_epoch": 18,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0032881726510822773
+        },
+        "key_mlp": {
+          "cosine": 0.9999905228614807,
+          "rel_l2": 0.0043819863349199295
+        },
+        "level_bias": {
+          "cosine": 0.9996758103370667,
+          "rel_l2": 0.03082624264061451
+        },
+        "norms": {
+          "cosine": 0.9999992847442627,
+          "rel_l2": 0.0013117726193740964
+        },
+        "null_head": {
+          "cosine": 0.9999815821647644,
+          "rel_l2": 0.0076113250106573105
+        },
+        "offset_conv": {
+          "cosine": 0.999880850315094,
+          "rel_l2": 0.015552790835499763
+        },
+        "proj_i2r": {
+          "cosine": 0.9976376295089722,
+          "rel_l2": 0.06882461905479431
+        },
+        "proj_inputs": {
+          "cosine": 0.9998583197593689,
+          "rel_l2": 0.016999220475554466
+        },
+        "proj_levels": {
+          "cosine": 0.9998940825462341,
+          "rel_l2": 0.014584299176931381
+        },
+        "proj_r2c": {
+          "cosine": 0.9993037581443787,
+          "rel_l2": 0.037598222494125366
+        },
+        "score_heads": {
+          "cosine": 0.9999915957450867,
+          "rel_l2": 0.004101927392184734
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09610524028539658
+        },
+        "key_mlp": {
+          "cosine": 0.9837673306465149,
+          "rel_l2": 0.17947159707546234
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.0938585102558136
+        },
+        "norms": {
+          "cosine": 0.9986265301704407,
+          "rel_l2": 0.060038648545742035
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.230126291513443
+        },
+        "offset_conv": {
+          "cosine": 0.9122887849807739,
+          "rel_l2": 0.443183958530426
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.5297969579696655
+        },
+        "proj_inputs": {
+          "cosine": 0.7948189377784729,
+          "rel_l2": 0.7556435465812683
+        },
+        "proj_levels": {
+          "cosine": 0.9327728748321533,
+          "rel_l2": 0.374156653881073
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.9181112051010132
+        },
+        "score_heads": {
+          "cosine": 0.9674855470657349,
+          "rel_l2": 0.2588772177696228
+        }
+      },
+      "forward": {
+        "fused_rms": 1.155541181564331,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03702137143692734,
+            0.03912185786042714,
+            0.08088245482841594
+          ],
+          "level_rad_weight": [
+            0.07706589711631961,
+            0.08383773333362994,
+            0.09153369388108007
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9153818600658625,
+          "null_rad_weight": 0.9894598223771922,
+          "radar_support_rate": 0.009758041182806142
+        },
+        "no_both": {
+          "fused_rms": 1.155311942100525,
+          "rel_l2_vs_ref": 0.026386185320397323
+        },
+        "no_i2r": {
+          "fused_rms": 1.1554094552993774,
+          "rel_l2_vs_ref": 0.025776873962381035
+        },
+        "no_r2c": {
+          "fused_rms": 1.1554443836212158,
+          "rel_l2_vs_ref": 0.005926572590955695
+        }
+      },
+      "gamma": 0.967430591583252,
+      "level_img_bias_mean": 0.001325668185018003,
+      "level_rad_bias_mean": 0.0022784455213695765,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1603371948003769,
+        0.07150854915380478,
+        0.04375389218330383,
+        0.11530987173318863
+      ],
+      "null_rad": [
+        -0.03984164819121361,
+        -0.05055343732237816,
+        -0.012510819360613823,
+        -0.05124766752123833
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_18.pth",
+      "seconds": 4.092566013336182,
+      "weights": {
+        "gamma": {
+          "absmax": 0.4893006980419159,
+          "fro": 0.4893006980419159,
+          "n_param": 1,
+          "rms": 0.4893006980419159
+        },
+        "key_mlp": {
+          "absmax": 0.35651060938835144,
+          "fro": 6.718682289123535,
+          "n_param": 2176,
+          "rms": 0.1440305858850479
+        },
+        "level_bias": {
+          "absmax": 0.04288330301642418,
+          "fro": 0.0938585102558136,
+          "n_param": 24,
+          "rms": 0.01915878802537918
+        },
+        "norms": {
+          "absmax": 1.0561059713363647,
+          "fro": 10.966485977172852,
+          "n_param": 256,
+          "rms": 0.6854053735733032
+        },
+        "null_head": {
+          "absmax": 0.1603371948003769,
+          "fro": 0.230126291513443,
+          "n_param": 8,
+          "rms": 0.08136192709207535
+        },
+        "offset_conv": {
+          "absmax": 0.5886780619621277,
+          "fro": 6.221897602081299,
+          "n_param": 13912,
+          "rms": 0.05275069177150726
+        },
+        "proj_i2r": {
+          "absmax": 0.041473694145679474,
+          "fro": 1.5297969579696655,
+          "n_param": 24960,
+          "rms": 0.009683038108050823,
+          "spectral": 0.3581160604953766,
+          "stable_rank": 18.161468505859375
+        },
+        "proj_inputs": {
+          "absmax": 0.15324974060058594,
+          "fro": 8.142334938049316,
+          "n_param": 41088,
+          "rms": 0.04016905277967453
+        },
+        "proj_levels": {
+          "absmax": 0.17037688195705414,
+          "fro": 11.718118667602539,
+          "n_param": 78208,
+          "rms": 0.04190176725387573
+        },
+        "proj_r2c": {
+          "absmax": 0.07944038510322571,
+          "fro": 1.9181112051010132,
+          "n_param": 16640,
+          "rms": 0.014869528822600842,
+          "spectral": 0.6091364622116089,
+          "stable_rank": 9.88723373413086
+        },
+        "score_heads": {
+          "absmax": 0.6078670620918274,
+          "fro": 4.720495223999023,
+          "n_param": 453,
+          "rms": 0.2217882126569748
+        }
+      }
+    },
+    "ep19": {
+      "ckpt_epoch": 19,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0017043882980942726
+        },
+        "key_mlp": {
+          "cosine": 0.9999927878379822,
+          "rel_l2": 0.0038234025705605745
+        },
+        "level_bias": {
+          "cosine": 0.9997443556785583,
+          "rel_l2": 0.022653721272945404
+        },
+        "norms": {
+          "cosine": 0.9999995827674866,
+          "rel_l2": 0.0010927109979093075
+        },
+        "null_head": {
+          "cosine": 0.9999604225158691,
+          "rel_l2": 0.0089334137737751
+        },
+        "offset_conv": {
+          "cosine": 0.9999412298202515,
+          "rel_l2": 0.0109155448153615
+        },
+        "proj_i2r": {
+          "cosine": 0.9985228180885315,
+          "rel_l2": 0.05442821979522705
+        },
+        "proj_inputs": {
+          "cosine": 0.9998998045921326,
+          "rel_l2": 0.01427242811769247
+        },
+        "proj_levels": {
+          "cosine": 0.9999362230300903,
+          "rel_l2": 0.011302360333502293
+        },
+        "proj_r2c": {
+          "cosine": 0.9995903372764587,
+          "rel_l2": 0.02885003760457039
+        },
+        "score_heads": {
+          "cosine": 0.9999921917915344,
+          "rel_l2": 0.003954552114009857
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0976458266377449
+        },
+        "key_mlp": {
+          "cosine": 0.9835970401763916,
+          "rel_l2": 0.18040399253368378
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09396541118621826
+        },
+        "norms": {
+          "cosine": 0.998594343662262,
+          "rel_l2": 0.06072310358285904
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.2303050458431244
+        },
+        "offset_conv": {
+          "cosine": 0.9112894535064697,
+          "rel_l2": 0.44605037569999695
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.532127022743225
+        },
+        "proj_inputs": {
+          "cosine": 0.793285608291626,
+          "rel_l2": 0.7594087719917297
+        },
+        "proj_levels": {
+          "cosine": 0.9322971701622009,
+          "rel_l2": 0.3755239248275757
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.9241617918014526
+        },
+        "score_heads": {
+          "cosine": 0.96756911277771,
+          "rel_l2": 0.25845831632614136
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1363418102264404,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03696306897889213,
+            0.039339236892579545,
+            0.08071540856929751
+          ],
+          "level_rad_weight": [
+            0.07711273150211434,
+            0.08385717601814667,
+            0.09158934421365549
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.914435072925516,
+          "null_rad_weight": 0.9894086839553311,
+          "radar_support_rate": 0.009765625002077604
+        },
+        "no_both": {
+          "fused_rms": 1.1361123323440552,
+          "rel_l2_vs_ref": 0.026742499279258654
+        },
+        "no_i2r": {
+          "fused_rms": 1.1362043619155884,
+          "rel_l2_vs_ref": 0.02615978634356687
+        },
+        "no_r2c": {
+          "fused_rms": 1.1362502574920654,
+          "rel_l2_vs_ref": 0.005836633868865486
+        }
+      },
+      "gamma": 0.966913640499115,
+      "level_img_bias_mean": 0.001300038187764585,
+      "level_rad_bias_mean": 0.002261546440422535,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.16022683680057526,
+        0.07020137459039688,
+        0.04405617341399193,
+        0.11545488983392715
+      ],
+      "null_rad": [
+        -0.04083925113081932,
+        -0.05137065425515175,
+        -0.013096652925014496,
+        -0.05186961963772774
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_19.pth",
+      "seconds": 4.151773452758789,
+      "weights": {
+        "gamma": {
+          "absmax": 0.488466739654541,
+          "fro": 0.488466739654541,
+          "n_param": 1,
+          "rms": 0.488466739654541
+        },
+        "key_mlp": {
+          "absmax": 0.3565462529659271,
+          "fro": 6.716611385345459,
+          "n_param": 2176,
+          "rms": 0.14398618042469025
+        },
+        "level_bias": {
+          "absmax": 0.04306480661034584,
+          "fro": 0.09396541118621826,
+          "n_param": 24,
+          "rms": 0.01918060891330242
+        },
+        "norms": {
+          "absmax": 1.0551615953445435,
+          "fro": 10.962590217590332,
+          "n_param": 256,
+          "rms": 0.6851619482040405
+        },
+        "null_head": {
+          "absmax": 0.16022683680057526,
+          "fro": 0.2303050458431244,
+          "n_param": 8,
+          "rms": 0.08142513036727905
+        },
+        "offset_conv": {
+          "absmax": 0.5890499949455261,
+          "fro": 6.228418350219727,
+          "n_param": 13912,
+          "rms": 0.05280596390366554
+        },
+        "proj_i2r": {
+          "absmax": 0.041362304240465164,
+          "fro": 1.532127022743225,
+          "n_param": 24960,
+          "rms": 0.00969778560101986,
+          "spectral": 0.3571864068508148,
+          "stable_rank": 18.3107967376709
+        },
+        "proj_inputs": {
+          "absmax": 0.15359726548194885,
+          "fro": 8.155964851379395,
+          "n_param": 41088,
+          "rms": 0.040236275643110275
+        },
+        "proj_levels": {
+          "absmax": 0.16996139287948608,
+          "fro": 11.720513343811035,
+          "n_param": 78208,
+          "rms": 0.041910320520401
+        },
+        "proj_r2c": {
+          "absmax": 0.07998289167881012,
+          "fro": 1.9241617918014526,
+          "n_param": 16640,
+          "rms": 0.014916432090103626,
+          "spectral": 0.6074630618095398,
+          "stable_rank": 10.005133628845215
+        },
+        "score_heads": {
+          "absmax": 0.6071622967720032,
+          "fro": 4.718586444854736,
+          "n_param": 453,
+          "rms": 0.22169852256774902
+        }
+      }
+    },
+    "ep2": {
+      "ckpt_epoch": 2,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.006997024640440941
+        },
+        "key_mlp": {
+          "cosine": 0.9994461536407471,
+          "rel_l2": 0.03331826254725456
+        },
+        "level_bias": {
+          "cosine": 0.7531636953353882,
+          "rel_l2": 0.903863251209259
+        },
+        "norms": {
+          "cosine": 0.9999761581420898,
+          "rel_l2": 0.007457347586750984
+        },
+        "null_head": {
+          "cosine": 0.9889550805091858,
+          "rel_l2": 1.1252880096435547
+        },
+        "offset_conv": {
+          "cosine": 0.9962387681007385,
+          "rel_l2": 0.08694899827241898
+        },
+        "proj_i2r": {
+          "cosine": 0.7704585194587708,
+          "rel_l2": 0.8426253199577332
+        },
+        "proj_inputs": {
+          "cosine": 0.990321695804596,
+          "rel_l2": 0.1416226029396057
+        },
+        "proj_levels": {
+          "cosine": 0.9959825873374939,
+          "rel_l2": 0.08978165686130524
+        },
+        "proj_r2c": {
+          "cosine": 0.8688540458679199,
+          "rel_l2": 0.7661954760551453
+        },
+        "score_heads": {
+          "cosine": 0.9991635084152222,
+          "rel_l2": 0.040892742574214935
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.015536025166511536
+        },
+        "key_mlp": {
+          "cosine": 0.9976314306259155,
+          "rel_l2": 0.06878772377967834
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.02690982259809971
+        },
+        "norms": {
+          "cosine": 0.9999039173126221,
+          "rel_l2": 0.014567031525075436
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.06815354526042938
+        },
+        "offset_conv": {
+          "cosine": 0.988201379776001,
+          "rel_l2": 0.15425021946430206
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 0.7245506644248962
+        },
+        "proj_inputs": {
+          "cosine": 0.9617241621017456,
+          "rel_l2": 0.2849392592906952
+        },
+        "proj_levels": {
+          "cosine": 0.9846775531768799,
+          "rel_l2": 0.17580047249794006
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 0.8224101662635803
+        },
+        "score_heads": {
+          "cosine": 0.9969647526741028,
+          "rel_l2": 0.0779067873954773
+        }
+      },
+      "forward": {
+        "fused_rms": 1.0929616689682007,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.042081235889612455,
+            0.04220119023638841,
+            0.07171827840553141
+          ],
+          "level_rad_weight": [
+            0.08250492076659875,
+            0.08066860343059225,
+            0.07755379930968656
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.829365486444921,
+          "null_rad_weight": 0.9883644213385907,
+          "radar_support_rate": 0.009966887880824372
+        },
+        "no_both": {
+          "fused_rms": 1.0921834707260132,
+          "rel_l2_vs_ref": 0.0400533543589301
+        },
+        "no_i2r": {
+          "fused_rms": 1.092287302017212,
+          "rel_l2_vs_ref": 0.039597316622598834
+        },
+        "no_r2c": {
+          "fused_rms": 1.0928575992584229,
+          "rel_l2_vs_ref": 0.006229051156392361
+        }
+      },
+      "gamma": 0.9946920871734619,
+      "level_img_bias_mean": -6.834760279161856e-05,
+      "level_rad_bias_mean": -0.00010173868940910324,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.04996543005108833,
+        0.018318209797143936,
+        0.005980652291327715,
+        0.033097658306360245
+      ],
+      "null_rad": [
+        -0.010929092764854431,
+        -0.016141043975949287,
+        -0.0038872845470905304,
+        -0.016926081851124763
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_2.pth",
+      "seconds": 6.285945177078247,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5329148173332214,
+          "fro": 0.5329148173332214,
+          "n_param": 1,
+          "rms": 0.5329148173332214
+        },
+        "key_mlp": {
+          "absmax": 0.27457404136657715,
+          "fro": 6.82914400100708,
+          "n_param": 2176,
+          "rms": 0.14639855921268463
+        },
+        "level_bias": {
+          "absmax": 0.014035358093678951,
+          "fro": 0.02690982259809971,
+          "n_param": 24,
+          "rms": 0.005492944270372391
+        },
+        "norms": {
+          "absmax": 1.0271698236465454,
+          "fro": 11.26214599609375,
+          "n_param": 256,
+          "rms": 0.7038841247558594
+        },
+        "null_head": {
+          "absmax": 0.04996543005108833,
+          "fro": 0.06815354526042938,
+          "n_param": 8,
+          "rms": 0.024095917120575905
+        },
+        "offset_conv": {
+          "absmax": 0.5600003600120544,
+          "fro": 5.789670467376709,
+          "n_param": 13912,
+          "rms": 0.049086157232522964
+        },
+        "proj_i2r": {
+          "absmax": 0.023453518748283386,
+          "fro": 0.7245506644248962,
+          "n_param": 24960,
+          "rms": 0.004586131777614355,
+          "spectral": 0.2144303321838379,
+          "stable_rank": 11.150869369506836
+        },
+        "proj_inputs": {
+          "absmax": 0.0941784456372261,
+          "fro": 6.800185203552246,
+          "n_param": 41088,
+          "rms": 0.033547744154930115
+        },
+        "proj_levels": {
+          "absmax": 0.15103967487812042,
+          "fro": 11.421592712402344,
+          "n_param": 78208,
+          "rms": 0.04084143415093422
+        },
+        "proj_r2c": {
+          "absmax": 0.03957497701048851,
+          "fro": 0.8224101662635803,
+          "n_param": 16640,
+          "rms": 0.006375464610755444,
+          "spectral": 0.31353917717933655,
+          "stable_rank": 6.829492092132568
+        },
+        "score_heads": {
+          "absmax": 0.5453019738197327,
+          "fro": 4.615251064300537,
+          "n_param": 453,
+          "rms": 0.216843381524086
+        }
+      }
+    },
+    "ep20": {
+      "ckpt_epoch": 20,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.0006421511061489582
+        },
+        "key_mlp": {
+          "cosine": 0.9999967813491821,
+          "rel_l2": 0.0025230245664715767
+        },
+        "level_bias": {
+          "cosine": 0.9998870491981506,
+          "rel_l2": 0.015192225575447083
+        },
+        "norms": {
+          "cosine": 0.9999998211860657,
+          "rel_l2": 0.0006855469546280801
+        },
+        "null_head": {
+          "cosine": 0.9999856352806091,
+          "rel_l2": 0.005644379183650017
+        },
+        "offset_conv": {
+          "cosine": 0.9999696016311646,
+          "rel_l2": 0.007801261264830828
+        },
+        "proj_i2r": {
+          "cosine": 0.9992316365242004,
+          "rel_l2": 0.03924757242202759
+        },
+        "proj_inputs": {
+          "cosine": 0.999951958656311,
+          "rel_l2": 0.00986043643206358
+        },
+        "proj_levels": {
+          "cosine": 0.9999633431434631,
+          "rel_l2": 0.008578702807426453
+        },
+        "proj_r2c": {
+          "cosine": 0.999785304069519,
+          "rel_l2": 0.020832287147641182
+        },
+        "score_heads": {
+          "cosine": 0.9999945759773254,
+          "rel_l2": 0.0033048256300389767
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09822528064250946
+        },
+        "key_mlp": {
+          "cosine": 0.9835196137428284,
+          "rel_l2": 0.1808266043663025
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.0941605493426323
+        },
+        "norms": {
+          "cosine": 0.9985813498497009,
+          "rel_l2": 0.061045434325933456
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.2298983335494995
+        },
+        "offset_conv": {
+          "cosine": 0.9110046625137329,
+          "rel_l2": 0.44680604338645935
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.533735990524292
+        },
+        "proj_inputs": {
+          "cosine": 0.7925074100494385,
+          "rel_l2": 0.7613568902015686
+        },
+        "proj_levels": {
+          "cosine": 0.9319187998771667,
+          "rel_l2": 0.3766120672225952
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.9277973175048828
+        },
+        "score_heads": {
+          "cosine": 0.9677742123603821,
+          "rel_l2": 0.25754377245903015
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1403526067733765,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03706242738590935,
+            0.039289062811988615,
+            0.0806771151636913
+          ],
+          "level_rad_weight": [
+            0.07717261758878863,
+            0.08383689465039057,
+            0.09166698359017535
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9134857759954521,
+          "null_rad_weight": 0.9893680828430979,
+          "radar_support_rate": 0.009758624551840933
+        },
+        "no_both": {
+          "fused_rms": 1.1401335000991821,
+          "rel_l2_vs_ref": 0.026908713466842604
+        },
+        "no_i2r": {
+          "fused_rms": 1.1402294635772705,
+          "rel_l2_vs_ref": 0.026308940302013008
+        },
+        "no_r2c": {
+          "fused_rms": 1.1402575969696045,
+          "rel_l2_vs_ref": 0.005983068730705836
+        }
+      },
+      "gamma": 0.9667192101478577,
+      "level_img_bias_mean": 0.0012717475183308125,
+      "level_rad_bias_mean": 0.0022737893741577864,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1595037281513214,
+        0.06966956704854965,
+        0.04396800696849823,
+        0.11535166203975677
+      ],
+      "null_rad": [
+        -0.041193656623363495,
+        -0.05183940753340721,
+        -0.01351283211261034,
+        -0.052458807826042175
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_20.pth",
+      "seconds": 4.330954074859619,
+      "weights": {
+        "gamma": {
+          "absmax": 0.4881530702114105,
+          "fro": 0.4881530702114105,
+          "n_param": 1,
+          "rms": 0.4881530702114105
+        },
+        "key_mlp": {
+          "absmax": 0.3563975989818573,
+          "fro": 6.71553373336792,
+          "n_param": 2176,
+          "rms": 0.1439630538225174
+        },
+        "level_bias": {
+          "absmax": 0.043456364423036575,
+          "fro": 0.0941605493426323,
+          "n_param": 24,
+          "rms": 0.019220441579818726
+        },
+        "norms": {
+          "absmax": 1.0550403594970703,
+          "fro": 10.959943771362305,
+          "n_param": 256,
+          "rms": 0.684996485710144
+        },
+        "null_head": {
+          "absmax": 0.1595037281513214,
+          "fro": 0.2298983335494995,
+          "n_param": 8,
+          "rms": 0.08128133416175842
+        },
+        "offset_conv": {
+          "absmax": 0.5895512700080872,
+          "fro": 6.2293853759765625,
+          "n_param": 13912,
+          "rms": 0.052814166992902756
+        },
+        "proj_i2r": {
+          "absmax": 0.04031972959637642,
+          "fro": 1.533735990524292,
+          "n_param": 24960,
+          "rms": 0.009707968682050705,
+          "spectral": 0.3548780381679535,
+          "stable_rank": 18.58985137939453
+        },
+        "proj_inputs": {
+          "absmax": 0.15332265198230743,
+          "fro": 8.16329288482666,
+          "n_param": 41088,
+          "rms": 0.040272440761327744
+        },
+        "proj_levels": {
+          "absmax": 0.17038337886333466,
+          "fro": 11.722489356994629,
+          "n_param": 78208,
+          "rms": 0.04191740229725838
+        },
+        "proj_r2c": {
+          "absmax": 0.08039787411689758,
+          "fro": 1.9277973175048828,
+          "n_param": 16640,
+          "rms": 0.01494461577385664,
+          "spectral": 0.6077485680580139,
+          "stable_rank": 10.033394813537598
+        },
+        "score_heads": {
+          "absmax": 0.6063761115074158,
+          "fro": 4.716341495513916,
+          "n_param": 453,
+          "rms": 0.22159305214881897
+        }
+      }
+    },
+    "ep21": {
+      "ckpt_epoch": 21,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.000702332821674645
+        },
+        "key_mlp": {
+          "cosine": 0.999998152256012,
+          "rel_l2": 0.0018205433152616024
+        },
+        "level_bias": {
+          "cosine": 0.9999365210533142,
+          "rel_l2": 0.011771696619689465
+        },
+        "norms": {
+          "cosine": 0.9999998807907104,
+          "rel_l2": 0.0005666923243552446
+        },
+        "null_head": {
+          "cosine": 0.9999887943267822,
+          "rel_l2": 0.004851613659411669
+        },
+        "offset_conv": {
+          "cosine": 0.9999866485595703,
+          "rel_l2": 0.005216642282903194
+        },
+        "proj_i2r": {
+          "cosine": 0.9996457695960999,
+          "rel_l2": 0.026625249534845352
+        },
+        "proj_inputs": {
+          "cosine": 0.9999788403511047,
+          "rel_l2": 0.006567096337676048
+        },
+        "proj_levels": {
+          "cosine": 0.9999833703041077,
+          "rel_l2": 0.0057676490396261215
+        },
+        "proj_r2c": {
+          "cosine": 0.999898374080658,
+          "rel_l2": 0.014309929683804512
+        },
+        "score_heads": {
+          "cosine": 0.9999985694885254,
+          "rel_l2": 0.0017141198040917516
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.09885862469673157
+        },
+        "key_mlp": {
+          "cosine": 0.9834601283073425,
+          "rel_l2": 0.18115055561065674
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.09383279085159302
+        },
+        "norms": {
+          "cosine": 0.9985661506652832,
+          "rel_l2": 0.0613686740398407
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.22966019809246063
+        },
+        "offset_conv": {
+          "cosine": 0.9103978276252747,
+          "rel_l2": 0.44851309061050415
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.5342302322387695
+        },
+        "proj_inputs": {
+          "cosine": 0.7919414043426514,
+          "rel_l2": 0.7627186179161072
+        },
+        "proj_levels": {
+          "cosine": 0.9317277073860168,
+          "rel_l2": 0.37714797258377075
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.9300105571746826
+        },
+        "score_heads": {
+          "cosine": 0.9678099155426025,
+          "rel_l2": 0.2573487162590027
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1374540328979492,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.037124958333282276,
+            0.03919746415698489,
+            0.08070637848063537
+          ],
+          "level_rad_weight": [
+            0.07698481255116357,
+            0.08383980417888937,
+            0.0917871272660961
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9134052793585485,
+          "null_rad_weight": 0.9893802727529225,
+          "radar_support_rate": 0.009752207475846101
+        },
+        "no_both": {
+          "fused_rms": 1.1372337341308594,
+          "rel_l2_vs_ref": 0.026773251468462378
+        },
+        "no_i2r": {
+          "fused_rms": 1.1373265981674194,
+          "rel_l2_vs_ref": 0.02618525032986801
+        },
+        "no_r2c": {
+          "fused_rms": 1.1373618841171265,
+          "rel_l2_vs_ref": 0.005887460909285987
+        }
+      },
+      "gamma": 0.9665067791938782,
+      "level_img_bias_mean": 0.001272554975003004,
+      "level_rad_bias_mean": 0.0022776976693421602,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1587224304676056,
+        0.06969363242387772,
+        0.04414782300591469,
+        0.11545765399932861
+      ],
+      "null_rad": [
+        -0.04130503535270691,
+        -0.051875270903110504,
+        -0.013748632743954659,
+        -0.05318005755543709
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_21.pth",
+      "seconds": 4.02376127243042,
+      "weights": {
+        "gamma": {
+          "absmax": 0.4878102242946625,
+          "fro": 0.4878102242946625,
+          "n_param": 1,
+          "rms": 0.4878102242946625
+        },
+        "key_mlp": {
+          "absmax": 0.35652032494544983,
+          "fro": 6.714911937713623,
+          "n_param": 2176,
+          "rms": 0.1439497321844101
+        },
+        "level_bias": {
+          "absmax": 0.04354481026530266,
+          "fro": 0.09383279085159302,
+          "n_param": 24,
+          "rms": 0.019153539091348648
+        },
+        "norms": {
+          "absmax": 1.0550792217254639,
+          "fro": 10.95800495147705,
+          "n_param": 256,
+          "rms": 0.6848753094673157
+        },
+        "null_head": {
+          "absmax": 0.1587224304676056,
+          "fro": 0.22966019809246063,
+          "n_param": 8,
+          "rms": 0.08119714260101318
+        },
+        "offset_conv": {
+          "absmax": 0.5896901488304138,
+          "fro": 6.232945919036865,
+          "n_param": 13912,
+          "rms": 0.05284435674548149
+        },
+        "proj_i2r": {
+          "absmax": 0.04042023792862892,
+          "fro": 1.5342302322387695,
+          "n_param": 24960,
+          "rms": 0.009711095131933689,
+          "spectral": 0.355072557926178,
+          "stable_rank": 18.580490112304688
+        },
+        "proj_inputs": {
+          "absmax": 0.1538195013999939,
+          "fro": 8.168037414550781,
+          "n_param": 41088,
+          "rms": 0.04029584303498268
+        },
+        "proj_levels": {
+          "absmax": 0.17004390060901642,
+          "fro": 11.723054885864258,
+          "n_param": 78208,
+          "rms": 0.04191940650343895
+        },
+        "proj_r2c": {
+          "absmax": 0.08038187026977539,
+          "fro": 1.9300105571746826,
+          "n_param": 16640,
+          "rms": 0.014961770735681057,
+          "spectral": 0.6081199645996094,
+          "stable_rank": 10.044332504272461
+        },
+        "score_heads": {
+          "absmax": 0.6061757206916809,
+          "fro": 4.715165138244629,
+          "n_param": 453,
+          "rms": 0.221537783741951
+        }
+      }
+    },
+    "ep3": {
+      "ckpt_epoch": 3,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.005481931380927563
+        },
+        "key_mlp": {
+          "cosine": 0.9995915293693542,
+          "rel_l2": 0.02863713912665844
+        },
+        "level_bias": {
+          "cosine": 0.9021800756454468,
+          "rel_l2": 0.7827335596084595
+        },
+        "norms": {
+          "cosine": 0.9999756813049316,
+          "rel_l2": 0.007715711370110512
+        },
+        "null_head": {
+          "cosine": 0.9951635599136353,
+          "rel_l2": 0.48645704984664917
+        },
+        "offset_conv": {
+          "cosine": 0.996762752532959,
+          "rel_l2": 0.08083539456129074
+        },
+        "proj_i2r": {
+          "cosine": 0.8602278828620911,
+          "rel_l2": 0.5994421243667603
+        },
+        "proj_inputs": {
+          "cosine": 0.9915088415145874,
+          "rel_l2": 0.13314302265644073
+        },
+        "proj_levels": {
+          "cosine": 0.997132420539856,
+          "rel_l2": 0.07582056522369385
+        },
+        "proj_r2c": {
+          "cosine": 0.9365212917327881,
+          "rel_l2": 0.44584164023399353
+        },
+        "score_heads": {
+          "cosine": 0.9991190433502197,
+          "rel_l2": 0.04203762114048004
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.020932789891958237
+        },
+        "key_mlp": {
+          "cosine": 0.9962169528007507,
+          "rel_l2": 0.08691222965717316
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.04185356944799423
+        },
+        "norms": {
+          "cosine": 0.9998357892036438,
+          "rel_l2": 0.01968660019338131
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.10029468685388565
+        },
+        "offset_conv": {
+          "cosine": 0.9824686646461487,
+          "rel_l2": 0.18870562314987183
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 0.8516246676445007
+        },
+        "proj_inputs": {
+          "cosine": 0.9428921937942505,
+          "rel_l2": 0.3533247709274292
+        },
+        "proj_levels": {
+          "cosine": 0.9782556891441345,
+          "rel_l2": 0.20964263379573822
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 0.996699869632721
+        },
+        "score_heads": {
+          "cosine": 0.9937793612480164,
+          "rel_l2": 0.11163274943828583
+        }
+      },
+      "forward": {
+        "fused_rms": 1.107045292854309,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.04170840921374472,
+            0.03970522834700193,
+            0.07481361196789192
+          ],
+          "level_rad_weight": [
+            0.08085841843980757,
+            0.08150489342798398,
+            0.07994261194518995
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.8422312759132243,
+          "null_rad_weight": 0.9885319125267767,
+          "radar_support_rate": 0.009935969235364397
+        },
+        "no_both": {
+          "fused_rms": 1.1061902046203613,
+          "rel_l2_vs_ref": 0.03735570725631467
+        },
+        "no_i2r": {
+          "fused_rms": 1.1063061952590942,
+          "rel_l2_vs_ref": 0.03683135686697976
+        },
+        "no_r2c": {
+          "fused_rms": 1.1069252490997314,
+          "rel_l2_vs_ref": 0.005985644385100926
+        }
+      },
+      "gamma": 0.9928520917892456,
+      "level_img_bias_mean": -8.255262400780339e-06,
+      "level_rad_bias_mean": 0.0006866897456347942,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.07673388719558716,
+        0.027940992265939713,
+        0.007187445182353258,
+        0.04879963397979736
+      ],
+      "null_rad": [
+        -0.012327977456152439,
+        -0.02111751027405262,
+        -0.0005386364064179361,
+        -0.018946072086691856
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_3.pth",
+      "seconds": 5.252859115600586,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5299934148788452,
+          "fro": 0.5299934148788452,
+          "n_param": 1,
+          "rms": 0.5299934148788452
+        },
+        "key_mlp": {
+          "absmax": 0.289363294839859,
+          "fro": 6.813995361328125,
+          "n_param": 2176,
+          "rms": 0.1460738182067871
+        },
+        "level_bias": {
+          "absmax": 0.020591173321008682,
+          "fro": 0.04185356944799423,
+          "n_param": 24,
+          "rms": 0.00854332372546196
+        },
+        "norms": {
+          "absmax": 1.0342646837234497,
+          "fro": 11.224777221679688,
+          "n_param": 256,
+          "rms": 0.7015485763549805
+        },
+        "null_head": {
+          "absmax": 0.07673388719558716,
+          "fro": 0.10029468685388565,
+          "n_param": 8,
+          "rms": 0.035459525883197784
+        },
+        "offset_conv": {
+          "absmax": 0.5637774467468262,
+          "fro": 5.819529056549072,
+          "n_param": 13912,
+          "rms": 0.049339309334754944
+        },
+        "proj_i2r": {
+          "absmax": 0.028558213263750076,
+          "fro": 0.8516246676445007,
+          "n_param": 24960,
+          "rms": 0.005390460602939129,
+          "spectral": 0.24046629667282104,
+          "stable_rank": 12.285025596618652
+        },
+        "proj_inputs": {
+          "absmax": 0.10344702750444412,
+          "fro": 6.9366936683654785,
+          "n_param": 41088,
+          "rms": 0.034221190959215164
+        },
+        "proj_levels": {
+          "absmax": 0.1524316817522049,
+          "fro": 11.442978858947754,
+          "n_param": 78208,
+          "rms": 0.040917910635471344
+        },
+        "proj_r2c": {
+          "absmax": 0.0456029511988163,
+          "fro": 0.996699869632721,
+          "n_param": 16640,
+          "rms": 0.007726586889475584,
+          "spectral": 0.3605126440525055,
+          "stable_rank": 7.59061861038208
+        },
+        "score_heads": {
+          "absmax": 0.5644464492797852,
+          "fro": 4.622717380523682,
+          "n_param": 453,
+          "rms": 0.21719421446323395
+        }
+      }
+    },
+    "ep4": {
+      "ckpt_epoch": 4,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.002653451869264245
+        },
+        "key_mlp": {
+          "cosine": 0.9996451139450073,
+          "rel_l2": 0.026671631261706352
+        },
+        "level_bias": {
+          "cosine": 0.9707176685333252,
+          "rel_l2": 0.37394607067108154
+        },
+        "norms": {
+          "cosine": 0.9999798536300659,
+          "rel_l2": 0.006977675948292017
+        },
+        "null_head": {
+          "cosine": 0.9984049797058105,
+          "rel_l2": 0.2986947298049927
+        },
+        "offset_conv": {
+          "cosine": 0.9975539445877075,
+          "rel_l2": 0.07006609439849854
+        },
+        "proj_i2r": {
+          "cosine": 0.903028666973114,
+          "rel_l2": 0.483959823846817
+        },
+        "proj_inputs": {
+          "cosine": 0.9927869439125061,
+          "rel_l2": 0.12289521098136902
+        },
+        "proj_levels": {
+          "cosine": 0.9977274537086487,
+          "rel_l2": 0.06750988960266113
+        },
+        "proj_r2c": {
+          "cosine": 0.9616715908050537,
+          "rel_l2": 0.33170315623283386
+        },
+        "score_heads": {
+          "cosine": 0.9991961121559143,
+          "rel_l2": 0.04038000479340553
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.02353069745004177
+        },
+        "key_mlp": {
+          "cosine": 0.9947767853736877,
+          "rel_l2": 0.10208579152822495
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.052622441202402115
+        },
+        "norms": {
+          "cosine": 0.9997588992118835,
+          "rel_l2": 0.02434731461107731
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.12955217063426971
+        },
+        "offset_conv": {
+          "cosine": 0.9775260090827942,
+          "rel_l2": 0.21395808458328247
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 0.9588570594787598
+        },
+        "proj_inputs": {
+          "cosine": 0.9239690899848938,
+          "rel_l2": 0.41371476650238037
+        },
+        "proj_levels": {
+          "cosine": 0.9726223349571228,
+          "rel_l2": 0.23549099266529083
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.144534945487976
+        },
+        "score_heads": {
+          "cosine": 0.989617645740509,
+          "rel_l2": 0.14460156857967377
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2538623809814453,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03865119627272997,
+            0.039833692570073416,
+            0.07785339764538561
+          ],
+          "level_rad_weight": [
+            0.07978769234996934,
+            0.0816343960017322,
+            0.08081265979556627
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.8570732835150605,
+          "null_rad_weight": 0.989027563389057,
+          "radar_support_rate": 0.00990505058990442
+        },
+        "no_both": {
+          "fused_rms": 1.25322425365448,
+          "rel_l2_vs_ref": 0.03411117772178923
+        },
+        "no_i2r": {
+          "fused_rms": 1.2533352375030518,
+          "rel_l2_vs_ref": 0.03368748148466995
+        },
+        "no_r2c": {
+          "fused_rms": 1.253751277923584,
+          "rel_l2_vs_ref": 0.005615650374532619
+        }
+      },
+      "gamma": 0.9919670820236206,
+      "level_img_bias_mean": 0.0001819254393922165,
+      "level_rad_bias_mean": 0.0009967900114133954,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.09773627668619156,
+        0.039427500218153,
+        0.00991698820143938,
+        0.06568977981805801
+      ],
+      "null_rad": [
+        -0.013793724589049816,
+        -0.026532825082540512,
+        -0.0009263744577765465,
+        -0.01918979361653328
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_4.pth",
+      "seconds": 4.3196117877960205,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5285871028900146,
+          "fro": 0.5285871028900146,
+          "n_param": 1,
+          "rms": 0.5285871028900146
+        },
+        "key_mlp": {
+          "absmax": 0.3062114715576172,
+          "fro": 6.802513599395752,
+          "n_param": 2176,
+          "rms": 0.14582766592502594
+        },
+        "level_bias": {
+          "absmax": 0.027106691151857376,
+          "fro": 0.052622441202402115,
+          "n_param": 24,
+          "rms": 0.010741510428488255
+        },
+        "norms": {
+          "absmax": 1.0434482097625732,
+          "fro": 11.191886901855469,
+          "n_param": 256,
+          "rms": 0.699492871761322
+        },
+        "null_head": {
+          "absmax": 0.09773627668619156,
+          "fro": 0.12955217063426971,
+          "n_param": 8,
+          "rms": 0.04580361023545265
+        },
+        "offset_conv": {
+          "absmax": 0.5629743337631226,
+          "fro": 5.833151817321777,
+          "n_param": 13912,
+          "rms": 0.04945480823516846
+        },
+        "proj_i2r": {
+          "absmax": 0.02861730195581913,
+          "fro": 0.9588570594787598,
+          "n_param": 24960,
+          "rms": 0.006069200579077005,
+          "spectral": 0.26064592599868774,
+          "stable_rank": 13.32116985321045
+        },
+        "proj_inputs": {
+          "absmax": 0.11642143130302429,
+          "fro": 7.073882579803467,
+          "n_param": 41088,
+          "rms": 0.03489798679947853
+        },
+        "proj_levels": {
+          "absmax": 0.15193597972393036,
+          "fro": 11.464193344116211,
+          "n_param": 78208,
+          "rms": 0.04099379479885101
+        },
+        "proj_r2c": {
+          "absmax": 0.04880784451961517,
+          "fro": 1.144534945487976,
+          "n_param": 16640,
+          "rms": 0.008872630074620247,
+          "spectral": 0.4010399580001831,
+          "stable_rank": 8.099773406982422
+        },
+        "score_heads": {
+          "absmax": 0.5780126452445984,
+          "fro": 4.641329765319824,
+          "n_param": 453,
+          "rms": 0.2180686891078949
+        }
+      }
+    },
+    "ep5": {
+      "ckpt_epoch": 5,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.014000441879034042
+        },
+        "key_mlp": {
+          "cosine": 0.9997220635414124,
+          "rel_l2": 0.02359992079436779
+        },
+        "level_bias": {
+          "cosine": 0.9894343614578247,
+          "rel_l2": 0.22841958701610565
+        },
+        "norms": {
+          "cosine": 0.9999837279319763,
+          "rel_l2": 0.006288846954703331
+        },
+        "null_head": {
+          "cosine": 0.9987121224403381,
+          "rel_l2": 0.1835533082485199
+        },
+        "offset_conv": {
+          "cosine": 0.9971449375152588,
+          "rel_l2": 0.07606823742389679
+        },
+        "proj_i2r": {
+          "cosine": 0.9237270951271057,
+          "rel_l2": 0.4224454462528229
+        },
+        "proj_inputs": {
+          "cosine": 0.9944196939468384,
+          "rel_l2": 0.10849934816360474
+        },
+        "proj_levels": {
+          "cosine": 0.9979214668273926,
+          "rel_l2": 0.06461461633443832
+        },
+        "proj_r2c": {
+          "cosine": 0.9699746966362,
+          "rel_l2": 0.28508812189102173
+        },
+        "score_heads": {
+          "cosine": 0.9994245171546936,
+          "rel_l2": 0.03416315093636513
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.03720169886946678
+        },
+        "key_mlp": {
+          "cosine": 0.9933446049690247,
+          "rel_l2": 0.11519087105989456
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.0613548718392849
+        },
+        "norms": {
+          "cosine": 0.9996665716171265,
+          "rel_l2": 0.02895764261484146
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.15223856270313263
+        },
+        "offset_conv": {
+          "cosine": 0.9711211919784546,
+          "rel_l2": 0.243638813495636
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.0565274953842163
+        },
+        "proj_inputs": {
+          "cosine": 0.9050028920173645,
+          "rel_l2": 0.4692554771900177
+        },
+        "proj_levels": {
+          "cosine": 0.9672659039497375,
+          "rel_l2": 0.2578843832015991
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.2804182767868042
+        },
+        "score_heads": {
+          "cosine": 0.9854316115379333,
+          "rel_l2": 0.17170129716396332
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2744299173355103,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.037783661035524864,
+            0.03992559526976879,
+            0.0788444861082033
+          ],
+          "level_rad_weight": [
+            0.07986058526324151,
+            0.08294661004060663,
+            0.08279127509665889
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.869458100744028,
+          "null_rad_weight": 0.989056768572334,
+          "radar_support_rate": 0.009831545885535432
+        },
+        "no_both": {
+          "fused_rms": 1.2737162113189697,
+          "rel_l2_vs_ref": 0.03409393324924682
+        },
+        "no_i2r": {
+          "fused_rms": 1.2738268375396729,
+          "rel_l2_vs_ref": 0.03361009811613265
+        },
+        "no_r2c": {
+          "fused_rms": 1.2743184566497803,
+          "rel_l2_vs_ref": 0.0059069871629049775
+        }
+      },
+      "gamma": 0.9873174428939819,
+      "level_img_bias_mean": 0.0005000285455025733,
+      "level_rad_bias_mean": 0.0014692641561850905,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.11139775067567825,
+        0.048932287842035294,
+        0.016652094200253487,
+        0.07884641736745834
+      ],
+      "null_rad": [
+        -0.01438411045819521,
+        -0.032041992992162704,
+        -3.968627788708545e-05,
+        -0.025398997589945793
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_5.pth",
+      "seconds": 4.463087558746338,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5211866497993469,
+          "fro": 0.5211866497993469,
+          "n_param": 1,
+          "rms": 0.5211866497993469
+        },
+        "key_mlp": {
+          "absmax": 0.31751707196235657,
+          "fro": 6.7931294441223145,
+          "n_param": 2176,
+          "rms": 0.1456265151500702
+        },
+        "level_bias": {
+          "absmax": 0.031031858175992966,
+          "fro": 0.0613548718392849,
+          "n_param": 24,
+          "rms": 0.012524010613560677
+        },
+        "norms": {
+          "absmax": 1.0471253395080566,
+          "fro": 11.161661148071289,
+          "n_param": 256,
+          "rms": 0.6976038217544556
+        },
+        "null_head": {
+          "absmax": 0.11139775067567825,
+          "fro": 0.15223856270313263,
+          "n_param": 8,
+          "rms": 0.05382446199655533
+        },
+        "offset_conv": {
+          "absmax": 0.568595290184021,
+          "fro": 5.870034694671631,
+          "n_param": 13912,
+          "rms": 0.04976750910282135
+        },
+        "proj_i2r": {
+          "absmax": 0.03231710568070412,
+          "fro": 1.0565274953842163,
+          "n_param": 24960,
+          "rms": 0.0066874208860099316,
+          "spectral": 0.27808576822280884,
+          "stable_rank": 14.229562759399414
+        },
+        "proj_inputs": {
+          "absmax": 0.1259492188692093,
+          "fro": 7.213649749755859,
+          "n_param": 41088,
+          "rms": 0.03558751195669174
+        },
+        "proj_levels": {
+          "absmax": 0.1558411419391632,
+          "fro": 11.492344856262207,
+          "n_param": 78208,
+          "rms": 0.041094452142715454
+        },
+        "proj_r2c": {
+          "absmax": 0.05545131862163544,
+          "fro": 1.2804182767868042,
+          "n_param": 16640,
+          "rms": 0.009926020167768002,
+          "spectral": 0.4469943344593048,
+          "stable_rank": 8.163641929626465
+        },
+        "score_heads": {
+          "absmax": 0.5873590707778931,
+          "fro": 4.657534599304199,
+          "n_param": 453,
+          "rms": 0.21883006393909454
+        }
+      }
+    },
+    "ep6": {
+      "ckpt_epoch": 6,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.007769502233713865
+        },
+        "key_mlp": {
+          "cosine": 0.9997492432594299,
+          "rel_l2": 0.022435102611780167
+        },
+        "level_bias": {
+          "cosine": 0.9932981133460999,
+          "rel_l2": 0.19959399104118347
+        },
+        "norms": {
+          "cosine": 0.9999845623970032,
+          "rel_l2": 0.006082287523895502
+        },
+        "null_head": {
+          "cosine": 0.9990959167480469,
+          "rel_l2": 0.13766810297966003
+        },
+        "offset_conv": {
+          "cosine": 0.9974817037582397,
+          "rel_l2": 0.07152467221021652
+        },
+        "proj_i2r": {
+          "cosine": 0.9399297833442688,
+          "rel_l2": 0.3670479655265808
+        },
+        "proj_inputs": {
+          "cosine": 0.9949548244476318,
+          "rel_l2": 0.10326393693685532
+        },
+        "proj_levels": {
+          "cosine": 0.9981744289398193,
+          "rel_l2": 0.06051906943321228
+        },
+        "proj_r2c": {
+          "cosine": 0.9772423505783081,
+          "rel_l2": 0.23459024727344513
+        },
+        "score_heads": {
+          "cosine": 0.9994766116142273,
+          "rel_l2": 0.03270256519317627
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.04468216374516487
+        },
+        "key_mlp": {
+          "cosine": 0.991893470287323,
+          "rel_l2": 0.12708279490470886
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.07092758268117905
+        },
+        "norms": {
+          "cosine": 0.9995675086975098,
+          "rel_l2": 0.03322737663984299
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.17203503847122192
+        },
+        "offset_conv": {
+          "cosine": 0.9645850658416748,
+          "rel_l2": 0.2711356282234192
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.1355587244033813
+        },
+        "proj_inputs": {
+          "cosine": 0.8867291212081909,
+          "rel_l2": 0.5198438167572021
+        },
+        "proj_levels": {
+          "cosine": 0.9624298214912415,
+          "rel_l2": 0.2766050696372986
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.3795483112335205
+        },
+        "score_heads": {
+          "cosine": 0.9808180928230286,
+          "rel_l2": 0.19761893153190613
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2119709253311157,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03811167993553855,
+            0.0383413745991089,
+            0.08031809235741623
+          ],
+          "level_rad_weight": [
+            0.07911141469280192,
+            0.08279704399687308,
+            0.0834088238649373
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.8822586886760564,
+          "null_rad_weight": 0.9893568898044891,
+          "radar_support_rate": 0.009877048797789726
+        },
+        "no_both": {
+          "fused_rms": 1.2116013765335083,
+          "rel_l2_vs_ref": 0.03152761480513407
+        },
+        "no_i2r": {
+          "fused_rms": 1.2116990089416504,
+          "rel_l2_vs_ref": 0.03112507771556504
+        },
+        "no_r2c": {
+          "fused_rms": 1.21187424659729,
+          "rel_l2_vs_ref": 0.005441303738038703
+        }
+      },
+      "gamma": 0.9847787022590637,
+      "level_img_bias_mean": 0.000710344931576401,
+      "level_rad_bias_mean": 0.0017667337087914348,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.12904350459575653,
+        0.05476265773177147,
+        0.021267052739858627,
+        0.0870477557182312
+      ],
+      "null_rad": [
+        -0.01270524226129055,
+        -0.03313394635915756,
+        0.0010923680383712053,
+        -0.02558915875852108
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_6.pth",
+      "seconds": 4.17672324180603,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5171372890472412,
+          "fro": 0.5171372890472412,
+          "n_param": 1,
+          "rms": 0.5171372890472412
+        },
+        "key_mlp": {
+          "absmax": 0.327543705701828,
+          "fro": 6.782447814941406,
+          "n_param": 2176,
+          "rms": 0.14539752900600433
+        },
+        "level_bias": {
+          "absmax": 0.038179706782102585,
+          "fro": 0.07092758268117905,
+          "n_param": 24,
+          "rms": 0.014478032477200031
+        },
+        "norms": {
+          "absmax": 1.0505422353744507,
+          "fro": 11.133848190307617,
+          "n_param": 256,
+          "rms": 0.6958655118942261
+        },
+        "null_head": {
+          "absmax": 0.12904350459575653,
+          "fro": 0.17203503847122192,
+          "n_param": 8,
+          "rms": 0.06082357093691826
+        },
+        "offset_conv": {
+          "absmax": 0.5725528597831726,
+          "fro": 5.909528732299805,
+          "n_param": 13912,
+          "rms": 0.050102349370718
+        },
+        "proj_i2r": {
+          "absmax": 0.033357035368680954,
+          "fro": 1.1355587244033813,
+          "n_param": 24960,
+          "rms": 0.00718765938654542,
+          "spectral": 0.28576338291168213,
+          "stable_rank": 15.603885650634766
+        },
+        "proj_inputs": {
+          "absmax": 0.13131704926490784,
+          "fro": 7.353683948516846,
+          "n_param": 41088,
+          "rms": 0.03627834469079971
+        },
+        "proj_levels": {
+          "absmax": 0.15820853412151337,
+          "fro": 11.515131950378418,
+          "n_param": 78208,
+          "rms": 0.041175905615091324
+        },
+        "proj_r2c": {
+          "absmax": 0.057893913239240646,
+          "fro": 1.3795483112335205,
+          "n_param": 16640,
+          "rms": 0.010694493539631367,
+          "spectral": 0.4686126410961151,
+          "stable_rank": 8.629969596862793
+        },
+        "score_heads": {
+          "absmax": 0.5930837988853455,
+          "fro": 4.677407264709473,
+          "n_param": 453,
+          "rms": 0.21976377069950104
+        }
+      }
+    },
+    "ep7": {
+      "ckpt_epoch": 7,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.006362518761307001
+        },
+        "key_mlp": {
+          "cosine": 0.9998121857643127,
+          "rel_l2": 0.019419478252530098
+        },
+        "level_bias": {
+          "cosine": 0.9960002899169922,
+          "rel_l2": 0.14665691554546356
+        },
+        "norms": {
+          "cosine": 0.9999877214431763,
+          "rel_l2": 0.005361249204725027
+        },
+        "null_head": {
+          "cosine": 0.9998682141304016,
+          "rel_l2": 0.08576351404190063
+        },
+        "offset_conv": {
+          "cosine": 0.9977642297744751,
+          "rel_l2": 0.06745827198028564
+        },
+        "proj_i2r": {
+          "cosine": 0.9508084058761597,
+          "rel_l2": 0.33120185136795044
+        },
+        "proj_inputs": {
+          "cosine": 0.9963024854660034,
+          "rel_l2": 0.08825365453958511
+        },
+        "proj_levels": {
+          "cosine": 0.9983820915222168,
+          "rel_l2": 0.05702631548047066
+        },
+        "proj_r2c": {
+          "cosine": 0.9837200045585632,
+          "rel_l2": 0.20013868808746338
+        },
+        "score_heads": {
+          "cosine": 0.9997691512107849,
+          "rel_l2": 0.021733971312642097
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.05076038837432861
+        },
+        "key_mlp": {
+          "cosine": 0.9907711744308472,
+          "rel_l2": 0.135558620095253
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.07889252156019211
+        },
+        "norms": {
+          "cosine": 0.9994711875915527,
+          "rel_l2": 0.03685598820447922
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.18650001287460327
+        },
+        "offset_conv": {
+          "cosine": 0.9571130871772766,
+          "rel_l2": 0.29986920952796936
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.2127565145492554
+        },
+        "proj_inputs": {
+          "cosine": 0.8713952302932739,
+          "rel_l2": 0.560759961605072
+        },
+        "proj_levels": {
+          "cosine": 0.9577608108520508,
+          "rel_l2": 0.29378411173820496
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.4786204099655151
+        },
+        "score_heads": {
+          "cosine": 0.9776459336280823,
+          "rel_l2": 0.2138049304485321
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2257258892059326,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03648831760049035,
+            0.03883883171256414,
+            0.08148755067280686
+          ],
+          "level_rad_weight": [
+            0.07850249539315256,
+            0.0832834701602355,
+            0.08428911367440184
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.8910787514952794,
+          "null_rad_weight": 0.9894982138147919,
+          "radar_support_rate": 0.009861881160412466
+        },
+        "no_both": {
+          "fused_rms": 1.2253392934799194,
+          "rel_l2_vs_ref": 0.030376444600992036
+        },
+        "no_i2r": {
+          "fused_rms": 1.2254300117492676,
+          "rel_l2_vs_ref": 0.02991372480626249
+        },
+        "no_r2c": {
+          "fused_rms": 1.2256348133087158,
+          "rel_l2_vs_ref": 0.0054629048389247935
+        }
+      },
+      "gamma": 0.9827187061309814,
+      "level_img_bias_mean": 0.0008852900937199593,
+      "level_rad_bias_mean": 0.0019728713668882847,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1391487419605255,
+        0.058791738003492355,
+        0.024431010708212852,
+        0.09451216459274292
+      ],
+      "null_rad": [
+        -0.01587010733783245,
+        -0.03665502369403839,
+        0.0011332799913361669,
+        -0.028935331851243973
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_7.pth",
+      "seconds": 4.009465456008911,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5138469934463501,
+          "fro": 0.5138469934463501,
+          "n_param": 1,
+          "rms": 0.5138469934463501
+        },
+        "key_mlp": {
+          "absmax": 0.33398276567459106,
+          "fro": 6.773215293884277,
+          "n_param": 2176,
+          "rms": 0.14519959688186646
+        },
+        "level_bias": {
+          "absmax": 0.04259609058499336,
+          "fro": 0.07889252156019211,
+          "n_param": 24,
+          "rms": 0.016103869304060936
+        },
+        "norms": {
+          "absmax": 1.0550968647003174,
+          "fro": 11.111411094665527,
+          "n_param": 256,
+          "rms": 0.6944631934165955
+        },
+        "null_head": {
+          "absmax": 0.1391487419605255,
+          "fro": 0.18650001287460327,
+          "n_param": 8,
+          "rms": 0.06593771278858185
+        },
+        "offset_conv": {
+          "absmax": 0.5743018984794617,
+          "fro": 5.950628757476807,
+          "n_param": 13912,
+          "rms": 0.05045079439878464
+        },
+        "proj_i2r": {
+          "absmax": 0.03523528203368187,
+          "fro": 1.2127565145492554,
+          "n_param": 24960,
+          "rms": 0.007676292210817337,
+          "spectral": 0.3156336545944214,
+          "stable_rank": 14.618151664733887
+        },
+        "proj_inputs": {
+          "absmax": 0.13615888357162476,
+          "fro": 7.474930286407471,
+          "n_param": 41088,
+          "rms": 0.03687649220228195
+        },
+        "proj_levels": {
+          "absmax": 0.1587786078453064,
+          "fro": 11.545759201049805,
+          "n_param": 78208,
+          "rms": 0.04128546267747879
+        },
+        "proj_r2c": {
+          "absmax": 0.05947432667016983,
+          "fro": 1.4786204099655151,
+          "n_param": 16640,
+          "rms": 0.011462518014013767,
+          "spectral": 0.49629172682762146,
+          "stable_rank": 8.842466354370117
+        },
+        "score_heads": {
+          "absmax": 0.5971952676773071,
+          "fro": 4.691677093505859,
+          "n_param": 453,
+          "rms": 0.22043423354625702
+        }
+      }
+    },
+    "ep8": {
+      "ckpt_epoch": 8,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.010596082545816898
+        },
+        "key_mlp": {
+          "cosine": 0.9998231530189514,
+          "rel_l2": 0.018826555460691452
+        },
+        "level_bias": {
+          "cosine": 0.997943639755249,
+          "rel_l2": 0.07237514853477478
+        },
+        "norms": {
+          "cosine": 0.9999860525131226,
+          "rel_l2": 0.005604612175375223
+        },
+        "null_head": {
+          "cosine": 0.9996480345726013,
+          "rel_l2": 0.06358002126216888
+        },
+        "offset_conv": {
+          "cosine": 0.9980766773223877,
+          "rel_l2": 0.06264729797840118
+        },
+        "proj_i2r": {
+          "cosine": 0.9612545967102051,
+          "rel_l2": 0.29052233695983887
+        },
+        "proj_inputs": {
+          "cosine": 0.9963374733924866,
+          "rel_l2": 0.08831606805324554
+        },
+        "proj_levels": {
+          "cosine": 0.9985765814781189,
+          "rel_l2": 0.05348586291074753
+        },
+        "proj_r2c": {
+          "cosine": 0.9863032698631287,
+          "rel_l2": 0.17962248623371124
+        },
+        "score_heads": {
+          "cosine": 0.9998346567153931,
+          "rel_l2": 0.01844804175198078
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.06081860885024071
+        },
+        "key_mlp": {
+          "cosine": 0.9894841909408569,
+          "rel_l2": 0.14465124905109406
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.08138202130794525
+        },
+        "norms": {
+          "cosine": 0.9993524551391602,
+          "rel_l2": 0.0407562255859375
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.19721077382564545
+        },
+        "offset_conv": {
+          "cosine": 0.95002281665802,
+          "rel_l2": 0.3254121243953705
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.2770037651062012
+        },
+        "proj_inputs": {
+          "cosine": 0.8551986217498779,
+          "rel_l2": 0.6033679246902466
+        },
+        "proj_levels": {
+          "cosine": 0.9534038305282593,
+          "rel_l2": 0.3090452551841736
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.5635319948196411
+        },
+        "score_heads": {
+          "cosine": 0.9747990369796753,
+          "rel_l2": 0.22749407589435577
+        }
+      },
+      "forward": {
+        "fused_rms": 1.2099429368972778,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.036339407940278345,
+            0.039117286691671346,
+            0.08130958307814855
+          ],
+          "level_rad_weight": [
+            0.07789062721968552,
+            0.08349194508513243,
+            0.08570640552855735
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.898271847974727,
+          "null_rad_weight": 0.9897729717773633,
+          "radar_support_rate": 0.009819295101622709
+        },
+        "no_both": {
+          "fused_rms": 1.2095434665679932,
+          "rel_l2_vs_ref": 0.030735168953051686
+        },
+        "no_i2r": {
+          "fused_rms": 1.2096450328826904,
+          "rel_l2_vs_ref": 0.030267722255827835
+        },
+        "no_r2c": {
+          "fused_rms": 1.2098426818847656,
+          "rel_l2_vs_ref": 0.005745686013516567
+        }
+      },
+      "gamma": 0.9793153405189514,
+      "level_img_bias_mean": 0.0009556047734804451,
+      "level_rad_bias_mean": 0.0020081629045307636,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.14633771777153015,
+        0.06156408414244652,
+        0.028989631682634354,
+        0.10052419453859329
+      ],
+      "null_rad": [
+        -0.0188517514616251,
+        -0.039142753928899765,
+        -0.001896591973491013,
+        -0.029164545238018036
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_8.pth",
+      "seconds": 3.98435378074646,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5084022283554077,
+          "fro": 0.5084022283554077,
+          "n_param": 1,
+          "rms": 0.5084022283554077
+        },
+        "key_mlp": {
+          "absmax": 0.34094691276550293,
+          "fro": 6.765338897705078,
+          "n_param": 2176,
+          "rms": 0.14503075182437897
+        },
+        "level_bias": {
+          "absmax": 0.043429359793663025,
+          "fro": 0.08138202130794525,
+          "n_param": 24,
+          "rms": 0.016612036153674126
+        },
+        "norms": {
+          "absmax": 1.0579657554626465,
+          "fro": 11.089777946472168,
+          "n_param": 256,
+          "rms": 0.6931111216545105
+        },
+        "null_head": {
+          "absmax": 0.14633771777153015,
+          "fro": 0.19721077382564545,
+          "n_param": 8,
+          "rms": 0.06972453743219376
+        },
+        "offset_conv": {
+          "absmax": 0.57137131690979,
+          "fro": 5.993111610412598,
+          "n_param": 13912,
+          "rms": 0.050810977816581726
+        },
+        "proj_i2r": {
+          "absmax": 0.03675895184278488,
+          "fro": 1.2770037651062012,
+          "n_param": 24960,
+          "rms": 0.008082950487732887,
+          "spectral": 0.32620465755462646,
+          "stable_rank": 15.191719055175781
+        },
+        "proj_inputs": {
+          "absmax": 0.13832524418830872,
+          "fro": 7.612746715545654,
+          "n_param": 41088,
+          "rms": 0.037556394934654236
+        },
+        "proj_levels": {
+          "absmax": 0.16191618144512177,
+          "fro": 11.574392318725586,
+          "n_param": 78208,
+          "rms": 0.04138781875371933
+        },
+        "proj_r2c": {
+          "absmax": 0.06371987611055374,
+          "fro": 1.5635319948196411,
+          "n_param": 16640,
+          "rms": 0.012120766565203667,
+          "spectral": 0.520958423614502,
+          "stable_rank": 8.97403621673584
+        },
+        "score_heads": {
+          "absmax": 0.5996150374412537,
+          "fro": 4.7052693367004395,
+          "n_param": 453,
+          "rms": 0.22107283771038055
+        }
+      }
+    },
+    "ep9": {
+      "ckpt_epoch": 9,
+      "drift_from_prev": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.00046039815060794353
+        },
+        "key_mlp": {
+          "cosine": 0.9998572468757629,
+          "rel_l2": 0.01691260002553463
+        },
+        "level_bias": {
+          "cosine": 0.9969840049743652,
+          "rel_l2": 0.0820416808128357
+        },
+        "norms": {
+          "cosine": 0.9999901056289673,
+          "rel_l2": 0.004852054174989462
+        },
+        "null_head": {
+          "cosine": 0.9997020363807678,
+          "rel_l2": 0.044701021164655685
+        },
+        "offset_conv": {
+          "cosine": 0.9984973073005676,
+          "rel_l2": 0.055414702743291855
+        },
+        "proj_i2r": {
+          "cosine": 0.9676579236984253,
+          "rel_l2": 0.26403212547302246
+        },
+        "proj_inputs": {
+          "cosine": 0.997372567653656,
+          "rel_l2": 0.07409391552209854
+        },
+        "proj_levels": {
+          "cosine": 0.9988194108009338,
+          "rel_l2": 0.04874178394675255
+        },
+        "proj_r2c": {
+          "cosine": 0.9897879362106323,
+          "rel_l2": 0.15486425161361694
+        },
+        "score_heads": {
+          "cosine": 0.9999074935913086,
+          "rel_l2": 0.013672254979610443
+        }
+      },
+      "drift_from_step0": {
+        "gamma": {
+          "cosine": 1.0,
+          "rel_l2": 0.06125100702047348
+        },
+        "key_mlp": {
+          "cosine": 0.9884631633758545,
+          "rel_l2": 0.1514708548784256
+        },
+        "level_bias": {
+          "cosine": null,
+          "rel_l2": 0.08330204337835312
+        },
+        "norms": {
+          "cosine": 0.999266505241394,
+          "rel_l2": 0.043675247579813004
+        },
+        "null_head": {
+          "cosine": null,
+          "rel_l2": 0.20453736186027527
+        },
+        "offset_conv": {
+          "cosine": 0.9434521794319153,
+          "rel_l2": 0.34786784648895264
+        },
+        "proj_i2r": {
+          "cosine": null,
+          "rel_l2": 1.335233449935913
+        },
+        "proj_inputs": {
+          "cosine": 0.8437018394470215,
+          "rel_l2": 0.6330110430717468
+        },
+        "proj_levels": {
+          "cosine": 0.9495871663093567,
+          "rel_l2": 0.32201990485191345
+        },
+        "proj_r2c": {
+          "cosine": null,
+          "rel_l2": 1.6421990394592285
+        },
+        "score_heads": {
+          "cosine": 0.9730371236801147,
+          "rel_l2": 0.23553551733493805
+        }
+      },
+      "forward": {
+        "fused_rms": 1.1985177993774414,
+        "last_stats": {
+          "checkpoint_active": false,
+          "level_img_weight": [
+            0.03641209138441595,
+            0.038644879848307966,
+            0.08187459894370291
+          ],
+          "level_rad_weight": [
+            0.07836768986810813,
+            0.08432017074477288,
+            0.08697495554777457
+          ],
+          "native_image_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_image_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_has_grad_fn": [
+            false,
+            false,
+            false
+          ],
+          "native_radar_requires_grad": [
+            false,
+            false,
+            false
+          ],
+          "null_img_weight": 0.9029522015220233,
+          "null_rad_weight": 0.9894687215126651,
+          "radar_support_rate": 0.009849630374509885
+        },
+        "no_both": {
+          "fused_rms": 1.1981863975524902,
+          "rel_l2_vs_ref": 0.02938523536456645
+        },
+        "no_i2r": {
+          "fused_rms": 1.198303461074829,
+          "rel_l2_vs_ref": 0.02878262524970137
+        },
+        "no_r2c": {
+          "fused_rms": 1.1984014511108398,
+          "rel_l2_vs_ref": 0.006263970689400861
+        }
+      },
+      "gamma": 0.9791691899299622,
+      "level_img_bias_mean": 0.0010832013795152307,
+      "level_rad_bias_mean": 0.002100949641317129,
+      "load_bookkeeping": {
+        "missing": [],
+        "n_missing": 0,
+        "n_unexpected": 3,
+        "unexpected": [
+          "_pos_enc",
+          "offset_bounds",
+          "z_refs"
+        ]
+      },
+      "null_img": [
+        0.1501561403274536,
+        0.06521042436361313,
+        0.03186696022748947,
+        0.10379616171121597
+      ],
+      "null_rad": [
+        -0.022346632555127144,
+        -0.04086889326572418,
+        -0.003866520943120122,
+        -0.03259647637605667
+      ],
+      "path": "/home/lurui/workspace/R4Det/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_9.pth",
+      "seconds": 4.123055696487427,
+      "weights": {
+        "gamma": {
+          "absmax": 0.5081681609153748,
+          "fro": 0.5081681609153748,
+          "n_param": 1,
+          "rms": 0.5081681609153748
+        },
+        "key_mlp": {
+          "absmax": 0.34401383996009827,
+          "fro": 6.7581706047058105,
+          "n_param": 2176,
+          "rms": 0.14487706124782562
+        },
+        "level_bias": {
+          "absmax": 0.04215092584490776,
+          "fro": 0.08330204337835312,
+          "n_param": 24,
+          "rms": 0.01700395904481411
+        },
+        "norms": {
+          "absmax": 1.0578069686889648,
+          "fro": 11.067819595336914,
+          "n_param": 256,
+          "rms": 0.6917387247085571
+        },
+        "null_head": {
+          "absmax": 0.1501561403274536,
+          "fro": 0.20453736186027527,
+          "n_param": 8,
+          "rms": 0.07231488078832626
+        },
+        "offset_conv": {
+          "absmax": 0.5703203678131104,
+          "fro": 6.033385753631592,
+          "n_param": 13912,
+          "rms": 0.05115243047475815
+        },
+        "proj_i2r": {
+          "absmax": 0.03826109319925308,
+          "fro": 1.335233449935913,
+          "n_param": 24960,
+          "rms": 0.008451521396636963,
+          "spectral": 0.3303307592868805,
+          "stable_rank": 16.20987892150879
+        },
+        "proj_inputs": {
+          "absmax": 0.14076392352581024,
+          "fro": 7.711295127868652,
+          "n_param": 41088,
+          "rms": 0.03804256394505501
+        },
+        "proj_levels": {
+          "absmax": 0.16442866623401642,
+          "fro": 11.605629920959473,
+          "n_param": 78208,
+          "rms": 0.0414995513856411
+        },
+        "proj_r2c": {
+          "absmax": 0.06746804714202881,
+          "fro": 1.6421990394592285,
+          "n_param": 16640,
+          "rms": 0.012730606831610203,
+          "spectral": 0.5425723195075989,
+          "stable_rank": 9.127273559570312
+        },
+        "score_heads": {
+          "absmax": 0.6014804840087891,
+          "fro": 4.7117180824279785,
+          "n_param": 453,
+          "rms": 0.22137582302093506
+        }
+      }
+    }
+  },
+  "status": "ok",
+  "step0": {
+    "gamma": {
+      "absmax": 0.5413248538970947,
+      "fro": 0.5413248538970947,
+      "n_param": 1,
+      "rms": 0.5413248538970947
+    },
+    "key_mlp": {
+      "absmax": 0.24973443150520325,
+      "fro": 6.849425792694092,
+      "n_param": 2176,
+      "rms": 0.14683334529399872
+    },
+    "level_bias": {
+      "absmax": 0.0,
+      "fro": 0.0,
+      "n_param": 24,
+      "rms": 0.0
+    },
+    "norms": {
+      "absmax": 1.0,
+      "fro": 11.313708305358887,
+      "n_param": 256,
+      "rms": 0.7071067690849304
+    },
+    "null_head": {
+      "absmax": 0.0,
+      "fro": 0.0,
+      "n_param": 8,
+      "rms": 0.0
+    },
+    "offset_conv": {
+      "absmax": 0.5493061542510986,
+      "fro": 5.752241611480713,
+      "n_param": 13912,
+      "rms": 0.04876883327960968
+    },
+    "proj_i2r": {
+      "absmax": 0.0,
+      "fro": 0.0,
+      "n_param": 24960,
+      "rms": 0.0,
+      "spectral": 0.0,
+      "stable_rank": NaN
+    },
+    "proj_inputs": {
+      "absmax": 0.06249786168336868,
+      "fro": 6.539616584777832,
+      "n_param": 41088,
+      "rms": 0.03226226940751076
+    },
+    "proj_levels": {
+      "absmax": 0.12497919797897339,
+      "fro": 11.34312629699707,
+      "n_param": 78208,
+      "rms": 0.04056088998913765
+    },
+    "proj_r2c": {
+      "absmax": 0.0,
+      "fro": 0.0,
+      "n_param": 16640,
+      "rms": 0.0,
+      "spectral": 0.0,
+      "stable_rank": NaN
+    },
+    "score_heads": {
+      "absmax": 0.499774694442749,
+      "fro": 4.615841388702393,
+      "n_param": 453,
+      "rms": 0.21687111258506775
+    }
+  },
+  "threads": 32
+}

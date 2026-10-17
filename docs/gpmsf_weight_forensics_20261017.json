@@ -1,0 +1,1455 @@
+{
+  "head_to_head": {
+    "base_s0_ep14_vs_base_s0_ep22": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 0.49257373809814453,
+          "param_count": 1475584,
+          "rel_l2": 0.0742570857239925,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 84064.61328125,
+          "param_count": 4201926,
+          "rel_l2": 1.309951830272986,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.016208577901124954,
+          "param_count": 23561152,
+          "rel_l2": 5.369019794095993e-05,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 228589104.0,
+          "param_count": 3350528,
+          "rel_l2": 0.5641103010878747,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 2.3701781034469604,
+          "param_count": 296706,
+          "rel_l2": 0.2718620537142984,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 37.33837890625,
+          "param_count": 4212736,
+          "rel_l2": 0.0222992342838403,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.03360489010810852,
+          "param_count": 43176,
+          "rel_l2": 0.036100058593973264,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 4.0241546630859375,
+          "param_count": 599552,
+          "rel_l2": 0.008541116893944142,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 30.295196533203125,
+          "param_count": 576,
+          "rel_l2": 0.07053548119233799,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 19.73676300048828,
+          "param_count": 9117174,
+          "rel_l2": 0.10106526603625302,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 12.954452514648438,
+          "param_count": 10575926,
+          "rel_l2": 0.10165366780401405,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_base_s2_ep24": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 2.2277453541755676,
+          "param_count": 1475584,
+          "rel_l2": 1.2030917483053911,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 65892.6953125,
+          "param_count": 4201926,
+          "rel_l2": 0.8013316643751559,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.10416767373681068,
+          "param_count": 23561152,
+          "rel_l2": 0.00039681737903497186,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 319377728736.0,
+          "param_count": 3350528,
+          "rel_l2": 0.9995562402001641,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 13.167196989059448,
+          "param_count": 296706,
+          "rel_l2": 0.8888037197430314,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 90.48895263671875,
+          "param_count": 4212736,
+          "rel_l2": 0.07161647337479866,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.563812181353569,
+          "param_count": 43176,
+          "rel_l2": 0.2632659130569279,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 35.592376708984375,
+          "param_count": 599552,
+          "rel_l2": 0.07382063223784825,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 47.23162841796875,
+          "param_count": 576,
+          "rel_l2": 0.09374841573480672,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 52.80819320678711,
+          "param_count": 9117174,
+          "rel_l2": 0.28995140846423123,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 89.71925735473633,
+          "param_count": 10575926,
+          "rel_l2": 0.5015870158077923,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_gpmsf_armA_ep16": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 1.9530333876609802,
+          "param_count": 1475584,
+          "rel_l2": 0.4582865861767218,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 56510.921875,
+          "param_count": 4201926,
+          "rel_l2": 0.6168692618372619,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.1194656970910728,
+          "param_count": 23561152,
+          "rel_l2": 0.00032139414668388056,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 50625727864.0,
+          "param_count": 3350528,
+          "rel_l2": 0.997472652039258,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 11.508229970932007,
+          "param_count": 296706,
+          "rel_l2": 0.7439905622281636,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 109.64117431640625,
+          "param_count": 4212736,
+          "rel_l2": 0.07193866021579996,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.22671997547149658,
+          "param_count": 43176,
+          "rel_l2": 0.10767656062918755,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 27.2086181640625,
+          "param_count": 599552,
+          "rel_l2": 0.05899075750850033,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 38.770355224609375,
+          "param_count": 576,
+          "rel_l2": 0.0809024776319602,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 45.2283878326416,
+          "param_count": 9117174,
+          "rel_l2": 0.2798981449430719,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 47.190505027770996,
+          "param_count": 10575926,
+          "rel_l2": 0.3286645185688204,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_gpmsf_armA_ep21": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 2.419376015663147,
+          "param_count": 1475584,
+          "rel_l2": 0.4565723253748385,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 126203.283203125,
+          "param_count": 4201926,
+          "rel_l2": 5.53732431798271,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.12383666960522532,
+          "param_count": 23561152,
+          "rel_l2": 0.00032305532413453105,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 41147063672.0,
+          "param_count": 3350528,
+          "rel_l2": 0.9969448378942718,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 9.991390943527222,
+          "param_count": 296706,
+          "rel_l2": 0.735778637612546,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 113.88525390625,
+          "param_count": 4212736,
+          "rel_l2": 0.07217483758002984,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.2337459772825241,
+          "param_count": 43176,
+          "rel_l2": 0.11232177427084854,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 24.896453857421875,
+          "param_count": 599552,
+          "rel_l2": 0.049929412894777356,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 11.708251953125,
+          "param_count": 576,
+          "rel_l2": 0.030715930475637143,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 47.12333393096924,
+          "param_count": 9117174,
+          "rel_l2": 0.2803990624686021,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 44.81164884567261,
+          "param_count": 10575926,
+          "rel_l2": 0.3378877917543085,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_gpmsf_bptt0_ep15": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 1.8990676403045654,
+          "param_count": 1475584,
+          "rel_l2": 0.46600828379042764,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 126809.076171875,
+          "param_count": 4201926,
+          "rel_l2": 5.658661654707579,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.10250093042850494,
+          "param_count": 23561152,
+          "rel_l2": 0.00032850048510614293,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 1.6499329403038372e+16,
+          "param_count": 3350528,
+          "rel_l2": 0.9999999900649161,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 10.880110055208206,
+          "param_count": 296706,
+          "rel_l2": 0.7979668423881927,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 77.42779541015625,
+          "param_count": 4212736,
+          "rel_l2": 0.0625354132798779,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.18057553470134735,
+          "param_count": 43176,
+          "rel_l2": 0.12726917349155206,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 45.33319091796875,
+          "param_count": 599552,
+          "rel_l2": 0.10172452711080339,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 16.6402587890625,
+          "param_count": 576,
+          "rel_l2": 0.0379394030135763,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 55.892364501953125,
+          "param_count": 9117174,
+          "rel_l2": 0.2778560073362466,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 84.4992847442627,
+          "param_count": 10575926,
+          "rel_l2": 0.5184932268801006,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_gpmsf_bptt0_ep24": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 2.22015380859375,
+          "param_count": 1475584,
+          "rel_l2": 0.4689119797990382,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 12710.9375,
+          "param_count": 4201926,
+          "rel_l2": 0.09837331239760447,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.10367319919168949,
+          "param_count": 23561152,
+          "rel_l2": 0.00033084915301509243,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 1.3476676375259812e+16,
+          "param_count": 3350528,
+          "rel_l2": 0.9999999880643561,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 5.8595841228961945,
+          "param_count": 296706,
+          "rel_l2": 0.788676086039936,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 102.35260009765625,
+          "param_count": 4212736,
+          "rel_l2": 0.06967289246143471,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.18612078577280045,
+          "param_count": 43176,
+          "rel_l2": 0.14221906543232893,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 33.364044189453125,
+          "param_count": 599552,
+          "rel_l2": 0.06117579567332479,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 13.2352294921875,
+          "param_count": 576,
+          "rel_l2": 0.031173493584908767,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 61.58364486694336,
+          "param_count": 9117174,
+          "rel_l2": 0.2901389811309543,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 89.05652046203613,
+          "param_count": 10575926,
+          "rel_l2": 0.5263391437959523,
+          "shared_tensors": 42
+        }
+      }
+    },
+    "base_s0_ep14_vs_gpmsf_bptt0_ep5": {
+      "per_module": {
+        "cross_attention": {
+          "max_abs": 1.2435012459754944,
+          "param_count": 1475584,
+          "rel_l2": 0.44241385860078863,
+          "shared_tensors": 5
+        },
+        "depth_net": {
+          "max_abs": 43469.5078125,
+          "param_count": 4201926,
+          "rel_l2": 0.41612386744388336,
+          "shared_tensors": 95
+        },
+        "img_backbone": {
+          "max_abs": 0.09245190571527928,
+          "param_count": 23561152,
+          "rel_l2": 0.00030513715982198516,
+          "shared_tensors": 265
+        },
+        "img_neck": {
+          "max_abs": 9423770075416.0,
+          "param_count": 3350528,
+          "rel_l2": 0.9999807402451687,
+          "shared_tensors": 40
+        },
+        "proposal_layer_former": {
+          "max_abs": 25.999373361468315,
+          "param_count": 296706,
+          "rel_l2": 0.8854978846076549,
+          "shared_tensors": 9
+        },
+        "pts_backbone": {
+          "max_abs": 116.178466796875,
+          "param_count": 4212736,
+          "rel_l2": 0.09553592783842985,
+          "shared_tensors": 80
+        },
+        "pts_bbox_head": {
+          "max_abs": 0.2732383608818054,
+          "param_count": 43176,
+          "rel_l2": 0.2090457559934101,
+          "shared_tensors": 8
+        },
+        "pts_neck": {
+          "max_abs": 60.92529296875,
+          "param_count": 599552,
+          "rel_l2": 0.16341462383176972,
+          "shared_tensors": 15
+        },
+        "pts_voxel_encoder": {
+          "max_abs": 59.926910400390625,
+          "param_count": 576,
+          "rel_l2": 0.1170179941926245,
+          "shared_tensors": 15
+        },
+        "rangeview_foreground": {
+          "max_abs": 54.55112552642822,
+          "param_count": 9117174,
+          "rel_l2": 0.30145227764564964,
+          "shared_tensors": 385
+        },
+        "temporal_fusion": {
+          "max_abs": 77.59602928161621,
+          "param_count": 10575926,
+          "rel_l2": 0.4786333509052566,
+          "shared_tensors": 42
+        }
+      }
+    }
+  },
+  "notes": {
+    "no_forward_pass": true,
+    "role": "CPU checkpoint forensics for the GP-MSF geometry branch"
+  },
+  "pairs": {
+    "base_s0_ep14": {
+      "checkpoint": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/epoch_14.pth",
+      "config": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+      "gpmsf": null,
+      "has_gpmsf": false,
+      "meta": {
+        "epoch": 14,
+        "iter": 26628,
+        "seed": 0,
+        "time": "Tue Sep 22 01:06:30 2026"
+      },
+      "state_tensors": 1129
+    },
+    "base_s0_ep22": {
+      "checkpoint": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/epoch_22.pth",
+      "config": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+      "gpmsf": null,
+      "has_gpmsf": false,
+      "meta": {
+        "epoch": 22,
+        "iter": 41844,
+        "seed": 0,
+        "time": "Tue Sep 22 09:15:05 2026"
+      },
+      "state_tensors": 1129
+    },
+    "base_s2_ep24": {
+      "checkpoint": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed2/epoch_24.pth",
+      "config": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed2/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+      "gpmsf": null,
+      "has_gpmsf": false,
+      "meta": {
+        "epoch": 24,
+        "iter": 45648,
+        "seed": 2,
+        "time": "Fri Sep 25 03:15:17 2026"
+      },
+      "state_tensors": 1129
+    },
+    "gpmsf_armA_ep16": {
+      "checkpoint": "work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+      "config": "work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+      "gpmsf": {
+        "gamma_raw": 0.4912995994091034,
+        "gamma_softplus": 0.9686702489852905,
+        "key_img_norm_per_head": [
+          2.1143550872802734,
+          2.2720274925231934,
+          2.3670883178710938,
+          2.3021044731140137
+        ],
+        "key_rad_norm_per_head": [
+          2.2763431072235107,
+          2.4027421474456787,
+          2.270775556564331,
+          2.339287519454956
+        ],
+        "level_img_bias_argmax_per_head": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "level_img_bias_per_head": [
+          [
+            -0.019996004179120064,
+            -0.019572589546442032,
+            0.04129320755600929
+          ],
+          [
+            -0.026356318965554237,
+            0.021032582968473434,
+            0.008183512836694717
+          ],
+          [
+            0.017688969150185585,
+            -0.013262159191071987,
+            -0.0007564415573142469
+          ],
+          [
+            -0.005688339006155729,
+            0.01619279570877552,
+            -0.0031881171744316816
+          ]
+        ],
+        "level_rad_bias_argmax_per_head": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "level_rad_bias_per_head": [
+          [
+            -0.038540855050086975,
+            0.010150687769055367,
+            0.04151704162359238
+          ],
+          [
+            -0.00101591891143471,
+            -0.0037014824338257313,
+            0.00666084885597229
+          ],
+          [
+            -0.007949890568852425,
+            -0.0038971758913248777,
+            0.024867983534932137
+          ],
+          [
+            -0.011120493523776531,
+            0.0012612983118742704,
+            0.009277532808482647
+          ]
+        ],
+        "norm_cam_bias_norm": 0.20285026729106903,
+        "norm_cam_weight_norm": 7.755392551422119,
+        "norm_depth_score.0": 2.5229320526123047,
+        "norm_depth_score.2": 0.7743706703186035,
+        "norm_geom_score.0": 3.225628137588501,
+        "norm_geom_score.2": 1.2573601007461548,
+        "norm_offset_conv.0": 5.083064079284668,
+        "norm_offset_conv.2": 2.9935834407806396,
+        "norm_proj_img_levels.0": 4.509904384613037,
+        "norm_proj_img_levels.1": 4.550848960876465,
+        "norm_proj_img_levels.2": 4.372706890106201,
+        "norm_proj_rad_levels.0": 4.6236138343811035,
+        "norm_proj_rad_levels.1": 5.026157855987549,
+        "norm_proj_rad_levels.2": 5.42471170425415,
+        "norm_rad_bias_norm": 0.24216707050800323,
+        "norm_rad_weight_norm": 7.762767791748047,
+        "null_img_per_head": [
+          0.16262279450893402,
+          0.07099452614784241,
+          0.043650977313518524,
+          0.1148528978228569
+        ],
+        "null_rad_per_head": [
+          -0.0385563038289547,
+          -0.050139833241701126,
+          -0.01158544048666954,
+          -0.048832427710294724
+        ],
+        "offset_bias_delta_norm": 0.11225477963651423,
+        "offset_bias_delta_per_head": [
+          0.07625110162052177,
+          0.027551855433688224,
+          0.07251151414613227,
+          0.0277467228929046
+        ],
+        "offset_bounds": [
+          [
+            0.6399999856948853,
+            0.3199999928474426
+          ],
+          [
+            1.2799999713897705,
+            0.3199999928474426
+          ],
+          [
+            0.3199999928474426,
+            0.6399999856948853
+          ],
+          [
+            0.3199999928474426,
+            1.2799999713897705
+          ]
+        ],
+        "pos_enc_norm": 1309.27880859375,
+        "proj_cam": {
+          "frobenius": 5.732386087129841,
+          "n_in": 256,
+          "n_out": 64,
+          "per_out_norm_max": 0.8731582251392134,
+          "per_out_norm_mean": 0.7136775486138095,
+          "spectral": 1.8711839666603447,
+          "stable_rank": 9.385078108862771
+        },
+        "proj_cam_bias_norm": 0.3082834482192993,
+        "proj_i2r": {
+          "frobenius": 1.511291733848008,
+          "n_in": 64,
+          "n_out": 384,
+          "per_out_norm_max": 0.1046333848533412,
+          "per_out_norm_mean": 0.07650527802403766,
+          "spectral": 0.35759380607480645,
+          "stable_rank": 17.86144696663434
+        },
+        "proj_i2r_bias_norm": 0.10906786471605301,
+        "proj_r2c": {
+          "frobenius": 1.8971046957212456,
+          "n_in": 64,
+          "n_out": 256,
+          "per_out_norm_max": 0.1889627166559562,
+          "per_out_norm_mean": 0.11560871916321289,
+          "spectral": 0.6058865567667258,
+          "stable_rank": 9.803924651498518
+        },
+        "proj_r2c_bias_norm": 0.10077004879713058,
+        "proj_rad": {
+          "frobenius": 5.701796800123143,
+          "n_in": 384,
+          "n_out": 64,
+          "per_out_norm_max": 0.8372806167917431,
+          "per_out_norm_mean": 0.7109218859954847,
+          "spectral": 1.8804377364733413,
+          "stable_rank": 9.194022364937975
+        },
+        "proj_rad_bias_norm": 0.3308713436126709,
+        "z_refs": [
+          -1.1230436563491821,
+          -0.3003779649734497,
+          0.6601446866989136
+        ]
+      },
+      "has_gpmsf": true,
+      "meta": {
+        "epoch": 16,
+        "iter": 30432,
+        "seed": 0,
+        "time": "Fri Oct 16 23:39:39 2026"
+      },
+      "state_tensors": 1189
+    },
+    "gpmsf_armA_ep21": {
+      "checkpoint": "work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_21.pth",
+      "config": "work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+      "gpmsf": {
+        "gamma_raw": 0.4878102242946625,
+        "gamma_softplus": 0.9665067791938782,
+        "key_img_norm_per_head": [
+          2.1040220260620117,
+          2.269014358520508,
+          2.366377830505371,
+          2.3008782863616943
+        ],
+        "key_rad_norm_per_head": [
+          2.2688498497009277,
+          2.402765989303589,
+          2.269338369369507,
+          2.3381292819976807
+        ],
+        "level_img_bias_argmax_per_head": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "level_img_bias_per_head": [
+          [
+            -0.019422244280576706,
+            -0.01684459112584591,
+            0.03718622773885727
+          ],
+          [
+            -0.026888199150562286,
+            0.022620929405093193,
+            0.006702118087559938
+          ],
+          [
+            0.01759258285164833,
+            -0.013968508690595627,
+            0.0008977610850706697
+          ],
+          [
+            -0.006365777458995581,
+            0.016825219616293907,
+            -0.003064858028665185
+          ]
+        ],
+        "level_rad_bias_argmax_per_head": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "level_rad_bias_per_head": [
+          [
+            -0.04034051299095154,
+            0.010125527158379555,
+            0.04354481026530266
+          ],
+          [
+            -0.000500186113640666,
+            -0.0039434051141142845,
+            0.006482480093836784
+          ],
+          [
+            -0.007379523012787104,
+            -0.005243467167019844,
+            0.025046344846487045
+          ],
+          [
+            -0.01156029012054205,
+            0.00033464800799265504,
+            0.010765948332846165
+          ]
+        ],
+        "norm_cam_bias_norm": 0.2077883630990982,
+        "norm_cam_weight_norm": 7.741393089294434,
+        "norm_depth_score.0": 2.5186655521392822,
+        "norm_depth_score.2": 0.771588146686554,
+        "norm_geom_score.0": 3.2239530086517334,
+        "norm_geom_score.2": 1.252954363822937,
+        "norm_offset_conv.0": 5.120188236236572,
+        "norm_offset_conv.2": 3.009124994277954,
+        "norm_proj_img_levels.0": 4.508090972900391,
+        "norm_proj_img_levels.1": 4.547684192657471,
+        "norm_proj_img_levels.2": 4.3706183433532715,
+        "norm_proj_rad_levels.0": 4.620576858520508,
+        "norm_proj_rad_levels.1": 5.03516149520874,
+        "norm_proj_rad_levels.2": 5.456425666809082,
+        "norm_rad_bias_norm": 0.251358300447464,
+        "norm_rad_weight_norm": 7.74869966506958,
+        "null_img_per_head": [
+          0.1587224304676056,
+          0.06969363242387772,
+          0.04414782300591469,
+          0.11545765399932861
+        ],
+        "null_rad_per_head": [
+          -0.04130503535270691,
+          -0.051875270903110504,
+          -0.013748632743954659,
+          -0.05318005755543709
+        ],
+        "offset_bias_delta_norm": 0.11590324016748974,
+        "offset_bias_delta_per_head": [
+          0.0762393782140766,
+          0.02699957979736393,
+          0.07784407626429572,
+          0.02885204970497023
+        ],
+        "offset_bounds": [
+          [
+            0.6399999856948853,
+            0.3199999928474426
+          ],
+          [
+            1.2799999713897705,
+            0.3199999928474426
+          ],
+          [
+            0.3199999928474426,
+            0.6399999856948853
+          ],
+          [
+            0.3199999928474426,
+            1.2799999713897705
+          ]
+        ],
+        "pos_enc_norm": 1309.27880859375,
+        "proj_cam": {
+          "frobenius": 5.767424571810282,
+          "n_in": 256,
+          "n_out": 64,
+          "per_out_norm_max": 0.8759818926818843,
+          "per_out_norm_mean": 0.7180097078938483,
+          "spectral": 1.8983505427654395,
+          "stable_rank": 9.230198167307833
+        },
+        "proj_cam_bias_norm": 0.31278297305107117,
+        "proj_i2r": {
+          "frobenius": 1.5305436048218835,
+          "n_in": 64,
+          "n_out": 384,
+          "per_out_norm_max": 0.10376156611618141,
+          "per_out_norm_mean": 0.07748460924621915,
+          "spectral": 0.35507247907905953,
+          "stable_rank": 18.5804996899385
+        },
+        "proj_i2r_bias_norm": 0.10629329085350037,
+        "proj_r2c": {
+          "frobenius": 1.9273020843460034,
+          "n_in": 64,
+          "n_out": 256,
+          "per_out_norm_max": 0.19089917690474456,
+          "per_out_norm_mean": 0.1174295571725759,
+          "spectral": 0.6081198335575918,
+          "stable_rank": 10.044336325537287
+        },
+        "proj_r2c_bias_norm": 0.10221139341592789,
+        "proj_rad": {
+          "frobenius": 5.765695185687875,
+          "n_in": 384,
+          "n_out": 64,
+          "per_out_norm_max": 0.8534294271225205,
+          "per_out_norm_mean": 0.7187177168180322,
+          "spectral": 1.936379847327148,
+          "stable_rank": 8.865888179729017
+        },
+        "proj_rad_bias_norm": 0.33553561568260193,
+        "z_refs": [
+          -1.1230436563491821,
+          -0.3003779649734497,
+          0.6601446866989136
+        ]
+      },
+      "has_gpmsf": true,
+      "meta": {
+        "epoch": 21,
+        "iter": 39942,
+        "seed": 0,
+        "time": "Sat Oct 17 05:39:47 2026"
+      },
+      "state_tensors": 1189
+    },
+    "gpmsf_bptt0_ep15": {
+      "checkpoint": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/epoch_15.pth",
+      "config": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py",
+      "gpmsf": {
+        "gamma_raw": 0.4733855724334717,
+        "gamma_softplus": 0.9575939774513245,
+        "key_img_norm_per_head": [
+          2.109867572784424,
+          2.293524980545044,
+          2.3357584476470947,
+          2.319302558898926
+        ],
+        "key_rad_norm_per_head": [
+          2.3113162517547607,
+          2.4026269912719727,
+          2.2680206298828125,
+          2.3461356163024902
+        ],
+        "level_img_bias_argmax_per_head": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "level_img_bias_per_head": [
+          [
+            0.02359037473797798,
+            -0.058316461741924286,
+            0.03044290840625763
+          ],
+          [
+            -0.004725753329694271,
+            0.004576148930937052,
+            0.0076338001526892185
+          ],
+          [
+            0.008074270561337471,
+            0.00034913315903395414,
+            -0.00426645390689373
+          ],
+          [
+            0.0002876350481528789,
+            0.019825654104351997,
+            -0.014762931503355503
+          ]
+        ],
+        "level_rad_bias_argmax_per_head": [
+          2,
+          0,
+          2,
+          2
+        ],
+        "level_rad_bias_per_head": [
+          [
+            -0.03835265710949898,
+            0.009200237691402435,
+            0.04340960830450058
+          ],
+          [
+            0.0049376171082258224,
+            -0.009286136366426945,
+            0.002867636503651738
+          ],
+          [
+            -0.008437669835984707,
+            -0.005873244721442461,
+            0.02818361669778824
+          ],
+          [
+            -0.01359824649989605,
+            -0.007759443484246731,
+            0.016268616542220116
+          ]
+        ],
+        "norm_cam_bias_norm": 0.3004802465438843,
+        "norm_cam_weight_norm": 7.787847518920898,
+        "norm_depth_score.0": 2.525629758834839,
+        "norm_depth_score.2": 0.7729994058609009,
+        "norm_geom_score.0": 3.2052664756774902,
+        "norm_geom_score.2": 1.2191245555877686,
+        "norm_offset_conv.0": 4.951807498931885,
+        "norm_offset_conv.2": 2.9457931518554688,
+        "norm_proj_img_levels.0": 4.442342281341553,
+        "norm_proj_img_levels.1": 4.5062665939331055,
+        "norm_proj_img_levels.2": 4.5115485191345215,
+        "norm_proj_rad_levels.0": 4.637423038482666,
+        "norm_proj_rad_levels.1": 5.068607807159424,
+        "norm_proj_rad_levels.2": 5.455494403839111,
+        "norm_rad_bias_norm": 0.20690011978149414,
+        "norm_rad_weight_norm": 7.729299068450928,
+        "null_img_per_head": [
+          0.12950117886066437,
+          0.0595502108335495,
+          0.05764266476035118,
+          0.09697090834379196
+        ],
+        "null_rad_per_head": [
+          -0.05070928856730461,
+          -0.06168022006750107,
+          -0.021963441744446754,
+          -0.046996016055345535
+        ],
+        "offset_bias_delta_norm": 0.11749108279057113,
+        "offset_bias_delta_per_head": [
+          0.08769020245424698,
+          0.0369527944687195,
+          0.05926079720639942,
+          0.035174306307994084
+        ],
+        "offset_bounds": [
+          [
+            0.6399999856948853,
+            0.3199999928474426
+          ],
+          [
+            1.2799999713897705,
+            0.3199999928474426
+          ],
+          [
+            0.3199999928474426,
+            0.6399999856948853
+          ],
+          [
+            0.3199999928474426,
+            1.2799999713897705
+          ]
+        ],
+        "pos_enc_norm": 1309.27880859375,
+        "proj_cam": {
+          "frobenius": 5.578633776682422,
+          "n_in": 256,
+          "n_out": 64,
+          "per_out_norm_max": 0.9089457866992425,
+          "per_out_norm_mean": 0.694473363707144,
+          "spectral": 1.8299656150059986,
+          "stable_rank": 9.293297607062003
+        },
+        "proj_cam_bias_norm": 0.3458772301673889,
+        "proj_i2r": {
+          "frobenius": 1.5025948401422626,
+          "n_in": 64,
+          "n_out": 384,
+          "per_out_norm_max": 0.10604926595621621,
+          "per_out_norm_mean": 0.07596796697103968,
+          "spectral": 0.3653031732604703,
+          "stable_rank": 16.91908595211609
+        },
+        "proj_i2r_bias_norm": 0.11027710884809494,
+        "proj_r2c": {
+          "frobenius": 1.8854377861509692,
+          "n_in": 64,
+          "n_out": 256,
+          "per_out_norm_max": 0.19940380315280315,
+          "per_out_norm_mean": 0.11498877572362737,
+          "spectral": 0.5876563587393898,
+          "stable_rank": 10.293842841728702
+        },
+        "proj_r2c_bias_norm": 0.11093591153621674,
+        "proj_rad": {
+          "frobenius": 5.584264207248423,
+          "n_in": 384,
+          "n_out": 64,
+          "per_out_norm_max": 0.9108178663372564,
+          "per_out_norm_mean": 0.6958236998670619,
+          "spectral": 1.9289540714170634,
+          "stable_rank": 8.380851418316851
+        },
+        "proj_rad_bias_norm": 0.3127206861972809,
+        "z_refs": [
+          -1.1230436563491821,
+          -0.3003779649734497,
+          0.6601446866989136
+        ]
+      },
+      "has_gpmsf": true,
+      "meta": {
+        "epoch": 15,
+        "iter": 28530,
+        "seed": 0,
+        "time": "Thu Oct 15 19:43:25 2026"
+      },
+      "state_tensors": 1189
+    },
+    "gpmsf_bptt0_ep24": {
+      "checkpoint": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/epoch_24.pth",
+      "config": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py",
+      "gpmsf": {
+        "gamma_raw": 0.4575255215167999,
+        "gamma_softplus": 0.9478510618209839,
+        "key_img_norm_per_head": [
+          2.097212076187134,
+          2.290745496749878,
+          2.334592580795288,
+          2.3135993480682373
+        ],
+        "key_rad_norm_per_head": [
+          2.2985029220581055,
+          2.4050354957580566,
+          2.266266107559204,
+          2.3458914756774902
+        ],
+        "level_img_bias_argmax_per_head": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "level_img_bias_per_head": [
+          [
+            0.026927458122372627,
+            -0.05784110352396965,
+            0.02698637545108795
+          ],
+          [
+            -0.004762197379022837,
+            0.006281018257141113,
+            0.005198898259550333
+          ],
+          [
+            0.007507740519940853,
+            0.0010157631477341056,
+            -0.004161190707236528
+          ],
+          [
+            0.00036418746458366513,
+            0.02124272659420967,
+            -0.015916947275400162
+          ]
+        ],
+        "level_rad_bias_argmax_per_head": [
+          2,
+          0,
+          2,
+          2
+        ],
+        "level_rad_bias_per_head": [
+          [
+            -0.03932930901646614,
+            0.0085575170814991,
+            0.044933807104825974
+          ],
+          [
+            0.004974463954567909,
+            -0.00893733836710453,
+            0.0024158612359315157
+          ],
+          [
+            -0.008962500840425491,
+            -0.006770310923457146,
+            0.029549188911914825
+          ],
+          [
+            -0.014164706692099571,
+            -0.008191920816898346,
+            0.017166057601571083
+          ]
+        ],
+        "norm_cam_bias_norm": 0.32246437668800354,
+        "norm_cam_weight_norm": 7.769065856933594,
+        "norm_depth_score.0": 2.5222761631011963,
+        "norm_depth_score.2": 0.7726669311523438,
+        "norm_geom_score.0": 3.198380708694458,
+        "norm_geom_score.2": 1.2144804000854492,
+        "norm_offset_conv.0": 4.990915775299072,
+        "norm_offset_conv.2": 2.9565236568450928,
+        "norm_proj_img_levels.0": 4.435744285583496,
+        "norm_proj_img_levels.1": 4.505346298217773,
+        "norm_proj_img_levels.2": 4.506545543670654,
+        "norm_proj_rad_levels.0": 4.633923530578613,
+        "norm_proj_rad_levels.1": 5.090886116027832,
+        "norm_proj_rad_levels.2": 5.503394603729248,
+        "norm_rad_bias_norm": 0.21963153779506683,
+        "norm_rad_weight_norm": 7.705813884735107,
+        "null_img_per_head": [
+          0.12796571850776672,
+          0.05878284201025963,
+          0.05847960337996483,
+          0.09643186628818512
+        ],
+        "null_rad_per_head": [
+          -0.057151809334754944,
+          -0.06864594668149948,
+          -0.02684907242655754,
+          -0.05367134138941765
+        ],
+        "offset_bias_delta_norm": 0.12002858935442194,
+        "offset_bias_delta_per_head": [
+          0.09041295222888157,
+          0.03581272476137175,
+          0.05972725717588147,
+          0.03718149845128324
+        ],
+        "offset_bounds": [
+          [
+            0.6399999856948853,
+            0.3199999928474426
+          ],
+          [
+            1.2799999713897705,
+            0.3199999928474426
+          ],
+          [
+            0.3199999928474426,
+            0.6399999856948853
+          ],
+          [
+            0.3199999928474426,
+            1.2799999713897705
+          ]
+        ],
+        "pos_enc_norm": 1309.27880859375,
+        "proj_cam": {
+          "frobenius": 5.616787814516749,
+          "n_in": 256,
+          "n_out": 64,
+          "per_out_norm_max": 0.9286114680829838,
+          "per_out_norm_mean": 0.6989333152889342,
+          "spectral": 1.8835425190324828,
+          "stable_rank": 8.892526721161909
+        },
+        "proj_cam_bias_norm": 0.35708311200141907,
+        "proj_i2r": {
+          "frobenius": 1.5301206864493297,
+          "n_in": 64,
+          "n_out": 384,
+          "per_out_norm_max": 0.11248343500748377,
+          "per_out_norm_mean": 0.07737505707060559,
+          "spectral": 0.3656511011271548,
+          "stable_rank": 17.511268296023328
+        },
+        "proj_i2r_bias_norm": 0.1086636334657669,
+        "proj_r2c": {
+          "frobenius": 1.9352795176614388,
+          "n_in": 64,
+          "n_out": 256,
+          "per_out_norm_max": 0.20463002331236357,
+          "per_out_norm_mean": 0.11798809418348405,
+          "spectral": 0.5990853436172876,
+          "stable_rank": 10.435421865286214
+        },
+        "proj_r2c_bias_norm": 0.10893084853887558,
+        "proj_rad": {
+          "frobenius": 5.6768590303486866,
+          "n_in": 384,
+          "n_out": 64,
+          "per_out_norm_max": 0.9388589895248785,
+          "per_out_norm_mean": 0.7070978124052643,
+          "spectral": 2.018119043560405,
+          "stable_rank": 7.912662799387842
+        },
+        "proj_rad_bias_norm": 0.32093268632888794,
+        "z_refs": [
+          -1.1230436563491821,
+          -0.3003779649734497,
+          0.6601446866989136
+        ]
+      },
+      "has_gpmsf": true,
+      "meta": {
+        "epoch": 24,
+        "iter": 45648,
+        "seed": 0,
+        "time": "Fri Oct 16 04:43:59 2026"
+      },
+      "state_tensors": 1189
+    },
+    "gpmsf_bptt0_ep5": {
+      "checkpoint": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/epoch_5.pth",
+      "config": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py",
+      "gpmsf": {
+        "gamma_raw": 0.5098817348480225,
+        "gamma_softplus": 0.9802394509315491,
+        "key_img_norm_per_head": [
+          2.2117652893066406,
+          2.323716402053833,
+          2.3391780853271484,
+          2.350111961364746
+        ],
+        "key_rad_norm_per_head": [
+          2.3598825931549072,
+          2.3877477645874023,
+          2.273465871810913,
+          2.3474559783935547
+        ],
+        "level_img_bias_argmax_per_head": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "level_img_bias_per_head": [
+          [
+            0.007887165993452072,
+            -0.025906631723046303,
+            0.015347233973443508
+          ],
+          [
+            0.000395920651499182,
+            0.002223869087174535,
+            0.0027804935816675425
+          ],
+          [
+            0.012696504592895508,
+            0.0009083584882318974,
+            -0.013635898940265179
+          ],
+          [
+            -0.00045279553160071373,
+            0.011447192169725895,
+            -0.008858726359903812
+          ]
+        ],
+        "level_rad_bias_argmax_per_head": [
+          2,
+          0,
+          2,
+          2
+        ],
+        "level_rad_bias_per_head": [
+          [
+            -0.02426835335791111,
+            0.007516567595303059,
+            0.026800543069839478
+          ],
+          [
+            0.0015999533934518695,
+            -0.0031103657092899084,
+            -0.00023051748576108366
+          ],
+          [
+            -0.003283726517111063,
+            -0.0023378045298159122,
+            0.015286650508642197
+          ],
+          [
+            -0.0035710183437913656,
+            -0.006334405858069658,
+            0.0071180411614477634
+          ]
+        ],
+        "norm_cam_bias_norm": 0.1609819084405899,
+        "norm_cam_weight_norm": 7.900918960571289,
+        "norm_depth_score.0": 2.484410047531128,
+        "norm_depth_score.2": 0.7037599086761475,
+        "norm_geom_score.0": 3.211005926132202,
+        "norm_geom_score.2": 1.1732372045516968,
+        "norm_offset_conv.0": 4.716852188110352,
+        "norm_offset_conv.2": 2.8658576011657715,
+        "norm_proj_img_levels.0": 4.483139514923096,
+        "norm_proj_img_levels.1": 4.526388168334961,
+        "norm_proj_img_levels.2": 4.52778434753418,
+        "norm_proj_rad_levels.0": 4.635448932647705,
+        "norm_proj_rad_levels.1": 4.843477725982666,
+        "norm_proj_rad_levels.2": 5.036225318908691,
+        "norm_rad_bias_norm": 0.11231651902198792,
+        "norm_rad_weight_norm": 7.87645149230957,
+        "null_img_per_head": [
+          0.08435355871915817,
+          0.04293081536889076,
+          0.030016450211405754,
+          0.07221661508083344
+        ],
+        "null_rad_per_head": [
+          -0.008823612704873085,
+          -0.036542490124702454,
+          -0.006844352465122938,
+          -0.025303132832050323
+        ],
+        "offset_bias_delta_norm": 0.08288009271849203,
+        "offset_bias_delta_per_head": [
+          0.07091084118478523,
+          0.024838410096545634,
+          0.030148076058395576,
+          0.017745683005875475
+        ],
+        "offset_bounds": [
+          [
+            0.6399999856948853,
+            0.3199999928474426
+          ],
+          [
+            1.2799999713897705,
+            0.3199999928474426
+          ],
+          [
+            0.3199999928474426,
+            0.6399999856948853
+          ],
+          [
+            0.3199999928474426,
+            1.2799999713897705
+          ]
+        ],
+        "pos_enc_norm": 1309.27880859375,
+        "proj_cam": {
+          "frobenius": 5.068442091405653,
+          "n_in": 256,
+          "n_out": 64,
+          "per_out_norm_max": 0.7563079743361224,
+          "per_out_norm_mean": 0.6324334412208432,
+          "spectral": 1.3098732742824173,
+          "stable_rank": 14.972365327710506
+        },
+        "proj_cam_bias_norm": 0.2809852361679077,
+        "proj_i2r": {
+          "frobenius": 1.0485890287837696,
+          "n_in": 64,
+          "n_out": 384,
+          "per_out_norm_max": 0.07887854089073884,
+          "per_out_norm_mean": 0.05292368343695202,
+          "spectral": 0.2942314685218264,
+          "stable_rank": 12.700838104513684
+        },
+        "proj_i2r_bias_norm": 0.1335483193397522,
+        "proj_r2c": {
+          "frobenius": 1.286172693077115,
+          "n_in": 64,
+          "n_out": 256,
+          "per_out_norm_max": 0.1284018697363342,
+          "per_out_norm_mean": 0.07859678280481239,
+          "spectral": 0.45393139420198914,
+          "stable_rank": 8.028199013072024
+        },
+        "proj_r2c_bias_norm": 0.09897167980670929,
+        "proj_rad": {
+          "frobenius": 4.966075667951139,
+          "n_in": 384,
+          "n_out": 64,
+          "per_out_norm_max": 0.7202751549061824,
+          "per_out_norm_mean": 0.6202839287040696,
+          "spectral": 1.1812184881928376,
+          "stable_rank": 17.675275572151904
+        },
+        "proj_rad_bias_norm": 0.2594209611415863,
+        "z_refs": [
+          -1.1230436563491821,
+          -0.3003779649734497,
+          0.6601446866989136
+        ]
+      },
+      "has_gpmsf": true,
+      "meta": {
+        "epoch": 5,
+        "iter": 9510,
+        "seed": 0,
+        "time": "Thu Oct 15 09:12:36 2026"
+      },
+      "state_tensors": 1189
+    }
+  },
+  "reference": "base_s0_ep14"
+}
