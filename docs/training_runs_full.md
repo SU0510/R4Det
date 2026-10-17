@@ -23963,7 +23963,7 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 ---
 
-## 113. OCGR 候选框条件化几何精修：预登记与训练前准备（2026-10-17，n=0）
+## 113. OCGR 候选框条件化几何精修：预登记与训练前准备（2026-10-17，正式训练运行中）
 
 ### 113.1 目的与唯一变量
 
@@ -23978,11 +23978,12 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 ### 113.2 训练状态与统一口径
 
-- 训练次数：`n=0`；
-- 区间均值（comparison mean）：`N/A（无 val 记录）`；
-- 全轮峰值（all-epoch peak）：`N/A（无 val 记录）`；
-- best saved：`N/A（无训练 checkpoint）`；
-- 当前结论：仅完成研究假设、验收门和实现边界预登记，不包含 AP 结论。
+- 训练次数：`n=1（正式 24e seed0，运行中）`；
+- 区间均值（comparison mean）：`N/A（尚无 val 记录）`；
+- 全轮峰值（all-epoch peak）：`N/A（尚无 val 记录）`；
+- best saved：`N/A（尚无训练 checkpoint）`；
+- 运行事实：GPU 5/6/7 已启动，work-dir 为 `/data/lurui/work_dirs/ocgr_v1_dense_seed0`，当前约在 ep1；
+- 当前结论：训练已启动，但尚无 AP 结论。
 
 ### 113.3 训练前验收门
 
@@ -23992,6 +23993,6 @@ python me_rssm/sanity/analyze_arm_pair.py \
 - `me_rssm/sanity/ocgr_config_preflight.py`：真实 config build PASS；baseline checkpoint 兼容性 PASS，仅新增 `pts_bbox_head.ocgr_conv.*` missing keys；
 - 以上均为训练前可运行性证据，不是 AP 证据。
 
-未完成的 GPU 门：真实 batch 的短冒烟（训练一步/若干步 + val forward + 峰值显存）；因 GPU 5/6/7 当前被既有训练占用，尚未启动。正式训练须使用 anomaly off runtime
-入口和 numba-jit eval，并限制 GPU 5/6/7。正式训练后按 ep12–16 区间均值、全轮峰值“值 @ epoch”、
-best saved 三个口径分别记录，另附逐 epoch、逐类和 TP/FN/几何误差诊断。
+GPU 门已完成：真实 batch 1 train step + 2 val samples 全部通过，峰值显存 8.90 GiB；短跑中暴露的 `samples_per_gpu` 传入 dataset 工具 bug已修复。
+
+正式训练已启动，使用 anomaly-off runtime；三 rank receipt 均记录 `anomaly=off`，并使用 numba-jit eval。正式训练后按 ep12–16 区间均值、全轮峰值“值 @ epoch”、best saved 三个口径分别记录，另附逐 epoch、逐类和 TP/FN/几何误差诊断。

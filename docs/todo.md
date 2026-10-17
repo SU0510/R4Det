@@ -1440,9 +1440,9 @@
 
 - [x] **实现并完成 CPU 验证 dense OCGR v1**：保留 coarse Anchor3DHead，新增零初始化、有界 residual，
   只作用于 `dz/dw/dl/dh/dyaw`，coarse condition 与 feature 初版 detach；不改分类、prior、BPTT、seq_len 或 GP-MSF。
-- [ ] **训练前硬门**：CPU config build、baseline checkpoint 加载、关闭/零初始化逐位等价、几何维隔离、
-  backward/NaN 已 PASS；仍待 GPU 真实 batch 短冒烟。正式训练前必须用 anomaly-off runtime + numba-jit eval。
-- [ ] **正式训练门**：同 seed 对照，主口径为 ep12–16 区间均值 + 全轮峰值“值 @ epoch” + best saved；
+- [x] **训练前硬门**：CPU config build、baseline checkpoint 加载、关闭/零初始化逐位等价、几何维隔离、
+  backward/NaN、GPU 真实 batch 短冒烟均 PASS；正式训练已用 anomaly-off runtime + numba-jit eval 启动。
+- [ ] **正式训练门（运行中）**：同 seed 对照，主口径为 ep12–16 区间均值 + 全轮峰值“值 @ epoch” + best saved；
   目标 Overall 至少 +2.0 AP，同时 Ped/Cyc 各不低于 baseline −0.5，且 Car/Truck 几何误差和 TP/FN 机制门成立。
 - [ ] **升级条件**：若 dense v1 几何门通过但收益不足，再实现候选框局部 image FPN/radar 证据读取；不直接上全局 Transformer。
 - **预登记文档**：`docs/geometry_conditioned_box_refinement_prereg_20261017.md`。
