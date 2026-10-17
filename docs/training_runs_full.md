@@ -23916,6 +23916,32 @@ python me_rssm/sanity/analyze_arm_pair.py \
   --classes Car,Truck,Pedestrian,Cyclist --out /data/lurui/work_dirs/gpmsf_ops/pair_ep15_no_i2r.json
 ```
 
+### 112.3b 成本估算（2026-10-17，基于实测，不是拍脑袋）
+
+**单次「全 val 推理 + KITTI AP 评估」的实测墙钟**（来源：`work_dirs/gpmsf_formal24e_dense_bptt0_seed0/20261015_035225.log`，从 `Saving checkpoint at N epochs` 到 `Results of pts_bbox`，含 170 iter × bs12 = 2040 样本 + 完整 AP）：
+
+| epoch | 墙钟 | 秒 |
+|---|---|---:|
+| 1 | 04:46:31 → 04:57:24 | 653 |
+| 2 | 05:51:28 → 06:03:19 | 711 |
+| 3 | 06:57:33 → 07:09:43 | 730 |
+
+⇒ **~10.9 / 11.9 / 12.2 min**（当时 5/6/7 还在跑别的训练，属**保守**估计；空卡预计 8–10 min）。探针每条臂的工作量 = 一次 `single_gpu_test`（同 170 iter）+ 一次 `dataset.evaluate`（同一 AP 路径）+ dump preds（CPU 序列化，分钟级）⇒ **每条臂按 11–12 min 计**。
+
+| 方案 | 次数 | 预估墙钟 | 说明 |
+|---|---:|---:|---|
+| 先跑 smoke 装门（`--limit 12`，不出 AP） | 5 | **~5 min** | 先确认 reference vs identity 逐位相同，再花大钱 |
+| **最小可用集**：bptt0 ep15 + armA ep16 × 5 臂 | 10 | **~1.8–2.0 h** | 足以回答 D2/D3 的主判据；ep24 延后 |
+| 完整集：3 ckpt × 5 臂 | 15 | **~2.8–3.0 h** | 含 bptt0 ep24 的「晚期是否还在」 |
+| 完整集但只跑一次 identity | 13 | ~2.4–2.6 h | identity 是装门自检，每个 ckpt 重复价值低 |
+| **三卡并行**（5/6/7 各一个 ckpt） | 15 | **~1.2–1.7 h** | 墙钟最短，但 AP 评估/dump 是 CPU 密集，3 路并发会互相抢核 |
+
+之后是 **CPU 配对分析**（今天的实测：200 帧 × 4 类 ≈ 30 s，含 ~10 s 数据集构建 ⇒ 全 val 2040 帧 × 4 类约 **3–6 min / 对比对**；2–4 对 ≈ 15–25 min，纯 CPU，可与别的任务并行）。
+
+**动态校准**：探针每条臂都会把真实 `wall_seconds` 写进 `report.json`，**第一条臂（reference）跑完即可用真数替换上表**；若首条臂显著偏离，先据此重排剩余臂的调度，不要闷头跑满。
+
+**本轮实际状态（2026-10-17 11:5x）**：GPU 5/6/7 = 我们自己的 MCI-v2 seed1 resume（pid 3947882/3/4，各 23.2 GB / 24.6 GB），**窗口未开**；GPU 0/1/2/4 有他人与我们的任务，3 空闲但按用户要求不使用 ⇒ **本电池一条未跑（0 GPU）**。
+
 ### 112.4 判据（先写死再看数）
 
 - **主判据量**：`no_i2r` vs `reference` 的 (a) **Car「BEV-ok & 3D-fail → 3D-pass」修复数**、(b) 配对 **Δ|z|** 的中位数与 improved/worsened 计数；次判据 `no_r2c`；三判据 `no_branch`。同 seed、同帧、同权重 ⇒ 该配对差**不受 §111 的 seed 偏移影响**（这正是它比 AP 窗口均值更适合做首筛的原因）。
