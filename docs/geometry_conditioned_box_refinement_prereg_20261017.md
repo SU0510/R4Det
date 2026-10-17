@@ -130,5 +130,7 @@
 - 代码状态：dense OCGR v1 已实现；
 - CPU head preflight：`PASS`（逐位 identity、几何维隔离、forward/backward 有限且梯度存在）；
 - full config preflight：`PASS`（真实 OCGR config build；pretrained compatibility 仅新增 `pts_bbox_head.ocgr_conv.*` missing keys）；
+- 参数增量：OCGR v1 head branch `199,804` parameters（当前 6 anchors × 7-code、64 hidden channels）；
 - GPU real-batch smoke：待 GPU 5/6/7 当前训练结束后执行，未启动正式 24e；
+- 计划命令：`CUDA_VISIBLE_DEVICES=5 /home/lurui/envs/miniforge3/envs/r4det/bin/python me_rssm/sanity/smoke_fgfull_gpu.py 1 configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_ocgr.py`；
 - 结论：尚无 AP 证据，不得提前宣称提升。
