@@ -22,12 +22,13 @@
    已恢复，§104.28）；启动日志须出现 `USING EVAL TOOLS OF TJ4D DATASET`。依据：81/81 AP key 逐位相等、
    阈值翻转 0、argmax 0（§104.28）；`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 6.6–7.5 min。
 
-> 已知偏离：`mci_v2_2x4_24e_seed1`（§106）满足第 2 条，但走 legacy 入口 ⇒ **anomaly ON**，引用其结论时必须标注此条。
+> 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
 ## 进行中（GPU 5/6/7）
 
-- **现役 = arm A：BPTT1 + GP-MSF 24e（seed 0）**（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
-  - [ ] **arm A 逐轮监控与记录**：每轮按「同 seed Δ + 三 seed 均值」双口径记入 §104.40+（**ep1 = 18.3099 已记入 §104.40.1**：同 seed s0 +3.05 / 三 seed 均值 +1.01 / 比 BPTT0 ep1 +1.87；**ep2 = 29.4137 已记入 §104.40.2**：同 seed s0 +3.04 / 三 seed 均值 +3.44 / 比 BPTT0 ep2 +2.48；**ep3 = 35.6450 已记入 §104.40.3**：同 seed s0 +3.99 / 三 seed 均值 +2.85 / 比 BPTT0 ep3 +2.40；**ep4 = 33.6099 已记入 §104.40.4**：同 seed s0 +0.76 / 三 seed 均值 −0.08 / 比 BPTT0 ep4 −2.97，早期领先首次转负但非塌陷）→ 全轮峰值/逐曲线终值 → 逐类别汇总。
+- **现役 = MCI-v2 seed1 24e（runtime 入口 / anomaly off）原地续训**：work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`，2026-10-17 06:08:47 UTC 从 `epoch_6.pth` resume（pgid **3947845**，GPU 5/6/7，driver `me_rssm/sanity/queue_resume_mci_v2_seed1.sh`）；三 rank receipt 均 `detect_anomaly_effective=false`，jit eval 已确认（sha `af4079a3…`）。ep7 起为 jit/anomaly-off 代际；ep7 为从 ep6 确定性重跑（旧 run 死于 ep8 内，无 epoch_7 权重）。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
+- **arm A：BPTT1 + GP-MSF 24e（seed 0）——已于 2026-10-17 06:08 UTC 受控停止于 ep21**（用户指令：掐 5/6/7 训练、腾给 MCI-v2 seed1 续训；ep12-16 窗口完整，全轮峰值 **42.1124@ep16** 已捕获，ep22-24 放弃）（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
+  - [x] **arm A 逐轮监控（ep1–21 已记录；ep22–24 因 06:08 受控停止放弃）**：每轮按「同 seed Δ + 三 seed 均值」双口径记入 §104.40+（**ep1 = 18.3099 已记入 §104.40.1**：同 seed s0 +3.05 / 三 seed 均值 +1.01 / 比 BPTT0 ep1 +1.87；**ep2 = 29.4137 已记入 §104.40.2**：同 seed s0 +3.04 / 三 seed 均值 +3.44 / 比 BPTT0 ep2 +2.48；**ep3 = 35.6450 已记入 §104.40.3**：同 seed s0 +3.99 / 三 seed 均值 +2.85 / 比 BPTT0 ep3 +2.40；**ep4 = 33.6099 已记入 §104.40.4**：同 seed s0 +0.76 / 三 seed 均值 −0.08 / 比 BPTT0 ep4 −2.97，早期领先首次转负但非塌陷）→ 全轮峰值/逐曲线终值 → 逐类别汇总。
   - [ ] **arm A ep12–16 窗口对齐**：落地后做 BPTT1 vs BPTT0 的**干净同 seed 单变量 Δ**，并重做此前作废的 §104.24.9 平移检验。
 - **已完成的 BPTT0 + GP-MSF 24e（seed 0）**：work_dir `gpmsf_formal24e_dense_bptt0_seed0`，04:49:13 干净完成（三 rank FINISH）。**终值三口径**：区间均值（ep12–16，n=5）**40.6101**（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）；全轮峰值 **41.8270 @ep15**（同 seed 基线 40.3853 @ep14 ⇒ +1.4417）；best saved **41.8270 @ep15**。逐轮/逐类/训练锚点见 §104.24.1–.18。
   - [ ] **收尾分析项**：GP-MSF 融合 vs BPTT 的双变量拆分（等 arm A）；2D moderate 系统性弱项单列；论文层面对基线结论须 ≥3 seed。
@@ -45,16 +46,19 @@
 
 ## 训练补充
 
-1. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。
+1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（未开始，需 GPU 5/6/7 空闲窗口）。
+   - 起因：GP-MSF 目前**只有 seed0 两格**（BPTT0 + BPTT1）。对 `no2d_igdr` 三 seed 基线（ep12-16 均值 40.4400 ± 1.3475）的同 seed Δ 虽为正（BPTT1 +1.9518 / BPTT0 +1.3293），但相对三 seed 均值的净增益只有 +0.7927 / +0.1701，**落在单 seed 噪声内**；论文层面「GP-MSF 有效」必须 ≥3 seed。
+   - 口径要求：同 config（BPTT1 格）、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一三口径（区间均值 ep12-16 n=5 + 全轮峰值 值@ep + best saved），并给逐类别（尤其 2D moderate 弱项）与 GP-MSF 机制 probe。
+2. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。
    - 起因：no2d_igdr 三 seed 的 ep12-16 标准差 1.35，与 47.2 节单 seed 得到的 0.74 效应量同量级，配对比较目前的样本量不足以支撑结论。
-2. ~~清理 `no2d_igdr` N4 RSSM seed2 的中间权重~~（**已完成 2026-10-03，§17.5.3**；目录现只剩 ep14 = best saved 41.9586 + ep24 = last）。
+3. ~~清理 `no2d_igdr` N4 RSSM seed2 的中间权重~~（**已完成 2026-10-03，§17.5.3**；目录现只剩 ep14 = best saved 41.9586 + ep24 = last）。
    - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则只留 best saved（ep14）与 last（ep24），其余删除约释放 6.40 GB。
    - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，已在第二轮（2026-10-03）并入并执行。
-3. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 进行中**，seed2 未开始）。
+4. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 进行中**，seed2 未开始）。
    - **[seed1 已启动 2026-10-16 09:08:56 UTC，详 §106]**：GPU **1/2/3**（用户指定；5/6/7 由 arm A §104.40 占用），同 config（work_dir 快照与 seed0 仅 3 行路径差），**唯一计划内变量 = seed 0→1**（`--seed 1 --deterministic`）；checkpoint `interval=2`（预期 epoch_2..24 共 12 个），val 每轮；eval 为 **numba-CPU-jit 代际**（`tools/eval_tools/TJ4D-eval.py` sha `af4079a3…`，§104.28 已证与未 jit 代际 81/81 AP key 逐位相等 ⇒ 与 seed0 曲线可同口径比较）；seed0 是 ep16 门控停训，seed1 按 `max_epochs=24` 全跑。tmux `mci_v2_seed1` / pgid 2789258 / work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
    - 起因：MCI-v2 目前只有 seed0，**单点峰值 42.9447 @ep7**（无该轮权重）高于现役 GP-MSF seed0，但**区间均值仅 39.3786（ep12-16）**且 **ep16 崩到 33.9343**（Ped 12.53）。单 seed 无法区分「真·方法尖峰」与「seed0 对点波动」，需按 no2d_igdr/MAI/MCI-v1 的三 seed 口径补跑。
    - 口径要求：与 seed0 同 config、同 GPU、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一按「区间均值（ep12-16，n=5）+ 全轮峰值（值@ep）+ best saved」三口径记录，并给逐类别（尤其 Ped）与机制 probe。
-4. 给 `mci_pdrop10_2x4_24e_seed0`（MCI-pdrop10，Ped 修复）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
+5. 给 `mci_pdrop10_2x4_24e_seed0`（MCI-pdrop10，Ped 修复）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
    - 起因：MCI-pdrop10 目前只有 seed0，**单点峰值 42.6611 @ep12** 高于现役 GP-MSF seed0，但**区间均值仅 39.8998（ep12-16）**且 **ep16 回落到 37.1772**。单 seed 不能支撑结论，需三 seed 复现。
    - 口径要求：同 3（同 config、同 seed 配对基线、三口径 + 逐类别 + 机制 probe）。
    - 依赖/顺序备注：与训练补充 1（fgfull / temporal baseline 补 seed）和现役 GP-MSF 队列共用 GPU 5/6/7，需排优先级；MCI-v2/pdrop10 的 seed1/seed2 属历史线的多 seed 补证，优先级应低于现役 GP-MSF 主线与 arm A/BPTT 消融。

@@ -23098,6 +23098,20 @@ numba-CPU-jit 版 eval（cpujit）。
 - 运行事实：`epoch_2.pth` **699,186,484 B** @10:57 UTC + `latest.pth` symlink（interval=2 契约成立）；
   ep2 训练段约 10:08–10:57 UTC，val 记录 11:01:29 UTC ⇒ val+eval ≈ 4 min（jit）。
 
+#### 106.3 受控停止 + runtime 原地续训（2026-10-17 06:08:47 UTC，GPU 5/6/7，anomaly off）
+
+**背景**：seed1 首段由 tmux `mci_v2_seed1`（pgid 2789258）在 **GPU 1/2/3** 用 **legacy 入口 `tools/dist_train.sh`** 跑（见 §106 启动记录），入口硬编码 `torch.autograd.set_detect_anomaly(True)` ⇒ **全程 anomaly ON**（docs/todo「已知偏离」）。首段 val：ep1 21.1456 / ep2 29.4260 / ep3 33.9444 / ep4 36.1760 / ep5 39.1259 / ep6 38.1008 / ep7 33.9733。该进程于 2026-10-16 ~15:50 UTC 被 SIGTERM，**死在 ep8 内（`Epoch [8][100/1902]`）**，仅存 `epoch_2/4/6.pth`（interval=2）+ `latest.pth→epoch_6` ⇒ **无 epoch_7 权重**。
+
+**本次动作（用户指令：「确认修改正确后掐 5/6/7 训练、续 MCI-v2 seed1」）**：
+- **腾卡**：arm A（BPTT1+GP-MSF seed0，pgid 2441699）于 **06:08 UTC 受控停止于 ep21**（`kill -TERM -- -2441699`，只动自有进程组），释放 GPU 5/6/7。放弃其 ep22–24；ep12-16 窗口完整、全轮峰值 **42.1124@ep16** 已捕获，BPTT1-vs-BPTT0 单变量结论不受影响。
+- **续训**：`SEED=1 bash tools/dist_train_runtime.sh <mci cfg> 3 --detect-anomaly off --deterministic --work-dir <wd> --resume-from <wd>/epoch_6.pth`，driver `me_rssm/sanity/queue_resume_mci_v2_seed1.sh`，**pgid 3947845**，06:08:47 UTC 启动。
+- **语义保持（"注意不要改变语义"）**：① config repo sha256 `7153ffc0edb3…`、work_dir 快照 sha256 `53f9bf928e96…` 均与 §106 启动时**逐字节相同**；② `epoch_6.pth` 携带 `state_dict`+`optimizer`+`meta(epoch=6,seed=1)` ⇒ 干净 mmcv resume；③ seed 仍为 1 + `--deterministic`；④ anomaly ON→OFF 是**纯提速**（§104.20.12：it2 指纹逐项相同、窗口差 <3%）；⑤ eval 为 numba-jit 代际（sha `af4079a3…`，§104.28 证 81/81 AP key 逐位相等）。**唯一实质变化 = 入口与 eval 代际（均证等价）。**
+- **续训语义边界**：mmcv 从 epoch_6 恢复 ⇒ **ep7 被确定性重跑**（旧 ep7 无权重，重跑是唯一连续路径；新 ep7 落入新 log.json）。曲线拼接时 ep7 以新代际为准。
+
+**启动自检（已通过）**：3 rank receipt 均 `status=running` / `detect_anomaly_effective=false` / `resume_from=…/epoch_6.pth`；`train.log` 出现 `resumed epoch 6` + `USING EVAL TOOLS OF TJ4D DATASET`；GPU 5/6/7 利用率 95/97/100%、显存 ≈23.2 GB/卡；watcher `mci_v2_seed1_resume_status.log` ctrl_alive=yes。
+
+**统一口径（本节点）**：无新 val ⇒ 区间均值（ep12-16，n=0）/ 全轮峰值 / best saved 均 **N/A**，逐 epoch 落盘后追加 §106.x。seed0 同口径：区间均值 **39.3786**；全轮峰值 **42.9447 @ep7**；best saved 42.4026 @ep12。
+
 ---
 
 ## 107. 实验 1：prior 到底会不会「预测下一帧」——冻结 ep16 上的三视界预测对照（2026-10-16，GPU 4，只读探针）
