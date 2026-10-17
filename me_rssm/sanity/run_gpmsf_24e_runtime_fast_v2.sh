@@ -14,7 +14,7 @@
 #   (2.6x faster).  GPU-level confirmation is the ep1/ep2 gate + the it1-50
 #   window fingerprint logged by this driver.
 #
-# Usage: run_gpmsf_24e_runtime_fast_v2.sh <config> <work_dir> <tag> [expected_bptt=1]
+# Usage: run_gpmsf_24e_runtime_fast_v2.sh <config> <work_dir> <tag> [expected_bptt=1] [seed=0]
 # v2 (104.29): identical to v1 except the BPTT contract now REQUIRES the flag
 # to be explicit in the resolved config (silent class-signature default refused).
 #   expected_bptt is asserted against the resolved config so a BPTT0 run cannot
@@ -31,6 +31,7 @@ CFG=${1:?config}
 WD=${2:?work_dir}
 TAG=${3:?tag}
 BPTT=${4:-1}
+SEED=${5:-0}
 GATE_RULES="1:5.0,2:10.0"
 LOG="$WD/controller.log"
 ANOMALY=off
@@ -42,10 +43,11 @@ if find "$WD" -maxdepth 1 \( -name "*.log.json" -o -name "epoch_*.pth" \) -print
   log "ABORT work dir not clean: $WD"; exit 1
 fi
 
-CFG="$CFG" EXPECT_BPTT="$BPTT" python - <<'PY'
+CFG="$CFG" EXPECT_BPTT="$BPTT" SEED="$SEED" python - <<'PY'
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ["CFG"])
+assert os.environ["SEED"].isdigit(), "seed must be a non-negative integer"
 assert cfg.data.samples_per_gpu == 2, cfg.data.samples_per_gpu
 assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert cfg.optimizer_config.cumulative_iters == 2
@@ -64,7 +66,7 @@ assert cfg.get("resume_from") is None
 assert cfg.runner.max_epochs == 24
 assert cfg.checkpoint_config.interval == 1
 print("contract PASS: fixed runtime entrypoint (anomaly off), bs2+GA2 dense GP-MSF "
-      "bptt=%s pretrained 24e" % os.environ["EXPECT_BPTT"])
+      "bptt=%s seed=%s pretrained 24e" % (os.environ["EXPECT_BPTT"], os.environ["SEED"]))
 PY
 
 # the fixed wrapper must actually carry the legacy flag fix, otherwise abort
@@ -83,11 +85,11 @@ git rev-parse HEAD > "$WD/source_commit.txt"
 sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh "$CFG" \
   > "$WD/runtime_source.sha256"
 
-SEED=0 setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
+SEED="$SEED" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly "$ANOMALY" --deterministic --work-dir "$WD" \
   < /dev/null > "$WD/train.log" 2>&1 &
 CHILD=$!
-log "START tag=$TAG entrypoint=runtime_fixed(anomaly=$ANOMALY) bptt=$BPTT config=$CFG work_dir=$WD pgid=$CHILD gate=$GATE_RULES"
+log "START tag=$TAG entrypoint=runtime_fixed(anomaly=$ANOMALY) bptt=$BPTT seed=$SEED config=$CFG work_dir=$WD pgid=$CHILD gate=$GATE_RULES"
 
 reason=""
 while kill -0 "$CHILD" 2>/dev/null; do

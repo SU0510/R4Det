@@ -23510,3 +23510,66 @@ python me_rssm/sanity/gpmsf_ap_attribution.py \
 - **arm A（BPTT1+GP-MSF，seed0，ep21 受控停止）**：区间均值（ep12–16，n=5）= **41.2327**（同 seed 基线 39.2809 ⇒ +1.9518；三 seed 均值 40.4400 ⇒ +0.7927）；全轮峰值 = **42.1124 @ep16**；best saved = **42.1124 @ep16**。
 - **基线三 seed（no2d_igdr）**：区间均值 ep12–16 = 39.2809 / 41.9185 / 40.1207（均值 40.4400，sd 1.35）；全轮峰值 = 40.3853 @ep14 / 43.1449 @ep15 / 41.9586 @ep14。
 - 本节所有逐类数字均为 **strict/loose 混合口径的原生项**（Ped/Cyc 用 loose=IoU0.25、Car/Truck 用 strict=IoU0.5），不得与「四类全 strict」的表混算（见 §108.1）。
+
+---
+
+## 109. GP-MSF BPTT0 seed1 24e 准备（2026-10-17，**未启动**；本节不产生 val）
+
+### 109.0 口径声明
+
+本节为**启动前准备**，不产生任何 val 数字：区间均值（fixed window ep12-16）**n=0**；全轮峰值**不产生**；best saved **不产生**。BPTT0 seed0 的三口径仍以 §104.24.18 / §108.7 为准。
+
+### 109.1 目标与唯一变量
+
+- **目的**：给已完成的主线 **GP-MSF BPTT0 24e（seed0，§104.24）** 补 **seed1**，把「GP-MSF 有效」从单 seed 提升到 ≥2 seed（配合 arm A BPTT1 的 seed1/seed2 = todo「训练补充 #1」）。
+- **严格复刻**：相对 seed0 run，**唯一差异 = `--seed 1` + 新 work_dir**。config 复用 `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py`（**未新增文件**）；其余（bs2+GA2、dense GP-MSF、`require_geo`、pretrained 起始、24e cosine+KL、`checkpoint_config.interval=1`、val bs4、逐轮 eval）全部继承。
+
+### 109.2 两条硬性规则的落实
+
+driver 走 runtime 入口 ⇒ 第 5 条前两条自动满足：
+
+1. **anomaly OFF**：`tools/dist_train_runtime.sh --detect-anomaly off`；旧入口 `tools/train_vod.py:12` 硬编码 `set_detect_anomaly(True)`（§104.20）。启动后由三 rank receipt 确认 `detect_anomaly_effective=false`。
+2. **numba-jit eval**：`mmdet3d/core/evaluation/kitti_utils/eval.py` == `tools/eval_tools/TJ4D-eval.py`，sha256 = `af4079a3beee…`（§104.28）；train log 须出现 `USING EVAL TOOLS OF TJ4D DATASET`。
+
+### 109.3 交付物与运行命令
+
+- **driver**（新增第 5 参数 `seed`，默认 `0` 保持向后兼容；不就地改动运行中的脚本）：
+  `me_rssm/sanity/run_gpmsf_24e_runtime_fast_v2.sh <cfg> <work_dir> <tag> <expected_bptt=1> <seed=0>`
+- **一键启动器**（含 GPU 5/6/7 排空等待）：
+  ```
+  bash me_rssm/sanity/launch_gpmsf_bptt0_seed1.sh            # 启动（排队等 5/6/7 排空）
+  bash me_rssm/sanity/launch_gpmsf_bptt0_seed1.sh --dry-run  # 只打印将执行的命令
+  ```
+  默认 `CFG=…_gpmsf_formal24e_dense_bptt0.py` / `WD=/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1` / `TAG=formal24e_dense_bptt0_seed1` / `BPTT=0` / `SEED=1`。
+- **契约自检（已跑通）**：`contract PASS: bptt=0 seed=1`（bs2+GA2、dense GP-MSF、`require_geo`、显式 `rssm_bptt_steps=0`、pretrained、24e、interval=1 全过）。
+
+### 109.4 资源与排队
+
+GPU 5/6/7 现由 **MCI-v2 seed1 续训（pgid 3947845，§106.2）** 占用 ⇒ 启动器 60 s 轮询排空（`WAIT_MIN` 默认 1440），排空后自动 handoff，**不打断在跑的 run**。
+
+### 109.5 提速审计：「还能砍什么且确定不影响语义」
+
+**结论：对本次 seed1 复刻，唯一「确定不改语义」的提速项就是上面已强制的两条（anomaly off + jit eval）**；其余候选要么已生效、要么会改变复刻同一性/引入不可复现风险。逐条对齐 §104.25.G：
+
+| 候选 | 收益 | 是否「确定不改语义」 | 处置 |
+|---|---|---|---|
+| anomaly off | ~2.6×（s/iter 5.22→2.02） | ✅ it2 指纹逐项相同（§104.20.10/12） | **已强制** |
+| numba-jit eval | 29×（kitti_eval 481.3→16.6 s），≈每轮 6.6–7.5 min | ✅ 81/81 AP key 逐位相等（§104.28） | **已强制** |
+| `find_unused_parameters True→False` | ~1–3% | ❌ 未证：DDP 自报 no-unused（`train.ep1-5.log` 警告），但 config 注释 + DDP flow-control 警告 ⇒ 需 1-epoch smoke | 不并入本次复刻 |
+| 去 `NCCL_P2P_DISABLE` | ~1–3% | ❌ 需 A/B；该开关为防 P2P 挂死的历史设置 | 不并入 |
+| 去 `--deterministic` | ~3–8% | ❌ 放弃 bitwise 复现 ⇒ 破坏 seed 对照口径 | 不并入 |
+| burn-in 帧跳过 RSSM decoder/output_proj/KL | 2.4%（≈1.3 min/epoch） | ⚠️ 数值等（返回值是死代码，§104.25.C.3），但属改模型代码 ⇒ 破坏与 seed0 的代码同一性 | 不并入；留作未来主线 |
+| val 后处理并行 / window-only IoU | 8.2 min/epoch | ❌ 需保证逐轮曲线可审计，动 eval 契约 | 不并入 |
+| bs4 + 去 GA | ~10 min/epoch | ❌ 协议变量（BN 微批 2→4），§104.19 探针已判 VOID | 不并入 |
+| 同样本内 img_feats 复用（4→1 次 backbone） | 待测 3–8% | ❌ 需逐帧等价验证 | 不并入 |
+
+一句话：**本次只做「同名同码 + 换 seed」的干净复刻**，一切非强制提速推给后续主线，避免污染 seed0↔seed1 对照。
+
+### 109.6 启动前 self-check（driver 内已自动断言 + 人工确认项）
+
+- [ ] `contract PASS: bptt=0 seed=1`
+- [ ] 三 rank receipt `detect_anomaly_effective=false`
+- [ ] 日志 3× `USING EVAL TOOLS OF TJ4D DATASET`
+- [ ] eval sha `af4079a3beee…`（`runtime_source.sha256` / `eval_source.sha256`）
+- [ ] `--seed 1`、`--deterministic`、pretrained 起始（无 resume）
+- [ ] work_dir 干净（无 `epoch_*.pth` / `*.log.json`）
