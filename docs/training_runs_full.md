@@ -23054,3 +23054,187 @@ numba-CPU-jit 版 eval（cpujit）。
   **Cyc −5.6233** 下降、Truck +0.1971 基本持平 ⇒ 与 ep1 同型的 Car/Ped↑ vs Cyc↓ 再分配。
 - 运行事实：`epoch_2.pth` **699,186,484 B** @10:57 UTC + `latest.pth` symlink（interval=2 契约成立）；
   ep2 训练段约 10:08–10:57 UTC，val 记录 11:01:29 UTC ⇒ val+eval ≈ 4 min（jit）。
+
+---
+
+## 107. 实验 1：prior 到底会不会「预测下一帧」——冻结 ep16 上的三视界预测对照（2026-10-16，GPU 4，只读探针）
+
+### 107.0 问题定义与本实验要决定的事
+
+§105 审计只测了**同帧**的 prior/posterior 差异（`stat_mu_diff_sq ≈ 0.0072`），据此推断
+「h_t ≈ g(当前观测)」。但同帧差异小本身**不能**区分两种完全不同的模型：
+
+- (a) prior 真的会预测，且预测得准 ⇒ 与 posterior 接近是好事；
+- (b) posterior 根本没用 e_t，latent 只是历史回声 ⇒ 与 prior 接近是退化。
+
+要分开 (a)/(b)，必须做**样本外预报对照**：把「t 时刻可算出的量」拿去预报**未来帧**的
+latent，看 prior 能不能赢过最平凡的对手。本实验就是这个对照，用来决定
+**臂 P（latent 预测一致性监督）到底有没有可修的东西**，并把它的判据从定性期望变成已测基线。
+
+**本节不产生任何 AP 数字**，也不与任何训练 run 的口径混用（§104.15）。
+
+### 107.1 探针设计
+
+- 探针：`me_rssm/sanity/probe_prior_prediction.py`（sha256 `6692c6fd0f53096d…`，684 行）；
+  CPU 测试 `me_rssm/sanity/test_probe_prior_prediction.py`（280 行，**20/20 通过**，
+  `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`）。只读：`state_sha` 前后一致
+  （`f578ab4891251b70…`，`state_sha_unchanged=true`）。
+- 对象：`fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth`（sha256 `5fef10ba79ae9150…`）+
+  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`（`2dd4ee40ecfbe24d…`）；
+  代码代际 `R4Det.py` `35bf983b957f7c10…`、`rssm_fusion.py` `c5b2091eafd9120c…`。
+- 采样：val 2040 序列中等距取 **128** 条（`IndexSubset`，不切 `data_infos`，§104.37.8 landmine 1）；
+  **64 calibration / 64 evaluation，互斥**（`calibration_disjoint=true`）；空间 stride 8 ⇒
+  每样本每帧 dim = 256×31×27 = **214,272**。GPU 4，torch 2.0.1+cu118，推理 **47.4 s**。
+- 每序列记录 4 个 window 帧（frame 0..3；frame 3 = 部署当前帧）的
+  `mu_q = posterior_mu(h,e)`、`prior = prior_mu(h)`、`z_{t-1}`、`align(z_{t-1})`。
+  `cold_rows_total = 131` = 128（每序列 frame 0 冷启动）+ 3（`reset_for_samples`）。
+- **两轨指标**：latent 有 ~82% 样本无关公共模（§104.37.5），只报 total MSE 会让「只会背公共图」
+  的预测器看起来很强。故每个预测器都减去**自己**的 calibration 均值图、target 也减去其 calibration
+  均值图后再算 `specific_r2 = 1 − specific_mse / target_specific_variance`；
+  另加 `calibrated_specific_r2`（在 calibration 半集上再做逐元素最小二乘仿射，消除增益/偏置失配）。
+  `mean` 预测器两项都**恒为 0**，是内建自检。
+- **三视界轴**（window 帧 = 连续序列帧，`TJ4D_dataset.py:364-365`，`j = idx − seq_len + 1 + t`，
+  stride 1；TJ4D infos 无 timestamp，故一视界 = 一个采集间隔）：
+
+| 轴 | h | target | 对手（rival） | 用途 |
+|---|---|---|---|---|
+| same_frame | 0 | `mu_q(t)` | `align(z_{t-1})` | KL 一致性轴；**与 target 共享 h_t**，单独看会高估 |
+| next_frame | 1 | `mu_q(t+1)` | `posterior_now(t) = mu_q(t)` | **预登记 PRIMARY**：两选手都只在 t 可算，都看不到 t+1 |
+| two_step | 2 | `mu_q(t+2)` | `posterior_now(t) = mu_q(t)` | 视界稳健性：h=1 时 persistence 本就接近最优 |
+
+- 预登记判据（`R2_MARGIN=0.02`、`WIN_RATE_MARGIN=0.55`，两条**都要**过才算赢；
+  只过能量不过逐元素 ⇒ `PRIOR_MIXED`，不上取整为胜）。
+- **同基性说明（关键）**：PRIMARY 轴的三个量 `prior(t)` / `mu_q(t)` / `mu_q(t+1)` 都是
+  `prior_mu`/`posterior_mu` 同族输出的 256 通道 latent，**同一通道基**，逐元素比较成立。
+  same_frame 轴的 `align(z_{t-1})` 不是（见 §107.4 的口径警告）。
+
+### 107.2 结果
+
+**same_frame（h=0），primary frame 3 = 部署当前帧**；target_var 0.03297、target_rms 0.4424：
+
+| 预测器 | total_mse | rms | specific_r2 | cal_r2 | gain | win_vs_rival |
+|---|---:|---:|---:|---:|---:|---:|
+| **prior** | 0.00626 | 0.4429 | **+0.8973** | **+0.9028** | +0.889 | **0.793** |
+| persist_aligned（rival） | 0.27393 | 0.2955 | −0.5561 | +0.0990 | −0.012 | — |
+| persist_raw | 0.05781 | 0.3724 | +0.5065 | +0.5572 | +0.894 | 0.645 |
+| linear | 0.12358 | 0.5607 | +0.0198 | +0.4805 | +0.481 | 0.551 |
+| mean | 0.03297 | 0.4037 | +0.0000 | +0.0000 | +0.000 | 0.598 |
+
+⇒ `PRIOR_BEATS_PERSISTENCE`（gap **+1.4534**，cal gap **+0.8038**，win 0.793）。
+
+**next_frame（h=1），primary frame 2 → 预报 frame 3**；target_var 0.03300、target_rms 0.4424：
+
+| 预测器 | total_mse | rms | specific_r2 | cal_r2 | gain | win_vs_rival |
+|---|---:|---:|---:|---:|---:|---:|
+| prior | 0.06140 | 0.3781 | +0.4349 | +0.4917 | +0.654 | **0.439** |
+| **posterior_now**（rival） | 0.05781 | 0.3724 | **+0.5068** | **+0.5553** | +0.958 | — |
+| linear | 0.12358 | 0.5607 | +0.0205 | +0.4784 | +0.339 | 0.345 |
+| mean | 0.03300 | 0.3978 | +0.0000 | +0.0000 | +0.000 | 0.379 |
+
+⇒ **`PRIOR_BELOW_PERSISTENCE`**（gap **−0.0719**，cal gap **−0.0636**，win 0.439 < 0.5）。
+
+**two_step（h=2），primary frame 1 → 预报 frame 3**：
+
+| 预测器 | total_mse | rms | specific_r2 | cal_r2 | gain | win_vs_rival |
+|---|---:|---:|---:|---:|---:|---:|
+| prior | 0.11301 | 0.2792 | +0.1521 | +0.2529 | +0.418 | **0.454** |
+| **posterior_now**（rival） | 0.10604 | 0.2775 | **+0.2309** | **+0.3106** | +0.859 | — |
+| linear | 0.30692 | 0.7211 | −1.2310 | +0.2791 | +0.299 | 0.316 |
+| mean | 0.03300 | 0.3978 | +0.0000 | +0.0000 | +0.000 | 0.446 |
+
+⇒ **`PRIOR_BELOW_PERSISTENCE`**（gap **−0.0788**，cal gap **−0.0577**，win 0.454）。
+
+**逐帧趋势**（`same` 列的 target 是 `mu_q(f)`，`next` 列的 target 是 `mu_q(f+1)`，两者 target_var 不同，
+故分列给出；frame 3 无 t+1，frame 0 无 t−1）：
+
+| frame | same: tgt_var | same: prior | same: persist_raw | next: tgt_var | next: prior | next: posterior_now |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | — | （无 t−1，skipped） | — | 0.01435 | **+0.0000**（冷） | +0.3332 |
+| 1 | 0.01434 | +0.7592 | +0.3333 | 0.02089 | +0.2457 | +0.3980 |
+| 2 | 0.02087 | +0.8618 | +0.3976 | 0.03300 | +0.4349 | +0.5068 |
+| 3 | 0.03297 | +0.8973 | +0.5065 | — | （无 t+1） | — |
+
+`target_var` 随 frame 单调上升（0.0143 → 0.0209 → 0.0330）⇒ latent 的样本特异分量在窗口内随
+h_state 预热而增长；prior 的 same_frame r2 同步上升（0.759 → 0.862 → 0.897）。但这份增长
+**只关于当前帧**：同一 prior 拿去预报下一帧，反而输给「把当前 posterior 原样搬过去」。
+
+### 107.3 机制归因
+
+1. **prior 的高分是「共享 h_t」，不是预测。** 同一权重、同一 latent，h=0 时 prior 对
+   `mu_q(t)` 的 cal_r2 = 0.90，h=1 时对 `mu_q(t+1)` 只有 0.49，而**把 `mu_q(t)` 原样搬到
+   未来**就有 0.56。若 prior 真有预测结构，它至少在 h=1 上不该输给「什么都不做」。
+   h=2 同样输（0.25 vs 0.31），gap 与 h=1 几乎相同（−0.058 vs −0.064）⇒ **不是短视界假象**。
+2. **逐元素胜率 < 0.5 是更强的一层否定。** prior 不只是能量上略差：h=1 时它在
+   **43.9%** 的元素上更近、h=2 时 **45.4%**，即多数元素上都被平凡 persistence 打败。
+   这排除了「prior 只在少数大信号元素上有用」的辩护。
+3. **与 §105 / §104.32 闭合。** `rssm_bptt_steps=1` + 现役折叠窗口下递归边梯度为零
+   （§104.32），最省事的解就是 `h_t ≈ g(当前观测)`；于是 `prior_mu(h_t)` 自然贴合
+   `posterior_mu(h_t, e_t)`，`mu_diff_sq ≈ 0.0072`。本实验把这句话变成了可测量的判据：
+   **贴合来自共享输入，不来自预报能力**。
+4. **与 §23.3/§24.3 的 AP 层证据闭合。** KL0（39.0634）≥ 完整 RSSM（38.3902），
+   Deterministic / FixedNoise / Posterior-only 全部低于 KL0。一个不能预报的 prior 对检测
+   没有可贡献的新信息，KL 项只是把 prior 拉向 posterior——而这个方向靠复制 h_t 就能达成，
+   所以删掉 prior/KL 不掉点。两条独立证据链（AP 层 + latent 预报层）指向同一结论。
+5. **latent 的样本特异分量是均值回复的，一阶外推会过冲。** `linear` 的 raw r2 ≈ 0.02
+   而 cal_r2 ≈ 0.48、最优增益 **0.48**；h=2 时 raw r2 = **−1.23**、增益 0.30。即原始尺度的
+   外推系统性过冲约 2×（h=2 约 3.3×）。⇒ 「在 latent 上加一个运动外推先验」不会免费生效，
+   必须带可学习增益。
+
+### 107.4 附带发现（记为疑点，**不作为结论**）
+
+`align_z` 之后的 `z_aligned` 对 `mu_q(t)` 的逐通道 specific 解释力只有 **cal_r2 = 0.099**
+（最优逐元素增益 **−0.012 ≈ 0**），而**未对齐**的 `z_{t-1}` 原样复制是 **0.557**；
+`z_aligned` 恰好是 ConvGRU transition 的输入 `x`（`rssm_fusion.py:687-690`）。
+
+**口径警告（必须并列声明）**：`z_aligned` 是 `align_z_deform_conv` 的输出，通道已被卷积混合，
+逐元素/逐通道 R² 会**系统性低估**它；本探针没有做通道混合不变的检验（需 reduced-rank
+regression / CCA / 训练一个线性 readout）。所以这条只能记作「待独立探针确认的疑点」，
+**不能**写成「对齐毁掉了历史信息」。PRIMARY 轴不受此批评影响（§107.1 同基性说明）。
+
+### 107.5 内部对照（可信度证据）
+
+- **冷帧对照**：frame 0 全部 128 行被判冷（`h_state = z_state = 0`），此时
+  `prior(0) = prior_mu(transition(0,0))` 是一张常数图 ⇒ 实测 `specific_r2 = +0.0000`、
+  `cal_r2 = +0.0000`、`gain = +0.000`、`rms = 0.1033`（常数），且其 `win_vs_rival`
+  与 `mean` 预测器**逐位相同**（next_frame f0 均为 0.376、two_step f0 均为 0.405）。
+  即「无历史的 prior」被探针正确识别为「等价于常数图」——判据不会给退化 prior 发分。
+- **`mean` 恒为 0**：三轴所有帧上 `specific_r2 = cal_r2 = 0.0000`、`gain = 0.000`，
+  说明公共模扣除与仿射守卫（相对阈值，防常数预测器除以浮点噪声）都工作正常。
+- **16 序列 smoke → 128 序列正式**：PRIMARY gap 从 −0.0769 到 −0.0719、cal gap 从
+  −0.0774 到 −0.0636，方向与量级一致 ⇒ 不是小样本波动。
+- **只读性**：`state_sha` 前后一致；探针不写任何 work_dir 权重，产物仅一个 JSON。
+
+### 107.6 结论与对方向的决定
+
+1. **现役 RSSM 的 prior 不是 world model，在 h=1/h=2 两个视界上都输给平凡 persistence。**
+   因此论文当前**不能**claim「预测 / world model」；这与 AGENTS.md「负结果必须给机制级归因」
+   一致——此处给出的是**可量化、可复测**的机制缺口（cal_r2 0.49 vs 0.56，win 0.44）。
+2. **臂 P 的判据由定性变为已测基线（这是本实验的主要交付）**：臂 P 必须在 next_frame 轴
+   frame 2 上把 prior 的 `calibrated_specific_r2` 从 **0.4917** 抬到**高于** `posterior_now`
+   的 **0.5553**，且 two_step 同步（0.2529 → > 0.3106）、逐元素 win > 0.5；
+   同时 same_frame 的 `mu_diff_sq` 必须**变大**而不是继续贴 0（否则只是换了个方式复制 h_t）。
+   任何一条不满足 ⇒ 臂 P 判负并归档。
+3. **不改变 arm R / readout 的优先级判断**：本实验没有触碰 residual 尺度与 readout 结构，
+   Case B（§104.38.9：α 单峰、β=1 崩到 2.7368）仍由原证据支撑；`latent_dim 256→64`
+   的门槛也仍绑在 readout 重设计 + 重训之后。
+4. **新增一个探针级疑点（不需训练、不占训练窗口）**：`align_z` 是否真的在搬运信息。
+   需要一个通道混合不变的检验（reduced-rank regression / CCA），排在臂 P 之后。
+
+### 107.7 复现
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest \
+  me_rssm/sanity/test_probe_prior_prediction.py -q -p no:warnings     # 20 passed
+
+CUDA_VISIBLE_DEVICES=4 python me_rssm/sanity/probe_prior_prediction.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py \
+  --checkpoint /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth \
+  --out /data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/prior_prediction_ep16.json \
+  --num-samples 128 --calibration-count 64 --spatial-stride 8 \
+  --samples-per-gpu 2 --workers 2                                     # 47.4 s
+```
+
+产物：`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/prior_prediction_ep16.json`
+（含 meta/sources/state_sha、三轴逐帧全表、三条 verdict）。
+GPU 4 当时为空闲卡（0% / 7 MiB）；GPU 5/6/7 = arm A（§104.40），GPU 0/1/2/3 = 他人 SGDet3D +
+MCI-v2 seed1（§106），均未被本实验触碰。
