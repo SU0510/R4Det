@@ -63,6 +63,12 @@
    - 口径要求：同 3（同 config、同 seed 配对基线、三口径 + 逐类别 + 机制 probe）。
    - 依赖/顺序备注：与训练补充 1（fgfull / temporal baseline 补 seed）和现役 GP-MSF 队列共用 GPU 5/6/7，需排优先级；MCI-v2/pdrop10 的 seed1/seed2 属历史线的多 seed 补证，优先级应低于现役 GP-MSF 主线与 arm A/BPTT 消融。
 
+6. **BPTT0 + `seq_len=3`（N=3）对照 run**（未开始，需 GPU 5/6/7 空闲窗口）。
+   - 目的：现有 BPTT0-vs-BPTT1 只在 **N=4** 上做过；补一个 **N=3** 格，把「窗口长度 N（=seq_len，帧数）」与「历史帧梯度（BPTT 0/1）」拆开——回答 BPTT0 下缩短窗口是否改变结论（对照 §7/§8 的 N3-vs-N4 容量-帧数规律）。
+   - 配方（拟）：`…_no2d_igdr_gpmsf_formal24e_dense_bptt0.py`，把 base 里 4 处 `seq_len=4`（`configs/r4det/TJ4D-R4Det_motion_align_rssm_det3d_N4_2x4_24e_pretrained_v2_head.py:230/408/420/432`）改成 3，其余不变（bs2+GA2、DDP3、24e cosine+KL 调度、pretrained、seed0、`rssm_bptt_steps=0`）；若要做 N 单变量，配 `seq_len=3` + BPTT1 格作配对对照。
+   - 口径：三口径（区间均值 ep12-16 + 全轮峰值 值@ep + best saved）+ 逐类别；对照现役 **BPTT0 N=4**（区间均值 40.6101 / 全轮峰值 41.8270@ep15）。
+   - ⚠️ 待用户确认：`N=3` 按仓库惯例取 **`seq_len=3`（帧数）**；栈默认沿用 GP-MSF 主线。
+
 ## 训练效率
 
 1. 加快每个 epoch 的 validation（当前约 61 min/epoch，其中 val 前向 ~10 min / IoU+eval ~1 min / ckpt ~1.6 min）。
