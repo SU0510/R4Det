@@ -86,7 +86,11 @@ def main():
 
     # ---- S2: val forward (IGDR test path) -------------------------------
     model.eval()
-    val_ds = build_dataset(cfg.data.val)
+    # ``samples_per_gpu`` is a dataloader-only key in the real train entry
+    # point; remove it before constructing the dataset directly here.
+    val_cfg = cfg.data.val.copy()
+    val_cfg.pop('samples_per_gpu', None)
+    val_ds = build_dataset(val_cfg)
     val_dl = DataLoader(val_ds, batch_size=1, shuffle=False, num_workers=2,
                         collate_fn=lambda x: collate(x, samples_per_gpu=1))
     n_done = 0
