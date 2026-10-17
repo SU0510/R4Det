@@ -23960,3 +23960,33 @@ python me_rssm/sanity/analyze_arm_pair.py \
 若只再跑一次正式训练：**GP-MSF + BPTT1 的 seed1**，与**已有 BPTT1 基线 seed1 配对**（同 seed 配对差 `d_i`），**而不是**只补 BPTT0 seed1——后者复现的是「GP-MSF + BPTT0 组合」，**不能单独确认 GP-MSF 的净作用**。对应 `docs/todo.md` 训练补充 #1。
 
 **本节未做的事**：没有新 val、没有训练；GPU 部分一条未跑（本轮 0 GPU）；没有再动 AGENTS 第 5 条的三个记录口径。
+
+---
+
+## 113. OCGR 候选框条件化几何精修：预登记与训练前准备（2026-10-17，n=0）
+
+### 113.1 目的与唯一变量
+
+基于 §67、§104.37/§104.38、§107.8、§108、§110、§111 的证据，预登记候选方向为
+**OCGR（Object/Candidate-Conditioned Geometry Refinement）**：在现有 dense
+`Anchor3DHead` 粗回归之后，对 `dz/dw/dl/dh/dyaw` 做零初始化、有界 residual 精修。
+第一版只验证“几何读出瓶颈”，不宣称完整二阶段多模态 RoI detector。
+
+唯一变量是打开 `pts_bbox_head.ocgr_refine`；RSSM、GP-MSF/ConcatConv、coarse head、数据、
+优化器和训练日程不变。预登记文件：
+`docs/geometry_conditioned_box_refinement_prereg_20261017.md`。
+
+### 113.2 训练状态与统一口径
+
+- 训练次数：`n=0`；
+- 区间均值（comparison mean）：`N/A（无 val 记录）`；
+- 全轮峰值（all-epoch peak）：`N/A（无 val 记录）`；
+- best saved：`N/A（无训练 checkpoint）`；
+- 当前结论：仅完成研究假设、验收门和实现边界预登记，不包含 AP 结论。
+
+### 113.3 训练前验收门
+
+必须先完成 CPU config build、baseline checkpoint `strict=False` 加载兼容性、关闭/零初始化逐位
+等价、残差维度隔离、forward/backward 有限性与短冒烟；正式训练须使用 anomaly off runtime
+入口和 numba-jit eval，并限制 GPU 5/6/7。正式训练后按 ep12–16 区间均值、全轮峰值“值 @ epoch”、
+best saved 三个口径分别记录，另附逐 epoch、逐类和 TP/FN/几何误差诊断。
