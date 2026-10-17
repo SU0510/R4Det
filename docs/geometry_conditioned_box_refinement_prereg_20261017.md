@@ -123,14 +123,17 @@
 ## 7. 当前状态（预训练前）
 
 - 预登记日期：2026-10-17；
-- 训练次数：`n=0`；
-- 区间均值：`N/A（无 val 记录）`；
-- 全轮峰值：`N/A（无 val 记录）`；
-- best saved：`N/A（无训练 checkpoint）`；
+- 训练次数：`n=1（正式 24e seed0，运行中）`；
+- 区间均值：`N/A（尚无 val 记录）`；
+- 全轮峰值：`N/A（尚无 val 记录）`；
+- best saved：`N/A（尚无训练 checkpoint）`；
 - 代码状态：dense OCGR v1 已实现；
 - CPU head preflight：`PASS`（逐位 identity、几何维隔离、forward/backward 有限且梯度存在）；
 - full config preflight：`PASS`（真实 OCGR config build；pretrained compatibility 仅新增 `pts_bbox_head.ocgr_conv.*` missing keys）；
 - 参数增量：OCGR v1 head branch `199,804` parameters（当前 6 anchors × 7-code、64 hidden channels）；
-- GPU real-batch smoke：待 GPU 5/6/7 当前训练结束后执行，未启动正式 24e；
-- 计划命令：`CUDA_VISIBLE_DEVICES=5 /home/lurui/envs/miniforge3/envs/r4det/bin/python me_rssm/sanity/smoke_fgfull_gpu.py 1 configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_ocgr.py`；
+- GPU real-batch smoke：`PASS`，1 train step + 2 val samples，峰值显存 8.90 GiB；
+- 正式训练：已启动 GPU 5/6/7，seed0，24e，work-dir `/data/lurui/work_dirs/ocgr_v1_dense_seed0`；
+- runtime receipts：rank0/1/2 均确认 `anomaly=off`；
+- 启动时资源：GPU 5/6/7 约 19.3/20.0/19.3 GiB；
+- 训练前短跑命令：`CUDA_VISIBLE_DEVICES=5 /home/lurui/envs/miniforge3/envs/r4det/bin/python me_rssm/sanity/smoke_fgfull_gpu.py 1 configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_ocgr.py`；
 - 结论：尚无 AP 证据，不得提前宣称提升。
