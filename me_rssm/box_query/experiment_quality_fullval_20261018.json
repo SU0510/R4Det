@@ -1,0 +1,78 @@
+{
+  "registered_utc": "2026-10-18T12:41:39.603813+00:00",
+  "augmented": "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018",
+  "source_only": "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018",
+  "templates_camera_lhw": {
+    "Car": [
+      [
+        3.1082354221566,
+        1.6337199734824,
+        1.7278214591207115
+      ],
+      [
+        4.4711003227426,
+        1.5668922381329,
+        1.8233836221706
+      ],
+      [
+        4.8089758780803,
+        1.8277213381506,
+        1.921522041120185
+      ]
+    ],
+    "Truck": [
+      [
+        3.965560267236324,
+        1.793384323239,
+        1.4459718970804003
+      ],
+      [
+        6.8733558190907,
+        2.3061288500796,
+        2.3418939796730998
+      ],
+      [
+        10.075820997377999,
+        3.8045127374476007,
+        2.732128026537723
+      ]
+    ]
+  },
+  "reference": "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/prepare/val_predictions/predictions.pt",
+  "primary": "augmented score-only; sqrt(source score * estimated original geometry IoU); no geometry/class/raw-slot changes",
+  "reason": "Independent ranking direction. Geometry gates FAILED and are not overridden. Augmented score-only natural-cal class AP changes are -0.16481/-0.13707, both within the explicitly chosen .25 budget for this separate ranking screen.",
+  "all_snapshots": [
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "comparison": "ep12-16 equally weighted, n5; all recorded full-val peak value+epoch; best-saved separate",
+  "effect_gate": "Overall >=static source +2 and both Car/Truck nonnegative, protected Ped/Cyc invariant; no automatic long training",
+  "limits": [
+    "Calibration is reader-heldout, not source-heldout.",
+    "Exploratory reuse of already inspected val, not confirmatory independent evidence.",
+    "No val threshold/exponent/epoch selection; fixed sqrt fusion and all5 checkpoints.",
+    "No new source training, no extra model optimization, inference only on GPUs5/6/7."
+  ],
+  "sha256": {
+    "/home/lurui/workspace/R4Det/tools/validate_tj4d_quality_screen.py": "b8517283d8bff8c7de3da9c39777a8defbf6194820324afeb86c6b63a83f39ab",
+    "/home/lurui/workspace/R4Det/me_rssm/box_query/hypothesis.py": "bbc54f1fea3a65fe8932d07a775f28cb77f38966dd4e2d07d260a0a9986d19b0",
+    "/home/lurui/workspace/R4Det/tools/screen_tj4d_hypothesis_verifier.py": "0f5a42df8f5a23b209e0ccb9f924550bffd045c3241ac13ffefa34cdc2c08c65",
+    "/home/lurui/workspace/R4Det/tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
+    "/home/lurui/workspace/R4Det/me_rssm/box_query/experiment_v1_paired_screen.json": "d022a7096121747e71301227035cc560a2a16a42c135d25d5b3726fb00f3656a",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/summary.json": "a93c08628b30de192800d5dce7b95420dc8fd69207557eac85b80ca57704b07c",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/summary.json": "2c2dc75d8788187f6bbf8dfd04f39567d5eb68f576a1b854a47491b1eee98f9d",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/epoch_12.pth": "7f9fd6387f7a59c2099d8c8255cf6d96769f5288082bc353e14d0d9c07c1f258",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/epoch_13.pth": "a04d57ea8cc9010167f62aa43b2f4eb53dc11aa2f3274cc9fde3ebf60ba94e20",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/epoch_14.pth": "3d56a62259d9ee6db4078fb788fc19dde317de8214dc95bc285966104f2749cb",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/epoch_15.pth": "846ee28968b19dfcda7be7b83fef327b4d3c2bc4c2ce8da79c2818e7c5e64b9d",
+    "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018/epoch_16.pth": "390c255ca39c265247948d9c5012ecc03fdbee88946355fc203776892b36deea",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/epoch_12.pth": "ef8e14ef07dc05f4bec48e482e5bcd30e3bbddc8ee4811c4f2b0db6c5f2648c0",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/epoch_13.pth": "c91ce01d85fd986fea733391eaf6286ee0ae1ded06c16301aebb89550eff6983",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/epoch_14.pth": "c73128b2cf20b724a38b91b4a5971c0ca076b8bb6d6018aaeaa5ab55fcd98eb2",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/epoch_15.pth": "ded91fe580f1ace744ca890b2dd06e226a7632534afca4bf9e09a54e3a50a3a2",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/epoch_16.pth": "87a0d16b096e756e30e9b876124db0ff07c98b0d0af6dee7293d141d452d682c"
+  }
+}
