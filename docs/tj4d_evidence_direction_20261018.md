@@ -101,3 +101,7 @@ TJ4DRadSet论文中test与本仓库名为val的集合、IoU/难度/类别口径�
 本报告的第3节为单次oracle诊断，无训练epoch：区间均值不适用，全轮峰值不适用，best saved不适用。
 新学习切片在预登记时尚未启动：正式全量val区间均值n=0、全轮峰值无、best saved无。
 运行后保留完整16轮loss、全部calibration分类/损伤及ep12–16官方calibration AP，不能只挑峰值。
+
+### 运行前补充核对与接线修复
+- 现役source的`use_iou_branch=True`，但`anchor3d_head.py:759–779`的target实际是`exp(-xy_distance/gt_bev_diagonal)`，不是3D IoU；它看不到z/尺寸错误。该侧通道仅在loss读取，`get_bboxes`不使用其分数。类别标签的`BboxOverlapsNearest3D`也实际计算nearest BEV overlap。这支持“当前分数与3D成功未显式对齐”，不等于证明辅助loss有害或简单接线就会涨AP。
+- 首次cache extraction在一个无Car/Truck帧遇到空tensor reshape，尚无optimizer step/学习结果；已补显式空集契约并复用先前非空帧缓存，未重新跑source。模型/目标/效果门不变，预登记保留parent时间与修订原因，不热改正在训练的模型。

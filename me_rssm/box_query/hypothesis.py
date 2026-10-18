@@ -43,6 +43,10 @@ def extract_evidence(boxes, scores, labels, observation, templates):
     """
     candidates = make_hypotheses(boxes, labels, templates)
     n, k, _ = candidates.shape
+    if n == 0:
+        return dict(image=boxes.new_zeros(0,k,observation['img_feats'][0].shape[0]*6),
+                    geometry=boxes.new_zeros(0,k,19),bev=boxes.new_zeros(0,observation['bev'].shape[0]),
+                    candidates=candidates,scores=scores,labels=labels)
     flat = candidates.reshape(-1, 7)
     xyz = boxes.new_tensor([-.6, 0., .6])
     grid = torch.cartesian_prod(xyz, xyz, xyz)[:, [2, 1, 0]]  # z-major bands
@@ -78,7 +82,7 @@ def extract_evidence(boxes, scores, labels, observation, templates):
 @torch.no_grad()
 def targets(candidates, labels, gt, gt_labels):
     n, k, _ = candidates.shape
-    if not len(gt):
+    if n == 0 or not len(gt):
         return candidates.new_zeros(n, k), labels.new_zeros(n)
     iou = overlaps(candidates.reshape(-1, 7), gt).reshape(n, k, -1)
     same = labels[:, None] == gt_labels[None]

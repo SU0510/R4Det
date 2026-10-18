@@ -61,3 +61,12 @@ def test_evidence_retains_height_bands_and_is_gt_free():
     # Inner band0 and band2 sample distinct vertical image evidence.
     assert not torch.allclose(out['image'][0,0,:4],out['image'][0,0,8:12])
     assert 'gt_boxes' not in out and 'iou' not in out
+
+
+def test_empty_target_class_frame():
+    boxes,labels=example();boxes=boxes[:0];labels=labels[:0]
+    obs=dict(bev=torch.ones(4,8,8),img_feats=[torch.ones(4,8,8)]*3)
+    out=hp.extract_evidence(boxes,torch.zeros(0),labels,obs,TEMPLATES)
+    assert out['image'].shape==(0,21,24) and out['geometry'].shape==(0,21,19)
+    values,teacher=hp.targets(out['candidates'],labels,torch.ones(1,7),torch.tensor([2]))
+    assert values.shape==(0,21) and teacher.shape==(0,)

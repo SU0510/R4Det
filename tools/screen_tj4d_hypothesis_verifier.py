@@ -36,6 +36,15 @@ def prepare(api, hp, plan, out):
     templates = plan['templates_camera_lhw']
     files = []
     for index in sorted(split['screen_fit'] + split['screen_calibration']):
+        destination=out/'cache'/('%06d.pt'%index)
+        if destination.exists():
+            saved=torch.load(destination,map_location='cpu')
+            if saved['index']!=index or saved['original']['sample_id']!=by_index[index]['sample_id']:
+                raise RuntimeError('reused cache identity mismatch')
+            if saved['image'].shape[1:]!=(21,1536) or saved['geometry'].shape[1:]!=(21,19):
+                raise RuntimeError('reused cache schema mismatch')
+            files.append(dict(index=index,path=destination.name,role='fit' if index in split['screen_fit'] else 'calibration'))
+            continue
         record = api.load_record(cache, by_index[index])
         mask = (record['labels']==2) | (record['labels']==3)
         boxes, scores, labels = [record[key][mask].cuda() for key in ('boxes','scores','labels')]
@@ -187,8 +196,9 @@ def fit(api,hp,plan,out,files):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan',type=Path,required=True);parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--gpu',type=int,default=5);args=parser.parse_args();os.chdir(ROOT)
-    if args.out.exists():raise RuntimeError('refuse overwrite')
+    parser.add_argument('--gpu',type=int,default=5);parser.add_argument('--resume-cache',action='store_true');args=parser.parse_args();os.chdir(ROOT)
+    if args.out.exists() and (not args.resume_cache or (args.out/'curve.json').exists()):
+        raise RuntimeError('refuse overwrite / training restart')
     api=audit.load_api();api.gpu_guard(args.gpu);api.seed_all(20261018)
     plan=api.protocol.read_json(args.plan)
     if plan['plan_file']!=str(args.plan):raise RuntimeError('plan identity mismatch')
@@ -196,7 +206,12 @@ def main():
         if api.protocol.sha256(Path(path))!=sha:raise RuntimeError('input changed after registration: '+path)
     for path,sha in plan['implementation_sha256'].items():
         if api.protocol.sha256(ROOT/path)!=sha:raise RuntimeError('implementation changed after registration: '+path)
-    hp=module();args.out.mkdir(parents=True);(args.out/'cache').mkdir()
+    hp=module();args.out.mkdir(parents=True,exist_ok=args.resume_cache);(args.out/'cache').mkdir(exist_ok=args.resume_cache)
+    if args.resume_cache and (args.out/'plan.json').exists():
+        previous=api.protocol.read_json(args.out/'plan.json')
+        if previous.get('registered_utc')!=plan.get('amendment',{}).get('parent_registered_utc'):
+            raise RuntimeError('cache reuse requires explicitly registered parent plan')
+        api.protocol.write_json(args.out/'plan_before_empty_fix.json',previous)
     api.protocol.write_json(args.out/'plan.json',plan)
     files=prepare(api,hp,plan,args.out);fit(api,hp,plan,args.out,files)
 

@@ -1,7 +1,7 @@
 {
   "name": "tj4d_hypothesis_verifier_screen",
   "version": 1,
-  "registered_utc": "2026-10-18T12:17:48.124108+00:00",
+  "registered_utc": "2026-10-18T12:23:25.471601+00:00",
   "plan_file": "me_rssm/box_query/experiment_hypothesis_screen_20261018.json",
   "source_cache": "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache",
   "split_file": "docs/box_query_v1_split_20261018.json",
@@ -100,17 +100,22 @@
     "no source re-export in cached screen"
   ],
   "implementation_sha256": {
-    "me_rssm/box_query/hypothesis.py": "8bf157fa9f153266a9cf0fb1ee7da43cf48ac3f5989fd947e0c0575b63b683a6",
-    "tools/screen_tj4d_hypothesis_verifier.py": "e850300d144b1cffbe1407bbc96c99e18ad553b2b8d026c1b56748b504899c3e",
+    "me_rssm/box_query/hypothesis.py": "bbc54f1fea3a65fe8932d07a775f28cb77f38966dd4e2d07d260a0a9986d19b0",
+    "tools/screen_tj4d_hypothesis_verifier.py": "0f5a42df8f5a23b209e0ccb9f924550bffd045c3241ac13ffefa34cdc2c08c65",
     "me_rssm/box_query/reader.py": "c2af4ace2eb48bf34cab6249ad7b56b4128ced3ac5b9d037248894a4880e28c4",
     "tools/audit_box_query_screen.py": "e2880ac56da0659174de64d05b52f21215f256f8a557416fddd73ae2060384bc",
     "tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
-    "tests/test_tj4d_hypothesis_verifier.py": "807eb89fda32eec0bcf689b12c65f34a09518a7bb431bf2dd98b1958c8583267"
+    "tests/test_tj4d_hypothesis_verifier.py": "d57facd98bd5e957ed4764e892db14ab96dfcc767b003baa4fc9a90d7e1fdec7"
   },
   "input_sha256": {
     "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache/manifest.json": "c9fee72c23e097a695d5a4f430459d5c4cfaa140d709a9288dc7a2c5183ef0e8",
     "/home/lurui/workspace/R4Det/docs/box_query_v1_split_20261018.json": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
     "/home/lurui/workspace/R4Det/data/TJ4D/TJ4D_infos_train.pkl": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
     "/data/lurui/work_dirs/tj4d_direction_space_20261018/report.json": "5d333d2b06b493da3036071b3f6f2b8f68d3fa81fb4efee98e2776abf5709dab"
+  },
+  "amendment": {
+    "parent_registered_utc": "2026-10-18T12:17:48.124108+00:00",
+    "reason": "First extraction found a real frame with no Car/Truck; handle empty tensors explicitly. Reuse completed nonempty caches; no change to model/loss/hypotheses/gates.",
+    "optimizer_steps_before_amendment": 0
   }
 }
