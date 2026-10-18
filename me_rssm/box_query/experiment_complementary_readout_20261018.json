@@ -1,0 +1,21 @@
+{
+  "registered_utc": "2026-10-18T12:56:11.092937+00:00",
+  "status": "Explicit POST-HOC exploratory combination, selected after component validation; NOT independent preregistered hypothesis",
+  "rule": "Car image-v1 geometry with original scores; Truck source-only verifier original-geometry quality sqrt rescoring; Ped/Cyc untouched",
+  "epochs": [
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "components": "Each pair uses matching reader-epoch index; two separately trained readers, no joint training age claim",
+  "expected_window_overall_from_independent_class_AP": 43.26811,
+  "expected_delta_source": 1.13931,
+  "limitations": [
+    "Below original +2 effect gate; do not automatically long-train.",
+    "No epoch/threshold search; all5 predetermined window pairs.",
+    "Official recomputation must reproduce all72 per-class metric keys exactly from the correct parent component.",
+    "Not a new RSSM academic contribution; requires independent confirmation."
+  ]
+}
