@@ -25813,3 +25813,25 @@ Car reader必须显式use_image=True/use_radar=False；两reader为eval。
 产物：`tj4d_quality_fullval_20261018/{curve,summary,plan}.json`和所有81项AP/PKL；
 `tj4d_complementary_readout_20261018/{curve,summary}.json`及五份PKL/逐类精确一致性记录。
 定向CPU测试总计22项通过；没有改动任何正在训练的source或另外会话的GPU4工作。
+
+
+---
+
+## 123. 固定Car几何/Truck质量互补读出的双新种子复核（2026-10-18，GPU5/6/7）
+
+### 预登记、唯一变量与运行事实
+- 用户在§122结果后授权继续。只检验reader初始化/抽样种子，不改source、网络、目标、数据、路由、score公式或效果门；不是训练期联合检测器新方案。
+- 计划`me_rssm/box_query/experiment_readout_replication_20261018.json`，手册`docs/tj4d_readout_replication_prereg_20261018.md`；代码与预登记提交`1808753`（实际提交见git log）。注册UTC见plan，优化前封存35文件SHA和两个缓存stat inventory；inventory不是tensor内容哈希。
+- 入口`tools/confirm_tj4d_complementary_readout.py`。新整数种子20261019/20261020；source仍是armA dense BPTT1 seed0 D_ep16，batch1 source42.1288。
+- GPU5训练新seed20261019图像头，GPU6训练20261020图像头；GPU7顺序训练两种子的source-only质量头。fit432/cal112，复用原始特征与有限假设缓存；不重新导出source。
+- 图像头完整保留原初始化/双目标类监督/损失：16轮×432 frame-step，AdamW lr3e-4、wd.01、clip10，cosine至floor .1。质量头仍有selection+真实3D-IoU双损失：16轮×48185分层draw、189步/轮，batch256、AdamW lr3e-4、wd.01、clip10，无扰动增强。
+- 全val统一放在拟合结束后，三卡共享一次source前向/帧同时处理两个seed×五epoch。验证调度不影响更新（无dropout/BN/依赖val的调度）；不是改模型加速。每帧与既有reference逐位比较源boxes/scores/labels，结束核对source tensor digest；失败不隐瞒。
+- 推理固定Car图像几何+原score，Truck原框+sqrt(source score×预测original 3D-IoU)，Ped/Cyc原样；不使用GT路由。
+- 稳定性门：**两个新seed各自**ep12–16窗口均值≥source+.8且Car/Truck均非负、保护类不变。禁止跨seed或epoch平均掩盖失败。原+2门仍另行判断，不自动长训。
+- 初次预登记脚本因Python无hashlib.file_digest在注册前失败；没有写计划/启动优化，换等价分块SHA后成功，不涉及实验变量变化。
+- 输出`/data/lurui/work_dirs/tj4d_readout_replication_20261018`，主日志同名`.log`。23项定向CPU测试通过（8项复核契约+15项既有测试），未改依赖；不是全仓测试。
+
+### 运行中统一摘要
+- 截至启动：新full-val区间均值 **n=0，尚无**；全轮已记录val峰值 **无**；best saved **无**。不得拿fit/cal loss代替AP。
+- 完成后须分seed补齐16轮fit/cal曲线、全部五轮full-val分类/81项窗口均值、峰值值+epoch、权重对和门判断。
+- 边界：同一个source、同一fit与已被查看的val。本次是新reader seed稳定性，**不是未见数据/独立source确认，也不是新RSSM机制贡献**。
