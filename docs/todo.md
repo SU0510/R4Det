@@ -38,13 +38,15 @@
   ep10 主口径逐类为 Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、
   Cyc loose `50.3460`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
   标准 ep12–16 区间均值仍为 n=0。详见 `training_runs_full.md` §116、§120.9。
-- **GPU5：batch1 paired fit-screen（运行中，§120.6–120.9）**：历史 batch4 source 已精确重现
+- **GPU5：batch1 paired fit-screen（运行中，§120.6–120.10）**：历史 batch4 source 已精确重现
   `42.1124`（总 410.447 秒）；新 screen 与同 batch1 source `42.1288` 成对比较，不混历史口径。
-  截至 09:36 UTC，544 帧缓存及准备门已完成，GPU5 fit-screen 已完成 epoch 1–11（累计 759.5 秒，
-  最近一轮 65.4 秒），现进入 epoch 12 首次全量val（约 `301/2040`、7.2–7.4 FPS）；`both` fit
-  geometry/quality loss 从 ep1 的 `0.019852/0.075152` 降至 ep11 的 `0.002880/0.049158`。
-  按预登记只在 S_ep12–16 评测 AP，因此当前仍无 reader AP，不能宣告方向有效。GPU6/7 已空闲；
-  详见 `training_runs_full.md` §120.9。
+  截至 10:08 UTC，已完成 screen epoch 1–12；当前在做 epoch 13 的全量 val（`201/2040` 左右）。
+  ep12 首点 geometry main AP 为 bev `41.4184` / image `42.8400` / radar `41.8154` /
+  both `42.8200`，均未达到相对 source +2 的效果门；both 的 Car strict `+3.2537`，
+  但 Truck strict `−0.4892`，Ped/Cyc loose 不变。当前窗口均值仅 n=1，不能下最终结论。
+  完整结果以 ep12 actual `1960.2` 秒/含val轮为基准，若后续速度相近，剩余 ep13–16
+  预计约 2h05–2h20，约在 12:15–12:20 UTC 完成；这是估算，非完成承诺。
+  GPU6/7 已空闲；详见 `training_runs_full.md` §120.10。
 
 ### GP-MSF 与机制验证未完成事项
 

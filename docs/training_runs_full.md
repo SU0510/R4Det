@@ -24818,3 +24818,27 @@ GPU7空闲保留；不再新增提速工程/实验臂。监控代理已收到实
   历史 GPU5/6/7 上的 GP-MSF BPTT0 seed1 仍是用户于07:38 UTC主动停止，只有 ep1–2 val；
   其全轮峰值为 `27.1162 @ep2`、best saved同为 `27.1162 @ep2`，不能作为完成run引用。
 - **GPU0/1/2/3**：0/1/2由非本任务占用，3空闲；本轮未启动、停止或抢占这些卡上的任务。
+
+### 120.10 GPU5首个screen AP点与剩余时间（2026-10-18 10:08 UTC）
+
+- 运行阶段仍为 `fit_screen`；screen epoch 1–12 已完整结束，当前是 epoch 13 的共享全量 val，
+  日志约 `201/2040`。这一步不是正式长训：每个 val 帧依次做冻结 source 前向、四个 reader
+  （bev/image/radar/both）前向和 geometry diagnostics，结束后统一做 1 次 source baseline +
+  4臂×2模式共9次官方AP评测。GPU 利用率因此随GPU前向与CPU后处理阶段波动，并非空闲。
+- **ep12 首点 geometry main AP（相对同batch1静态source 42.1288）**：
+
+| arm | Overall 3D mod | Δsource | Car strict Δ | Truck strict Δ | Ped loose Δ | Cyc loose Δ |
+|---|---:|---:|---:|---:|---:|---:|
+| bev | 41.4184 | −0.7104 | −0.6897 | −2.1520 | 0.0000 | 0.0000 |
+| image | 42.8400 | +0.7112 | +3.2834 | −0.4388 | 0.0000 | 0.0000 |
+| radar | 41.8154 | −0.3134 | −0.4918 | −0.7622 | 0.0000 | 0.0000 |
+| both | 42.8200 | +0.6912 | +3.2537 | −0.4892 | 0.0000 | 0.0000 |
+
+- 当前均未达到 `Overall ≥ +2` 且 Car/Truck 不退的预登记效果门；Ped/Cyc loose 不变符合约束。
+  这仅是第一点：S_ep12–16 当前 n=1，不能把单点或 Car 增长误写成窗口通过。
+- **耗时估计**：ep12 的实际 wall-clock 增量为 `1960.2` 秒（32分40秒，包含首次完整 val 与9次AP），
+  远大于纯 fit+calibration 的约65秒；大头是四臂在线 val 与诊断/评测。按该实测轮时估算，
+  epoch 13–16 剩余约 **2小时05分–2小时20分**，即约 **12:15–12:20 UTC** 完成 screen；
+  下一个 ep13 AP 点预计在当前 val 完成后约 **30–35分钟** 出现。以上是按当前速度外推，不是承诺。
+- 原始逐项数据保存在 `screen/curve.json`（ep12 已含完整81项AP及诊断）、`baseline_ap.json`
+  和 `S_ep12_*` 评测pkl；待 n=5 后再按 fixed window 与全轮峰值总结，不能用 n=1 提前排名。
