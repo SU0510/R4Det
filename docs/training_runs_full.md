@@ -26055,3 +26055,34 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 下一步应将主要工作转向训练期真实候选错误覆盖与3D质量监督，而非增加冻结post-NMS reader层数或继续组合val。现有IoU分支的xy-centerness/推理未接入问题仍成立；本次未修改检测器源分支。
 - 训练期候选覆盖可优先审计pre-NMS真实候选是否补足高分可修复teacher，必须先计数再决定；真实3D质量分数若影响NMS需要单独控制，其收益不能从当前post-NMS排序直接外推。
 - RSSM observation/update/prediction的机制贡献、未见数据确认、完整检测器seed复现仍未完成。本轮所有GPU任务完成，不自动延长训练。
+
+
+---
+
+## 124. 原检测头真实3D质量监督修复：实现、迁移保护与真实缓存帧冒烟（2026-10-18）
+
+### 任务定位与唯一变量
+- 本任务是检测头代码修复和最小真实数据路径验证，**没有启动完整训练、没有产生AP结果、没有保存可部署权重**。不能把后续AP写成已完成。
+- 根因证据：现有`use_iou_branch=True`的监督目标是`exp(-xy中心距离/GT BEV对角线)`，不看z/尺寸/完整旋转3D重叠，且旧输出未接入推理分数；见`mmdet3d/models/dense_heads/anchor3d_head.py:759–779`及§121审计。
+- 修复只在新配置显式打开；旧配置默认保持`iou_target_type='legacy_centerness'`、不改分类/框回归/方向损失、分配器、NMS和历史checkpoint行为。
+
+### 实现内容
+- 新增`mmdet3d/models/dense_heads/iou3d_quality.py`：对解码后的LiDAR bottom-centre框计算逐对齐旋转BEV+垂直交集的真实3D IoU；目标在`no_grad`下生成，不能把质量标签梯度泄露进框回归。
+- `Anchor3DHead`新增显式开关：
+  - `iou_target_type='aligned_iou3d'`：真实解码预测框与匹配GT计算IoU，保留原始yaw residual，避免先做sin差分污染质量目标。
+  - `iou_negative_samples=0`默认关闭；可选从每图真实assignment背景中按分类高分挑有限候选，以其对GT的最大真实3D IoU作质量监督；忽略样本不进入，空GT目标为0，正/背景质量损失分组平衡。
+  - `iou_score_fusion=False`默认关闭；只有新目标监督过的权重可启用推理前固定sqrt质量融合，质量在`nms_pre`和NMS前作用；旧checkpoint缺少训练 provenance 时硬拒绝评分，防止把旧centerness权重冒充真实IoU。
+  - 多level/multi-anchor质量图按与cls分支相同的展平顺序对齐，并拒绝过期forward side-channel。
+- 可执行但未启动的配置：`me_rssm/configs/TJ4D-head_iou3d.py`（目标-only）和`me_rssm/configs/TJ4D-head_iou3d_negatives.py`（另立真实背景覆盖消融，禁止与目标修复混成一个变量）。
+
+### 真实检查与结果口径
+- 检查入口：`tools/check_anchor3d_true_quality.py`；输入已注册source checkpoint `.../gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`及既有544-frame真实cache的第0帧；仅GPU5，约2.01秒，source未前向、无完整训练。
+- legacy、patched legacy、aligned-iou3d新头在同一真实缓存帧上的推理框/分数/标签逐项一致；分类、框回归、方向loss逐项一致。新质量loss从legacy的**0.100850**变为真实3D IoU目标的**0.334384**，说明新监督确实读取z/尺寸/旋转而不是旧xy proxy。
+- 旧权重加载到新质量配置时缺少`_iou3d_supervised_batches` provenance，`iou_score_fusion`硬拒绝；新质量分支单独做两步只更新`conv_iou`的梯度冒烟（negative_samples=0和128），梯度有限且非零，非质量参数不变，评分路径输出有限。
+- 统一记录口径：本任务full-val窗口**n=0、无指标值**；全轮峰值**无**；best saved**无**。该检查不代表AP提升。
+- 定向测试：`tests/test_anchor3d_true_quality.py` 16项；与既有readout/hypothesis/审计回归合计`39 passed`。另做`py_compile`通过。默认pytest插件未改依赖，未声称全仓测试。
+
+### 解释与下一步
+- 这次修复解决的是“质量头目标写错/评分链路未接入”的代码问题，不保证整体AP上升；它还没有解决训练期高质量正样本稀疏、匹配质量与最终NMS竞争、以及真实source seed泛化。
+- 下一步只能先跑**目标-only短训/小预算AP验证**，保持旧分类/框回归/分配不变；若通过，再单独跑`iou_negative_samples=128`覆盖消融，最后才在同一新权重上比较是否启用NMS前质量融合。禁止直接长训或把两个改动合并成一个“成功方案”。
+- 运行前必须补充计划中的source hash、实际训练epoch、fixed window ep12–16、全轮峰值值+epoch、best saved，并继续使用GPU5/6/7；本节没有这些AP数字。
