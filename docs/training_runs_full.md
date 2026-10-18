@@ -24871,3 +24871,20 @@ S_ep12累计训练/验证耗时2719.6887秒，S_ep11为759.4726秒，
 合并全部2040帧后原官方评测，不平均分片AP。9项CPU针对性回归通过，不再做额外性能探针。
 保留已记录AP，从最近已保存checkpoint恢复；若S_ep13未完成则只重做未保存S_ep13，原目录保留。
 本条是切换前登记，实际启动/结果以下续记为准。
+
+### 120.10 三卡验证实际切换启动回执（2026-10-18）
+
+用户指出GPU6/7持续空闲，停止原串行验证的拖延。三卡均RTX4090D。
+执行入口提交`788080d`，失败回执补充提交`4580f7d`；独立执行封存SHA
+`30f7bd762be066aed240fef74da72f6b1dbf37e3100e897614ad639bb435219c`。
+确认最近完整保存S_ep12后，仅SIGTERM本控制器的原fit PID1530424；
+原controller_exit非零是主动切换的预期回执，不能误认为新并行任务失败。
+未完成的S_ep13验证不作为已有AP；放弃该轮未保存进度，从cp12完整optimizer/RNG重做S_ep13。
+
+新输出：`/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_parallel`；
+日志父目录`parallel.log`，主PID **1641898**，持久exec session56104。
+原完整曲线S_ep1–12复制、原cp1–12硬链接保留，不改原目录/历史记录，不重训前12轮。
+原plan/gate/cache继续原样验证；补充执行回执`parallel_execution.json`明确登记新遍历入口。
+GPU5继续单卡训练，各验证rank在5/6/7各处理680帧，每帧batch1，不改研究配方与窗口。
+实际三卡启动进度以`parallel_S_ep13/rank*.log`及主日志为准；没有先宣称新AP/提速倍率。
+统一口径暂仍 **S_ep12–12 n=1均值42.8200；全轮峰值42.8200@S_ep12；best saved42.8200@S_ep12（both/geometry）**。
