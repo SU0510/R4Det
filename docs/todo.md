@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-18 09:36 UTC 实时快照）
+## 进行中（2026-10-18 11:47 UTC 实时快照）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -33,11 +33,12 @@
   （无 2D instance branch，因此不构建 IGDR），不是启用 IGDR 的版本。相对 base 的联合变量为
   KL balancing + per-cell free-bits + next-frame prediction；12e 单卡 AP 不与三卡 mainline 直接横比，
   以 §107 probe 为主判据。03:14 UTC 首启因 DataLoader `FileNotFoundError` 崩溃，04:09 UTC
-  从零重启；截至快照 ep11 `4750/5706`，约 1.22 s/iter，ep1–10 val 已记录。ep10 Overall
-  3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
-  ep10 主口径逐类为 Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、
-  Cyc loose `50.3460`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
-  标准 ep12–16 区间均值仍为 n=0。详见 `training_runs_full.md` §116、§120.9。
+  从零重启；截至快照已进入最终 ep12 `5100/5706`，约 1.15–1.23 s/iter，ep1–11 val 已记录。
+  ep11 Overall 3D/BEV/2D moderate 为 `41.1324 / 48.6199 / 49.7280`，较 ep10 回落
+  `−1.1224`；主口径逐类为 Car strict `48.9368`、Truck strict `34.8825`、Ped loose `32.0932`、
+  Cyc loose `48.6171`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
+  标准 ep12–16 区间均值仍为 n=0。ep12 剩余训练约 12 分钟，之后做最终 val；预计最终
+  结果约 12:10 UTC 出现。详见 `training_runs_full.md` §116。
 - **GPU5/6/7：筛选已完成，当前v1不转长训（§120.14）**：2026-10-18 11:09:46 UTC完整结束，四臂继续门均false。S_ep12–16 n=5：both/geometry均值42.63556（+0.50676），Car+2.52472/Truck−0.49794，峰值/best saved42.8200@S_ep12；image均值42.65328（+0.52448）。不盲目长训；下一步建议复用已有预测/缓存做官方score匹配损伤诊断，不新增source前向或调参追峰。GPU5/6/7空闲，尚未启动新任务。
 
 ### GP-MSF 与机制验证未完成事项
