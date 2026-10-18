@@ -1,0 +1,39 @@
+{
+  "experiment_id": "tj4d_pre_nms_candidate_audit_20261019",
+  "status": "preregistered_preparation_only",
+  "date_utc": "2026-10-19",
+  "question": "Is the AP ceiling caused mainly by missing/poor pre-NMS geometry, or by candidates being removed/ranked incorrectly after pre-NMS?",
+  "config": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+  "checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+  "tool": "/home/lurui/workspace/R4Det/tools/audit_pre_nms_recall.py",
+  "split": "val",
+  "gpu_policy": "one of GPU5/6/7 only; run after the current aligned-IoU short training releases the GPU",
+  "single_read_only_task": true,
+  "candidate_sets": [
+    "raw: all decoded anchors before per-level nms_pre",
+    "pre_nms: candidates retained by deployed per-level nms_pre, before NMS",
+    "post_nms: deployed final boxes after NMS"
+  ],
+  "metrics": [
+    "geometry-only max 3D IoU per GT",
+    "argmax-class max 3D IoU per GT",
+    "IoU >= 0.25 and >= 0.50 recall",
+    "class-specific strict recall: Pedestrian/Cyclist 0.25, Car/Truck 0.50",
+    "raw-to-pre loss and pre-to-post loss",
+    "per-class, range, and per-GT records"
+  ],
+  "non_goals": [
+    "no AP claim",
+    "no score threshold tuning",
+    "no NMS change",
+    "no training or weight update",
+    "GT used only for diagnosis"
+  ],
+  "decision_rule": {
+    "raw_low": "fix anchor/proposal geometry before query or Transformer",
+    "raw_good_pre_low": "fix per-level nms_pre/top-K selection or proposal ranking",
+    "pre_good_post_low": "fix NMS/quality ranking or add pre-NMS query refinement",
+    "pre_geometry_good_semantic_low": "fix class/quality calibration or assignment",
+    "all_good_but_ap_low": "move to box parameterization/readout error audit, not broader fusion"
+  }
+}
