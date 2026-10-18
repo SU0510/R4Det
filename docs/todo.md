@@ -24,21 +24,19 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-18 11:47 UTC 实时快照）
+## 进行中（2026-10-18 12:40 UTC 实时快照）
 
-- **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
-  `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
-  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred.py`；
-  seed0、deterministic、anomaly off、bs2×GA2、`rssm_bptt_steps=1`。基线是 **no2d_igdr**
-  （无 2D instance branch，因此不构建 IGDR），不是启用 IGDR 的版本。相对 base 的联合变量为
-  KL balancing + per-cell free-bits + next-frame prediction；12e 单卡 AP 不与三卡 mainline 直接横比，
-  以 §107 probe 为主判据。03:14 UTC 首启因 DataLoader `FileNotFoundError` 崩溃，04:09 UTC
-  从零重启；截至快照已进入最终 ep12 `5100/5706`，约 1.15–1.23 s/iter，ep1–11 val 已记录。
-  ep11 Overall 3D/BEV/2D moderate 为 `41.1324 / 48.6199 / 49.7280`，较 ep10 回落
-  `−1.1224`；主口径逐类为 Car strict `48.9368`、Truck strict `34.8825`、Ped loose `32.0932`、
-  Cyc loose `48.6171`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
-  标准 ep12–16 区间均值仍为 n=0。ep12 剩余训练约 12 分钟，之后做最终 val；预计最终
-  结果约 12:10 UTC 出现。详见 `training_runs_full.md` §116。
+- **GPU4：BalancedPredictiveRSSM v2 12e 单卡机制续筛（运行中）**：v1 已完成：ep12
+  Overall 3D/BEV/2D moderate `42.0326 / 49.6224 / 49.1055`，全轮峰值仍为
+  `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`；机制探针未过门，ep8 后基本停滞。
+  2026-10-18 12:17 UTC 启动 v2，work_dir
+  `/data/lurui/work_dirs/balanced_pred_v2_12e_screen_seed0`，config
+  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2.py`；
+  唯一变量为 `pred_weight 1.0→3.0` + KL 从 step0 起恒满档。截至 12:40 UTC，ep1
+  `1150/5706`，最近100点均值约 `1.191 s/it`（瞬时 `1.188`），GPU4约78%，
+  loss `2.79`、grad_norm `23.07`，无 NaN/OOM。按当前速度预计总剩余约 **23.5–24.5 小时**，
+  即约 2026-10-19 12:20–12:45 UTC 完成；实际受同卡争用与val波动影响。详见
+  `training_runs_full.md` §107 的「臂 P 续作 v2」。
 - **GPU5/6/7：筛选与离线归因均已完成，当前v1不转长训（§120.14、§121）**：both窗口42.63556（+0.50676），峰值/best saved42.8200@S_ep12，Truck退。审计证实Truck-z两臂五轮均有害；过滤修复不足，回归目标中超bound/低分/到GT属性仍不成功的候选很多。完整诊断见`docs/box_query_v1_offline_audit_20261018.md`。尚未启动新训练；下一步仅建议target-policy受控短筛，不再盲堆模块。
 
 ### GP-MSF 与机制验证未完成事项
