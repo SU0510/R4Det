@@ -23628,6 +23628,38 @@ controller pgid `1119276`，未 resume，从同一 pretrained 起步。启动前
   val 后处理并行/window-only IoU（改变 eval 契约）、bs4+去 GA（改变 BN/优化协议）、
   同样本 img_feats 复用（未证逐帧等价）。
 
+### 109.8 首个 val 点与当前运行状态（2026-10-18 07:10 UTC）
+
+- **运行事实**：GPU 5/6/7 三卡 DDP、seed1、BPTT0；driver pid `1118995`，三 rank pgid `1119276`。
+  截至快照位于 **Epoch 2 `1300/1902`**，最近 50 个训练点约 **1.66–1.72 s/iter**；ep1 val 已完成，
+  `epoch_1.pth` 已落盘，无 NaN/Inf/OOM。
+- **统一口径摘要**：区间均值（fixed window ep12–16）**不适用，n=0**（尚未到窗口）；
+  全轮峰值 **20.4768 @ep1**；best saved **20.4768 @ep1**（`epoch_1.pth`）。
+- **Overall ep1（seed0 → seed1，Δ=seed1−seed0）**：
+
+| 指标 | seed0 ep1 | seed1 ep1 | Δ |
+|---|---:|---:|---:|
+| 3D easy | 16.0893 | 20.6847 | +4.5954 |
+| **3D moderate** | **16.4442** | **20.4768** | **+4.0326** |
+| 3D hard | 15.9574 | 19.6584 | +3.7010 |
+| BEV moderate | 23.2793 | 29.2467 | +5.9674 |
+| 2D moderate | 23.4037 | 31.5516 | +8.1479 |
+
+- **混合类别口径 ep1（Car/Truck strict，Ped/Cyc loose）**：
+
+| 类别 | seed0 ep1 | seed1 ep1 | Δ |
+|---|---:|---:|---:|
+| Car 3D moderate strict | 28.2970 | 31.2465 | +2.9495 |
+| Truck 3D moderate strict | 4.7338 | 15.0378 | +10.3040 |
+| Pedestrian 3D moderate loose | 7.1504 | 5.3528 | −1.7976 |
+| Cyclist 3D moderate loose | 25.5957 | 30.2701 | +4.6744 |
+
+- **解释边界**：ep1 的 seed1 领先主要来自 Truck/Cyc 与 BEV/2D，Ped loose 反而低 1.80；
+  这只说明首个单点不同，**不能**据此判断 seed1 或 GP-MSF 更优。ep2 训练段
+  `stat_clamped_ratio≈0.975`，与 seed0 ep2 的同量级钳制形态一致，暂不作为 seed-specific 异常。
+- **下一步**：按严格复刻继续跑到 ep12–16，届时才计算区间均值、全轮峰值/ best saved 的成熟版本，
+  并与 seed0 做同窗口 Overall + Car/Truck/Ped/Cyc 配对对照。
+
 ---
 
 ## 110. GP-MSF BPTT0 深挖：AP 增益落点、几何归因、模块状态演化与方向研判（2026-10-17，纯 CPU 只读；无新 val、0 GPU）
@@ -24345,3 +24377,90 @@ SHA、精简JSON和GPU状态已镜像进提交的 `docs/box_query_v1_checks_2026
 **结论：实现、可执行预登记、CPU及真实checkpoint/数据准备完成；真实CUDA/G0/AP学习性门仍待空闲资源。**
 主要继续目标仍是固定source上geometry窗口Overall净≥+2.0、Car/Truck均不降、Ped/Cyc输出不变；
 未达到不能以局部IoU改善、单轮峰值或quality救场宣告成功，更不把当前工作写成新的RSSM创新已验证。
+
+---
+
+## 116. BalancedPredictiveRSSM 12e 单卡筛选：KL balancing + per-cell free-bits + next-frame prediction（2026-10-17–18）
+
+### 116.0 口径与可比性声明
+
+- 本 run 是 **12e 单卡 GPU4 机制筛选**，不是三卡主线的同协议 AP 对照。配置注释已预先声明：
+  **AP 不与三卡 mainline 直接横比，最终以 §107 的 prior/prediction probe 为主判据**。
+- 因 max_epochs=12，标准 fixed window **ep12–16 在结构上不存在，区间均值 = 不适用，n=0**；
+  不把不完整窗口包装成横向均值。
+- 截至 2026-10-18 07:10 UTC 已有 ep1–9 共 9 个 val 点：全轮峰值 **42.9290 @ep8**；
+  best saved **42.9290 @ep8**（`epoch_8.pth` 存在）。当前 ep10 仍在训练，尚无 ep10 val。
+
+### 116.1 配置、基线与唯一变量
+
+- **work_dir**：`/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`
+- **config**：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred.py`
+- **base**：`TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`，即 **no2d_igdr 栈**。
+  该 base 明确禁用 `img_rpn_head` / `img_roi_head`；没有 2D instance branch，也就不会构建
+  IGDR fusion。配置名中的 `igdr` 是继承命名，不表示本 run 实际启用了 IGDR。
+- 相对 base 的训练配方改动是一个**三项联动 bundle**，不是单项消融：
+  1. DreamerV3 式 KL balancing：`beta_dyn=1.0`、`beta_rep=0.1`；
+  2. per-cell free-bits：按 spatial cell 汇总 latent-channel KL，阈值为 `1.0 nat/cell`，
+     替代逐元素 free-bits；
+  3. next-frame prediction：predictor 用 `h_t + mu_p` 预测下一帧 `e_{t+1}`，loss 为 smooth-L1。
+- 其余关键协议：N=4、`rssm_bptt_steps=1`、bs2×GA2、seed0、deterministic、anomaly off、
+  `data.workers_per_gpu=1`、checkpoint every epoch；12e schedule 且 KL warm-up 为 0–5 epoch。
+- 因为三项同时变化，本 run 只能回答「该联合配方是否值得继续」，不能把收益或退化归因到
+  KL balancing、free-bits、prediction supervision 中的任一项。
+
+### 116.2 运行事实与重启记录
+
+- 第一次启动：2026-10-17 03:14:39 UTC；03:41:11 UTC 在 DataLoader 的
+  `multiprocessing.resource_sharer` 路径报 `FileNotFoundError`，未形成有效训练曲线。
+- 有效曲线从 2026-10-17 04:09:14 UTC **从零重启**；之后持续运行，无 NaN/Inf/OOM。
+- 2026-10-18 07:10 UTC：GPU4 上单进程 pgid `3793851`，位于 **Epoch 10 `3750/5706`**；
+  最近 50 个训练点均值约 **1.22 s/iter**（单点 1.19–1.25 s），显存约 21.1 GiB。
+- ep1–ep9 的 `epoch_*.pth` 均在盘；本次筛选没有改变 checkpoint 可用性。
+
+### 116.3 Overall 完整逐 epoch 曲线（已有 val）
+
+| epoch | 3D easy | **3D moderate** | 3D hard | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 16.8553 | 17.4558 | 17.0260 | 26.1175 | 25.4554 |
+| 2 | 34.0752 | 32.3120 | 31.1162 | 38.2033 | 38.8829 |
+| 3 | 36.4627 | 34.5988 | 33.5585 | 43.3154 | 44.7385 |
+| 4 | 42.1655 | 39.7145 | 38.3277 | 46.7115 | 45.9546 |
+| 5 | 40.2252 | 38.2840 | 36.8513 | 45.6870 | 45.9975 |
+| 6 | 44.5199 | 41.0735 | 39.5513 | 49.8538 | 49.0396 |
+| 7 | 42.3479 | 40.4309 | 38.9029 | 47.1276 | 48.0021 |
+| 8 | 46.3769 | **42.9290** | 41.2717 | 50.2154 | 48.0218 |
+| 9 | 45.6140 | 42.0366 | 40.4724 | 49.4224 | 48.6595 |
+
+### 116.4 混合类别完整曲线（Overall 原生口径）
+
+> 下表严格按项目 Overall 口径：Car/Truck 取 3D moderate **strict**，Pedestrian/Cyclist 取
+> 3D moderate **loose**；四类等权，四类平均值应等于上表的 Overall 3D moderate。
+
+| epoch | Car strict | Truck strict | Ped loose | Cyc loose |
+|---:|---:|---:|---:|---:|
+| 1 | 24.0535 | 8.1167 | 11.5482 | 26.1050 |
+| 2 | 43.0829 | 23.6700 | 20.0589 | 42.4361 |
+| 3 | 40.8840 | 18.9171 | 27.7037 | 50.8906 |
+| 4 | 51.6455 | 30.0173 | 25.7858 | 51.4095 |
+| 5 | 47.8599 | 32.1951 | 27.3301 | 45.7507 |
+| 6 | 44.1366 | 33.7745 | 32.9815 | 53.4015 |
+| 7 | 47.6630 | 33.6395 | 30.0792 | 50.3420 |
+| 8 | 51.2657 | 37.7359 | 31.0154 | 51.6989 |
+| 9 | 47.5350 | 35.5899 | 32.7298 | 52.2916 |
+
+### 116.5 摘要、诊断与下一步
+
+- **统一口径摘要**：区间均值 = **不适用（标准窗口 ep12–16，n=0；当前只有 ep1–9）**；
+  全轮峰值 = **42.9290 @ep8**；best saved = **42.9290 @ep8**。不得将单卡 12e 的
+  42.9290 与三卡 24e 主线的窗口均值或峰值直接排名。
+- ep8→ep9 Overall 3D moderate 回落 **−0.8924 AP**，主要来自 **Car strict −3.7307** 与
+  **Truck strict −2.1460**；同期 Ped loose **+1.7144**、Cyc loose **+0.5927**。
+  即末点不是四类同步退化，而是总体由 Car/Truck 紧框回落、弱势类继续修复所组成。
+- 曲线在 ep6、ep8 两次冲高后回落，尚未进入稳定平台；ep9 的 BEV moderate 仅 −0.7930，
+  回落幅度与 3D 接近，说明不是单独的 BEV→3D 税突然恶化。
+- 训练侧当前未见硬退化：ep10 附近 `stat_clamped_ratio≈0.14–0.19`，显著低于旧逐元素
+  free-bits 的 0.98 钳死形态；`posterior_std≈0.16–0.18` 与 `prior_std≈0.16–0.18` 同量级，
+  `stat_pred_loss≈0.001–0.002`。这只是训练批诊断，不能替代未来的 §107 探针。
+- **结论与下一步**：当前仅支持「联合配方运行稳定、AP 曲线可继续观察」，不支持论文级性能结论。
+  跑完 ep12 后按 config 预设执行 §107 probe（prior calibration / posterior-now / prediction），
+  再决定是否值得开三卡正式 24e；若探针无机制增益，应将三项拆开做受控消融，而不是直接扩大训练。

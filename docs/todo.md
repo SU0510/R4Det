@@ -24,30 +24,47 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（GPU 5/6/7）
+## 进行中（GPU 4–7，2026-10-18 07:10 UTC 快照）
 
-- **现役 = MCI-v2 seed1 24e（runtime 入口 / anomaly off）原地续训**：work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`，2026-10-17 06:08:47 UTC 从 `epoch_6.pth` resume（pgid **3947845**，GPU 5/6/7，driver `me_rssm/sanity/queue_resume_mci_v2_seed1.sh`）；三 rank receipt 均 `detect_anomaly_effective=false`，jit eval 已确认（sha `af4079a3…`）。ep7 起为 jit/anomaly-off 代际；ep7 为从 ep6 确定性重跑（旧 run 死于 ep8 内，无 epoch_7 权重）。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
-- **arm A：BPTT1 + GP-MSF 24e（seed 0）——已于 2026-10-17 06:08 UTC 受控停止于 ep21**（用户指令：掐 5/6/7 训练、腾给 MCI-v2 seed1 续训；ep12-16 窗口完整，全轮峰值 **42.1124@ep16** 已捕获，ep22-24 放弃）（BPTT0 run 已于 2026-10-16 04:49:13 UTC 干净跑完；chain 自动接续）：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0`，driver **pgid 2441699**（三 rank，GPU 5/6/7），2026-10-16 04:49:50 UTC 启动，config `…_gpmsf_formal24e_dense_bptt1.py`（`rssm_bptt_steps=1`，其余同 BPTT0 版），≈30 h。与 BPTT0 run 构成 **BPTT 单变量**对照（同 seed0、同 GP-MSF）。
-  - [x] **arm A 逐轮监控（ep1–21 已记录；ep22–24 因 06:08 受控停止放弃）**：每轮按「同 seed Δ + 三 seed 均值」双口径记入 §104.40+（**ep1 = 18.3099 已记入 §104.40.1**：同 seed s0 +3.05 / 三 seed 均值 +1.01 / 比 BPTT0 ep1 +1.87；**ep2 = 29.4137 已记入 §104.40.2**：同 seed s0 +3.04 / 三 seed 均值 +3.44 / 比 BPTT0 ep2 +2.48；**ep3 = 35.6450 已记入 §104.40.3**：同 seed s0 +3.99 / 三 seed 均值 +2.85 / 比 BPTT0 ep3 +2.40；**ep4 = 33.6099 已记入 §104.40.4**：同 seed s0 +0.76 / 三 seed 均值 −0.08 / 比 BPTT0 ep4 −2.97，早期领先首次转负但非塌陷）→ 全轮峰值/逐曲线终值 → 逐类别汇总。
-  - [x] **arm A ep12–16 窗口对齐（已完成 2026-10-17，§108.5）**：干净同 seed 单变量 Δ（唯一变量 `rssm_bptt_steps` 1 vs 0）= **+0.6226**（Overall 41.2327 vs 40.6101）；类间形态为 Car −2.229（−0.557 折入）换 Ped +1.290 / Cyc +2.039 / Truck +1.389（合计 +0.323/+0.510/+0.347）⇒ 是**类间再分配**而非整体抬升，且 +0.62 落在 seed 噪声（1.35）内 ⇒ 单 seed 不能判定 BPTT1 更优。arm A 于 06:08 UTC 受控停止于 ep21（窗口完整；全轮峰值 42.1124@ep16 = best saved）。§104.24.9 平移检验的同 seed 重做见 §108.4（逐点序列），不再单列。
-- **已完成的 BPTT0 + GP-MSF 24e（seed 0）**：work_dir `gpmsf_formal24e_dense_bptt0_seed0`，04:49:13 干净完成（三 rank FINISH）。**终值三口径**：区间均值（ep12–16，n=5）**40.6101**（同 seed 基线 39.2809 ⇒ +1.3293；三 seed 均值 40.4400 ⇒ +0.1701）；全轮峰值 **41.8270 @ep15**（同 seed 基线 40.3853 @ep14 ⇒ +1.4417）；best saved **41.8270 @ep15**。逐轮/逐类/训练锚点见 §104.24.1–.18。
-  - [x] **收尾分析项 ①②（已完成 2026-10-17，§108）**：① **双变量拆分**（arm A 收官于 ep21、ep12–16 窗口完整）：GP-MSF 单变量（BPTT1 固定）= **+1.9518 同 seed / +0.7927 三 seed**；BPTT 单变量（GP-MSF 固定）= **+0.6226**；恒等式 +1.9518 = +0.6226 + 1.3293 ✓ ⇒ **GP-MSF 是主项、BPTT 是次要旋钮**。② **2D 弱项单列**：3D 口径下 BPTT0 对三 seed 的 2D moderate −1.7834，其中 **Truck 2D@0.5 −4.294** 最大、Ped/Cyc 各 −1.56、Car +0.28 ⇒ 「2D 弱」不是 Car 问题。AP 来源主结论：同 seed +1.33 全部来自 **Car 3D@0.5（+5.840，折 +1.460）**，Ped 反向 −0.322；对三 seed 只剩 +0.17。
-  - [ ] **收尾分析项 ③：论文层面对基线结论须 ≥3 seed（未完成）**——端点已预登记于 §108.7：主判据 Overall 窗口均值、次判据 **Car@0.5**（期望 +2~+3 且 z≥2），判负形态 = Car 增益只出现在 seed0；对应「训练补充 #1」（GP-MSF BPTT1 补 seed1/seed2）。
-  - [x] **收尾分析项 ④：机制级深挖（CPU 部分已完成 2026-10-17，§110）**：① **AP 落点**：BPTT0 的增益是 **Car 的 3D 税**（BEV−3D 15.88→13.84）而非 BEV，且是**晚期现象**（ep1–9 平均 −0.40、ep10–11 +4.84 三胜 2/2、主口径 ep12–16 +2.77、窗口外 ep17–21 +4.85）；Overall 三 seed 尺度仍只有 +0.170（0/5 轮三胜）。② **几何归因**（基线 dump，全 val 四类）：Car strict 近失配中 **70.3% 的 BEV 已过线** ⇒ 失败在 z（单臂修复 62.9%）与框范围（除 xy 全修 93.4%），不是位置；Truck 相反（仅 42.8% BEV 过线、\|A\| 中位 2.02 m、size+h 修复 67.0%）；Ped/Cyc 税仅 2.9/1.9，瓶颈是混淆（Ped 159 个 GT 的最佳伙伴是 Cyclist 框）。③ **模块状态 21 点轨迹**：投影范数 0→1.93/1.53 但**输出效应恒定 ≈0.03 绝对 / ~3% rel-L2**；门控停在初值（w_rad null 0.380、w_img null 0.615；层级熵 1.067/1.099）；**BPTT0 与 arm A 同 epoch 的模块权重差 ≤0.75%** ⇒ 臂间差异来自主干协同而非融合权重。方向研判 D1–D5 见 §110.7。
-  - [~] **收尾分析项 ⑤：GPU 反事实电池（CPU 侧已完成 2026-10-17，§112；GPU 侧待 5/6/7 排空）**：`probe_gpmsf_attribution.py` 对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂 → `preds_*.pkl` + `ap_*.json`。**CPU 侧已交付**：① 跨臂配对分析工具 `me_rssm/sanity/analyze_arm_pair.py`（补齐原先只声明未实现的 `--preds-b`）：开关矩阵 TP→FN/FN→TP、「BEV-ok&3D-fail」修复/丢失数、共同匹配集上的配对逐属性误差 Δ（z/A/B/h/phi）+ improved/worsened/tied、按预登记分层拆解；② **恒等自检 PASS**（基线 dump 200 帧×4 类自比对：非对角全 0、key mismatch 0、max|Δ|=0.0，`docs/arm_pair_identity_check_20261017.json`）；③ **雷达支持分层预登记**（`docs/radar_support_strata_val_20261017.json`，Car 15.9% / Ped 40.7% / Cyc 25.9% / Truck 7.2% 的 GT **零雷达点**）。判据与分流规则已写死 §112.4/§112.5，命令在 §112.3。
-  - [x] **收尾分析项 ⑥：评测协议分辨力审计（已完成 2026-10-17，纯 CPU 只读，0 GPU，§111）**：用三条同配方 seed 基线做 leave-one-out，构造本仓库自己的零假设 ⇒ **纯换 seed** 就能造出 Overall 窗口 **±2.2** / 逐 epoch ±1.5、Car **±4.6** / ±3.8 的「提升」（s1 对 s0/s2 在 **20/21** 个 epoch 都为正）；窗口 **n_eff≈1.3–1.5（不是 5）**；只挪窗口，BPTT0 的 Car Δ 可从 +0.06 变到 +4.85（大于它自身要报的 +2.77）。⇒ **ep12–16 均值保留为「记录口径」，判定一律写成「效应 vs seed 零假设门槛」**；GP-MSF 两臂现有结论（+0.17 / +0.79 Overall、+2.77 / +0.54 Car）**均未过门槛**。判定阶梯 G1 恒等 → G2 机制 → G3 因果 → G4 AP 见 §111.7；**G2 是后续所有模块的强制止损闸（现役 GP-MSF 未过）**，G4 的正确设计 = 同 seed「基线+模块」配对差（即训练补充 #1）。
+- **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
+  `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
+  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred.py`；
+  seed0、deterministic、anomaly off、bs2×GA2、`rssm_bptt_steps=1`。基线是 **no2d_igdr**
+  （无 2D instance branch，因此不构建 IGDR），不是启用 IGDR 的版本。相对 base 的联合变量为
+  KL balancing + per-cell free-bits + next-frame prediction；12e 单卡 AP 不与三卡 mainline 直接横比，
+  以 §107 probe 为主判据。03:14 UTC 首启因 DataLoader `FileNotFoundError` 崩溃，04:09 UTC
+  从零重启；截至快照 ep10 `3750/5706`，约 1.19–1.25 s/iter，ep1–9 val 已记录，
+  全轮峰值 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
+  详见 `training_runs_full.md` §116。
+- **GPU5/6/7：GP-MSF BPTT0 24e seed1 严格复刻（运行中）**：work_dir
+  `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`，driver pid `1118995`，
+  三 rank pgid `1119276`；2026-10-18 05:34 UTC 启动，runtime anomaly off + numba-jit eval，
+  `--seed 1 --deterministic`，无 resume，相对 seed0 唯一差异为 seed 与 work_dir。截至快照
+  ep2 `1300/1902`，约 1.66–1.72 s/iter；ep1 Overall 3D moderate `20.4768`，
+  全轮峰值 `20.4768 @ep1`，best saved 同为 `20.4768 @ep1`，区间均值 n=0。
+  详见 `training_runs_full.md` §109.8 与 §109.0–109.7。
 
-  - [ ] **重启后必办**：同起点、同协议 **B0 对照**；bs4/active/BPTT0 单变量探针需在健康 legacy entrypoint 上重跑。
-  - [ ] **GPU-4 例外留痕**（§104.20.10 已记录）：后续仍严格执行「只用 5/6/7」。
-- **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口（`rssm_bptt_steps=None`）→ ② 状态跨 step 携带（真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预。**现役 arm A 不得热改。**
-- **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+ 公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。2026-10-16 设计细化与双臂立项记录见「方法探索 / readout 重设计与预测监督双臂」；同日实验 1（§107）已实测 prior 在 h=1/h=2 上都输给平凡 persistence，臂 P 的机制门因此有了数值基线。**2026-10-17 §107.8：arm A（BPTT1+GP-MSF）ep18 上复测 prior 仍输（cal_r2 0.5134 < posterior_now 0.5925，win 0.437）⇒ 臂 P 判负归档，剩臂 R 为主攻。**
+### GP-MSF 与机制验证未完成事项
 
-- **A2-R ep6→ep16 续训**（2026-10-13 起，§88）：`queue_semA2R_resume.sh` 从 `epoch_6.pth` resume 至 ep16（seed0 / deterministic）。该臂 ep6 机制门此前归档为 NOT ALL PASS（M1/M3/M4 FAIL，§75），本次续训用于取得成熟窗口与三口径。
-  - [ ] 收尾：确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档；异常/报告失败不得写成功 DONE，停训限定自有进程组（§85）。
-
-- **GP-MSF bs4/BPTT0 续训已受控停止、AP 退化诊断（§104.15）**：ep5 Overall 3D moderate **7.4085**，旧 ep4 **37.1528**；最后 ep6/250，13:45:26 UTC 停自有训练组，原 ep4 保留。
-  - [ ] 短更新 AP 与单变量 BS4/BPTT0 归因；同协议 B0 对照。ep5 未存权重，不能对坏权重直接替换 BN，需可回放的逐步 checkpoint 取证。详见 `docs/gpmsf_bs4_collapse_audit_20261014.json`。
-
+- [ ] **论文层面对基线结论须 ≥3 seed（未完成）**：预登记端点见 §108.7；主判据为 Overall
+  ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
+  当前 GPU5/6/7 正在补 BPTT0 seed1；BPTT1 seed1/seed2 仍待 GPU 窗口，见「训练补充 #1」。
+- [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
+  对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
+  产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
+- [ ] **时序信用分配阶梯未立项（§104.32）**：① BPTT3 满窗口 → ② 状态跨 step 携带
+  （真流式 TBPTT）→ ③ 4 帧全监督。机制验收须含 prior-only rollout / h·z 干预；现役 run 不得热改。
+- [ ] **重设计 readout 后重训（§104.37/§104.38）**：Case B（head 依赖 residual 绝对幅度）+
+  公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
+  §107.8 已判 arm P 负结果归档，剩臂 R 为主攻，设计细化见「方法探索 / readout 重设计与预测监督双臂」。
+- [ ] **A2-R ep6→ep16 续训收尾（§88）**：从 `epoch_6.pth` resume 至 ep16；
+  待确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出三口径 → 归档。异常/报告失败不得写成功。
+- [ ] **GP-MSF bs4/BPTT0 短更新 AP 与单变量 BS4/BPTT0 归因（§104.15）**：ep5 Overall
+  3D moderate `7.4085`，原 ep4 `37.1528`，该 run 已受控停止；需同协议 B0 对照与可回放证据。
+- [ ] **重启后必办**：同起点、同协议 B0 对照；bs4/active/BPTT0 单变量探针需在健康 legacy
+  entrypoint 上重跑。
+- [ ] **GPU-4 例外留痕**（§104.20.10）：后续仍严格执行「尽量只用 5/6/7」；当前 GPU4 是用户指定的
+  12e 单卡筛选例外，需在正式引用时保留这一资源差异。
 
 ## 训练补充
 
@@ -74,8 +91,9 @@
    - 口径：三口径（区间均值 ep12-16 + 全轮峰值 值@ep + best saved）+ 逐类别；对照现役 **BPTT0 N=4**（区间均值 40.6101 / 全轮峰值 41.8270@ep15）。
    - ⚠️ 待用户确认：`N=3` 按仓库惯例取 **`seq_len=3`（帧数）**；栈默认沿用 GP-MSF 主线。
 
-7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**已于 2026-10-18 05:34 UTC 在 GPU 5/6/7 启动**）。
+7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**运行中；2026-10-18 05:34 UTC 在 GPU 5/6/7 启动**）。
    - **启动核验**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`；driver pid `1118995`，三 rank pgid `1119276`；contract PASS（bptt=0 seed=1）；三 rank receipt 均 `detect_anomaly_effective=false`；3× numba-jit eval 日志；`--seed 1 --deterministic`，无 resume。ep1[50] `loss=5.0847`、`grad_norm=10.3815`，无 NaN/Inf/OOM。详见 `training_runs_full.md` §109.7。
+   - **运行结果（2026-10-18 07:10 UTC）**：ep1 Overall 3D moderate `20.4768`，全轮峰值 `20.4768 @ep1`，best saved 同为 `20.4768 @ep1`（`epoch_1.pth`）；当前 ep2 `1300/1902`，约 1.66–1.72 s/iter。标准 ep12–16 区间均值 n=0，不提前与 seed0 做成熟窗口排名。
    - 目的：BPTT0+GP-MSF 目前只有 seed0（区间均值 40.6101 / 全轮峰值 41.8270@ep15，§104.24.18）；配合 arm A BPTT1 的 seed1/seed2（本表 #1）把「GP-MSF 有效」提到 ≥2 seed。
    - 严格复刻：相对 seed0，**唯一差异 = `--seed 1` + 新 work_dir**；config 复用同一文件（未新增）。
    - 交付物：driver `run_gpmsf_24e_runtime_fast_v2.sh` 新增第 5 参数 `seed`（默认 0，向后兼容）；一键启动器 `me_rssm/sanity/launch_gpmsf_bptt0_seed1.sh`（含 GPU 5/6/7 排空等待，默认 WD `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`、TAG `formal24e_dense_bptt0_seed1`）。契约自检已跑通 `contract PASS: bptt=0 seed=1`。备查 §109。
@@ -349,6 +367,11 @@
   C 最小臂已实测（FAIL，§86/§87）；B/D 尚未正式验证；匹配消融与多 seed 均未做。
 
 ## 已完成
+
+- [x] **2026-10-17–18：GPU5/6/7 上一轮训练队列归档**：BPTT0+GP-MSF seed0 已干净完成
+  （§104.24）；arm A BPTT1+GP-MSF seed0 于 2026-10-17 06:08 UTC 受控停止于 ep21
+  （§104.40）；MCI-v2 seed1 于 2026-10-17 16:18 UTC 停在 ep19/iter1300（§106）。
+  这些条目的逐轮 val、窗口均值与机制结论已移入训练记录，正文不再作为现役队列。
 
 - [x] **2026-10-18：Anchor/proposal-instance/3D-query 文献核对与项目几何方案设计**（训练记录 §114；`docs/box_query_geometry_design_20261018.md`）：比较 Sparse4D/v2、TransFusion、CRAFT、RCM-Fusion、SparseBEV、RaCFormer、SpaRC、CVFusion 与两篇2026预印本；区分多seed gap/单dump oracle，明确真冻结、输出隔离、跨模态重采样和大效应筛选。仅文献/设计完成，方向2/4实现/正式训练未完成；0 GPU，无新AP。
 
