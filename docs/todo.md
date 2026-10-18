@@ -1443,5 +1443,6 @@
 - [x] **训练前硬门**：CPU config build、baseline checkpoint 加载、关闭/零初始化逐位等价、几何维隔离、
   backward/NaN、GPU 真实 batch 短冒烟均 PASS；正式训练已用 anomaly-off runtime + numba-jit eval 启动。
 - [x] **正式训练门（dense v1 未通过，已止损）**：seed0 正式训练完成 ep15 val 后停止；ep12–15 Overall 3D moderate 区间均值 `38.2466`，全轮峰值 `38.8429 @ ep14`，best saved `38.8429 @ ep14`；同 seed baseline 可比 ep12–14 均值差 `−1.0779 AP`，且 ep14 单点差 `−1.5424 AP`。BEV 反而提升但 Car/Cyc 3D 退化；KL free-nats clamp 为 baseline 共同背景，非 OCGR-specific 根因。详见 `docs/training_runs_full.md` §113.4–113.6。
-- [ ] **升级条件**：dense v1 未通过，先完成同一 ep14 权重 `ocgr_refine=True/False` 推理期因果对照；只有确认 residual branch 是新增退化来源后，才实现带 candidate-positive/quality gate 的候选框局部 image FPN/radar 证据读取；不直接上全局 Transformer。
+- [x] **同 checkpoint A/B 敏感性检查（已完成，但非因果消融）**：同一 `epoch_14.pth` 在 legacy Box3D 评估口径下精确复现 A `ocgr_refine=True` 的 3D/BEV moderate `38.8429/48.9598`（81/81 历史 metric key 逐位一致）；B `ocgr_refine=False` 为 `30.9901/46.9283`，Δ(B−A) 为 `−7.8528/−2.0315`。由于 checkpoint 的训练过程已包含 OCGR，B 属于 train/inference mismatch，只能反映该 checkpoint 对 residual 的依赖，**不能确认或排除 dense residual 是相对 baseline 新增退化的来源**。详见 `docs/training_runs_full.md` §113.7。
+- [ ] **后续机制验证（不直接上 Transformer）**：先在同一 checkpoint 上保持分支启用，做逐候选 residual 方向/幅度与定位误差、score、range、类别的可分离性诊断；只有发现可分离的有害修正，才预登记并训练 candidate-positive/quality gate 的 matched on/off 对照。若要检验原始 OCGR 的训练期净作用，必须跑 matched train-time ablation，不能再次用 inference-off 代替。现有同 seed 训练期 ep14 证据仍为 baseline `40.3853` vs OCGR `38.8429`（`−1.5424 AP`，n=1）。
 - **预登记文档**：`docs/geometry_conditioned_box_refinement_prereg_20261017.md`。

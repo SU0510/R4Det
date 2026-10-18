@@ -24044,7 +24044,84 @@ ep15 训练日志 38 个记录点的均值（括号内为 min–max）：
 ### 113.6 止损结论与下一步
 
 - **判决：停止 OCGR dense v1 正式训练。** 其唯一变量是 dense、无 candidate-positive/quality gate 的五维几何 residual；它没有通过预登记的 Overall `+2.0 AP` 门，且 ep12–14 相对同 seed baseline 为 `−1.0779 AP`。
-- 最可信机制归因：BEV 变好而 3D 变坏，说明 residual 可能改善平面中心/排序，却对 z、尺寸或 yaw 施加了错误的全局修正；Car/Cyc 退化支持这一解释。OCGR 分支权重已非零，因此不是“分支没学到”，而是 dense residual 学到了不可靠的几何修正。
+- 最可信机制假设（尚未被 §113.7 因果证实）：BEV 变好而 3D 变坏，可能来自 residual 改善平面中心/排序，却对 z、尺寸或 yaw 施加了错误的全局修正；Car/Cyc 退化与该假设相容。OCGR 分支权重已非零，因此可以排除“分支完全没学到”，但不能仅凭训练曲线确认几何修正已经不可靠。
 - 保留 `epoch_14.pth` 和完整日志作为负结果；不继续跑满 24e，不把 ep15 当 checkpoint best saved。
-- 后续若重启方向，必须先做同一 ep14 权重的 `ocgr_refine=True` vs `False` 推理期对照；若关闭分支恢复 3D AP，再进入 candidate/quality gate 或局部证据读取设计。不能直接叠加 Transformer，也不能在未完成因果消融前同时改 OCGR 与 KL/prior。
+- 后续若重启方向，必须先做同一 ep14 权重的 `ocgr_refine=True` vs `False` 推理期对照；若关闭分支恢复 3D AP，再进入 candidate/quality gate 或局部证据读取设计。不能直接叠加 Transformer，也不能在未完成因果消融前同时改 OCGR 与 KL/prior。（2026-10-18 修订：该 inference-off 判据本身不成立，实际结果与解释见 §113.7。）
+
+### 113.7 同 checkpoint 的 OCGR 推理敏感性对照：可复现，但不构成因果消融（2026-10-18）
+
+#### 口径与目的
+
+§113.2 的训练主口径保持不变：区间均值仍为 **ep12–15（n=4）Overall 3D
+moderate `38.2466`**；全轮峰值为 **`38.8429 @ ep14`**；best saved 为
+**`38.8429 @ ep14`**。本节没有新增训练，也没有改变 §113.4 的逐 epoch 曲线。
+
+本对照只回答一个有限问题：**同一个已经与 OCGR 共同训练完成的 ep14 checkpoint，
+推理时停用 residual 会怎样？** 它是 train/inference sensitivity 检查，不是
+“训练时加入 OCGR”的因果消融。由于 checkpoint 的训练过程已经包含 OCGR，关闭分支会
+造成训练-推理分布不匹配，B 的输出不能解释为“未训练 OCGR 的同模型”。
+
+#### 运行事实
+
+- checkpoint：`/data/lurui/work_dirs/ocgr_v1_dense_seed0/epoch_14.pth`，
+  sha256 `f1675c62e1d5ff1899c3d746346b76da74ed3925814fb33c3d5a75cf821ca862`；
+- config：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_ocgr.py`，
+  sha256 `ad16c28113e16ebb177c4ffa21d46f7a99ca6216971dfb2dc43eaa9a0df31160`；
+- 验证集：`data/TJ4D/TJ4D_infos_val.pkl`，2040 samples；3-rank DDP、
+  validation `samples_per_gpu=4`、`workers_per_gpu=2`，走 `multi_gpu_test` +
+  `DistEvalHook` 的 val dataloader/evaluate 路径；
+- A：`ocgr_refine=True`，checkpoint 全部 key 加载，missing/unexpected 均为 0；
+- B：`ocgr_refine=False`，missing 0，unexpected 恰为四个未使用的
+  `pts_bbox_head.ocgr_conv.{0,2}.{weight,bias}`；其余权重与 A 完全相同；
+- A/B inference 分别约 149.9 s / 151.8 s，evaluate 分别约 31.8 s / 28.1 s；
+- 结果、pkl 与日志位于
+  `/data/lurui/work_dirs/ocgr_v1_dense_seed0/ab_inference_ep14/`，主结果文件为
+  `A_dist_oldflag_refine_true.json` 和 `B_dist_oldflag_refine_false.json`；评估脚本
+  `ocgr_ab_eval_dist_oldflag.py` 的 sha256 为
+  `63b7ea5980363463345cd4b5f9a9b7caa6307cb165426a7e5541ee917f3c2baa`。
+
+复现时有一个必须保留的训练进程状态：`tools/train_vod.py` 在 import `mmdet3d` 之前调用
+`training_old_version.use_old_version()`，训练期 EvalHook 因此使用 legacy Box3D 实现。
+离线评估最初遗漏该开关时得到 A `36.5024` / B `28.9876`，不能与训练日志横比；补齐后
+A 的 81/81 个历史 val metric key 与 ep14 日志逐位相等，精确复现
+3D `38.8429` / BEV `48.9598`。以下只使用补齐后的结果。
+
+#### A/B 指标
+
+Overall 的类内口径与训练主指标一致：Car/Truck 为 moderate strict，Ped/Cyc 为
+moderate loose。Δ 定义为 **B − A**。
+
+| metric | A: refine=True | B: refine=False | Δ (B−A) |
+|---|---:|---:|---:|
+| Overall 3D moderate | 38.8429 | 30.9901 | −7.8528 |
+| Overall BEV moderate | 48.9598 | 46.9283 | −2.0315 |
+| Overall 2D moderate | 46.5031 | 46.2391 | −0.2640 |
+| Car 3D strict | 45.9351 | 44.3229 | −1.6122 |
+| Truck 3D strict | 27.9998 | 23.1290 | −4.8708 |
+| Pedestrian 3D loose | 33.5798 | 9.0596 | −24.5202 |
+| Cyclist 3D loose | 47.8570 | 47.4492 | −0.4078 |
+| Car BEV strict | 65.7260 | 65.5803 | −0.1457 |
+| Truck BEV strict | 43.3880 | 41.7369 | −1.6511 |
+| Pedestrian BEV loose | 36.4877 | 29.9583 | −6.5294 |
+| Cyclist BEV loose | 50.2372 | 50.4378 | +0.2006 |
+| Car 2D strict | 59.2135 | 58.9628 | −0.2507 |
+| Truck 2D strict | 34.2697 | 33.1860 | −1.0837 |
+| Pedestrian 2D loose | 40.5222 | 40.7649 | +0.2427 |
+| Cyclist 2D loose | 52.0068 | 52.0427 | +0.0359 |
+
+#### 解释边界与结论
+
+- B 的 3D/BEV 明显下降，**不能说明 residual branch 不是新增退化的来源**。它只说明
+  这个 checkpoint 的网络输出已经依赖 OCGR 的 residual；评估时直接删掉分支属于
+  train/inference mismatch，尤其 Pedestrian 的 2D 几乎不变而 3D 崩塌，符合
+  “训练时共同适配的几何路径被突然切断”，而不是干净的消融。
+- 因此，§113.6 原先提出的判据“关闭分支后 3D 恢复则确认 dense residual 是来源”本身
+  不成立；本次 A/B 既不能确认也不能排除该来源。当前关于 OCGR 相对 baseline 的证据仍是
+  训练期对照：同 seed baseline ep14 为 3D `40.3853`，OCGR ep14 为 `38.8429`，
+  单点差 `−1.5424 AP`，但 n=1，仍需机制证据。
+- **判决：这是可精确复现的敏感性结果，不作为因果判决，也不据此直接上 Transformer 或
+  进入 gate 正式训练。** 若继续该方向，先在同一 checkpoint 上做不关闭分支的逐候选
+  residual 诊断（残差方向/幅度与匹配框定位误差、score、range、类别的关系，识别是否存在
+  可分离的有害修正），再决定 candidate-positive/quality gate；若验证训练期干扰，则必须
+  另跑 matched train-time ablation，而不是再次做 inference-off。
 
