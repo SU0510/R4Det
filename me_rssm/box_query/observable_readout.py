@@ -13,6 +13,8 @@ from .hypothesis import extract_evidence
 def complementary_readout(image_reader,quality_reader,baseline,observation,templates):
     if image_reader.training or quality_reader.training:
         raise ValueError('frozen readout requires eval-mode readers')
+    if not image_reader.use_image or image_reader.use_radar:
+        raise ValueError('Car reader must be the image-only arm')
     original=baseline['boxes_3d']
     refined,_=refine_result(image_reader,baseline,observation,mode='geometry')
     output=dict(baseline)
