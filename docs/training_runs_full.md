@@ -1635,6 +1635,44 @@ home 脚本/配置零引用。manifest 存档 `/tmp/archive_manifest_20261016.tx
 - 只读 watcher `watch_formal24e_status.sh`（pid 1339869，针对已 FINISH 的
   dense_bptt0）仍在轮询日志；不持有权重，本轮未处理。
 
+#### 17.5.8 第五轮删除：A2 新停止 run 中间 epoch + C 档特征缓存（2026-10-18，51 个文件，35.35 GB）
+
+触发原因：用户指令「把 A 档和 C 档确定低风险没用的删了」。`/data` 清理前已用 90%
+（可用 59 GB）。本轮只删除**已停止且结论已归档**的中间权重与**派生值已落入
+`report.json`** 的特征缓存；不动在跑 run（`balanced_pred_12e_screen_seed0`）。
+
+**A2：三个新停止 run 的中间 epoch（30 个文件，20.99 GB）**
+
+| run | 状态 | 保留（值 = Overall 3D moderate） | 删除 epoch | 释放 |
+|---|---|---|---:|---:|
+| `gpmsf_formal24e_armA_dense_bptt1_seed0` | 2026-10-17 06:08 受控停在 ep21 | ep16 = **42.1124**（best saved = 全轮峰值）、ep18（§107.8 prior 探针固定）、ep21（last） | 1–15, 17, 19, 20（18 个） | 12.65 GB |
+| `fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1` | 2026-10-17 16:18 停在 ep19/iter1300 | ep10 = **39.0258**（best saved；峰值 ep15 41.3069 无权重）、ep18（last/最新续训点）、ep6（`queue_resume_mci_v2_seed1.sh` 默认续训源） | 2, 4, 8, 12, 14, 16（6 个） | 4.20 GB |
+| `ocgr_v1_dense_seed0` | 2026-10-18 止损（ep15 val 后停止） | ep14 = **38.8429**（best saved = 全轮峰值 = last；`ab_inference_ep14` 固定） | 2, 4, 6, 8, 10, 12（6 个） | 4.14 GB |
+
+**C：§104.37/38/39 特征缓存（21 个文件，14.37 GB）**
+
+- 只删 `history_necessity_ep16_20261015`（11 个）、`history_depth_ep16_20261015`
+  （5 个）、`history_depth_smoke_20261015`（5 个）里的
+  `stored_features.pt` / `stored_head_vectors.pt`。
+- 删除前把三份 `report.json.feature_level` 导出为各自目录下的
+  `feature_level_archive_20261018.json`（几 KB），防止 `--resume` 找不到
+  stored 文件时覆盖 `report.json` 丢失该段。
+- 保留：18 个 `predictions.pkl`（0.50 GB，AP 级重打分/逐类重分析仍可免 GPU）、
+  全部 `report.json`、`summary.json`、`ap.json`、`figures/`。
+- `residual_intervention_ep16`（720 MB）与 `residual_amplify_ep16`（270 MB）
+  **未动**：其 `stored_*` 已于 2026-10-16 清理，剩余 `predictions.pkl` 是
+  `rescore_residual_intervention.py` 的直接输入。
+- `residual_intervention_ep16/common_maps.pt`（219 MB，重算 74 s）本轮保留。
+
+合计 **51 个文件 / 35.35 GB**；删除前 manifest（大小 + mtime）
+`/tmp/checkpoint_cleanup_A2_C_manifest_20261018.txt`。删除采用显式文件清单 +
+Python `os.remove`，未用通配删除。
+
+删除后复验全部通过：三 run 只剩预定保留集合且 `latest.pth` 指向 last
+（armA→ep21、mci→ep18、ocgr→ep14）；全仓库 `latest.pth` 悬挂 **0** 个；
+C 档三目录仍保留 10/4/4 个 `predictions.pkl`、`report.json` 与 feature-level
+归档；`/data` 可用 **59 GB → 92 GB（90% → 84%）**。
+
 ---
 
 ## 18. 论文最终报告口径（定稿）
