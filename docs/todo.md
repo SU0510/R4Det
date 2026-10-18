@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-18 08:10 UTC 快照）
+## 进行中（GPU4 保留08:10快照；GPU5–7于2026-10-18 08:15 UTC更新）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -37,11 +37,11 @@
   3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
   全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
   详见 `training_runs_full.md` §116。
-- **GPU5–7：box-query v1 准备阶段失败后空闲（07:59 UTC，§118）**：
-  `/data/lurui/work_dirs/box_query_v1_flow_20261018` controller exit=1；CPU预检/真实GPU smoke已通过，
-  full-val导出在index1686因GT检查未考虑`Other/-1`合法过滤而停止，未生成预测manifest。
-  CPU局部50帧中15个失败均由此解释；尚未修复/重启。AP回放、oracle、缓存、四臂筛选均未完成，无新AP。
-  下一步先修检查兼容性+回归/GT覆盖+更新seal，再重取GPU证据；不直接开正式长训。
+- **GPU5/6：box-query v1 修复版准备流程已启动（08:15 UTC，§119）**：
+  `/data/lurui/work_dirs/box_query_v1_flow_fix_20261018`，controller PID `1414258`；
+  GT过滤兼容修复、新旧88项回归和新source CPU预检通过。当前全量train/val CPU GT审计；
+  通过后GPU5 full-val导出与GPU6真实smoke并行，两者通过才接AP/oracle→缓存→四臂screen。
+  新plan `0bb06fd2…`，旧失败目录保留；GPU7空闲保留。尚无新AP，不直接开正式全数据训练。
 - **GPU5/6/7旧run：GP-MSF BPTT0 seed1 已按用户指令停止**（07:38 UTC，§117）：
   ep1/2完整val已保留，ep3训练中断；`latest.pth -> epoch_2.pth`。标准ep12–16 n=0；
   全轮峰值/best saved均 `27.1162 @ep2`；不是科学判负，seed1复验仍未完成。
@@ -180,7 +180,8 @@
   - [x] **实现/可执行预登记/CPU准备（2026-10-18，§115）**：`BoxQueryR4Det`+3层显式box reader、原图多高度/原始radar/RSSM-BEV重采样、真实source/BN冻结、目标类/slot/score隔离；reader 645,086参数。固定参考/hash/split/边界/优化/停止判据，完整手册 `docs/box_query_v1_prereg_20261018.md`；低存储四臂screen、在线正式配置、oracle/gate/resume均已实现。最终CPU回归 **65/65**（新54+旧GP-MSF11，旧strict测试OMP1），真实checkpoint/原始N4数据子集/投影几何CPU预检通过；检查证据 `docs/box_query_v1_checks_20261018.json`。
   - [x] **真实GPU冒烟（2026-10-18，§117）**：按用户授权停止旧GPU5/6/7任务后，GPU5三步smoke通过；source冻结、geometry更新、29项检查/anomaly off均实证，峰值1808.84MiB。门控调度已启动。
   - [x] **准备阶段失败CPU归因（2026-10-18，§118）**：loader合法过滤Other/-1，但sample_record拿未过滤ann做全等检查；局部50帧的15例全部精确解释。未修代码/未重启，不是模型方向判负。
-  - [ ] **修GT检查与效应空间/学习性门**：先在检查层对齐合法类别mask，补回归/GT路径覆盖并更新seal；重新AP回放、**bounded oracle**、544帧缓存和四臂S_ep12–16。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变；尚无新reader AP，正式全数据训练未启动。
+  - [x] **GT检查兼容修复/回归/更新seal并重启（§119）**：严格遵循loader仅过滤-1，原GT/预测/官方评测不变；34项新回归、合计88项通过，新封存23文件。
+  - [ ] **修复版全量数据/GPU/效应空间/学习性门（运行中）**：全量CPU GT audit→GPU5导出+GPU6 smoke→AP回放/**bounded oracle**→544帧缓存和四臂S_ep12–16。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变；尚无新reader AP，正式全数据训练未启动。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。

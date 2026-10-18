@@ -24596,3 +24596,66 @@ GPU5/6/7已释放，本次调查未加载source模型或启动任何GPU任务，
    不把旧smoke/gate改标签冒充新版本通过。失败目录及报告保持不动。
 4. AP回放复现source后，再跑bounded oracle；G0通过才接544帧缓存与四臂筛选。
    **本次只诊断和更新记录，未修产品代码，也未直接开启长训。**
+
+
+## 119. box-query GT过滤兼容修复、全数据契约审计与双卡准备重启（2026-10-18）
+
+### 119.1 用户授权、唯一改动与封存
+
+用户要求「直接修好开始跑，另外gpu567有空闲的gpu的话可以做一些能够并行完成的任务」。
+承接§118已定位的检查层缺陷，本次没有改变模型研究配方：
+`validate_pipeline_gt`严格复用现有LoadAnnotations3D的`labels != -1`过滤，
+再对七维坐标/标签/数量/顺序做原atol2e-6、rtol0的检查；异常包含index/sample_id。
+`sample_record`内原始GT（含Other/-1）、预测boxes/scores/labels均不变，不删整帧、不改官方eval/ignore语义。
+source/reader/split/seed/optimizer/N4/BPTT/loss/修正边界/G0/G1均保持不变。
+
+新增`audit-gt --split all`：train5706/val2040逐当前帧执行真实`prepare_test_data`路径，
+共享同一个GT验证函数，不构造source、不做GPU计算，不重复N4历史图像I/O。
+它验证全部父dataset当前帧的数据契约，不能代替N4 source前向或正式AP。
+将实际负责合法过滤的`loading.py`加入封存，关键实现变为23文件；预登记附§8说明本次兼容修订。
+新plan SHA256：**0bb06fd2409161526b3b881b12c1fe071b8879c04ae0da61766e2d0b1494edce**。
+旧plan已镜像到旧失败run的`experiment_original.json`；旧smoke/失败目录不覆盖，不拿旧证据冒充新plan门禁。
+
+### 119.2 已完成的回归与真实数据复核
+
+- 新增`tests/test_box_query_gt_filter.py` **34项CPU测试通过**：Other夹杂/纯Other/空GT/全有效，
+  仅-1可过滤；坐标偏移/删有效框/框或标签换序/类别改变仍拒绝；原容差保留；
+  raw GT与预测完整保留、输入不变；全量审计成功与失败路径、失败后继续覆盖均验证。
+- 新34项与既有box-query54项合跑 **88/88通过，24.29秒**，OMP/MKL1、禁用无关第三方pytest插件，
+  报告 `/data/lurui/work_dirs/box_query_v1_fix_checks_20261018/pytest.xml`。
+- 修复后真实val index1686/1687/1700分别raw labels `[3,3,-1]`、`[3,3,-1]`、`[3,2,2,-1,2]`，
+  真实pipeline全部通过；此复核是CPU数据路径，CUDA未初始化。
+- 准备脚本`bash -n`通过；隔离stub验证5种路径：单卡成功、双卡成功、全量audit失败、smoke失败、export失败；
+  任何失败均不调用oracle/gate，下游不启动。证据 `prepare_controller_tests.json`（同checks目录）；
+  stub不是GPU/AP证据。
+- 新plan真实source CPU/production-shape预检已通过，证据见新run的`prepare/cpu.json`。
+
+### 119.3 实际启动与并行资源
+
+2026-10-18 **08:15 UTC**，已后台执行：
+`rtk proxy bash tools/run_box_query_v1_screen.sh 5 /data/lurui/work_dirs/box_query_v1_flow_fix_20261018 6`。
+launcher PID `1414257`，controller PID `1414258`；新输出树不覆盖§117/118失败run。
+全量CPU GT审计已实际运行（PID `1414584`），通过后自动接如下流程：
+
+1. **GPU5：full val2040 source预测导出**；**GPU6：新plan真实3步smoke**，两个独立进程并行。
+   各自执行gpu_guard，不对现有任务发停止信号；两个进程均成功才继续。
+2. source官方AP回放（期望42.1124、容差0.0002）与bounded oracle/G0；不通过即停。
+3. 仅G0通过后，GPU5生成544帧完整网格缓存并运行既有四臂screen16个S_ep；
+   S_ep12–16 full val、每轮四臂共享source前向；不改DDP/优化步预算，不自动开正式全数据长训。
+
+GPU7暂保留空闲，不为占满卡而新增无明确判据的长训或重复baseline。
+没有操作GPU0/4及其他会话的GPU1/2任务；只调度用户允许的5/6。
+已实现提速继续生效：anomaly off、核SHA的numba-jit evaluator、既有向量化，
+冻结source只前向、FP16特征缓存/FP32几何、四臂共享source验证；没有擅自开全网AMP或改N4/BPTT。
+
+### 119.4 当前证据状态与统一口径
+
+**本次新reader区间均值：不适用，S_ep12–16 n=0；全轮峰值：不适用，无新val epoch；
+best saved：不适用。** 目前是修复/CPU预检通过并已启动全量数据审计，
+尚未宣称新plan的全量审计、GPU smoke、AP回放、oracle或screen通过。
+无新逐epoch AP曲线/逐类AP/窗口逐项均值可报告；未来由screen/curve.json与summary.json保留全部明细。
+主效应阈值仍为both/geometry窗口相对静态source Overall≥+2、Car/Truck不退、Ped/Cyc逐项不变。
+
+新run日志：`prepare.log`（CPU审计）、`prepare/smoke.log`与`prepare/export.log`（并行GPU阶段），
+后续`screen_cache.log`、`screen.log`；状态`stage.txt`与实际退出时的`controller_exit.json`。
+旧目录exit=1依然是真实历史，不改写成成功。代码提交`a68d7e4`，新测试提交`adc33c7`。
