@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（GPU 4–7，2026-10-18 07:10 UTC 快照）
+## 进行中（GPU4 保留07:10快照；GPU5–7于2026-10-18 07:42 UTC更新）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -36,19 +36,20 @@
   从零重启；截至快照 ep10 `3750/5706`，约 1.19–1.25 s/iter，ep1–9 val 已记录，
   全轮峰值 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
   详见 `training_runs_full.md` §116。
-- **GPU5/6/7：GP-MSF BPTT0 24e seed1 严格复刻（运行中）**：work_dir
-  `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`，driver pid `1118995`，
-  三 rank pgid `1119276`；2026-10-18 05:34 UTC 启动，runtime anomaly off + numba-jit eval，
-  `--seed 1 --deterministic`，无 resume，相对 seed0 唯一差异为 seed 与 work_dir。截至快照
-  ep2 `1300/1902`，约 1.66–1.72 s/iter；ep1 Overall 3D moderate `20.4768`，
-  全轮峰值 `20.4768 @ep1`，best saved 同为 `20.4768 @ep1`，区间均值 n=0。
-  详见 `training_runs_full.md` §109.8 与 §109.0–109.7。
+- **GPU5：box-query v1 门控流程（2026-10-18 07:39 UTC启动，§117）**：
+  `/data/lurui/work_dirs/box_query_v1_flow_20261018`，controller PID `1318239`；
+  CPU预检与真实GPU三步smoke通过，anomaly off已实证，numba-jit evaluator哈希一致。
+  当前full val2040 source导出，AP回放/bounded oracle通过后自动接544帧缓存+四臂筛选；
+  正式全数据训练不自动启动，无新reader AP。GPU6/7空闲保留，不擅改预登记单卡预算。
+- **GPU5/6/7旧run：GP-MSF BPTT0 seed1 已按用户指令停止**（07:38 UTC，§117）：
+  ep1/2完整val已保留，ep3训练中断；`latest.pth -> epoch_2.pth`。标准ep12–16 n=0；
+  全轮峰值/best saved均 `27.1162 @ep2`；不是科学判负，seed1复验仍未完成。
 
 ### GP-MSF 与机制验证未完成事项
 
 - [ ] **论文层面对基线结论须 ≥3 seed（未完成）**：预登记端点见 §108.7；主判据为 Overall
   ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
-  当前 GPU5/6/7 正在补 BPTT0 seed1；BPTT1 seed1/seed2 仍待 GPU 窗口，见「训练补充 #1」。
+  BPTT0 seed1 已按用户要求在ep3中止；BPTT1 seed1/seed2 仍待 GPU 窗口，见「训练补充 #1」。
 - [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
   对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
   产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
@@ -176,7 +177,8 @@
 - [ ] **方向 2：对象 query 驱动的多模态检测器（与方向 4 二选一）**
   - **2026-10-18 文献/设计已完成（§114）**：见 `docs/box_query_geometry_design_20261018.md`；收敛为已有 proposal 初始化显式 box query、多高度图像/原始 radar 重新取证。与方向4合成一个候选，不重复立两套检测器。
   - [x] **实现/可执行预登记/CPU准备（2026-10-18，§115）**：`BoxQueryR4Det`+3层显式box reader、原图多高度/原始radar/RSSM-BEV重采样、真实source/BN冻结、目标类/slot/score隔离；reader 645,086参数。固定参考/hash/split/边界/优化/停止判据，完整手册 `docs/box_query_v1_prereg_20261018.md`；低存储四臂screen、在线正式配置、oracle/gate/resume均已实现。最终CPU回归 **65/65**（新54+旧GP-MSF11，旧strict测试OMP1），真实checkpoint/原始N4数据子集/投影几何CPU预检通过；检查证据 `docs/box_query_v1_checks_20261018.json`。
-  - [ ] **真实GPU/效应空间/学习性门（尚未通过）**：GPU5/6/7忙，真实CUDA冒烟被guard拒绝，未启动训练/排队/抢占；待空闲后完整val源AP回放、**bounded oracle**、四臂S_ep12–16筛选。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变。CPU通过不能替代这几道门；无新AP。
+  - [x] **真实GPU冒烟（2026-10-18，§117）**：按用户授权停止旧GPU5/6/7任务后，GPU5三步smoke通过；source冻结、geometry更新、29项检查/anomaly off均实证，峰值1808.84MiB。门控调度已启动。
+  - [ ] **效应空间/学习性门（运行中，尚未通过）**：完整val源AP回放、**bounded oracle**、544帧缓存和四臂S_ep12–16依次fail-closed执行。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变；尚无新reader AP，正式全数据训练未启动。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。

@@ -24464,3 +24464,82 @@ SHA、精简JSON和GPU状态已镜像进提交的 `docs/box_query_v1_checks_2026
 - **结论与下一步**：当前仅支持「联合配方运行稳定、AP 曲线可继续观察」，不支持论文级性能结论。
   跑完 ep12 后按 config 预设执行 §107 probe（prior calibration / posterior-now / prediction），
   再决定是否值得开三卡正式 24e；若探针无机制增益，应将三项拆开做受控消融，而不是直接扩大训练。
+
+
+## 117. 用户切换 GPU5/6/7：停止 BPTT0 seed1，启动 box-query 门控筛选（2026-10-18）
+
+### 117.1 资源切换与被中止 run 的完整事实
+
+用户明确要求「把gpu567掐了然后开始，注意加入已经实现的几个提速方法」。
+2026-10-18 **07:38:44 UTC**，核对 `/proc` 的命令、CUDA可见卡和父子/进程组后，
+先停止 controller `1118995`，再停止 launcher/ranks 进程组 `1119276`
+（rank PID `1119303/1119304/1119305` 及同组 dataloader workers）；无须 SIGKILL。
+没有向 GPU0/4 的进程发送信号，也没有删除任何权重/日志。
+
+被停止 run：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`，
+配置 `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt0.py`；
+seed1、三卡bs2×GA2、24e、BPTT0、N4、deterministic、anomaly off、numba-jit eval，
+相对其 seed0 复验只改 seed/work_dir（§109.8）。截至停止只有 ep1/ep2 val；
+最后一条训练日志 ep3 `150/1902`（不是精确中断iter），loss `1.6094`、grad_norm `10.7208`。
+`latest.pth -> epoch_2.pth`，ep1/ep2 权重均保留；ep3 未保存、无val。
+这是用户调整研究优先级中止，**不是训练崩溃或科学判负**；该 seed1 复验未完成。
+
+逐 epoch 完整已测主曲线与逐类拆解（Overall原生口径：Car/Truck strict，Ped/Cyc loose）：
+
+| epoch | Overall 3D mod | Overall BEV mod | Overall 2D mod | Car 3D strict | Truck 3D strict | Ped 3D loose | Cyc 3D loose |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.4768 | 29.2467 | 31.5516 | 31.2465 | 15.0378 | 5.3528 | 30.2701 |
+| 2 | 27.1162 | 35.0346 | 33.5436 | 42.3542 | 10.5791 | 18.3515 | 37.1799 |
+
+- **区间均值（横向标准）：不适用，ep12–16 n=0**；仅早期描述性 ep1–2 n=2 等权均值：
+  Overall 3D / BEV / 2D mod、Car/Truck strict、Ped/Cyc loose依上表顺序为 `23.7965 | 32.1407 | 32.5476 | 36.8004 | 12.8085 | 11.8522 | 33.7250`。
+  该早期均值不参与稳定阶段排名。
+- **全轮峰值：27.1162 @ep2**；**best saved：27.1162 @ep2**。只含实际测过的ep1/ep2，不能外推24e结果。
+- 全部81项AP逐轮原值、进程身份、停止前日志尾、权重路径与停止时间均封存于
+  `<旧work_dir>/user_stop_20261018.json`；原始 `20261018_053448.log.json` 未动。
+- ep1→ep2 Overall +6.6394，但 Truck strict −4.4587，其余三类增长；这是早期拟合，
+  不能据此断言BPTT0最终有效/无效。ep3 `stat_clamped_ratio=0.9714`、KL raw `0.8802`，
+  仍是原recipe训练批诊断，不能代替最终AP或prior-only探针。
+
+### 117.2 新流程、预登记及提速契约
+
+新增仅负责调度的 `tools/run_box_query_v1_screen.sh`：**prepare → screen-cache → fit-screen**，
+上游任何非零退出立即停止，不覆盖已有目录、不隐式resume，不启动正式全数据训练。
+该调度器不改变§115封存的任何模型/训练/评测实现；plan SHA仍为
+`124c9607ffb84267108f47a387d304958d5370b7b29243ec731f1eb1a83b585f`。
+source依旧为非OCGR armA dense BPTT1 seed0 ep16，历史AP **42.1124 @D_ep16**，不是刚停止的ep2。
+
+实际启动：`rtk proxy bash tools/run_box_query_v1_screen.sh 5 /data/lurui/work_dirs/box_query_v1_flow_20261018`。
+后台session launcher PID `1318238`，controller shell PID `1318239`。
+单卡GPU5执行已预登记的冻结reader流程，GPU6/7释放保留；不为填满三卡改DDP/每轮优化步数。
+
+已启用/保留提速：
+1. CLI `seed_all` 关闭anomaly，真实smoke回执验证 `anomaly_effective=false`；
+2. 两份numba-jit evaluator均核SHA `af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152`；
+3. 既有head/GP-MSF向量化与实现保持封存；冻结source只前向；
+4. 432 fit +112 calibration共544帧完整网格半精度缓存复用，geometry FP32，后续四臂共享一次source val前向；
+5. 框随层更新仍重新取证，不换成初框固定tokens；不擅改N4/BPTT、尺度、AMP或优化预算。
+显式设置 PTX82、OMP/MKL4；保留至少12GiB磁盘。启动前空闲约91GiB，未删除其他run。
+
+### 117.3 本次真实验证与当前状态
+
+- 新调度器 `bash -n` 通过；隔离stub集成检查：prepare退出17时下游调用0次、exit receipt=17；
+  prepare成功时严格调用export→fit-screen；已有输出拒绝覆盖，均通过。
+  证据 `<新work_dir>/controller_tests.json`。stub仅验证调度，不冒充真实GPU/AP验证。
+- 重新执行CPU source/production-shape preflight通过：`prepare/cpu.json`。
+- **真实GPU5 smoke通过**：3个真实train帧 index285/288/2790，29项检查全true，loss依次
+  `0.3306984/0.2981391/0.1766357`，grad_norm `1.6910975/1.5024135/1.4108493`；
+  第三个样本geometry loss为0、quality loss非零，不伪造几何正例。
+  `geometry_parameters_updated=true`、`source_parameters_unchanged=true`，
+  source tensor digest与预登记完全一致；峰值显存 **1808.84 MiB**。
+- 真实完整val2040 source预测导出已启动且持续有进度；**AP回放/oracle/G0尚待完成**。
+  成功后才自动生成544帧缓存并开启四臂16个S_ep筛选；只测S_ep12–16 full val，前11轮不测AP。
+- **新reader区间均值：不适用，S_ep12–16 n=0；全轮峰值：不适用，尚无新val epoch；best saved：不适用。**
+  三步smoke不是训练性能证据，固定source历史AP不是新reader AP。
+- 持续完整曲线/逐项窗口均值/逐类别及几何支持诊断由 `screen/curve.json`、`screen/summary.json`
+  生成。筛选主效应继续要求 both/geometry 窗口相对静态source Overall≥+2 AP、Car/Truck不退、Ped/Cyc逐项不变；
+  技术门/G0通过也不等于G1效应通过。正式全数据训练需在筛选证据后再决定。
+
+运行证据与日志统一位于 `/data/lurui/work_dirs/box_query_v1_flow_20261018`：
+`stage.txt`、`prepare.log`、后续 `screen_cache.log`/`screen.log`、正常或失败退出的 `controller_exit.json`；
+总启动日志为同级 `box_query_v1_flow_20261018.launch.log`。当前无退出回执表示仍在运行，不表示失败或成功。
