@@ -23517,7 +23517,7 @@ python me_rssm/sanity/gpmsf_ap_attribution.py \
 
 ### 109.0 口径声明
 
-本节为**启动前准备**，不产生任何 val 数字：区间均值（fixed window ep12-16）**n=0**；全轮峰值**不产生**；best saved **不产生**。BPTT0 seed0 的三口径仍以 §104.24.18 / §108.7 为准。
+本节于 **2026-10-18 05:34 UTC 启动**；截至启动核验时尚未产生 val，因此本 run 的区间均值（fixed window ep12-16）仍为 **n=0**、全轮峰值与 best saved 均未产生，不能预填。BPTT0 seed0 的三口径仍以 §104.24.18 / §108.7 为准。
 
 ### 109.1 目标与唯一变量
 
@@ -23545,7 +23545,10 @@ driver 走 runtime 入口 ⇒ 第 5 条前两条自动满足：
 
 ### 109.4 资源与排队
 
-GPU 5/6/7 现由 **MCI-v2 seed1 续训（pgid 3947845，§106.2）** 占用 ⇒ 启动器 60 s 轮询排空（`WAIT_MIN` 默认 1440），排空后自动 handoff，**不打断在跑的 run**。
+2026-10-18 05:34:27 UTC，GPU 5/6/7 排空后启动器 handoff；work_dir 为
+`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`，driver pid `1118995`，三 rank
+controller pgid `1119276`，未 resume，从同一 pretrained 起步。启动前 work_dir 无
+`epoch_*.pth` / `*.log.json`。
 
 ### 109.5 提速审计：「还能砍什么且确定不影响语义」
 
@@ -23567,12 +23570,25 @@ GPU 5/6/7 现由 **MCI-v2 seed1 续训（pgid 3947845，§106.2）** 占用 ⇒ 
 
 ### 109.6 启动前 self-check（driver 内已自动断言 + 人工确认项）
 
-- [ ] `contract PASS: bptt=0 seed=1`
-- [ ] 三 rank receipt `detect_anomaly_effective=false`
-- [ ] 日志 3× `USING EVAL TOOLS OF TJ4D DATASET`
-- [ ] eval sha `af4079a3beee…`（`runtime_source.sha256` / `eval_source.sha256`）
-- [ ] `--seed 1`、`--deterministic`、pretrained 起始（无 resume）
-- [ ] work_dir 干净（无 `epoch_*.pth` / `*.log.json`）
+- [x] `contract PASS: fixed runtime entrypoint (anomaly off), bs2+GA2 dense GP-MSF bptt=0 seed=1 pretrained 24e`
+- [x] 三 rank receipt 均为 `detect_anomaly_effective=false`（2026-10-18 启动核验）
+- [x] 日志 3× `USING EVAL TOOLS OF TJ4D DATASET`
+- [x] eval sha `af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152`（`eval_source.sha256` 已落盘，两份 eval 文件一致）
+- [x] receipt argv 含 `--seed 1 --deterministic`，无 `--resume-from`，`load_from=checkpoints/pretrained_tj4d.pth`
+- [x] work_dir 启动时干净（无 `epoch_*.pth` / `*.log.json`）
+
+### 109.7 启动后运行核验与提速边界
+
+- 启动后三 rank 在 GPU 5/6/7 正常建组；2026-10-18 05:36:44 UTC 已到
+  `Epoch [1][50/1902]`，`loss=5.0847`、`grad_norm=10.3815`，无 NaN/Inf/OOM/Traceback；
+  当时显存约 13.3–13.4 GiB/卡。
+- 本次只纳入两项**确定不改语义**的提速：**anomaly off**（runtime receipt 逐 rank 确认）与
+  **numba-jit eval**（3× 日志确认，eval 源哈希 `af4079a3beee…`）。
+- 为保持 seed0↔seed1 的代码与协议同一性，以下候选**未纳入**：
+  `find_unused_parameters True→False`（未做一 epoch smoke）、去 `NCCL_P2P_DISABLE`（未 A/B）、
+  去 `--deterministic`（破坏 bitwise 复现）、burn-in 跳过 decoder/output_proj/KL（需改模型代码）、
+  val 后处理并行/window-only IoU（改变 eval 契约）、bs4+去 GA（改变 BN/优化协议）、
+  同样本 img_feats 复用（未证逐帧等价）。
 
 ---
 

@@ -74,7 +74,8 @@
    - 口径：三口径（区间均值 ep12-16 + 全轮峰值 值@ep + best saved）+ 逐类别；对照现役 **BPTT0 N=4**（区间均值 40.6101 / 全轮峰值 41.8270@ep15）。
    - ⚠️ 待用户确认：`N=3` 按仓库惯例取 **`seq_len=3`（帧数）**；栈默认沿用 GP-MSF 主线。
 
-7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**准备完成，待 GPU 5/6/7 排空后启动**，2026-10-17）。
+7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**已于 2026-10-18 05:34 UTC 在 GPU 5/6/7 启动**）。
+   - **启动核验**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`；driver pid `1118995`，三 rank pgid `1119276`；contract PASS（bptt=0 seed=1）；三 rank receipt 均 `detect_anomaly_effective=false`；3× numba-jit eval 日志；`--seed 1 --deterministic`，无 resume。ep1[50] `loss=5.0847`、`grad_norm=10.3815`，无 NaN/Inf/OOM。详见 `training_runs_full.md` §109.7。
    - 目的：BPTT0+GP-MSF 目前只有 seed0（区间均值 40.6101 / 全轮峰值 41.8270@ep15，§104.24.18）；配合 arm A BPTT1 的 seed1/seed2（本表 #1）把「GP-MSF 有效」提到 ≥2 seed。
    - 严格复刻：相对 seed0，**唯一差异 = `--seed 1` + 新 work_dir**；config 复用同一文件（未新增）。
    - 交付物：driver `run_gpmsf_24e_runtime_fast_v2.sh` 新增第 5 参数 `seed`（默认 0，向后兼容）；一键启动器 `me_rssm/sanity/launch_gpmsf_bptt0_seed1.sh`（含 GPU 5/6/7 排空等待，默认 WD `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`、TAG `formal24e_dense_bptt0_seed1`）。契约自检已跑通 `contract PASS: bptt=0 seed=1`。备查 §109。
