@@ -24751,3 +24751,36 @@ rank覆盖、无padding约束、全局合并顺序/缺失/重复拒绝，共 **8
 
 **新reader统一口径仍为：区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用，无新val epoch；
 best saved不适用。** 表中source及oracle都是固定checkpoint诊断，不是新增训练逐epoch曲线。
+
+### 120.6 历史 source 完整重现；停止扩展提速验证
+
+2026-10-18 09:02 UTC检查：三卡batch4回放已完成，Overall 3D moderate **42.1124**，
+相对历史42.1124差 **0.0000**，`reference_ap_verified=true`；前向含setup381.671秒，
+含官方评测总410.447秒。完整81项AP、rank证据保留于§120.5目录，不产训练gate。
+历史batch4与新增batch1差异已获得完整回放支持，不再继续性能探针/多卡screen工程。
+
+用户最新优先级：尽快回答方向是否有效、值不值得长训，不为提速额外花时间验证。
+指定 `deepseek-flash-ustc` 子智能体已实际调用，负责只读监控阶段/GPU/异常/首个AP；
+范围为本次活跃任务，非会话关闭后的永久推送；不自行杀任务/改代码/开训练。
+
+### 120.7 batch1 paired screen补充预登记与执行准备
+
+补充预登记：`docs/box_query_v1_paired_screen_addendum_20261018.md`；
+新plan：`me_rssm/box_query/experiment_v1_paired_screen.json`。
+唯一实验解释变化是将现有batch1 screen与**实测同batch1静态source42.1288**比较；
+历史42.1124不改、不混排，容差仍0.0002。reader/source/seed/split/预算/四臂/G0/G1均不变。
+采用显式载荷迁移：校验父/子输入与实现封存、严格限制plan差异、验证2040帧覆盖与预测SHA，
+仅复制原predictions.pt并在新manifest标明父plan/manifest/载荷SHA。
+**不迁移旧smoke/oracle/gate**：新plan真实smoke与官方oracle重做，随后走原gate。
+原GT审计引用既有5706+2040全覆盖证据（数据/loader未变），不重复同一审计。
+迁移器5项针对性CPU回归通过（合法复用/拒绝覆盖、reader改变、载荷篡改、覆盖不全、父plan不符）。
+
+执行入口 `tools/run_box_query_paired_screen.py`：GPU5缓存544帧，与GPU6新smoke/oracle/gate并行；
+二者均成功才fit-screen，不自动全量长训。新目录计划
+`/data/lurui/work_dirs/box_query_v1_screen_paired_20261018`，实际阶段以controller/stage回执为准。
+保留anomaly-off/numba-jit/FP16缓存共享source验证，不新增提速实验。
+继续门不变：both/geometry S_ep12–16五轮均值相对同口径source≥+2AP，Car/Truck不退、Ped/Cyc逐项不变。
+oracle空间仍不是可学习收益；只有筛选正证据后才决定正式长训。
+
+此记录时新reader **区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用；best saved不适用**。
+完整逐epoch/逐类/窗口逐项均值及诊断将随screen实际输出追加，不能用静态source或oracle替代。
