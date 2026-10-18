@@ -23513,7 +23513,7 @@ python me_rssm/sanity/gpmsf_ap_attribution.py \
 
 ---
 
-## 109. GP-MSF BPTT0 seed1 24e 准备（2026-10-17，**未启动**；本节不产生 val）
+## 109. GP-MSF BPTT0 seed1 24e 准备与启动（2026-10-17–18）
 
 ### 109.0 口径声明
 
@@ -24127,3 +24127,54 @@ moderate loose。Δ 定义为 **B − A**。
   可分离的有害修正），再决定 candidate-positive/quality gate；若验证训练期干扰，则必须
   另跑 matched train-time ablation，而不是再次做 inference-off。
 
+
+
+---
+
+## 114. Anchor / proposal-instance / 3D-query 文献核对与几何取证方案（2026-10-18，设计；0 GPU）
+
+### 114.1 任务与产出
+
+用户要求参考 Sparse4D 及候选框实例/3D query 工作，综合既有证据，设计以**明显 Overall AP 提升**为目标的结构，
+而非重复同 BEV 上的小回归头。详细比较、机制设计、消融和效应筛选草案：
+[`box_query_geometry_design_20261018.md`](box_query_geometry_design_20261018.md)。
+
+核对的一手文献包括 Sparse4D/v2、TransFusion、CRAFT、RCM-Fusion、SparseBEV、RaCFormer、SpaRC、CVFusion，
+以及 Sparse4D-Radar、SGDet3D++ 两篇 2026 预印本；SpaRC 仅按已核验预印本版本引用，不猜测会议录用。
+CVFusion TJ4DRadSet test 表2的 stage1-only→完整模型为 mAP 36.00→40.00、Car 54.08→51.54；
+该例说明对象取证有先例但平均提升不能代替逐类无损，其数值不是本项目可兑现增幅。
+nuScenes 中心距离 mAP 与本项目 IoU AP 不直接对标。
+
+### 114.2 从证据到候选，不跳过可学习性
+
+- 重复证据是三 seed 的 Car/Truck BEV–3D 差；62.9%/67.0% oracle 来自 baseline s0 ep14 单 dump，
+  不是三 seed 可学习收益。OCGR v1 的方向纠正继续有效（§113.6 及方向审计文档）。
+- 本项目已有 Anchor3DHead；新结构的区别是显式框驱动重新读取 lifting 前图像和原始 radar，而非“首次有锚”。
+- 推荐**已有 proposal 初始化显式 3D box query + 多高度图像/原始 radar 重取证 + 迭代几何更新**。
+  首先冻结一级/RSSM/BN，先 Car/Truck；固定 xy/yaw/class，修中心高度和尺寸。
+- Ped/Cyc boxes/scores/labels 原样通过，防全类 topK/max_num 二次竞争；Car/Truck 是否不退化仍须实测。
+- 候选级真实 3D IoU 质量监督与旧 xy-centerness 区分；原框 fallback 不提供理论无损保证。
+- 不从 OCGR-trained coarse 启动，不同时改 prior/KL、对象时序身份或引入未核验 ego pose。
+  主筛建议固定 arm A seed0 ep16，先查几何空间能否迁移；实施前须冻结权重/配置/hash。
+
+### 114.3 快速验证与停止条件（未执行）
+
+先做固定候选的属性受限 oracle/AP 回放（非部署结果，启发式实现不冒称严格上界），再缓存冻结 FPN/points/BEV。
+同候选、同容量预算比较 BEV-only / +image / +radar / +both；先固定 score 测几何，再独立量化质量选择。
+缓存必须支持更新框后的重新采样，fit/calibration 在 train 内部按 sequence 分开；val 不用于反复搜阈值。
+
+继续目标草案：完整部署流程固定参考 **Overall ≥+2.0 AP**，Ped/Cyc 输出不变，Car/Truck 均不降，
+即两类合计至少 +8 AP；这是目标而非预测。需记录净修复/损失和全样本 AP/PR，再做第二 checkpoint 迁移。
+不能以短训失败证明晚期必不升，也不能以小幅正数宣告本次效应目标完成。
+reader 阶段 `R_ep` 与原 detector 的 `D_ep` 分开，固定 source AP 不伪装成五个独立 epoch 验证。
+RSSM-BEV 作为输入不构成新的 RSSM 创新；对象观测器/AP 路线与完整 RSSM 论文机制分阶段核验。
+
+### 114.4 运行事实、统一摘要与结论
+
+- 本轮只做论文检索、代码/历史记录只读核对和文档写入；**无模型改动、无训练、无新 val、0 GPU**。
+- 本方案**区间均值：不适用（未训练）；全轮峰值：不适用（无 val epoch）；best saved：不适用**。
+- 静态历史参考（非新方案结果）：arm A ep12–16 五轮均值 **41.2327**，全轮峰值 **42.1124 @ep16**，
+  best saved **42.1124 @ep16**；clean baseline seed0 同窗口均值 **39.2809**，全轮峰值 **40.3853 @ep14**，
+  best saved **40.3853 @ep14**。完整曲线/拆解仍见原 run 与 §110，不由本摘要替代。
+- 当前产出是设计与筛选判据草案，**不是已完成可执行预登记或通过验证**。候选数、采样边界、split、权重/损失/命令/hash 待实施前冻结。
+  已完成文献/设计任务；TODO 方向2/4 的实现和正式训练仍未完成。本次不自动启动 GPU 任务。

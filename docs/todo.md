@@ -155,6 +155,8 @@
     旧 BPTT1 主线配置保持不变，禁止直接放宽旧 verdict 的单变量契约。
 
 - [ ] **方向 2：对象 query 驱动的多模态检测器（与方向 4 二选一）**
+  - **2026-10-18 文献/设计已完成（§114）**：见 `docs/box_query_geometry_design_20261018.md`；收敛为已有 proposal 初始化显式 box query、多高度图像/原始 radar 重新取证。与方向4合成一个候选，不重复立两套检测器。
+  - **仍待执行**：冻结参考/hash/候选/采样/split 后，做属性受限 oracle 回放与冻结四臂可学习性筛选；目标 Overall 净 ≥+2.0、Car/Truck 不降、Ped/Cyc 逐项不变。当前仅设计草案，尚未实现/预登记完成/验证/训练；不自动占用 GPU。
   - **状态：已有相关 detector/采样代码；当前 RSSM 主线尚未接入，未发现对应训练归档。**
     不标成“整个仓库从零、完全无实现”。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
@@ -346,6 +348,8 @@
   C 最小臂已实测（FAIL，§86/§87）；B/D 尚未正式验证；匹配消融与多 seed 均未做。
 
 ## 已完成
+
+- [x] **2026-10-18：Anchor/proposal-instance/3D-query 文献核对与项目几何方案设计**（训练记录 §114；`docs/box_query_geometry_design_20261018.md`）：比较 Sparse4D/v2、TransFusion、CRAFT、RCM-Fusion、SparseBEV、RaCFormer、SpaRC、CVFusion 与两篇2026预印本；区分多seed gap/单dump oracle，明确真冻结、输出隔离、跨模态重采样和大效应筛选。仅文献/设计完成，方向2/4实现/正式训练未完成；0 GPU，无新AP。
 
 ### 2026-10-16 整理：正文迁入的已完成 / 历史条目
 
