@@ -197,3 +197,26 @@ rtk proxy env CUDA_VISIBLE_DEVICES=5 NUMBA_CUDA_FORCE_PTX_VERSION=82 WANDB_MODE=
 
 固定 D_ep16 是**一份静态成对参考**，不能复制五次冒充五个独立观测；R/S窗口也不能当作原detector D窗口的同龄、同训练预算对照。
 显著涨点目标不是已经验证的结果；通过实现和CPU检查不能承诺+2AP。
+
+
+## 8. GT过滤兼容修订与准备阶段并行（2026-10-18；非研究配方变更）
+
+§118发现原始ann保留Other/-1，而既有LoadAnnotations3D合法过滤-1。
+本修订只调整新增导出/验证检查：按loader的`labels != -1`得到预期boxes/labels，
+保留原atol2e-6/rtol0、顺序/类别/数量约束；record内仍存未过滤原ann，官方eval完整GT/ignore语义不变。
+不得删掉含Other的整帧，也不得通过放宽容差放行真实坐标错误。
+新增CPU `audit-gt --split all`：逐一执行train5706/val2040的真实当前帧pipeline，
+不构造source、不做GPU计算，不裁剪N4父dataset；在昂贵source导出前通过全量数据契约检查。
+审计不是AP，单独记录CPU-only/full coverage/非目标框统计。
+
+新增封存既有`mmdet3d/datasets/pipelines/loading.py`（23个实现文件），
+确保依赖的合法过滤语义不可静默漂移。新plan哈希由实际文件计算；
+旧plan/smoke/cache/gate均不可跨版本复用，旧失败目录保留。
+不变更source权重、reader、split、seed、loss、optimizer、修正边界或G0/G1阈值。
+
+准备脚本现在先CPU preflight+全量GT audit，然后可将真实smoke与val导出分别放在GPU6/GPU5并行；
+两个进程均成功后才继续oracle/gate；任一失败不接缓存或screen。
+`tools/run_box_query_v1_screen.sh 5 <新目录> 6` 启用该调度；省略第三参数仍单卡顺序执行。
+GPU7可空闲保留，不为了填满三卡增加实验臂/改变DDP或优化更新数。
+其余anomaly-off、numba-jit、544帧缓存与共享source验证提速不变。
+本修订记录不是已经完成的GPU/AP证据，实际通过状态以新目录回执为准。

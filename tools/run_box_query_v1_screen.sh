@@ -6,6 +6,7 @@ ROOT="$(rtk proxy dirname "$(rtk proxy dirname "$(rtk proxy realpath "$0")")")"
 cd "$ROOT"
 GPU="${1:-5}"
 OUT="${2:-/data/lurui/work_dirs/box_query_v1_flow_20261018}"
+AUX_GPU="${3:-$GPU}"
 PY="${PYTHON:-/home/lurui/envs/miniforge3/envs/r4det/bin/python}"
 rtk proxy "$PY" -c "import runpy; runpy.run_path('tools/box_query.py')['gpu_guard']($GPU)"
 if [[ -e "$OUT" ]]; then
@@ -25,7 +26,7 @@ printf '%s\n' "controller_pid=$$ physical_gpu=$GPU" > "$OUT/controller.pid"
 rtk proxy git rev-parse HEAD > "$OUT/start_commit.txt"
 rtk proxy sha256sum me_rssm/box_query/experiment_v1.json tools/run_box_query_v1_screen.sh > "$OUT/launch.sha256"
 printf '%s\n' "$STAGE" > "$OUT/stage.txt"
-rtk proxy bash tools/prepare_box_query_v1.sh "$GPU" "$OUT/prepare" > "$OUT/prepare.log" 2>&1
+rtk proxy bash tools/prepare_box_query_v1.sh "$GPU" "$OUT/prepare" "$AUX_GPU" > "$OUT/prepare.log" 2>&1
 STAGE=screen_cache
 printf '%s\n' "$STAGE" > "$OUT/stage.txt"
 rtk proxy "$PY" tools/box_query.py export --gpu "$GPU" --split train --kind features --screen-sample --out "$OUT/screen_cache" > "$OUT/screen_cache.log" 2>&1

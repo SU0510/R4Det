@@ -76,7 +76,7 @@
     "mmdet3d/core/evaluation/kitti_utils/eval.py": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
     "tools/eval_tools/TJ4D-kitti_dataset.py": "74c8a120ecfb6736e196c0ce1c073defc114d62478d8a05c9c8f782e7bafd731",
     "mmdet3d/datasets/kitti_dataset.py": "74c8a120ecfb6736e196c0ce1c073defc114d62478d8a05c9c8f782e7bafd731",
-    "docs/box_query_v1_prereg_20261018.md": "eab5b8a0e54765082d920e5c0036fd652ed4cc794018830b505de1a41e3a5747"
+    "docs/box_query_v1_prereg_20261018.md": "3deb80ee750156b21ec3e0922d9236f47342738a84e9c2535a9aa2497ebc414d"
   },
   "expected_source_parameter_sha256": "f270d086cd363ae663cb9a9740353d6f0d82243038b93b5ef85b2a7e650a7225",
   "screen": {
@@ -109,11 +109,11 @@
     "me_rssm/box_query/reader.py": "c2af4ace2eb48bf34cab6249ad7b56b4128ced3ac5b9d037248894a4880e28c4",
     "me_rssm/box_query/dataset.py": "b522e63f259f79fc2d4e146393a03d90313b8c39536608246b6d115953ddf913",
     "me_rssm/box_query/hooks.py": "019a350b6839eeb779e43e74f3f5b47116375295a9143cc07c2850019a669967",
-    "me_rssm/box_query/protocol.py": "b1fb9700818728f22863d09909f82ad8b162ac27ab81c90b01f961d45f013b79",
-    "tools/box_query.py": "8dcd62c654d6dd5d237df68a118c14394ac1148a7c995f58f12572d60eedac6d",
+    "me_rssm/box_query/protocol.py": "172616de5e21752dfe00049c85c45af7c4b5421be4cbf587c00218a7b2bf5d43",
+    "tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
     "me_rssm/configs/TJ4D-box_query_v1.py": "b4ddd02e0f7c78fc5562cb81b64d64e0210f7c9e43131bec7752d42cdb1793e9",
     "me_rssm/box_query/screen.py": "08748cc2b971806aa094ac911d4d7d43cc1b34962ee76298c9c4ff47cffee063",
-    "tools/prepare_box_query_v1.sh": "87cb514123c3289256ebe17add12781e437615f499d3fe1e0fd3dd4573d60235",
+    "tools/prepare_box_query_v1.sh": "b95cc933429aa7671bcbdd5980f0aaed7dfb43020cbcccad0b994ffea31691f3",
     "training_old_version.py": "344926c251ebbb45decc01708d14373d7a6a8a97153563e2ed43454bdc04d980",
     "tools/train_vod.py": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
     "tools/train_vod_runtime.py": "a3e11080df8aab2289a6d0b44f66e8939f9e542e4db953ece1a8e4da2208f12a",
@@ -124,6 +124,8 @@
     "mmdet3d/models/dense_heads/anchor3d_head.py": "4f02fc1a3c9deab7af765aaf9ca6a15e59a5f9a498c86ac46c10768ab5675445",
     "mmdet3d/core/bbox/coders/delta_xyzwhlr_bbox_coder.py": "2e8f3c6f126b174c52674c15e802967cf3d18bdb3631ff2160980ee185af4dbb",
     "mmdet3d/datasets/TJ4D_dataset.py": "0727a007c9c85fb4225aa4e6729594d49ec93f6c9e22326090d2355b9c8310a0",
-    "mmdet3d/datasets/pipelines/formating.py": "fa32c6b643e18263940fc2d307658998232c4cee05bf2ccbe71ee5972608c833"
-  }
+    "mmdet3d/datasets/pipelines/formating.py": "fa32c6b643e18263940fc2d307658998232c4cee05bf2ccbe71ee5972608c833",
+    "mmdet3d/datasets/pipelines/loading.py": "f3a8a86b91f20d86806448d5206cef322fac4248768f4f27abaaf62244a8c8a3"
+  },
+  "operational_revision": "20261018_gt_filter_compat_cpu_audit_parallel_smoke"
 }

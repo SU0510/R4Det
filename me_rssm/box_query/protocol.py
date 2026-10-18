@@ -22,6 +22,7 @@ SOURCE_PATHS = [
     'mmdet3d/core/bbox/coders/delta_xyzwhlr_bbox_coder.py',
     'mmdet3d/datasets/TJ4D_dataset.py',
     'mmdet3d/datasets/pipelines/formating.py',
+    'mmdet3d/datasets/pipelines/loading.py',
 ]
 
 

@@ -137,18 +137,36 @@ def same_predictions(a, b):
                for x,y in zip(a,b) for k in ('boxes_3d','scores_3d','labels_3d'))
 
 
-def sample_record(dataset, index, baseline, observation=None, data=None):
+def validate_pipeline_gt(dataset, index, actual, labels):
+    """Compare coordinates after the loader's existing non-target filter.
+
+    Keep raw annotation/ignore entries for records and official evaluation.
+    LoadAnnotations3D removes exactly label -1, not arbitrary valid objects.
+    """
     import torch
     ann = dataset.get_ann_info(index)
-    pred = baseline[0]['pts_bbox']
+    expected_labels = torch.as_tensor(ann['gt_labels_3d']).cpu().long()
+    expected_boxes = ann['gt_bboxes_3d'].tensor.detach().cpu().float()
+    keep = expected_labels != -1
+    actual = actual.detach().cpu().float()
+    labels = labels.detach().cpu().long()
+    if (actual.shape != expected_boxes[keep].shape or
+            not torch.allclose(actual, expected_boxes[keep], atol=2.e-6, rtol=0) or
+            not torch.equal(labels, expected_labels[keep])):
+        sample_id = dataset.data_infos[index]['image']['image_idx']
+        raise RuntimeError('pipeline GT does not match deterministic source coordinates '
+                           '(index=%s sample_id=%s)' % (index, sample_id))
+    return ann
+
+
+def sample_record(dataset, index, baseline, observation=None, data=None):
+    import torch
     if data is not None:
-        # Deterministic BDA must be identity: verify real current-frame GT, not an assumption.
-        actual = data['gt_bboxes_3d'][0][-1].tensor.detach().cpu().float()
-        labels = data['gt_labels_3d'][0][-1].detach().cpu().long()
-        if (actual.shape != ann['gt_bboxes_3d'].tensor.shape or
-                not torch.allclose(actual, ann['gt_bboxes_3d'].tensor.cpu().float(), atol=2.e-6, rtol=0) or
-                not torch.equal(labels, torch.as_tensor(ann['gt_labels_3d']).long())):
-            raise RuntimeError('pipeline GT does not match deterministic source coordinates')
+        ann = validate_pipeline_gt(dataset, index,
+            data['gt_bboxes_3d'][0][-1].tensor, data['gt_labels_3d'][0][-1])
+    else:
+        ann = dataset.get_ann_info(index)
+    pred = baseline[0]['pts_bbox']
     result = dict(index=index, sample_id=int(dataset.data_infos[index]['image']['image_idx']),
                   boxes=pred['boxes_3d'].tensor.detach().cpu().float(),
                   scores=pred['scores_3d'].detach().cpu(), labels=pred['labels_3d'].detach().cpu(),
@@ -166,6 +184,42 @@ def sample_record(dataset, index, baseline, observation=None, data=None):
 
 def tensor_digest(model):
     return protocol.source_tensor_digest(model)
+
+
+def audit_gt(args, plan):
+    """CPU-only full current-frame pipeline coverage; source is never built."""
+    import torch
+    seed_all(plan['seed'])
+    started = time.time()
+    report = dict(plan_sha256=protocol.sha256(args.plan), passed=False,
+                  cpu_only=True, source_model_built=False, splits={})
+    splits = ('train', 'val') if args.split == 'all' else (args.split,)
+    failures = []
+    for role in splits:
+        dataset = dataset_for(plan, role)
+        checked, ignored, other_frames = 0, 0, 0
+        for index in range(len(dataset)):
+            # Same current-frame path used by N4; no unnecessary history I/O.
+            data = dataset.prepare_test_data(index)
+            try:
+                ann = validate_pipeline_gt(dataset, index,
+                    data['gt_bboxes_3d'].data.tensor, data['gt_labels_3d'].data)
+                count = int((torch.as_tensor(ann['gt_labels_3d']) == -1).sum())
+                ignored += count
+                other_frames += int(count > 0)
+            except Exception as exc:
+                failures.append(dict(split=role,index=index,error=str(exc)))
+            checked += 1
+            if checked % 250 == 0:
+                print('audit-gt', role, checked, '/', len(dataset), flush=True)
+        report['splits'][role] = dict(checked=checked, dataset_count=len(dataset),
+            ignored_non_target_boxes=ignored, frames_with_non_target=other_frames)
+    report.update(failures=failures, passed=not failures,
+                  cuda_initialized=torch.cuda.is_initialized(), seconds=time.time()-started)
+    protocol.write_json(args.out, report)
+    print(json.dumps(report, indent=2))
+    if failures or report['cuda_initialized']:
+        raise RuntimeError('full GT pipeline audit failed; see report')
 
 
 def preflight(args, plan):
@@ -665,10 +719,12 @@ def parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--plan',type=Path,default=protocol.DEFAULT_PLAN)
     sub=p.add_subparsers(dest='command',required=True)
-    for command in ('preflight','smoke','export','oracle','gate','fit-cache','fit-screen'):
+    for command in ('preflight','audit-gt','smoke','export','oracle','gate','fit-cache','fit-screen'):
         s=sub.add_parser(command)
         s.add_argument('--out',type=Path,required=True)
         if command in ('smoke','export','oracle','fit-cache','fit-screen'):s.add_argument('--gpu',type=int,default=5)
+        if command=='audit-gt':
+            s.add_argument('--split',choices=['all','train','val'],default='all')
         if command=='preflight':
             s.add_argument('--build-source',action='store_true')
             s.add_argument('--production-shapes',action='store_true')
@@ -697,7 +753,7 @@ def main():
     os.chdir(ROOT)
     args=parser().parse_args();plan=protocol.read_json(args.plan)
     out_existed=args.out.exists()
-    functions={'preflight':preflight,'smoke':smoke,'export':export,'oracle':oracle,'gate':make_gate,'fit-cache':fit_cache,'fit-screen':fit_screen}
+    functions={'preflight':preflight,'audit-gt':audit_gt,'smoke':smoke,'export':export,'oracle':oracle,'gate':make_gate,'fit-cache':fit_cache,'fit-screen':fit_screen}
     try:
         protocol.verify_inputs(plan)
         functions[args.command](args,plan)
