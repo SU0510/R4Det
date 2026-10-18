@@ -23998,6 +23998,8 @@ GPU 门已完成：真实 batch 1 train step + 2 val samples 全部通过，峰�
 正式训练使用 anomaly-off runtime + numba-jit eval；三 rank receipt 均记录 `anomaly=off`。完整 val 曲线、逐类拆解与 KL 诊断如下。
 
 
+> 2026-10-18 方向复核：详见 [OCGR v1 方向审计](ocgr_v1_direction_audit_20261018.md)。新增 ep12–15 同窗逐类对照（Overall −0.8558，Car −2.6583、Cyc −4.0662、Truck +1.3221、Ped +1.9794）；真实 head CPU 梯度探针证明 detach 未保护 coarse。区间均值仍为 ep12–15（n=4）38.2466；全轮峰值与 best saved 均为 38.8429 @ep14；无新训练/AP，不修改既有曲线。撤回 dense v1 高成功率判断，不把 inference-off 或缺 gate 作为已证实根因。
+
 ### 113.4 正式训练逐 epoch val 曲线与拆解
 
 以下为 `/data/lurui/work_dirs/ocgr_v1_dense_seed0/20261017_162203.log.json` 中所有已完成的 val 记录；主指标为 `pts_bbox/KITTI/Overall_3D_moderate`。
