@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（GPU4 保留07:10快照；GPU5–7于2026-10-18 08:05 UTC复核）
+## 进行中（2026-10-18 08:10 UTC 快照）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -33,8 +33,9 @@
   （无 2D instance branch，因此不构建 IGDR），不是启用 IGDR 的版本。相对 base 的联合变量为
   KL balancing + per-cell free-bits + next-frame prediction；12e 单卡 AP 不与三卡 mainline 直接横比，
   以 §107 probe 为主判据。03:14 UTC 首启因 DataLoader `FileNotFoundError` 崩溃，04:09 UTC
-  从零重启；截至快照 ep10 `3750/5706`，约 1.19–1.25 s/iter，ep1–9 val 已记录，
-  全轮峰值 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
+  从零重启；截至快照 ep11 `500/5706`，约 1.20 s/iter，ep1–10 val 已记录。ep10 Overall
+  3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
+  全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
   详见 `training_runs_full.md` §116。
 - **GPU5–7：box-query v1 准备阶段失败后空闲（07:59 UTC，§118）**：
   `/data/lurui/work_dirs/box_query_v1_flow_20261018` controller exit=1；CPU预检/真实GPU smoke已通过，
