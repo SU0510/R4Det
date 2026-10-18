@@ -1,0 +1,116 @@
+{
+  "name": "tj4d_hypothesis_verifier_screen",
+  "version": 1,
+  "registered_utc": "2026-10-18T12:17:48.124108+00:00",
+  "plan_file": "me_rssm/box_query/experiment_hypothesis_screen_20261018.json",
+  "source_cache": "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache",
+  "split_file": "docs/box_query_v1_split_20261018.json",
+  "seed": 20261018,
+  "epochs": 16,
+  "batch_size": 256,
+  "lr": 0.0003,
+  "templates_camera_lhw": {
+    "Car": [
+      [
+        3.1082354221566,
+        1.6337199734824,
+        1.7278214591207115
+      ],
+      [
+        4.4711003227426,
+        1.5668922381329,
+        1.8233836221706
+      ],
+      [
+        4.8089758780803,
+        1.8277213381506,
+        1.921522041120185
+      ]
+    ],
+    "Truck": [
+      [
+        3.965560267236324,
+        1.793384323239,
+        1.4459718970804003
+      ],
+      [
+        6.8733558190907,
+        2.3061288500796,
+        2.3418939796730998
+      ],
+      [
+        10.075820997377999,
+        3.8045127374476007,
+        2.732128026537723
+      ]
+    ]
+  },
+  "template_fit_scope": "4340 train-fit frames only; 9460 Car / 2734 Truck annotation instances; repeated tracks not independent objects",
+  "hypotheses": {
+    "count": 21,
+    "identity_index": 0,
+    "centre_z_offsets_in_original_height": [
+      -0.5,
+      -0.25,
+      0,
+      0.25,
+      0.5
+    ],
+    "template_count": 3,
+    "log_dimension_bound": 0.7,
+    "fixed": [
+      "xy",
+      "yaw",
+      "class",
+      "raw_slot"
+    ]
+  },
+  "feature_policy": "three height bands inside/outside xy1.35, average FPN0/1/2, original BEV shared; no GT/image mask/ego pose in inference",
+  "arms": [
+    "evidence",
+    "geometry_only"
+  ],
+  "losses": [
+    "CE detection-success teacher, originally-correct identity",
+    "BCE soft maximum same-class 3D IoU"
+  ],
+  "sampling": "equal probability mass in each nonempty class x source-score stratum (<.01,.01-.1,.1-.25,>=.25)",
+  "calibration": {
+    "frames": 112,
+    "metric": "unchanged official matcher/AP; Car/Truck moderate strict .5, three deployment modes; not full validation",
+    "window": [
+      12,
+      16
+    ],
+    "primary_mode": "joint",
+    "score_fusion": "sqrt(source_score * sigmoid(predicted_quality))",
+    "gate": "joint class window means >=calibration source both classes; implied Overall delta >=.5; exceeds geometry-only joint by >.1; gate only permits full-val spending"
+  },
+  "formal_gate": {
+    "overall_window_gain": 2.0,
+    "no_target_class_regression": true,
+    "protected_classes_unchanged": true,
+    "multiseed_required_for_paper": true
+  },
+  "non_goals": [
+    "no automatic long training",
+    "no RSSM/prior modification",
+    "not proof of RSSM contribution",
+    "no validation threshold search",
+    "no source re-export in cached screen"
+  ],
+  "implementation_sha256": {
+    "me_rssm/box_query/hypothesis.py": "8bf157fa9f153266a9cf0fb1ee7da43cf48ac3f5989fd947e0c0575b63b683a6",
+    "tools/screen_tj4d_hypothesis_verifier.py": "e850300d144b1cffbe1407bbc96c99e18ad553b2b8d026c1b56748b504899c3e",
+    "me_rssm/box_query/reader.py": "c2af4ace2eb48bf34cab6249ad7b56b4128ced3ac5b9d037248894a4880e28c4",
+    "tools/audit_box_query_screen.py": "e2880ac56da0659174de64d05b52f21215f256f8a557416fddd73ae2060384bc",
+    "tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
+    "tests/test_tj4d_hypothesis_verifier.py": "807eb89fda32eec0bcf689b12c65f34a09518a7bb431bf2dd98b1958c8583267"
+  },
+  "input_sha256": {
+    "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache/manifest.json": "c9fee72c23e097a695d5a4f430459d5c4cfaa140d709a9288dc7a2c5183ef0e8",
+    "/home/lurui/workspace/R4Det/docs/box_query_v1_split_20261018.json": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
+    "/home/lurui/workspace/R4Det/data/TJ4D/TJ4D_infos_train.pkl": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
+    "/data/lurui/work_dirs/tj4d_direction_space_20261018/report.json": "5d333d2b06b493da3036071b3f6f2b8f68d3fa81fb4efee98e2776abf5709dab"
+  }
+}
