@@ -177,7 +177,8 @@
   - [x] **GT检查兼容修复/回归/更新seal并重启（§119）**：严格遵循loader仅过滤-1，原GT/预测/官方评测不变；34项新回归、合计88项通过，新封存23文件。
   - [x] **修复版全量GT数据契约与真实GPU smoke（§119.5）**：5706train+2040val全通过，含Other帧保留；GPU6新plan29项检查通过。
   - [x] **历史source批口径核验（§120.6）**：完整三卡batch4精确重现42.1124；batch1参照42.1288单列。停止额外性能验证。
-  - [ ] **paired screen学习性门（§120.7）**：补充预登记/可审计预测载荷迁移已准备；不迁旧gate，新smoke+oracle后原gate放行。缓存/门禁完成，S_ep12已有AP但尚未达门，剩余验证已切换5/6/7分帧；both/geometry S_ep12–16均值≥+2且不跨类拆补才考虑长训。
+  - [x] **paired screen学习性筛选已完成/当前v1未过门（§120.14）**：完整S_ep12–16，四臂effect_gate均false；逐轮/逐类/逐项窗口均值/几何诊断均归档。both均值+0.50676且Truck退，不转长训。
+  - [ ] **下一步官方匹配损伤归因（尚未执行）**：复用已有预测和calibration缓存，限时定位Truck退化与代理/AP背离；确认可学习修复机制后才登记下一次短筛。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。
