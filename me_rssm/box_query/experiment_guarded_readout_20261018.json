@@ -1,0 +1,15 @@
+{
+  "registered_utc": "2026-10-18T12:36:54.677771+00:00",
+  "purpose": "Explicit post-training readout revision on TRAIN calibration, not a claim that prior gates passed",
+  "parent_run": "/data/lurui/work_dirs/tj4d_proposal_exposure_screen_20261018",
+  "control_run": "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018",
+  "rule": "Use selected geometry only when estimated original IoU <= .5 AND estimated selected IoU > .5; otherwise exact identity. Quality is expected IoU, not calibrated probability of success.",
+  "derivation": "The original argmax selector overcorrects naturally-correct candidates. A learned geometric success check is required, not just relative hypothesis preference. The .5 cutoff is fixed by Car/Truck evaluation IoU, not searched.",
+  "weights": "All ep12-16 saved models unchanged, zero optimizer updates; apply same rule to source-only control",
+  "gates": "Use SAME previously registered natural preservation and corrupt repair/damage gate. Earlier ungated failures remain failures. No automatic long training.",
+  "limitations": [
+    "Designed after observing train-calibration failures; exploratory, not independent validation.",
+    "AUC and synthetic stress do not establish actual val AP.",
+    "If gate passes, freeze this exact rule before full-val; no val threshold tuning."
+  ]
+}
