@@ -24659,3 +24659,18 @@ best saved：不适用。** 目前是修复/CPU预检通过并已启动全量数
 新run日志：`prepare.log`（CPU审计）、`prepare/smoke.log`与`prepare/export.log`（并行GPU阶段），
 后续`screen_cache.log`、`screen.log`；状态`stage.txt`与实际退出时的`controller_exit.json`。
 旧目录exit=1依然是真实历史，不改写成成功。代码提交`a68d7e4`，新测试提交`adc33c7`。
+
+
+### 119.5 08:29 UTC运行复核：全量GT审计与GPU6 smoke已通过
+
+- `prepare/gt_audit.json` 于08:21:56 UTC完成：**train5706/5706、val2040/2040全部通过，failures=[]**，
+  392.616秒、CUDA未初始化。train120帧含120个非目标框，val164帧含164个非目标框，
+  都只对检查预期值执行loader既有过滤；不是删除这些帧或改变评测GT。
+- `prepare/smoke.json` 于08:22:14 UTC完成：**physical_gpu=6、real_data=true、passed=true、29/29检查通过**，
+  source不变、geometry已更新、anomaly off，峰值1808.84MiB。GPU6进程正常结束，所以该卡空闲，非报错退出。
+- 08:29 UTC，controller1414258仍活跃，无controller_exit.json；GPU5 PID1420960正在full-val source预测导出，
+  最近进度**651/2040**，显存3004MiB；GPU6/7均7MiB空闲。GPU5此时不是四臂reader训练。
+- 当前阶段调度只让短smoke与长导出重叠，确实不是持续双卡加速；AP/oracle需要完整预测文件，
+  cache/screen还受G0门约束。本次状态复核不热改活跃封存代码、不额外启动新训练。
+- **区间均值仍不适用（S_ep12–16 n=0）；全轮峰值不适用（无新val epoch）；best saved不适用**。
+  尚未取得本次source官方AP或oracle结果，不能拿历史42.1124当作本次回放成功。
