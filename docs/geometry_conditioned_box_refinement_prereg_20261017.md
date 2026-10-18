@@ -120,20 +120,20 @@
 
 短跑不能作为 AP 结论，只能作为可运行性和数值稳定性证据。
 
-## 7. 当前状态（预训练前）
+## 7. 实际结果与状态（正式训练完成后更新，2026-10-18）
 
 - 预登记日期：2026-10-17；
-- 训练次数：`n=1（正式 24e seed0，运行中）`；
-- 区间均值：`N/A（尚无 val 记录）`；
-- 全轮峰值：`N/A（尚无 val 记录）`；
-- best saved：`N/A（尚无训练 checkpoint）`；
+- 训练次数：`n=1（正式 24e seed0，完成 ep15 val 后停止）`；
+- 区间均值：`ep12–15，4 个 val 记录，Overall 3D moderate = 38.2466`；
+- 全轮峰值：`Overall 3D moderate = 38.8429 @ epoch 14`；
+- best saved：`Overall 3D moderate = 38.8429 @ epoch 14`（ep15 未保存）；
 - 代码状态：dense OCGR v1 已实现；
 - CPU head preflight：`PASS`（逐位 identity、几何维隔离、forward/backward 有限且梯度存在）；
 - full config preflight：`PASS`（真实 OCGR config build；pretrained compatibility 仅新增 `pts_bbox_head.ocgr_conv.*` missing keys）；
 - 参数增量：OCGR v1 head branch `199,804` parameters（当前 6 anchors × 7-code、64 hidden channels）；
 - GPU real-batch smoke：`PASS`，1 train step + 2 val samples，峰值显存 8.90 GiB；
-- 正式训练：已启动 GPU 5/6/7，seed0，24e，work-dir `/data/lurui/work_dirs/ocgr_v1_dense_seed0`；
+- 正式训练：GPU 5/6/7 上启动的 seed0 run 已在 ep15 val 完成后停止，work-dir `/data/lurui/work_dirs/ocgr_v1_dense_seed0`；
 - runtime receipts：rank0/1/2 均确认 `anomaly=off`；
 - 启动时资源：GPU 5/6/7 约 19.3/20.0/19.3 GiB；
 - 训练前短跑命令：`CUDA_VISIBLE_DEVICES=5 /home/lurui/envs/miniforge3/envs/r4det/bin/python me_rssm/sanity/smoke_fgfull_gpu.py 1 configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_ocgr.py`；
-- 结论：尚无 AP 证据，不得提前宣称提升。
+- 结论：dense OCGR v1 未通过 AP 门；ep12–14 相对同 seed baseline 的 Overall 均值差为 `−1.0779 AP`，BEV 提升而 3D 下降。KL free-nats clamp 与 baseline 共同存在，不能单独归因于本次退化。完整曲线、逐类拆解和止损依据见 `docs/training_runs_full.md` §113.4–113.6。

@@ -1436,13 +1436,12 @@
 - [x] 保留epoch4权重与Adam状态，按真实group sampler换算global iter，以resume-from另开目录；controller361048、DDP361348，ep5/100已有有限loss/grad norm。
 - 正式训练/AP和同协议B0对照仍未完成，见正文待办；bs4配对S0未做，不记PASS。
 
-### 方向 5：OCGR 候选框条件化几何精修（2026-10-17，预登记，未训练）
+### 方向 5：OCGR 候选框条件化几何精修（2026-10-17–18，dense v1 已完成并止损）
 
 - [x] **实现并完成 CPU 验证 dense OCGR v1**：保留 coarse Anchor3DHead，新增零初始化、有界 residual，
   只作用于 `dz/dw/dl/dh/dyaw`，coarse condition 与 feature 初版 detach；不改分类、prior、BPTT、seq_len 或 GP-MSF。
 - [x] **训练前硬门**：CPU config build、baseline checkpoint 加载、关闭/零初始化逐位等价、几何维隔离、
   backward/NaN、GPU 真实 batch 短冒烟均 PASS；正式训练已用 anomaly-off runtime + numba-jit eval 启动。
-- [ ] **正式训练门（运行中）**：同 seed 对照，主口径为 ep12–16 区间均值 + 全轮峰值“值 @ epoch” + best saved；
-  目标 Overall 至少 +2.0 AP，同时 Ped/Cyc 各不低于 baseline −0.5，且 Car/Truck 几何误差和 TP/FN 机制门成立。
-- [ ] **升级条件**：若 dense v1 几何门通过但收益不足，再实现候选框局部 image FPN/radar 证据读取；不直接上全局 Transformer。
+- [x] **正式训练门（dense v1 未通过，已止损）**：seed0 正式训练完成 ep15 val 后停止；ep12–15 Overall 3D moderate 区间均值 `38.2466`，全轮峰值 `38.8429 @ ep14`，best saved `38.8429 @ ep14`；同 seed baseline 可比 ep12–14 均值差 `−1.0779 AP`，且 ep14 单点差 `−1.5424 AP`。BEV 反而提升但 Car/Cyc 3D 退化；KL free-nats clamp 为 baseline 共同背景，非 OCGR-specific 根因。详见 `docs/training_runs_full.md` §113.4–113.6。
+- [ ] **升级条件**：dense v1 未通过，先完成同一 ep14 权重 `ocgr_refine=True/False` 推理期因果对照；只有确认 residual branch 是新增退化来源后，才实现带 candidate-positive/quality gate 的候选框局部 image FPN/radar 证据读取；不直接上全局 Transformer。
 - **预登记文档**：`docs/geometry_conditioned_box_refinement_prereg_20261017.md`。

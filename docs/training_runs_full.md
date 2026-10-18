@@ -23963,7 +23963,7 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 ---
 
-## 113. OCGR 候选框条件化几何精修：预登记与训练前准备（2026-10-17，正式训练运行中）
+## 113. OCGR 候选框条件化几何精修：预登记、正式训练与止损结论（2026-10-17–18）
 
 ### 113.1 目的与唯一变量
 
@@ -23978,12 +23978,12 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 ### 113.2 训练状态与统一口径
 
-- 训练次数：`n=1（正式 24e seed0，运行中）`；
-- 区间均值（comparison mean）：`N/A（尚无 val 记录）`；
-- 全轮峰值（all-epoch peak）：`N/A（尚无 val 记录）`；
-- best saved：`N/A（尚无训练 checkpoint）`；
-- 运行事实：GPU 5/6/7 已启动，work-dir 为 `/data/lurui/work_dirs/ocgr_v1_dense_seed0`，当前约在 ep1；
-- 当前结论：训练已启动，但尚无 AP 结论。
+- 训练次数：`n=1（正式 24e seed0，实际完成 ep15 val 后停止）`；
+- 区间均值（comparison mean）：`ep12–15，4 个 val 记录，Overall 3D moderate = 38.2466；BEV = 47.8497`；
+- 全轮峰值（all-epoch peak）：`Overall 3D moderate = 38.8429 @ epoch 14`；全轮峰值只取有 val 记录的单点，与权重是否保存无关；
+- best saved：`Overall 3D moderate = 38.8429 @ epoch 14`（checkpoint interval=2；ep15 未保存）；
+- 运行事实：GPU 5/6/7 上的正式进程组已于 ep15 val 完成后停止；work-dir 为 `/data/lurui/work_dirs/ocgr_v1_dense_seed0`；保留 epoch_14.pth 及完整日志；
+- 结论：OCGR v1 未通过 AP 门，未继续 ep16–24；KL 确实长期处于 free-nats clamp，但该现象与 baseline 共同存在，不能作为 OCGR 新增退化的特异根因。
 
 ### 113.3 训练前验收门
 
@@ -23995,4 +23995,56 @@ python me_rssm/sanity/analyze_arm_pair.py \
 
 GPU 门已完成：真实 batch 1 train step + 2 val samples 全部通过，峰值显存 8.90 GiB；短跑中暴露的 `samples_per_gpu` 传入 dataset 工具 bug已修复。
 
-正式训练已启动，使用 anomaly-off runtime；三 rank receipt 均记录 `anomaly=off`，并使用 numba-jit eval。正式训练后按 ep12–16 区间均值、全轮峰值“值 @ epoch”、best saved 三个口径分别记录，另附逐 epoch、逐类和 TP/FN/几何误差诊断。
+正式训练使用 anomaly-off runtime + numba-jit eval；三 rank receipt 均记录 `anomaly=off`。完整 val 曲线、逐类拆解与 KL 诊断如下。
+
+
+### 113.4 正式训练逐 epoch val 曲线与拆解
+
+以下为 `/data/lurui/work_dirs/ocgr_v1_dense_seed0/20261017_162203.log.json` 中所有已完成的 val 记录；主指标为 `pts_bbox/KITTI/Overall_3D_moderate`。
+
+| epoch | Overall 3D | Overall BEV | Car strict | Truck strict | Ped loose | Cyc loose |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.7021 | 23.8653 | 29.3124 | 4.7810 | 5.4280 | 19.2868 |
+| 2 | 27.0734 | 34.1606 | 40.8439 | 17.3852 | 20.6362 | 29.4281 |
+| 3 | 33.1066 | 40.2768 | 43.1151 | 25.3574 | 20.9517 | 43.0023 |
+| 4 | 34.2852 | 44.7682 | 38.4896 | 27.3894 | 26.2557 | 45.0061 |
+| 5 | 33.9827 | 42.1020 | 41.4946 | 21.5508 | 27.2063 | 45.6792 |
+| 6 | 35.8462 | 43.0207 | 46.9859 | 26.1062 | 27.3871 | 42.9057 |
+| 7 | 35.8553 | 45.0057 | 45.5733 | 26.6256 | 31.5490 | 39.6731 |
+| 8 | 35.2390 | 44.2718 | 39.5489 | 31.2255 | 29.7211 | 40.4606 |
+| 9 | 38.3829 | 46.9371 | 50.0380 | 28.2907 | 31.2329 | 43.9703 |
+| 10 | 37.4717 | 47.0937 | 46.4818 | 26.1399 | 32.5045 | 44.7606 |
+| 11 | 37.4221 | 46.2381 | 45.2155 | 28.1630 | 32.5501 | 43.7600 |
+| 12 | 36.7808 | 46.6686 | 43.1256 | 31.0025 | 31.2812 | 41.7139 |
+| 13 | 38.7412 | 47.7749 | 47.1353 | 29.5203 | 32.5745 | 45.7348 |
+| 14 | 38.8429 | 48.9598 | 45.9351 | 27.9998 | 33.5798 | 47.8570 |
+| 15 | 38.6215 | 47.9953 | 43.3098 | 32.9672 | 32.3634 | 45.8459 |
+
+与同 seed baseline 的可比 ep12–14 记录：
+
+- OCGR Overall 3D：`38.1216`（ep12–14 三点均值）；baseline：`39.1995`；差值 `−1.0779 AP`。
+- OCGR ep14 单点：`38.8429`；baseline ep14：`40.3853`；差值 `−1.5424 AP`。
+- OCGR BEV ep12–14 均值约 `47.8011`；baseline BEV ep12–14 均值约 `46.5891`，即 BEV 约 `+1.2120`，而 3D 反而下降。
+- ep15 继续下降至 `38.6215`，没有出现训练末期反弹迹象；因此没有理由为等待 ep16–24 而继续消耗 GPU。
+
+ep15 逐类相对 ep14 的变化为：Car strict `45.9351 → 43.3098`，Truck strict `27.9998 → 32.9672`，Ped loose `33.5798 → 32.3634`，Cyc loose `47.8570 → 45.8459`。这不是“只有 Truck 有效、被其它类别抵消”，而是 Car/Cyc 的 3D 严格指标仍然不稳定且总体未超过 baseline。
+
+### 113.5 KL 诊断与归因
+
+ep15 训练日志 38 个记录点的均值（括号内为 min–max）：
+
+- `stat_kl_raw_mean = 0.5970`（0.5739–0.6200）；
+- `stat_kl_effective_mean = 1.0008`（1.0005–1.0017）；
+- `stat_clamped_ratio = 0.9983`（0.9972–0.9987）；
+- `stat_mu_diff_sq = 0.0084`；`posterior_std = 0.1179`；`prior_std = 0.3145`；
+- `loss_rssm_kl = 1.0008`。
+
+这证明 KL 不是“看起来死了”而已：约 99.8% latent element 被 `free_nats=1.0` 的逐元素 clamp 压在 floor，effective KL 和 loss 几乎恒定为 1.0，KL 梯度对大多数元素不起作用。但 baseline seed0/1/2 也有同样的 free-nats clamp 模式（baseline seed0 ep14 的 raw KL 约 0.619、effective KL 约 1.002、clamped ratio 约 0.998），所以它是主线共同背景问题，不足以解释 OCGR 相对 baseline 的新增 AP 退化。本轮不把 KL 当作 OCGR 失败的主要因果结论，也不在失败训练后临时改 free-nats 或加 KL supervision。
+
+### 113.6 止损结论与下一步
+
+- **判决：停止 OCGR dense v1 正式训练。** 其唯一变量是 dense、无 candidate-positive/quality gate 的五维几何 residual；它没有通过预登记的 Overall `+2.0 AP` 门，且 ep12–14 相对同 seed baseline 为 `−1.0779 AP`。
+- 最可信机制归因：BEV 变好而 3D 变坏，说明 residual 可能改善平面中心/排序，却对 z、尺寸或 yaw 施加了错误的全局修正；Car/Cyc 退化支持这一解释。OCGR 分支权重已非零，因此不是“分支没学到”，而是 dense residual 学到了不可靠的几何修正。
+- 保留 `epoch_14.pth` 和完整日志作为负结果；不继续跑满 24e，不把 ep15 当 checkpoint best saved。
+- 后续若重启方向，必须先做同一 ep14 权重的 `ocgr_refine=True` vs `False` 推理期对照；若关闭分支恢复 3D AP，再进入 candidate/quality gate 或局部证据读取设计。不能直接叠加 Transformer，也不能在未完成因果消融前同时改 OCGR 与 KL/prior。
+
