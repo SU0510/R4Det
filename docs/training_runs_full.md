@@ -24798,3 +24798,23 @@ GPU7空闲保留；不再新增提速工程/实验臂。监控代理已收到实
 
 新reader统一口径：**区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用；best saved不适用**。
 尚无逐epoch曲线；之后真实结果写入screen/curve.json、summary.json，完整保存而非只记峰值。
+
+### 120.9 09:36 UTC各GPU实时复核：GPU4进入ep11后段，GPU5开始ep12首次全量val
+
+- **GPU4**：BalancedPredictiveRSSM 12e 单卡筛选仍在训练。日志最后一条为 epoch 11
+  `4750/5706`，最近一次 `time=1.2154 s/iter`；尚有 ep1–10 共 10 个 val，ep11尚未出val。
+  ep10 Overall 3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`；主口径逐类为
+  Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、Cyc loose `50.3460`。
+  全轮峰值 `42.9290 @ep8`，best saved `42.9290 @ep8`（`epoch_8.pth`）。
+  因 max_epochs=12，标准 ep12–16 区间均值不适用（n=0），不能与三卡24e主线直接横比。
+- **GPU5**：`box_query_v1_screen_paired_20261018` 已从缓存/准备阶段进入 `fit_screen`。
+  `screen/curve.json` 已完成 screen epoch 1–11，累计 `759.5` 秒，ep10→ep11为 `65.4` 秒；
+  当前进入 epoch 12 首次全量val，日志约 `301/2040`、实测 `7.2–7.4 FPS`，尚无AP。
+  `both` fit geometry/quality loss 从 ep1的 `0.019852/0.075152` 降至 ep11的
+  `0.002880/0.049158`，对应 calibration loss `0.012097/0.069886 → 0.008169/0.059607`。
+  这些只是reader拟合诊断，不是AP。按预登记只在 S_ep12–16 执行 val/AP，目前仍是
+  区间均值 n=0、全轮峰值无、best saved无；只能报告val进度，不能提前宣告方向有效。
+- **GPU6/7**：当前均空闲（7MiB、0%），没有新的项目训练或AP结果。
+  历史 GPU5/6/7 上的 GP-MSF BPTT0 seed1 仍是用户于07:38 UTC主动停止，只有 ep1–2 val；
+  其全轮峰值为 `27.1162 @ep2`、best saved同为 `27.1162 @ep2`，不能作为完成run引用。
+- **GPU0/1/2/3**：0/1/2由非本任务占用，3空闲；本轮未启动、停止或抢占这些卡上的任务。

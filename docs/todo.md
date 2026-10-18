@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（GPU4 保留08:10快照；GPU5–7于2026-10-18 08:54 UTC更新）
+## 进行中（2026-10-18 09:36 UTC 实时快照）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -33,11 +33,18 @@
   （无 2D instance branch，因此不构建 IGDR），不是启用 IGDR 的版本。相对 base 的联合变量为
   KL balancing + per-cell free-bits + next-frame prediction；12e 单卡 AP 不与三卡 mainline 直接横比，
   以 §107 probe 为主判据。03:14 UTC 首启因 DataLoader `FileNotFoundError` 崩溃，04:09 UTC
-  从零重启；截至快照 ep11 `500/5706`，约 1.20 s/iter，ep1–10 val 已记录。ep10 Overall
+  从零重启；截至快照 ep11 `4750/5706`，约 1.22 s/iter，ep1–10 val 已记录。ep10 Overall
   3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
-  全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
-  详见 `training_runs_full.md` §116。
-- **GPU5/6：batch1 paired screen准备（§120.6–120.7）**：历史batch4 source已精确重现42.1124（总410.447秒）；不再扩展提速验证。新screen与同batch1 source42.1288成对比较，不混历史口径。GPU5缓存与GPU6新smoke/oracle/gate并行，成功才四臂screen；实际阶段见 `/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/stage.txt`。已调用指定deepseek-flash-ustc只读监控，尚无reader AP。
+  ep10 主口径逐类为 Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、
+  Cyc loose `50.3460`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
+  标准 ep12–16 区间均值仍为 n=0。详见 `training_runs_full.md` §116、§120.9。
+- **GPU5：batch1 paired fit-screen（运行中，§120.6–120.9）**：历史 batch4 source 已精确重现
+  `42.1124`（总 410.447 秒）；新 screen 与同 batch1 source `42.1288` 成对比较，不混历史口径。
+  截至 09:36 UTC，544 帧缓存及准备门已完成，GPU5 fit-screen 已完成 epoch 1–11（累计 759.5 秒，
+  最近一轮 65.4 秒），现进入 epoch 12 首次全量val（约 `301/2040`、7.2–7.4 FPS）；`both` fit
+  geometry/quality loss 从 ep1 的 `0.019852/0.075152` 降至 ep11 的 `0.002880/0.049158`。
+  按预登记只在 S_ep12–16 评测 AP，因此当前仍无 reader AP，不能宣告方向有效。GPU6/7 已空闲；
+  详见 `training_runs_full.md` §120.9。
 
 ### GP-MSF 与机制验证未完成事项
 
