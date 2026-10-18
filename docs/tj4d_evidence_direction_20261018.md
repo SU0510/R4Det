@@ -105,3 +105,10 @@ TJ4DRadSet论文中test与本仓库名为val的集合、IoU/难度/类别口径�
 ### 运行前补充核对与接线修复
 - 现役source的`use_iou_branch=True`，但`anchor3d_head.py:759–779`的target实际是`exp(-xy_distance/gt_bev_diagonal)`，不是3D IoU；它看不到z/尺寸错误。该侧通道仅在loss读取，`get_bboxes`不使用其分数。类别标签的`BboxOverlapsNearest3D`也实际计算nearest BEV overlap。这支持“当前分数与3D成功未显式对齐”，不等于证明辅助loss有害或简单接线就会涨AP。
 - 首次cache extraction在一个无Car/Truck帧遇到空tensor reshape，尚无optimizer step/学习结果；已补显式空集契约并复用先前非空帧缓存，未重新跑source。模型/目标/效果门不变，预登记保留parent时间与修订原因，不热改正在训练的模型。
+
+## 最终结果更新（不覆盖初始假设与失败）
+本轮两次缓存短筛、独立全量质量排序和post-hoc互补验证均完成。
+最终有用分工：Car image几何、Truck source-only质量排序；同source窗口43.26812（+1.13932），
+全记录峰值43.3995@R_ep14，Car/Truck均正、Ped/Cyc不变。完整曲线/81项均值见
+`docs/tj4d_evidence_results_20261018.md`。增强和全类统一读出失败仍保留；组合是探索性的，
+未达到原+2门、未完成独立确认或RSSM新机制。当前不启动长训。
