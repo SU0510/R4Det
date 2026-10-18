@@ -24674,3 +24674,80 @@ best saved：不适用。** 目前是修复/CPU预检通过并已启动全量数
   cache/screen还受G0门约束。本次状态复核不热改活跃封存代码、不额外启动新训练。
 - **区间均值仍不适用（S_ep12–16 n=0）；全轮峰值不适用（无新val epoch）；best saved不适用**。
   尚未取得本次source官方AP或oracle结果，不能拿历史42.1124当作本次回放成功。
+
+
+## 120. box-query 耗时剖析、oracle空间与batch口径核对：三卡只读回放已启动（2026-10-18）
+
+### 120.1 已完成的真实耗时与门禁状态
+
+用户询问「导出以及剩余步骤还要多久，能加速吗，gpu一直闲着很浪费」。
+§119修复版完整val导出已完成，2040/2040，`manifest.json`记录 **1303.5276秒（21分43.53秒）**。
+之后oracle/AP阶段约2分25秒，**08:46:17 UTC controller exit=1，stage=preparation**：
+source实测Overall 3D moderate **42.1288**，历史预登记 **42.1124 @D_ep16**，
+差 **+0.0164** 超过原0.0002容差，`reference_ap_verified=false`。
+bounded gain虽通过效应空间阈值，但整体launch gate拒绝，缓存和四臂screen未启动。
+没有放宽容差、改历史值、改写旧报告或伪造ready。
+
+### 120.2 完整oracle逐scope/逐类主口径结果（不是部署效果）
+
+| scope | Overall 3D mod | 相对本次source | Car strict | Truck strict | Ped loose | Cyc loose |
+|---|---:|---:|---:|---:|---:|---:|
+| 本次source | 42.1288 | 0 | 52.1199 | 32.1592 | 32.3719 | 51.8644 |
+| z | 44.2041 | +2.0753 | 59.9819 | 32.5982 | 32.3719 | 51.8644 |
+| z+h | 46.4508 | +4.3220 | 64.1991 | 37.3676 | 32.3719 | 51.8644 |
+| z+h+dims | 47.8116 | +5.6828 | 64.4009 | 42.6090 | 32.3719 | 51.8644 |
+| bounded z+h+dims | 47.8118 | +5.6830 | 64.4007 | 42.6101 | 32.3719 | 51.8644 |
+
+全部81项每scope官方指标保留于新run `prepare/oracle.json`，对应变换框`oracle.pt`、原始预测/manifest和评测pkl均保留。
+这是GT属性重放、固定score/slot的贪心匹配诊断，**不是可部署AP、不是严格数学上界**。
+bounded相对source Car+12.2808、Truck+10.4509，Ped/Cyc不动；只说明该dump的几何修复空间大，
+不能证明reader可学习这些修正，也不能绕过source回放口径门。
+历史source对应Car/Truck/Ped/Cyc为52.1764/32.1398/32.2541/51.8790，与本次存在细微差异。
+
+### 120.3 GPU6计时与可加速位置
+
+GPU6只读三帧计时（train index285/3649/5705；source参数未改，optimizer_steps=0）：
+
+- 数据准备/传输0.0522–0.2792秒/帧；source前向0.4243–0.5827秒/帧。
+- 四臂合计前反向0.0903–0.1424秒/帧；不含optimizer.step/缓存文件读取，不是完整epoch速度。
+- 四臂合计纯forward0.0324–0.0337秒/帧；八读出geometry诊断合计0.0115–0.0415秒/帧。
+- 证据 `/data/lurui/work_dirs/box_query_v1_fix_checks_20261018/runtime_probe/runtime.json`。
+
+现有screen总计27,648个优化更新、7,168次calibration forward，五次val包含10,200次source forward、
+40,800次reader forward、81,600个arm/mode诊断、**45次官方AP评测**。
+只按当前导出实测，五次source全量遍历约108.6分钟，尚不含reader/诊断/AP；
+因此主要加速点是验证source批处理与分片、独立官方评测并行，而非给四臂训练直接套DDP。
+按现有微基准与一次完整导出外推，若门禁通过，原串行screen全流程仍大约2.5–3.5小时；
+这是估计非承诺，必须用首个完整S_epoch/val继续校准，不含口径问题修复时间。
+
+### 120.4 回放差异的重要候选机制：历史验证batch4，新增导出batch1
+
+历史resolved cfg.data.val.samples_per_gpu=4，实际epoch16日志验证 **170 iterations**；
+MMDet非shuffle分布式sampler按rank步长3取样。2040帧、world3，
+每rank680帧/170批，无padding：rank0首批[0,3,6,9]，rank1[1,4,7,10]，rank2[2,5,8,11]。
+新增`batch_for`则固定singleton collate/scatter；此前预检遗漏了这一历史批口径差异。
+
+- GPU6同帧重复probe：index1686两次输出/BEV逐位一致，CPU/CUDA RNG均未消耗；
+  只能证明该帧重复性，不能代替全数据/跨批组等价。
+- 真实batch4探针[0,3,6,9]及[1686,1689,1692,1695]：输出与batch1并非逐位相同，
+  query顺序也可能变化，不能把逐slot最大差直接解释成物理框大幅移动。
+  单批source约1.18秒（四帧），峰值allocated显存6408.89MiB。
+  证据checks目录 `source_repeat_probe/repeatability.json`、`batch4_probe/batch4.json`。
+- **当前仅确认批口径差异与预测差异；是否解释全部0.0164 AP，必须完整回放验证，未先下因果结论。**
+
+### 120.5 新增并已执行三卡只读回放（不训练、不产gate）
+
+新增 `tools/probe_box_query_batch_replay.py`：沿用原source构造/权重/GT验证/官方评测，
+GPU5/6/7各rank按上述历史批组执行batch4，完整合并2040帧后再计算一次官方AP。
+rank覆盖、无padding约束、全局合并顺序/缺失/重复拒绝，共 **8项CPU测试通过**。
+代码提交 `fbc0a94`。不修改当前封存plan或失败run，不把诊断输出当作训练ready。
+
+08:53 UTC已后台启动，launcher1494580、master1494581、workers1494598/1494599/1494600，
+输出 `/data/lurui/work_dirs/box_query_v1_batch4_replay_20261018`，各rank独立日志/权重digest/耗时与合并AP结果。
+08:54 UTC三卡均已实际执行，进度rank0/1/2约124/164/124（各680帧）。
+预计本轮回放总约5–8分钟+一次AP，尚待完整实测；不承诺最终reader完成时刻。
+若复现成功，下一步须把历史batch组与并行验证纳入新执行协议、做一致性/门禁迁移证明，
+不能直接把此只读输出复制成旧launch_gate，更不能沿用batch1参照去断言旧source性能。
+
+**新reader统一口径仍为：区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用，无新val epoch；
+best saved不适用。** 表中source及oracle都是固定checkpoint诊断，不是新增训练逐epoch曲线。

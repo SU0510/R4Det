@@ -24,7 +24,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（GPU4 保留08:10快照；GPU5–7于2026-10-18 08:29 UTC更新）
+## 进行中（GPU4 保留08:10快照；GPU5–7于2026-10-18 08:54 UTC更新）
 
 - **GPU4：BalancedPredictiveRSSM 12e 单卡机制筛选（运行中）**：work_dir
   `/data/lurui/work_dirs/balanced_pred_12e_screen_seed0`，config
@@ -37,11 +37,11 @@
   3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
   全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
   详见 `training_runs_full.md` §116。
-- **GPU5/6：box-query v1 修复版准备流程已启动（08:15 UTC，§119）**：
-  `/data/lurui/work_dirs/box_query_v1_flow_fix_20261018`，controller PID `1414258`；
-  GT过滤兼容修复、新旧88项回归、新source CPU预检、全量GT审计7746帧及GPU6真实smoke均通过；
-  GPU6短任务已正常完成并空闲。GPU5当前full-val导出651/2040，完成后才接AP/oracle→缓存→四臂screen。
-  新plan `0bb06fd2…`，旧失败目录保留；GPU7空闲保留。尚无新AP，不直接开正式全数据训练。
+- **GPU5/6/7：历史batch4 source三卡只读回放（08:53 UTC启动，§120）**：
+  `/data/lurui/work_dirs/box_query_v1_batch4_replay_20261018`，master1494581；
+  原修复流程2040帧导出已完成（21分43.53秒），bounded oracle+5.683，但source42.1288与历史42.1124
+  差0.0164，原门禁拒绝，缓存/reader未启动。已确认历史val为3rank×batch4，原新增导出为batch1；
+  当前三卡保留历史批组核对AP，未放宽阈值/未改plan/未自动训练。尚无新reader AP。
 - **GPU5/6/7旧run：GP-MSF BPTT0 seed1 已按用户指令停止**（07:38 UTC，§117）：
   ep1/2完整val已保留，ep3训练中断；`latest.pth -> epoch_2.pth`。标准ep12–16 n=0；
   全轮峰值/best saved均 `27.1162 @ep2`；不是科学判负，seed1复验仍未完成。
@@ -182,7 +182,7 @@
   - [x] **准备阶段失败CPU归因（2026-10-18，§118）**：loader合法过滤Other/-1，但sample_record拿未过滤ann做全等检查；局部50帧的15例全部精确解释。未修代码/未重启，不是模型方向判负。
   - [x] **GT检查兼容修复/回归/更新seal并重启（§119）**：严格遵循loader仅过滤-1，原GT/预测/官方评测不变；34项新回归、合计88项通过，新封存23文件。
   - [x] **修复版全量GT数据契约与真实GPU smoke（§119.5）**：5706train+2040val全通过，含Other帧保留；GPU6新plan29项检查通过。
-  - [ ] **修复版效应空间/学习性门（运行中）**：GPU5 full-val导出→AP回放/**bounded oracle**→544帧缓存和四臂S_ep12–16。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变；尚无新reader AP，正式全数据训练未启动。
+  - [ ] **source回放口径门与学习性门（§120）**：batch1 source42.1288未复现历史42.1124；bounded oracle空间+5.683仅条件满足，不绕过source门。GPU5/6/7正按历史batch4分组只读回放；确认后再做新协议/证据一致性与并行验证，随后缓存/四臂S_ep12–16。尚无新reader AP。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。
