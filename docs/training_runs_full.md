@@ -24543,3 +24543,51 @@ source依旧为非OCGR armA dense BPTT1 seed0 ep16，历史AP **42.1124 @D_ep16*
 运行证据与日志统一位于 `/data/lurui/work_dirs/box_query_v1_flow_20261018`：
 `stage.txt`、`prepare.log`、后续 `screen_cache.log`/`screen.log`、正常或失败退出的 `controller_exit.json`；
 总启动日志为同级 `box_query_v1_flow_20261018.launch.log`。当前无退出回执表示仍在运行，不表示失败或成功。
+
+
+## 118. box-query 准备阶段退出复核：非目标类别过滤触发GT一致性误报（2026-10-18，CPU只读诊断）
+
+### 118.1 运行结果与性能口径
+
+承接§117。用户反馈「刚刚跑的结束了，下一步呢」。核实并非正常完成训练：
+`/data/lurui/work_dirs/box_query_v1_flow_20261018/controller_exit.json` 记录
+**2026-10-18 07:59:03 UTC exit_code=1，stage=preparation**。
+CPU预检与真实GPU3步smoke已通过，但完整val预测导出在index1686失败，
+最后进度打印1651/2040；尚未运行source AP回放、oracle/G0、544帧缓存或四臂筛选。
+导出器在全部帧结束后才保存predictions/manifest，目录只有FAILED.json/figures，
+**没有可恢复的完整/分片预测文件**；不能声称已有1686帧可无代价续接。
+
+**新reader区间均值：不适用，S_ep12–16 n=0；全轮峰值：不适用，无新val epoch；
+best saved：不适用。** 无新增逐epoch AP曲线/逐类AP/窗口逐项均值可报告；
+§117三步loss/grad记录保留，但不是性能结果。source历史42.1124 @D_ep16不是此次回放结果。
+GPU5/6/7已释放，本次调查未加载source模型或启动任何GPU任务，未触碰0/4或1/2上的其他进程。
+
+### 118.2 证据链与根因
+
+1. traceback为 `tools/box_query.py:151 sample_record` 的
+   `pipeline GT does not match deterministic source coordinates`。
+2. CPU对val index1651–1700共50帧复查，15帧触发相同不一致，首帧 **index1686 / image_idx370013**：
+   `get_ann_info`给出3框、names=`Truck/Truck/Other`、labels=`[3,3,-1]`；
+   pipeline给出2框、labels=`[3,3]`。被保留的2框七维数值**逐位一致**，
+   当前帧scale=1、lidar_aug_matrix=I，无该样本坐标扰动证据。
+3. 逐transform跟踪证明数量首次改变在
+   `mmdet3d/datasets/pipelines/loading.py` 的 `LoadAnnotations3D.__call__`：
+   既有逻辑显式用 `gt_labels_3d == -1` 同步删除非目标类别boxes/labels。
+   `TJ4D_dataset.get_ann_info`则保留Other并编码-1。
+4. 全部15个局部失败样本，pipeline boxes/labels与原ann应用**同一合法类别过滤**后均逐位相等。
+   证据为 `<work_dir>/gt_mismatch_diagnostic.json`，含50帧跨度、15帧原框、类别、逐步trace及对照结果。
+
+结论：已解释当前失败的是**新增导出检查未考虑既有合法的非目标类别过滤**，
+不是已证实的坐标错位、AP无效、KL问题或box-query学习失败。
+此前3帧smoke未覆盖含Other的样本，故没有捕获该兼容性缺陷；不能把局部15帧结论扩展成全数据已验证。
+
+### 118.3 下一步边界（本次尚未实施修复/重启）
+
+1. 在导出检查层按既有loader的确切类别mask建立预期GT，再保持坐标/标签/顺序严格检查；
+   不删除整帧，不放宽allclose阈值，不改官方eval的完整GT/ignore语义，不改dataset/source模型。
+2. 添加含Other/纯非目标/空框、合法类缺失、坐标偏移、标签/顺序改变的回归测试；
+   先完成train/val便宜的GT路径覆盖，避免GPU长导出末尾才发现数据契约问题。
+3. 任何封存实现修改须更新implementation seal/plan哈希，并在新目录重新取得对应smoke/source AP/oracle证据；
+   不把旧smoke/gate改标签冒充新版本通过。失败目录及报告保持不动。
+4. AP回放复现source后，再跑bounded oracle；G0通过才接544帧缓存与四臂筛选。
+   **本次只诊断和更新记录，未修产品代码，也未直接开启长训。**
