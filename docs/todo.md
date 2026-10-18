@@ -38,7 +38,7 @@
   ep10 主口径逐类为 Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、
   Cyc loose `50.3460`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
   标准 ep12–16 区间均值仍为 n=0。详见 `training_runs_full.md` §116、§120.9。
-- **GPU5/6/7：三卡验证筛选，S_ep13已完成（§120.13）**：S_ep12–13 both/geometry均值42.6314，Δsource+0.5026，Truck仍退；全轮峰值/best saved42.8200@S_ep12。三卡首个整轮实测768.8秒，6/7完成各680帧后退出，GPU5负责全局合并与9套官方评测，下一轮重启worker。剩S_ep14–16三轮，10:29 UTC起估计35–45分钟，约11:05–11:15 UTC完成，非承诺；不再扩展提速工程。完整结果见`box_query_v1_screen_paired_20261018/screen_parallel`。
+- **GPU5/6/7：筛选已完成，当前v1不转长训（§120.14）**：2026-10-18 11:09:46 UTC完整结束，四臂继续门均false。S_ep12–16 n=5：both/geometry均值42.63556（+0.50676），Car+2.52472/Truck−0.49794，峰值/best saved42.8200@S_ep12；image均值42.65328（+0.52448）。不盲目长训；下一步建议复用已有预测/缓存做官方score匹配损伤诊断，不新增source前向或调参追峰。GPU5/6/7空闲，尚未启动新任务。
 
 ### GP-MSF 与机制验证未完成事项
 
