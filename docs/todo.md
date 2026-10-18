@@ -38,15 +38,7 @@
   ep10 主口径逐类为 Car strict `50.4277`、Truck strict `36.6481`、Ped loose `31.5974`、
   Cyc loose `50.3460`。全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，
   标准 ep12–16 区间均值仍为 n=0。详见 `training_runs_full.md` §116、§120.9。
-- **GPU5：batch1 paired fit-screen（运行中，§120.6–120.10）**：历史 batch4 source 已精确重现
-  `42.1124`（总 410.447 秒）；新 screen 与同 batch1 source `42.1288` 成对比较，不混历史口径。
-  截至 10:08 UTC，已完成 screen epoch 1–12；当前在做 epoch 13 的全量 val（`201/2040` 左右）。
-  ep12 首点 geometry main AP 为 bev `41.4184` / image `42.8400` / radar `41.8154` /
-  both `42.8200`，均未达到相对 source +2 的效果门；both 的 Car strict `+3.2537`，
-  但 Truck strict `−0.4892`，Ped/Cyc loose 不变。当前窗口均值仅 n=1，不能下最终结论。
-  完整结果以 ep12 actual `1960.2` 秒/含val轮为基准，若后续速度相近，剩余 ep13–16
-  预计约 2h05–2h20，约在 12:15–12:20 UTC 完成；这是估算，非完成承诺。
-  GPU6/7 已空闲；详见 `training_runs_full.md` §120.10。
+- **GPU5/6/7：batch1三卡验证筛选已切换（§120.11–120.12）**：S_ep12 both/geometry42.8200，相对42.1288为+0.6912，但Truck−0.4892，未达长训门。原串行S_ep13未完成，从已保存cp12恢复至`box_query_v1_screen_paired_20261018/screen_parallel`（PID1641898）；训练保持GPU5单卡，仅完整val分到5/6/7各680帧、batch1，保留原曲线/权重/门禁。剩余真实val同时执行逐帧source等价检查，不额外做性能探针。旧单卡12:15–12:20 UTC ETA失效，三卡实际速度出来前不承诺完成时刻。
 
 ### GP-MSF 与机制验证未完成事项
 
@@ -185,7 +177,7 @@
   - [x] **GT检查兼容修复/回归/更新seal并重启（§119）**：严格遵循loader仅过滤-1，原GT/预测/官方评测不变；34项新回归、合计88项通过，新封存23文件。
   - [x] **修复版全量GT数据契约与真实GPU smoke（§119.5）**：5706train+2040val全通过，含Other帧保留；GPU6新plan29项检查通过。
   - [x] **历史source批口径核验（§120.6）**：完整三卡batch4精确重现42.1124；batch1参照42.1288单列。停止额外性能验证。
-  - [ ] **paired screen学习性门（§120.7）**：补充预登记/可审计预测载荷迁移已准备；不迁旧gate，新smoke+oracle后原gate放行。GPU5缓存/训练、GPU6准备并行；both/geometry S_ep12–16均值≥+2且不跨类拆补才考虑长训。尚无新reader AP。
+  - [ ] **paired screen学习性门（§120.7）**：补充预登记/可审计预测载荷迁移已准备；不迁旧gate，新smoke+oracle后原gate放行。缓存/门禁完成，S_ep12已有AP但尚未达门，剩余验证已切换5/6/7分帧；both/geometry S_ep12–16均值≥+2且不跨类拆补才考虑长训。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。
