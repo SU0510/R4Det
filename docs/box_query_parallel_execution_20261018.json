@@ -1,7 +1,7 @@
 {
   "base_plan_sha256": "d022a7096121747e71301227035cc560a2a16a42c135d25d5b3726fb00f3656a",
   "input_sha256": {
-    "tools/run_box_query_parallel_screen.py": "321f72dd6a3c3f36bf3098c81b6115ef5666922d5a6829cc9c3d5483bcdc5894",
+    "tools/run_box_query_parallel_screen.py": "6c708f86d82bd01d8306a320dda3406bcc6a0993c54337f991a107c840e7453f",
     "docs/box_query_parallel_execution_20261018.md": "afafddce459504198681cac7e7dae0eeb81c57bfd5fdee4ac005d8fc0e395807"
   },
   "purpose": "validation traversal only; batch1 shards, unchanged sealed training loop",

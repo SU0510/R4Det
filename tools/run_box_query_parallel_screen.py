@@ -177,7 +177,12 @@ def main():
     p.write_json(args.out/'parallel_execution.json',dict(pid=os.getpid(),
         execution_sha256=p.sha256(args.execution_protocol),base_plan_sha256=p.sha256(args.plan),
         resume=str(args.resume),training_gpu=5,validation_gpus=[5,6,7]))
-    screen.run(args,plan,api)
+    try:
+        screen.run(args,plan,api)
+    except Exception as exc:
+        p.write_json(args.out/'FAILED.json',dict(error=type(exc).__name__+': '+str(exc),
+            plan_sha256=p.sha256(args.plan),execution_sha256=p.sha256(args.execution_protocol)))
+        raise
 
 
 if __name__=='__main__':
