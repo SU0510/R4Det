@@ -1114,6 +1114,8 @@ class R4Det(MVXFasterRCNN):
         self.recording_fps(step_all_time)
 
         return dict(img_feats=img_feats,
+                    # Explicit frozen-observer interface; no persistent hook/cache.
+                    reader_lidar2img=final_lidar2img,
                     pts_feats=[bev_feats_refined],
                     aux_feats_point=[pts_bev_feats],
                     aux_feats_image=[img_bev_feats],
@@ -1278,7 +1280,7 @@ class R4Det(MVXFasterRCNN):
                     gt_bboxes_3d=None,
                     gt_labels_3d=None,
                     gt_labels=None,
-                    gt_bboxes=None, **kwargs):
+                    gt_bboxes=None, return_box_query_inputs=False, **kwargs):
         """Test function without augmentaiton.
 
         Layout: points is list[B] of per-sample frame lists; img is
@@ -1441,6 +1443,17 @@ class R4Det(MVXFasterRCNN):
                 result_dict['img_bbox'] = img_bbox
 
 
+
+        if return_box_query_inputs:
+            if self.with_rpn or self.ped_center_head is not None:
+                raise ValueError('box-query observer requires the frozen no2d single-head source')
+            observation = dict(
+                bev=pts_feats[0], img_feats=img_feats,
+                points=frame_points[N - 1],
+                lidar2img=feature_dict['reader_lidar2img'],
+                image_hw=tuple(frame_img[N - 1].shape[-2:]),
+                img_metas=frame_img_metas[N - 1])
+            return bbox_list, observation
 
         # visualization for test stage
         threshold = 0.3

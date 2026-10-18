@@ -157,9 +157,9 @@
 
 - [ ] **方向 2：对象 query 驱动的多模态检测器（与方向 4 二选一）**
   - **2026-10-18 文献/设计已完成（§114）**：见 `docs/box_query_geometry_design_20261018.md`；收敛为已有 proposal 初始化显式 box query、多高度图像/原始 radar 重新取证。与方向4合成一个候选，不重复立两套检测器。
-  - **仍待执行**：冻结参考/hash/候选/采样/split 后，做属性受限 oracle 回放与冻结四臂可学习性筛选；目标 Overall 净 ≥+2.0、Car/Truck 不降、Ped/Cyc 逐项不变。当前仅设计草案，尚未实现/预登记完成/验证/训练；不自动占用 GPU。
-  - **状态：已有相关 detector/采样代码；当前 RSSM 主线尚未接入，未发现对应训练归档。**
-    不标成“整个仓库从零、完全无实现”。
+  - [x] **实现/可执行预登记/CPU准备（2026-10-18，§115）**：`BoxQueryR4Det`+3层显式box reader、原图多高度/原始radar/RSSM-BEV重采样、真实source/BN冻结、目标类/slot/score隔离；reader 645,086参数。固定参考/hash/split/边界/优化/停止判据，完整手册 `docs/box_query_v1_prereg_20261018.md`；低存储四臂screen、在线正式配置、oracle/gate/resume均已实现。最终CPU回归 **65/65**（新54+旧GP-MSF11，旧strict测试OMP1），真实checkpoint/原始N4数据子集/投影几何CPU预检通过；检查证据 `docs/box_query_v1_checks_20261018.json`。
+  - [ ] **真实GPU/效应空间/学习性门（尚未通过）**：GPU5/6/7忙，真实CUDA冒烟被guard拒绝，未启动训练/排队/抢占；待空闲后完整val源AP回放、**bounded oracle**、四臂S_ep12–16筛选。目标 Overall 净 ≥+2.0、Car/Truck不降、Ped/Cyc逐项不变。CPU通过不能替代这几道门；无新AP。
+  - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。
     代码存在不代表当前 TJ4D 配方可直接运行；本次未发现 `configs/` 内该 detector 的引用。
@@ -177,7 +177,7 @@
     对照原 lifting、depth-only、height-only、联合方案，并报 3D/BEV AP 与几何误差。
 
 - [ ] **方向 4：全类别、端到端的多模态 3D RoI 二阶段取证（与方向 2 二选一）**
-  - **完整方案状态：待实现/预登记；未发现对应训练归档。** 重新采样原图多尺度和局部雷达，联合修正 class/box。
+  - **完整方案状态：全类别/端到端联合训练版本仍待验证。** 与方向2合并的第一阶段冻结Car/Truck几何观测器已实现/预登记/通过CPU检查（§115），真实GPU与AP门待执行；不是本条全类别class/box联合版本已完成。
   - **已尝试的相关项**：FG-FULL 已训练 2D RPN/RoI+IGDR（§46/§47）；当前 no2d_igdr 明确关闭，
     **恢复它不是新 3D RoI 方法**。§29–§39 的 Ped-only refinement/CenterHead/尺寸先验/0.16 m 支线已归档且未通过。
   - **必须有的区别**：所有类别、原始多模态重采样、联合训练；不是冻结主干、detach 旧 BEV 后再接 Ped 专用 residual。

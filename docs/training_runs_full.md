@@ -24232,3 +24232,116 @@ RSSM-BEV 作为输入不构成新的 RSSM 创新；对象观测器/AP 路线与�
   best saved **40.3853 @ep14**。完整曲线/拆解仍见原 run 与 §110，不由本摘要替代。
 - 当前产出是设计与筛选判据草案，**不是已完成可执行预登记或通过验证**。候选数、采样边界、split、权重/损失/命令/hash 待实施前冻结。
   已完成文献/设计任务；TODO 方向2/4 的实现和正式训练仍未完成。本次不自动启动 GPU 任务。
+
+
+---
+
+## 115. 显式 box-query 多模态几何观测器：完整实现、预登记与训练前检查（2026-10-18；无新训练/AP）
+
+### 115.1 任务边界与冻结协议
+
+用户要求「完整谨慎地全部实现，做好训练前准备和检查」。本节承接§114，交付**可执行实现/预登记/CPU检查**，不自动开启正式训练。
+新方案尚无任何真实 val epoch，CPU/GPU资源拒绝不能冒充性能验证。完整冻结细节与命令：
+`docs/box_query_v1_prereg_20261018.md`；可追溯检查证据：`docs/box_query_v1_checks_20261018.json`。
+
+- 机器预登记 `me_rssm/box_query/experiment_v1.json`，plan SHA256
+  `124c9607ffb84267108f47a387d304958d5370b7b29243ec731f1eb1a83b585f`；封存**22个关键实现文件、10个输入/文档**。
+- 唯一研究增量：强source后增加 box-conditioned 几何观测器，重新读取lifting前图像/原始radar/RSSM-BEV；
+  不变更prior/KL、BPTT/N4、一级分类、原NMS，不叠OCGR。四臂对照只开关原始image/radar取证。
+- 固定source：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`，
+  配置取同目录实际resolved snapshot；source tensor digest
+  `f270d086cd363ae663cb9a9740353d6f0d82243038b93b5ef85b2a7e650a7225`。
+- 初始化/检查、cache、oracle、launch gate、resume全部绑定同一协议；不能改实现后继续复用旧门/旧cache。
+  新reader只代表几何观测/AP路线接入，不宣称RSSM机制创新已完成，更不承诺+2AP。
+
+### 115.2 实现落点与关键不变量
+
+| 落点 | 实现/边界 |
+|---|---|
+| `me_rssm/box_query/reader.py` | 645,086参数；dim128、4 heads、3层；显式bottom-centre框驱动9点BEV、27点多高度三尺度FPN、最近32原始radar点；每层更新框后再重采样 |
+| `mmdet3d/models/detectors/box_query_r4det.py` | 原source参数名不变；source全参数冻结、所有子模块eval/BN冻结，source观察时root.training=False+no_grad；不向proposal生成传GT，只监督当前 `[B][-1]` |
+| `R4Det.py` 显式观察入口 | 可选导出当前帧BEV/FPN/raw points/增强一致投影；默认旧推理路径保持，未改GP-MSF/RSSM源码或权重 |
+| 几何与质量目标 | 只改Car/Truck中心z和w/l/h，总界 `[1,.7,.7,.7]`；同类BEV≥0.15匹配，分层/分类等权回归；真实3D-IoU quality，原/新同头同深度，refined geometry对quality detach |
+| 输出保护 | xy/yaw/class/score和slot/order/count不改；Ped/Cyc框原样通过；不再次NMS/全类topK；geometry为主，quality选择仅次级分析 |
+| `dataset.py` / split JSON | 5706原train完整保留历史；按原index包装fit4340/cal1366，34个连续image_idx代理组27/7划分；非已核验物理scene标识；val2040 ID无交集 |
+| `screen.py` / CLI | 544帧完整网格cache，四臂共用一次online-val source提取；保存全轮loss/测过轮的完整官方AP/类拆解/几何支持与距离分层；流式处理不把全部特征装RAM |
+| `protocol.py` / `hooks.py` | SHA/真实evidence/源状态/legacy口径/anomaly/实际seed/recipe校验；合法reader resume检查精确恢复，失败不写假成功；保留未存权重val的原曲线归档与全轮峰值 |
+| 正式/准备入口 | `me_rssm/configs/TJ4D-box_query_v1.py`（全在线FP32、16R_ep）及 `tools/prepare_box_query_v1.sh`（只准备，不训练） |
+
+无点或图像不可见允许null回退；radar不按初始框z裁点。质量选择不改变原score，也不提供数学无损保证。
+相同主干/解码器初始化用于四臂，但关闭分支会减少实际生效参数/计算量，不能夸称完全FLOPs/有效容量匹配。
+
+### 115.3 CPU与真实数据准备：实际执行结果
+
+最终统一CPU测试：
+
+```bash
+rtk proxy env PYTHONWARNINGS=ignore CUDA_VISIBLE_DEVICES=5 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  /home/lurui/envs/miniforge3/envs/r4det/bin/python -m pytest -q \
+  tests/test_box_query_reader.py tests/test_box_query_protocol.py tests/test_box_query_screen.py tests/test_box_query_adapter.py \
+  me_rssm/sanity/test_gpmsf_wiring.py --disable-warnings
+```
+
+**65 passed，32.28s**；新测试54项（reader16、protocol21、screen5、adapter12），原GP-MSF回归11项。
+涵盖零初始化逐位恒等、centre/bottom/height codec、投影mask/pixel-centre、BEV轴、CPU rotated IoU对独立Shapely、
+四模态/空点/空GT/空候选、重采样迭代、总边界、几何对原图/radar梯度、quality不直接推动delta、保护类/slot/score、
+真实adapter时间/批次布局（fake source CPU）、历史GT隔离、冻结BN/梯度、完整/负面gate、cache provenance/覆盖、
+四臂共享source验证数据流（fake evaluator CPU）、曲线/峰值/续训归档、正式recipe/seed/source/resume防漂移。
+这些fake source/evaluator测试**不是**真实CUDA/真实AP证据。
+
+真实checkpoint、真实train annotation/pipeline、正式配置解析/完整parent wrapper的CPU预检通过：
+
+- source严格加载，77个可训练tensor名全部属于reader；所有source子模块eval、模型参数全CPU。
+- legacy Box3D在导入前启用，实际框corner与自定义局部采样角点一致；pipeline GT与原annotation坐标一致。
+- 处理两个部署陷阱：CLI需预先开启legacy口径；正式配置文件名必须含TJ4D前缀以触发既有eval/dataset初始化。
+  训练入口CLI默认seed0，正式hook另核实际runner.meta.seed，不能只检查配置文字20261018。
+- 生产形状CPU：300 query、256通道FPN/248×216 BEV、2500点，**前向+loss+backward 2.540s**，
+  最大RSS **1417.13MiB**；零输出恒等、finite backward通过。CLI实际Torch CPU线程4；不是GPU性能结论。
+- screen-fit432帧包含GT Car789/Truck266，分别出现于282/190帧；screen-cal112包含Car145/Truck107，出现于51/48帧。
+  该覆盖仅诊断，没有据此挑GT或重分split。
+- `py_compile`、prepare shell `bash -n`、`git diff --check` 均通过。
+
+**补充：如实保留一次已有测试的线程敏感失败。** 初次OMP2混跑为62 passed/1 failed：
+旧 `test_chunked_residual_messages_are_not_scrambled` 的 strict torch.equal不等；独立OMP2同样复现。
+只读复核旧GP-MSF源码和旧测试均与HEAD逐字相同；固定fixture seed0时，1线程三路完全相等，2线程
+M_R/M_I/full输出最大绝对差分别 `8.6427e-7 / 1.3411e-7 / 4.7684e-7`。
+没有改GP-MSF/chunk/旧断言来“刷绿”；新增测试改为退出时恢复自己的CPU线程/RNG，全套OMP1最终65/65通过，
+旧回归独立OMP1也11/11通过。不能以CPU小差异推断AP一定无影响，真实GPU源AP回放门仍待执行。
+
+原始artifact：`/data/lurui/work_dirs/box_query_v1_preflight/{source_cpu.json,pytest_final.xml,pytest.xml,gpmsf_regression_omp1.xml,gpmsf_thread_diagnostic.json,smoke.json}`；
+SHA、精简JSON和GPU状态已镜像进提交的 `docs/box_query_v1_checks_20261018.json`，避免只剩口头PASS。
+
+### 115.4 GPU/存储实际状态与未通过的门
+
+真实smoke启动尝试被GPU guard拒绝：GPU5约**13718MiB**、47%使用率；同轮prepare脚本也在mkdir/模型加载前拒绝。
+最终快照5/6/7分别为13718/13772/13776MiB（52/84/65%）；**未抢占、未停止、未排队任何现役run，未新增GPU计算/训练**。
+`smoke.json` 为明确 `passed=false/ready=false/real_data=false` 资源拒绝，不能算真实smoke通过。
+两条默认launch_gate路径均不存在；没有准备好的正式训练通行证。
+
+计划编写时/data余量约59GiB；同日另一个清理任务（§17.5.8）释放空间后，最终preflight为**91.50GiB**。
+本任务没有为缓存删除现有实验。完整7746帧特征预计约310GB，仍不适合全缓存；
+已实现544帧screen cache（约22GB，首帧估计/12GiB保留线硬门）+共享online val，完整fit4340的冻结在线入口保留。
+
+后续顺序已固定，**本轮均未执行/未通过**：
+
+1. 空闲5/6/7上真实N4/真实batch的3步冒烟，CPU/CUDA IoU、source/BN/原始点/identity/finite/输出保护复核。
+2. 完整val2040源AP回放复现42.1124，检查实际有界更新空间的G0 oracle增益≥2.0。
+   Oracle使用GT/贪心匹配，仅预算诊断，既非可部署效果，也非严格数学AP上界。
+3. G0+smoke技术门通过后，手动四臂screen（16S_ep，只测S_ep12–16 val），检查可学习性/泛化/原模态必要性/净修复与损失。
+4. 满足主要效应目标后再考虑完整在线16R_ep、第二source迁移与RSSM创新验证；技术gate不等于G1科学证据。
+
+### 115.5 统一摘要、曲线与结论
+
+| 对象 | 区间均值 | 全轮峰值（所有实际val） | best saved（只表权重可用性） |
+|---|---|---|---|
+| 本次新reader | **不适用，未训练/无S或R val，n=0** | **不适用，无val epoch** | **不适用，无reader训练checkpoint** |
+| 静态历史source（非新结果） | D_ep12–16，n=5，**41.2327** | **42.1124 @D_ep16** | **42.1124 @D_ep16** |
+
+本轮没有逐epoch AP可填，不虚构曲线。今后screen/cache保留全部逐轮loss/测过轮的完整官方81项AP、
+四类与BEV/3D拆解、默认12–16逐项均值、所有有val轮次峰值+epoch、best saved、全部机制/支持/距离诊断与resume原档。
+正式在线主曲线保留框架原始全量JSON/log，quality/分层只作独立分析，不替代主曲线。
+固定source D_ep16是一份静态成对参考，不能复制5次冒充5个独立样本；S/R窗口不是原detector同训练年龄/预算对照。
+
+**结论：实现、可执行预登记、CPU及真实checkpoint/数据准备完成；真实CUDA/G0/AP学习性门仍待空闲资源。**
+主要继续目标仍是固定source上geometry窗口Overall净≥+2.0、Car/Truck均不降、Ped/Cyc输出不变；
+未达到不能以局部IoU改善、单轮峰值或quality救场宣告成功，更不把当前工作写成新的RSSM创新已验证。

@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "box_query_v1",
+  "source_config": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+  "source_checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+  "source_epoch": 16,
+  "expected_source_overall_3d": 42.1124,
+  "source_ap_tolerance": 0.0002,
+  "split_file": "docs/box_query_v1_split_20261018.json",
+  "reader": {
+    "bev_channels": 256,
+    "image_channels": 256,
+    "dim": 128,
+    "num_layers": 3,
+    "heads": 4,
+    "image_levels": [
+      0,
+      1,
+      2
+    ],
+    "pc_range": [
+      0.0,
+      -39.68,
+      -4.0,
+      69.12,
+      39.68,
+      2.0
+    ],
+    "radar_channels": 5,
+    "radar_points": 32,
+    "radar_xy_expand": 1.5,
+    "target_classes": [
+      2,
+      3
+    ],
+    "use_image": true,
+    "use_radar": true,
+    "bounds": [
+      1.0,
+      0.7,
+      0.7,
+      0.7
+    ],
+    "assign_bev_iou": 0.15,
+    "quality_weight": 0.5
+  },
+  "seed": 20261018,
+  "reader_epochs": 16,
+  "comparison_window": [
+    12,
+    16
+  ],
+  "optimizer": {
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "grad_clip": 10.0
+  },
+  "proposal_policy": "post_nms_original_slots_no_reranking",
+  "quality_margin": 0.0,
+  "target_overall_gain": 2.0,
+  "storage_reserve_gib": 12.0,
+  "allowed_gpus": [
+    5,
+    6,
+    7
+  ],
+  "cache_dtype": "float16_features_float32_geometry",
+  "cache_protocol": "deterministic_val_transforms_on_train_annotations_no_repeat_no_gt_proposals",
+  "input_sha256": {
+    "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py": "3412f57f8a6b22815ce629b9e40096aefb260b6e2b682ad1e0dc84c4e4abbdf1",
+    "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth": "45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1",
+    "data/TJ4D/TJ4D_infos_train.pkl": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
+    "data/TJ4D/TJ4D_infos_val.pkl": "8c27e699d11fc07204d8802a54819d11114905dc74782122da41b3510e4f9af6",
+    "docs/box_query_v1_split_20261018.json": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
+    "tools/eval_tools/TJ4D-eval.py": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+    "mmdet3d/core/evaluation/kitti_utils/eval.py": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+    "tools/eval_tools/TJ4D-kitti_dataset.py": "74c8a120ecfb6736e196c0ce1c073defc114d62478d8a05c9c8f782e7bafd731",
+    "mmdet3d/datasets/kitti_dataset.py": "74c8a120ecfb6736e196c0ce1c073defc114d62478d8a05c9c8f782e7bafd731",
+    "docs/box_query_v1_prereg_20261018.md": "eab5b8a0e54765082d920e5c0036fd652ed4cc794018830b505de1a41e3a5747"
+  },
+  "expected_source_parameter_sha256": "f270d086cd363ae663cb9a9740353d6f0d82243038b93b5ef85b2a7e650a7225",
+  "screen": {
+    "fit_frames": 432,
+    "calibration_frames": 112,
+    "epochs": 16,
+    "val_epochs": [
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "arms": [
+      "bev",
+      "image",
+      "radar",
+      "both"
+    ],
+    "all_validation_features_quantized_like_cache": true,
+    "subset_selection": "16_equally_spaced_frames_per_consecutive_group_no_GT_selection",
+    "performance_status": "screening_not_formal_full_data_or_multiseed_evidence"
+  },
+  "g0_required_scope": "bounded_z_h_dims",
+  "precision_note": "full online formal FP32; cached/screen features FP16 roundtrip, all geometry FP32; screen is a separate regime",
+  "implementation_sha256": {
+    "mmdet3d/models/detectors/R4Det.py": "d00f4895c81c226b7e363221338dc1c6909da57f72130672fcec24572e6fd3d3",
+    "mmdet3d/models/detectors/box_query_r4det.py": "a246b6c041dedac8ed09586339440b107bab7c59d989de1c90455c1675caf87d",
+    "mmdet3d/models/detectors/__init__.py": "e9e0d5881491a1f8a2e211ee919fcc7519e998e09adc7f68dd05013988b3e3a6",
+    "me_rssm/box_query/reader.py": "c2af4ace2eb48bf34cab6249ad7b56b4128ced3ac5b9d037248894a4880e28c4",
+    "me_rssm/box_query/dataset.py": "b522e63f259f79fc2d4e146393a03d90313b8c39536608246b6d115953ddf913",
+    "me_rssm/box_query/hooks.py": "019a350b6839eeb779e43e74f3f5b47116375295a9143cc07c2850019a669967",
+    "me_rssm/box_query/protocol.py": "b1fb9700818728f22863d09909f82ad8b162ac27ab81c90b01f961d45f013b79",
+    "tools/box_query.py": "8dcd62c654d6dd5d237df68a118c14394ac1148a7c995f58f12572d60eedac6d",
+    "me_rssm/configs/TJ4D-box_query_v1.py": "b4ddd02e0f7c78fc5562cb81b64d64e0210f7c9e43131bec7752d42cdb1793e9",
+    "me_rssm/box_query/screen.py": "08748cc2b971806aa094ac911d4d7d43cc1b34962ee76298c9c4ff47cffee063",
+    "tools/prepare_box_query_v1.sh": "87cb514123c3289256ebe17add12781e437615f499d3fe1e0fd3dd4573d60235",
+    "training_old_version.py": "344926c251ebbb45decc01708d14373d7a6a8a97153563e2ed43454bdc04d980",
+    "tools/train_vod.py": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+    "tools/train_vod_runtime.py": "a3e11080df8aab2289a6d0b44f66e8939f9e542e4db953ece1a8e4da2208f12a",
+    "me_rssm/sanity/diag_entry_legacy_exec.py": "1b8884b0e20966da4258eed0a2ca86d102e87cc19c6b60756278ff0a49ef0526",
+    "me_rssm/motion_evidence_rssm.py": "ac4299187449541fc6e4f19e57cb7fbe7a6f44d102ca8f89f91637412a427c91",
+    "mmdet3d/models/fusion_layers/rssm_fusion.py": "6693b56c4c42fda0bdf50c54ca74d63e278ef460edd11474089239e7bad4d266",
+    "mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py": "3fcb69c44d36c503c9a491c066a9f00d1d8d302716180f983aaf26d0ef86a184",
+    "mmdet3d/models/dense_heads/anchor3d_head.py": "4f02fc1a3c9deab7af765aaf9ca6a15e59a5f9a498c86ac46c10768ab5675445",
+    "mmdet3d/core/bbox/coders/delta_xyzwhlr_bbox_coder.py": "2e8f3c6f126b174c52674c15e802967cf3d18bdb3631ff2160980ee185af4dbb",
+    "mmdet3d/datasets/TJ4D_dataset.py": "0727a007c9c85fb4225aa4e6729594d49ec93f6c9e22326090d2355b9c8310a0",
+    "mmdet3d/datasets/pipelines/formating.py": "fa32c6b643e18263940fc2d307658998232c4cee05bf2ccbe71ee5972608c833"
+  }
+}
