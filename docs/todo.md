@@ -37,14 +37,7 @@
   3D/BEV/2D moderate 为 `42.2548 / 50.2568 / 50.2109`，较 ep9 的 3D 小幅回升 `+0.2182`；
   全轮峰值仍为 `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`，标准 ep12–16 区间均值仍为 n=0。
   详见 `training_runs_full.md` §116。
-- **GPU5/6/7：历史batch4 source三卡只读回放（08:53 UTC启动，§120）**：
-  `/data/lurui/work_dirs/box_query_v1_batch4_replay_20261018`，master1494581；
-  原修复流程2040帧导出已完成（21分43.53秒），bounded oracle+5.683，但source42.1288与历史42.1124
-  差0.0164，原门禁拒绝，缓存/reader未启动。已确认历史val为3rank×batch4，原新增导出为batch1；
-  当前三卡保留历史批组核对AP，未放宽阈值/未改plan/未自动训练。尚无新reader AP。
-- **GPU5/6/7旧run：GP-MSF BPTT0 seed1 已按用户指令停止**（07:38 UTC，§117）：
-  ep1/2完整val已保留，ep3训练中断；`latest.pth -> epoch_2.pth`。标准ep12–16 n=0；
-  全轮峰值/best saved均 `27.1162 @ep2`；不是科学判负，seed1复验仍未完成。
+- **GPU5/6：batch1 paired screen准备（§120.6–120.7）**：历史batch4 source已精确重现42.1124（总410.447秒）；不再扩展提速验证。新screen与同batch1 source42.1288成对比较，不混历史口径。GPU5缓存与GPU6新smoke/oracle/gate并行，成功才四臂screen；实际阶段见 `/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/stage.txt`。已调用指定deepseek-flash-ustc只读监控，尚无reader AP。
 
 ### GP-MSF 与机制验证未完成事项
 
@@ -182,7 +175,8 @@
   - [x] **准备阶段失败CPU归因（2026-10-18，§118）**：loader合法过滤Other/-1，但sample_record拿未过滤ann做全等检查；局部50帧的15例全部精确解释。未修代码/未重启，不是模型方向判负。
   - [x] **GT检查兼容修复/回归/更新seal并重启（§119）**：严格遵循loader仅过滤-1，原GT/预测/官方评测不变；34项新回归、合计88项通过，新封存23文件。
   - [x] **修复版全量GT数据契约与真实GPU smoke（§119.5）**：5706train+2040val全通过，含Other帧保留；GPU6新plan29项检查通过。
-  - [ ] **source回放口径门与学习性门（§120）**：batch1 source42.1288未复现历史42.1124；bounded oracle空间+5.683仅条件满足，不绕过source门。GPU5/6/7正按历史batch4分组只读回放；确认后再做新协议/证据一致性与并行验证，随后缓存/四臂S_ep12–16。尚无新reader AP。
+  - [x] **历史source批口径核验（§120.6）**：完整三卡batch4精确重现42.1124；batch1参照42.1288单列。停止额外性能验证。
+  - [ ] **paired screen学习性门（§120.7）**：补充预登记/可审计预测载荷迁移已准备；不迁旧gate，新smoke+oracle后原gate放行。GPU5缓存/训练、GPU6准备并行；both/geometry S_ep12–16均值≥+2且不跨类拆补才考虑长训。尚无新reader AP。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
     `sparsebev_transformer_rc.py:395–457` 已按 query box/offset 生成采样点，读取多尺度图像与 radar BEV。

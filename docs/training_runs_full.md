@@ -24784,3 +24784,17 @@ oracle空间仍不是可学习收益；只有筛选正证据后才决定正式�
 
 此记录时新reader **区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用；best saved不适用**。
 完整逐epoch/逐类/窗口逐项均值及诊断将随screen实际输出追加，不能用静态source或oracle替代。
+
+### 120.8 paired流程实际启动回执（2026-10-18 09:10 UTC）
+
+代码提交 `e1e011f` 后执行；最初nohup PID1525938未存活且未产工作目录，
+随即改用持久exec session51232启动，实际controller **PID1526310**，
+`controller.json` start **2026-10-18T09:10:34.305924+00:00**。
+新plan SHA **d022a7096121747e71301227035cc560a2a16a42c135d25d5b3726fb00f3656a**。
+显式预测迁移成功，旧报告/预测保持不变；GPU5真实缓存已到 **51/544**。
+GPU6新plan smoke **29/29 PASS**：source冻结/geometry更新/anomaly-off，随后正在执行官方oracle。
+当前stage `screen_cache_and_preparation`；尚未fit-screen，无reader AP，不称正在训练。
+GPU7空闲保留；不再新增提速工程/实验臂。监控代理已收到实际路径/PID与阶段。
+
+新reader统一口径：**区间均值不适用（S_ep12–16 n=0）；全轮峰值不适用；best saved不适用**。
+尚无逐epoch曲线；之后真实结果写入screen/curve.json、summary.json，完整保存而非只记峰值。
