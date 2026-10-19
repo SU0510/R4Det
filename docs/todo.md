@@ -184,6 +184,7 @@
   - [x] **三卡完整val质量排序与互补探索（§122）**：2040帧/五配对；排序主臂失败，source-only Truck有用；组合43.26812（+1.13932）、全记录峰值43.3995@R_ep14，两目标类五轮均正。22项定向CPU测试通过。
   - [x] **固定组合双新reader种子稳定性复核（§123）**：全部十权重对/2040帧/81项AP；两个新seed各自窗口+1.11410/+1.16926，均过+.8门，Car/Truck每轮均正，保护类不变。30项CPU测试与真实缓存帧runtime逐位一致。原+2门未过，非独立source/未见数据确认。
   - [x] **原检测头真实3D质量监督修复与真实缓存帧冒烟（§124）**：已实现`aligned_iou3d`目标、旧权重评分拒绝、可选真实背景质量覆盖和NMS前显式评分链路；39项定向回归通过。尚无完整训练/AP，下一步仅目标-only短训，禁止直接长训。
+  - [ ] **Truck尺寸-only可学习修复预登记（2026-10-20，未实现/未训练）**：§121已证明简单复用reader的`dims-only`五轮均值仅Truck+0.0769（image）/ +0.0864（both），折算Overall约−0.0030/+0.0487；因此新实验只改Truck `w/l/h`，真实proposal、teacher仅取参数可达且跨0.5样本，原TP/不可修复框强制identity，保持score/中心/xy/yaw/NMS不变。门为S_ep12–16 Truck均值≥+0.25、至少4/5轮正、保护类逐位不变；先过112帧机制门才允许2040帧val。预登记`docs/tj4d_truck_size_repair_prereg_20261020.md`与`me_rssm/box_query/experiment_truck_size_repair_20261020.json`；GPU5/6/7被MCI占用期间不启动，无新AP。
   - [ ] **独立source/未见数据确认与论文机制**：双新reader seed稳定性已完成（§123），但完整source seed/未见数据仍未确认；下一阶段先审计训练期真实pre-NMS候选能否补足高分可修复teacher，再立真实3D质量监督的单变量试验。RSSM机制贡献未完成，禁止把固定类路由组合当新RSSM检测器成果或直接启动长训。
   - **状态：收敛的冻结几何观测器已接入；正式全数据/迁移/对象级RSSM创新仍未完成。** 不把Car/Truck冻结原型说成全类别联合训练新检测器。
   - **可复用基础**：`mmdet3d/models/sparsebev/sparsebev_rc.py` 已有 `SparseBEV_rc`；
