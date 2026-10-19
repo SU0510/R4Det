@@ -26466,3 +26466,118 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 ### 完成条件与当前边界
 - 当前只有执行中回执，不报告尚未产生的AP。需三片完整且输入/state一致后才能正式评估；controller自动产出每组report及summary，不自动追加预算扫描或长训。若无明显AP收益或明显类别互抵，停止预算方向。
 - **区间均值：不适用（同一ep16权重的推理反事实，无训练epoch窗口）。全轮峰值：不适用（无新训练val曲线）；best saved不适用。** source ep16仅是输入标识，不将预算组最大值称训练峰值；完整三组metrics在完成后记录。
+
+
+### §130完成回执：小预算无AP收益（2026-10-19）
+
+#### 完整性、可比性与运行事实
+- controller与全部三片/三预算评估均complete，无failure.json。三片各680个独立帧、680次source forward，合计2040；每帧共享同一head原始输出进行三个预算后处理，不是三次网络前向。三预算各2040个唯一sample_id且顺序与val标注完全一致。
+- 每片7次同输入baseline额外重放核验，共21次；逐帧captured1000与模型返回结果一致。三片首尾模型state digest均为`ed69023aa69cc67427b3176f86f45e38ed59742308e9eb4f8935687a8a3d24b5`；配置/权重/标注/封存head、dataset、evaluator/runner哈希跨片跨预算一致，完成后重新计算SHA256通过。另一会话工作区改动未混入。
+- GPU5/6/7分片用时338.521/329.807/338.583秒；300/500/1000官方评估分别18.763/24.373/29.172秒（不含初始化与合并）。shard progress中的forward675为最后一次25帧周期回执，完成report明确680，以report为准。
+- 本轮1000的81/81项指标与§129的1000完全一致，Overall 3D moderate均为42.1288。**这只解决两轮独立运行之间的复现，不解决历史训练日志ep16=42.1124未精确复现问题**；历史差异原因仍未知，不能将0.0164当噪声估计。
+- **区间均值：不适用（无训练epoch）。全轮峰值：不适用（无新训练val曲线）；best saved不适用。** source ep16不是本轮训练峰值；无逐epoch曲线/训练动力学产生。以下完整保留三预算与81项官方指标。
+
+#### 主指标与逐类拆解
+- 3D主口径：Pedestrian/Cyclist loose，Car/Truck strict；保持原官方Overall定义，不自行重算替代。
+
+|nms_pre|Overall 3D moderate|Δ vs1000|Pedestrian|Cyclist|Car|Truck|Overall BEV moderate|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|300|41.9491|-0.1797|32.2183|51.7269|51.8026|32.0488|48.0920|
+|500|42.0699|-0.0589|32.2647|51.8039|52.0520|32.1590|48.3338|
+|1000|42.1288|+0.0000|32.3719|51.8644|52.1199|32.1592|48.4368|
+
+- 300相对1000四类分别−0.1536/−0.1375/−0.3173/−0.1104 AP；500分别−0.1072/−0.0605/−0.0679/−0.0002 AP。两种缩小预算均不是类别互抵后总分不动，而是四类点估计都下降；不将单checkpoint推理对照宣称为跨seed统计结论。
+
+#### 全部81项官方指标
+指标名前缀统一为`pts_bbox/KITTI/`，单位AP。
+
+|指标|topK300|topK500|topK1000|
+|---|---:|---:|---:|
+|Car_2D_easy_loose|68.8923|69.1581|69.1989|
+|Car_2D_easy_strict|56.6643|57.0496|57.2542|
+|Car_2D_hard_loose|68.2509|68.5348|68.6354|
+|Car_2D_hard_strict|57.2940|57.8595|58.0795|
+|Car_2D_moderate_loose|70.8495|71.0075|70.9674|
+|Car_2D_moderate_strict|59.5964|60.2135|60.4216|
+|Car_3D_easy_loose|71.2710|71.6213|71.7089|
+|Car_3D_easy_strict|50.7248|50.9350|50.9911|
+|Car_3D_hard_loose|68.5803|69.0214|68.9399|
+|Car_3D_hard_strict|49.7672|50.0113|50.0753|
+|Car_3D_moderate_loose|71.1598|71.6842|71.6531|
+|Car_3D_moderate_strict|51.8026|52.0520|52.1199|
+|Car_BEV_easy_loose|71.7310|72.1246|72.3466|
+|Car_BEV_easy_strict|64.1168|64.8877|65.0491|
+|Car_BEV_hard_loose|69.2922|69.8202|70.0617|
+|Car_BEV_hard_strict|61.5991|62.5829|62.7864|
+|Car_BEV_moderate_loose|71.9631|72.5287|72.8507|
+|Car_BEV_moderate_strict|64.6727|65.0553|65.2849|
+|Cyclist_2D_easy_loose|59.9005|59.9929|60.0879|
+|Cyclist_2D_easy_strict|49.2669|49.4368|49.5218|
+|Cyclist_2D_hard_loose|55.1821|55.2568|55.3120|
+|Cyclist_2D_hard_strict|44.5804|44.7847|44.8382|
+|Cyclist_2D_moderate_loose|55.3561|55.4555|55.5184|
+|Cyclist_2D_moderate_strict|44.7976|44.9990|45.0549|
+|Cyclist_3D_easy_loose|56.2374|56.2928|56.3977|
+|Cyclist_3D_easy_strict|29.3711|29.5028|29.5408|
+|Cyclist_3D_hard_loose|51.5696|51.5953|51.7027|
+|Cyclist_3D_hard_strict|26.3139|26.4413|26.4726|
+|Cyclist_3D_moderate_loose|51.7269|51.8039|51.8644|
+|Cyclist_3D_moderate_strict|26.4703|26.5947|26.6274|
+|Cyclist_BEV_easy_loose|57.8688|57.9538|58.0405|
+|Cyclist_BEV_easy_strict|39.2440|39.4502|39.5034|
+|Cyclist_BEV_hard_loose|52.9422|53.0627|53.1308|
+|Cyclist_BEV_hard_strict|35.5103|35.7718|35.8233|
+|Cyclist_BEV_moderate_loose|53.1954|53.3265|53.4109|
+|Cyclist_BEV_moderate_strict|35.6749|35.9382|35.9903|
+|Overall_2D_easy|50.0742|50.1771|50.2273|
+|Overall_2D_hard|46.5852|46.7673|46.8239|
+|Overall_2D_moderate|48.0832|48.3304|48.3769|
+|Overall_3D_easy|44.8978|44.9714|45.0255|
+|Overall_3D_hard|40.5084|40.5279|40.5939|
+|Overall_3D_moderate|41.9491|42.0699|42.1288|
+|Overall_BEV_easy|51.5624|51.7859|51.8808|
+|Overall_BEV_hard|46.1437|46.5049|46.6007|
+|Overall_BEV_moderate|48.0920|48.3338|48.4368|
+|Pedestrian_2D_easy_loose|48.9630|48.9458|48.9016|
+|Pedestrian_2D_easy_strict|41.4405|41.4740|41.5093|
+|Pedestrian_2D_hard_loose|44.3094|44.3823|44.3181|
+|Pedestrian_2D_hard_strict|37.1160|37.2232|37.2756|
+|Pedestrian_2D_moderate_loose|44.4479|44.5017|44.4428|
+|Pedestrian_2D_moderate_strict|37.1462|37.2605|37.3140|
+|Pedestrian_3D_easy_loose|36.4277|36.4825|36.5595|
+|Pedestrian_3D_easy_strict|0.1213|0.1022|0.1135|
+|Pedestrian_3D_hard_loose|32.1362|32.1747|32.2648|
+|Pedestrian_3D_hard_strict|0.1194|0.1152|0.1263|
+|Pedestrian_3D_moderate_loose|32.2183|32.2647|32.3719|
+|Pedestrian_3D_moderate_strict|0.1194|0.1152|0.1263|
+|Pedestrian_BEV_easy_loose|39.9991|40.0405|40.0692|
+|Pedestrian_BEV_easy_strict|0.5845|0.5939|0.6255|
+|Pedestrian_BEV_hard_loose|35.4282|35.4936|35.5255|
+|Pedestrian_BEV_hard_strict|0.5661|0.5867|0.6081|
+|Pedestrian_BEV_moderate_loose|35.5240|35.6047|35.6432|
+|Pedestrian_BEV_moderate_strict|0.5661|0.5867|0.6081|
+|Truck_2D_easy_loose|50.0232|50.1025|50.1643|
+|Truck_2D_easy_strict|34.7690|34.7201|34.6654|
+|Truck_2D_hard_loose|42.7852|43.1442|43.3224|
+|Truck_2D_hard_strict|29.5552|29.5707|29.5858|
+|Truck_2D_moderate_loose|47.8741|48.0937|48.3365|
+|Truck_2D_moderate_strict|32.9324|33.1508|33.1248|
+|Truck_3D_easy_loose|54.9895|55.1583|55.2329|
+|Truck_3D_easy_strict|36.2012|36.1752|36.1537|
+|Truck_3D_hard_loose|43.9605|44.2267|44.3406|
+|Truck_3D_hard_strict|28.5606|28.3303|28.3329|
+|Truck_3D_moderate_loose|49.5705|49.9351|50.0701|
+|Truck_3D_moderate_strict|32.0488|32.1590|32.1592|
+|Truck_BEV_easy_loose|57.0274|57.2917|57.5600|
+|Truck_BEV_easy_strict|44.2649|44.2616|44.3642|
+|Truck_BEV_hard_loose|46.2391|46.6057|46.9802|
+|Truck_BEV_hard_strict|34.6056|34.8806|34.9600|
+|Truck_BEV_moderate_loose|52.4129|52.7543|53.1560|
+|Truck_BEV_moderate_strict|38.9760|39.3487|39.4084|
+
+#### 机制解释、结论与下一步
+- 本轮回答“1000是否过大、减少低分候选是否会改善AP”：当前封存模型/验证集/固定其余后处理下，缩到500或300无收益。结合§129扩大到3000/6000只有+0.0255/+0.0247，**单独改变候选预算不是当前明显提升AP的有效路径**；保留默认1000，停止预算扫描，不触发长训。
+- 不能据此否定所有preNMS机制：预算只改变截断数，不学习分数、不改善框、不改变NMS竞争。§128候选覆盖损失是真实诊断，但覆盖不等于官方moderate AP；下一步应按原官方matcher分解有效moderate TP、低分FP/重复框竞争、分数排名与几何缺口，而不是继续以coverage代替AP潜力。
+- Truck raw几何覆盖51.4957%（全部有效Truck GT诊断口径，不是官方moderate recall）仍表明仅排序有上限；几何精修是待验证假设，不是本轮已证实的方案收益。质量学习也未被这次预算对照证伪或证实。
+- 与另一会话修复对齐时应单独建立修后基线，不能拿修前42.1288直接归因修后模块收益。当前未启动新GPU任务、预算扫描或训练。
+- 证据目录：`/data/lurui/work_dirs/pre_nms_small_sameforward_ep16_20261019`；`summary.json`为81项对照，`completion_verification.json`为完成后独立完整性/文件hash复核；`shard*/report.json`、`topk_*/report.json`、`sample_ids.json`、`predictions.pkl`与`kittipts_bbox.pkl`均保留。
