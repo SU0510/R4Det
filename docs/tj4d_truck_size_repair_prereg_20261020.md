@@ -2,6 +2,8 @@
 
 ## 0. 状态与边界
 
+2026-10-19 首次 GPU4 watchdog 启动后，正式训练在空 GT 帧暴露了实现 bug：有真实 Truck proposal、但同帧没有 Truck GT 时，target 被错误返回为长度 0。现已改为对每条 proposal 返回等长 identity target，并补充校准/full-val 空 GT 路径；544 帧缓存全量审计为 543 个 proposal 帧、24,794 条 proposal/target、其中 305 帧无同帧 Truck GT。47 项 CPU 契约测试通过。retry1 preflight 再次精确复现 Overall 42.1288；完成回执：`/data/lurui/work_dirs/truck_size_repair_preflight_20261020_retry1/PREFLIGHT_OK.json`（sha256 `9416a533107b562c2fae393fbcf0fcf7f0429d51122bc160f5e7b1765b065a57`），plan sha256 `8ce8f1c4e0a4b0855253cd064181f30426f51970f0c40cffeb1b87de4fa8001d`。
+
 本文件冻结假设、唯一干预、数据契约、运行预算与停止门。实现已补齐并完成 CPU 契约测试；用户明确授权使用空闲 GPU4，watchdog 以 `<=1024 MiB` 且 `<=5%` 为启动门，不触碰 GPU5/6/7 的 MCI-Pred。GPU4 preflight 已通过：544 帧缓存与 split/source 契约成立，zero-code 对真实 reader 前向逐位 identity，缓存 source 预测精确复现 Overall 42.1288。runtime receipt：`/data/lurui/work_dirs/truck_size_repair_preflight_20261020/runtime_receipt.json`（sha256 `8de64683f2d25798f552f79590551466ab656eb8bd9e380eda59ce9c7e7261f0`）；完成回执：`/data/lurui/work_dirs/truck_size_repair_preflight_20261020/PREFLIGHT_OK.json`（sha256 `8bd11ad00dca32df518143e4eeff0153703719c117fc43e6b1e8ca40193cfb0a`）。正式 16e 训练启动后由新 runtime receipt 记录 PID/设备/占用；预登记本身仍不是实验结果。
 
 固定参考：

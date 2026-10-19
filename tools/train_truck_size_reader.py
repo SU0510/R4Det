@@ -215,9 +215,13 @@ def calibration_epoch(reader, cache, by_index, indices, bound, cal_dataset):
             if len(proposals):
                 result = reader(proposals, scores, labels, obs)
                 refined = result['boxes']
-                refined_iou = CORE.overlaps(refined, truth[truth_labels == 3])
-                rows = torch.arange(len(proposals), device=proposals.device)
-                after = refined_iou[rows, targets['assigned_gt']]
+                truck_truth = truth[truth_labels == 3]
+                if len(truck_truth):
+                    refined_iou = CORE.overlaps(refined, truck_truth)
+                    rows = torch.arange(len(proposals), device=proposals.device)
+                    after = refined_iou[rows, targets['assigned_gt']]
+                else:
+                    after = torch.zeros_like(targets['source_iou'])
                 before = targets['source_iou']
                 repair = (before < .5) & (after >= .5)
                 damage = (before >= .5) & (after < .5)
@@ -316,13 +320,18 @@ def full_val(plan, api, core, out, checkpoints):
                 proposals, _, _, targets, truth, truth_labels = truck_inputs(
                     record, plan['treatment']['bounds_log_ratio'][0], 'cuda')
                 if len(proposals):
-                    refined_iou = core.overlaps(
-                        output['boxes_3d'].tensor.to('cuda').float()[record['labels'].to('cuda') == 3],
-                        truth[truth_labels == 3])
-                    rows = torch.arange(len(proposals), device='cuda')
+                    truck_truth = truth[truth_labels == 3]
+                    if len(truck_truth):
+                        refined_iou = core.overlaps(
+                            output['boxes_3d'].tensor.to('cuda').float()[record['labels'].to('cuda') == 3],
+                            truck_truth)
+                        rows = torch.arange(len(proposals), device='cuda')
+                        after = refined_iou[rows, targets['assigned_gt']]
+                    else:
+                        after = torch.zeros_like(targets['source_iou'])
                     diagnostics[epoch].append(dict(
                         before=targets['source_iou'].cpu(),
-                        after=refined_iou[rows, targets['assigned_gt']].cpu(),
+                        after=after.cpu(),
                         repairable=int(targets['repairable'].sum()),
                         out_of_bound=int(targets['out_of_bound'].sum())))
             if index % 100 == 0:
@@ -383,6 +392,31 @@ def main():
         api = load_frozen_api(plan)
         cal_dataset = api.dataset_for(plan, 'train')
         if args.preflight_only:
+            target_audit = dict(frames=0, proposal_frames=0,
+                                no_truck_gt_proposal_frames=0,
+                                proposals=0, target_rows=0)
+            for index in split['screen_fit'] + split['screen_calibration']:
+                record = load_record(cache, by_index[index])
+                proposals, _, _, target, _, truth_labels = truck_inputs(
+                    record, plan['treatment']['bounds_log_ratio'][0], 'cuda')
+                count = len(proposals)
+                if len(target['target_code']) != count:
+                    raise RuntimeError('cached target rows do not match Truck proposals')
+                if count and not int((truth_labels == 3).sum()):
+                    if target['target_code'].abs().any():
+                        raise RuntimeError('no-Truck-GT frame does not target identity')
+                    if (target['repairable'].any() or target['original_tp'].any()
+                            or target['out_of_bound'].any()):
+                        raise RuntimeError('no-Truck-GT frame has active target masks')
+                    target_audit['no_truck_gt_proposal_frames'] += 1
+                target_audit['frames'] += 1
+                target_audit['proposal_frames'] += int(count > 0)
+                target_audit['proposals'] += count
+                target_audit['target_rows'] += len(target['target_code'])
+            if (target_audit['frames'] != 544
+                    or target_audit['target_rows'] != target_audit['proposals']):
+                raise RuntimeError('full cached target audit failed')
+            print('target audit', target_audit, flush=True)
             for index in (split['screen_fit'][0], split['screen_calibration'][0]):
                 record = load_record(cache, by_index[index])
                 obs = move(record['observation'], 'cuda')
@@ -418,6 +452,7 @@ def main():
                 ok=True, source_overall=api.main_ap(baseline),
                 metrics=baseline, calibration_metrics=cal_metrics,
                 fit_frames=432, calibration_frames=112,
+                target_audit=target_audit,
                 gpu=guard, plan_sha256=sha256(args.plan), utc=utc_now()))
             print('PREFLIGHT_OK', api.main_ap(baseline), flush=True)
             return 0

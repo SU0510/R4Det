@@ -2,7 +2,7 @@
   "name": "tj4d_truck_size_only_repairable_reader",
   "version": 1,
   "registered_utc": "2026-10-19T17:07:35Z",
-  "status": "gpu4_preflight_passed_ready_to_watchdog",
+  "status": "gpu4_preflight_retry_pending_no_gt_target_fix",
   "prereg": "docs/tj4d_truck_size_repair_prereg_20261020.md",
   "source_checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
   "source_checkpoint_sha256": "45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1",
@@ -135,9 +135,9 @@
   ],
   "implementation_sha256": {
     "me_rssm/box_query/reader.py": "0860809afa0724feea2f8b9ff713415c5dd7f09b9bd908113c204f2722966115",
-    "me_rssm/box_query/truck_size.py": "94ed813369126b1be5407a0499eed6f6848f8506566cd6bd603c7f09645d9d3d",
-    "tools/train_truck_size_reader.py": "838b002f242b425e9729d49e88f023c1a069c3c7b6625621a4b539796419346c",
-    "tests/test_truck_size_reader.py": "97e7ba1406202b2bfea2711197497794cc2a2df7769f4f1d821d7fdd5cec9648",
+    "me_rssm/box_query/truck_size.py": "1b3d586d09370b28768f5ba2a59be531c104b50f9117dfd35ae7a54a5205be9e",
+    "tools/train_truck_size_reader.py": "6c2db7f992b7954e6c7c8f8e25c6222b42c43398f4dc4dd62bfcd7d338a78016",
+    "tests/test_truck_size_reader.py": "9c8e5ed8fe73bdb135766ffd5a343d4a81cd655aee044ed3fdd59fb64ec6eb3d",
     "me_rssm/sanity/watch_truck_size_gpu4.sh": "ab9e004777adaaed312d1368cb9800a20e69bfccd815fd09c1a4d1ada2697961"
   },
   "runtime_receipt": null,

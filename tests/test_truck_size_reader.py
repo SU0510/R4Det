@@ -101,6 +101,22 @@ def test_target_policy_tp_unrepairable_repairable_and_bound():
     assert out['out_of_bound'].tolist()[3]
 
 
+def test_nonempty_proposals_without_truck_gt_are_identity_negatives():
+    proposals = torch.tensor([[1., 2., -1., 2., 4., 2., .1],
+                              [3., 4., -1., 2.5, 5., 2.5, -.2]])
+    gt = torch.tensor([[0., 0., -1., 2., 4., 2., 0.]])
+    out = targets.build_targets(proposals, gt, torch.tensor([2]), bound=.7)
+    assert out['target_code'].shape == (2, 3)
+    assert torch.equal(out['target_code'], torch.zeros(2, 3))
+    assert not out['repairable'].any()
+    assert not out['original_tp'].any()
+    assert not out['out_of_bound'].any()
+    assert not out['source_iou'].any()
+    assert not out['teacher_iou'].any()
+    assert torch.equal(out['teacher_boxes'], torch.zeros(2, 7))
+    assert torch.equal(out['assigned_gt'], torch.zeros(2, dtype=torch.long))
+
+
 def test_score_strata_have_equal_mass():
     scores = torch.tensor([.001, .005, .02, .08, .12, .2, .3, .9])
     weights, strata = targets.score_stratum_weights(scores)

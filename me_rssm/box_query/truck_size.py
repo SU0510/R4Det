@@ -21,17 +21,18 @@ def _load_reader():
 reader = _load_reader()
 
 
-def empty_targets(device=None):
+def empty_targets(device=None, count=0):
+    """Return identity targets for every proposal, including no-GT frames."""
     device = device or torch.device('cpu')
     return dict(
-        target_code=torch.zeros((0, 3), device=device),
-        repairable=torch.zeros(0, dtype=torch.bool, device=device),
-        original_tp=torch.zeros(0, dtype=torch.bool, device=device),
-        out_of_bound=torch.zeros(0, dtype=torch.bool, device=device),
-        source_iou=torch.zeros(0, device=device),
-        teacher_iou=torch.zeros(0, device=device),
-        teacher_boxes=torch.zeros((0, 7), device=device),
-        assigned_gt=torch.zeros(0, dtype=torch.long, device=device))
+        target_code=torch.zeros((count, 3), device=device),
+        repairable=torch.zeros(count, dtype=torch.bool, device=device),
+        original_tp=torch.zeros(count, dtype=torch.bool, device=device),
+        out_of_bound=torch.zeros(count, dtype=torch.bool, device=device),
+        source_iou=torch.zeros(count, device=device),
+        teacher_iou=torch.zeros(count, device=device),
+        teacher_boxes=torch.zeros((count, 7), device=device),
+        assigned_gt=torch.zeros(count, dtype=torch.long, device=device))
 
 
 @torch.no_grad()
@@ -48,8 +49,12 @@ def build_targets(proposals, gt_boxes, gt_labels, bound=0.7):
     if bound <= 0:
         raise ValueError('dimension bound must be positive')
     truth = gt_boxes[gt_labels == 3]
-    if len(proposals) == 0 or len(truth) == 0:
+    if len(proposals) == 0:
         return empty_targets(proposals.device)
+    if len(truth) == 0:
+        # A real Truck proposal without a same-frame Truck GT is a hard
+        # negative: it must consume the sample while preserving identity.
+        return empty_targets(proposals.device, len(proposals))
 
     source_iou = reader.overlaps(proposals, truth).reshape(len(proposals), len(truth))
     raw_code = (truth[None, :, 3:6] / proposals[:, None, 3:6]).log()
