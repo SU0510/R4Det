@@ -26204,3 +26204,8 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 新controller `tools/run_pre_nms_parallel.py`封存commit源码，GPU5/6/7分别index%3=0/1/2，各680帧，Subset不截断原data_infos（保留N4历史）。每卡独立等两次空闲，先空闲可先开始。
 - 实查GPU567被其他用户任务各占约22.5GiB，未终止或挤占；当前为准备完毕、即将挂后台等待，不把排队记成执行。产物根目录`/data/lurui/work_dirs/pre_nms_safe_parallel_20261019`。
 - 合并工具核验三片来源/hash/state/parity、2040帧无重漏，且四目标GT identity与原报告过滤Other后完全一致。全量结果及GPU gate须以后续真实产物为准。
+
+
+### §127启动回执（UTC2026-10-19 03:13，北京时间11:13）
+- 已实际启动后台controller PID2794053，worker PID2794078/2794079/2794080；封存源码commit `2769962`。三个worker均已写出`waiting_for_idle`，GPU567各约22540MiB/100%，尚未开始GPU审计，未创建审计分片输出目录。
+- 状态文件：`pre_nms_safe_parallel_20261019/controller.status.json`、`gpu5/6/7.status.json`；有卡释放后自动开始对应680帧，三卡均释放可并行；完成后自动执行严格合并。不是长训，也不终止其他用户任务。
