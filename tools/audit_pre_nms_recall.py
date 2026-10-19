@@ -154,7 +154,7 @@ def summarize_iou_matrix(iou, pred_labels, pred_scores, gt_labels,
     )
 
 
-def pairwise_bottom_iou3d(prediction, target):
+def pairwise_bottom_iou3d(prediction, target, chunk_size=2048):
     """Compute an NxM bottom-centre 3D IoU matrix on the current device."""
     import torch
     from mmcv.ops import box_iou_rotated
@@ -166,20 +166,26 @@ def pairwise_bottom_iou3d(prediction, target):
     n, m = len(prediction), len(target)
     if not n or not m:
         return prediction.new_zeros((n, m))
-    a = prediction[:, None, :7].expand(n, m, 7).reshape(-1, 7)
-    b = target[None, :, :7].expand(n, m, 7).reshape(-1, 7)
-    bev = box_iou_rotated(
-        a[:, [0, 1, 3, 4, 6]].contiguous(),
-        b[:, [0, 1, 3, 4, 6]].contiguous(),
-        aligned=True, clockwise=True).reshape(n, m).clamp(0, 1)
-    area_a = a[:, 3] * a[:, 4]
-    area_b = b[:, 3] * b[:, 4]
-    inter_area = bev.reshape(-1) * (area_a + area_b) / (1 + bev.reshape(-1))
-    height = (torch.minimum(a[:, 2] + a[:, 5], b[:, 2] + b[:, 5]) -
-              torch.maximum(a[:, 2], b[:, 2])).clamp_min(0)
-    inter = inter_area * height
-    union = area_a * a[:, 5] + area_b * b[:, 5] - inter
-    return (inter / union.clamp_min(torch.finfo(torch.float32).tiny)).reshape(n, m).clamp(0, 1)
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be positive')
+    chunks = []
+    for start in range(0, n, chunk_size):
+        block = prediction[start:start + chunk_size]
+        a = block[:, None, :7].expand(len(block), m, 7).reshape(-1, 7)
+        b = target[None, :, :7].expand(len(block), m, 7).reshape(-1, 7)
+        bev = box_iou_rotated(
+            a[:, [0, 1, 3, 4, 6]].contiguous(),
+            b[:, [0, 1, 3, 4, 6]].contiguous(),
+            aligned=True, clockwise=True).reshape(len(block), m).clamp(0, 1)
+        area_a = a[:, 3] * a[:, 4]
+        area_b = b[:, 3] * b[:, 4]
+        inter_area = bev.reshape(-1) * (area_a + area_b) / (1 + bev.reshape(-1))
+        height = (torch.minimum(a[:, 2] + a[:, 5], b[:, 2] + b[:, 5]) -
+                  torch.maximum(a[:, 2], b[:, 2])).clamp_min(0)
+        inter = inter_area * height
+        union = area_a * a[:, 5] + area_b * b[:, 5] - inter
+        chunks.append((inter / union.clamp_min(torch.finfo(torch.float32).tiny)).reshape(len(block), m).clamp(0, 1))
+    return torch.cat(chunks, dim=0)
 
 
 def _decode_candidate_sets(head, cls_scores, bbox_preds, dir_preds, anchors, cfg):
@@ -383,6 +389,8 @@ def main():
     model.eval()
     model = MMDataParallel(model, device_ids=[args.gpu_id]).cuda(args.gpu_id).eval()
     head = model.module.pts_bbox_head
+    if head.iou_score_fusion or not head.use_sigmoid_cls:
+        raise ValueError('audit currently requires original sigmoid scores without quality fusion')
     loader = build_dataloader(dataset, samples_per_gpu=1, workers_per_gpu=args.workers,
                               dist=False, shuffle=False, seed=0)
     reports = []

@@ -26086,3 +26086,40 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 这次修复解决的是“质量头目标写错/评分链路未接入”的代码问题，不保证整体AP上升；它还没有解决训练期高质量正样本稀疏、匹配质量与最终NMS竞争、以及真实source seed泛化。
 - 下一步只能先跑**目标-only短训/小预算AP验证**，保持旧分类/框回归/分配不变；若通过，再单独跑`iou_negative_samples=128`覆盖消融，最后才在同一新权重上比较是否启用NMS前质量融合。禁止直接长训或把两个改动合并成一个“成功方案”。
 - 运行前必须补充计划中的source hash、实际训练epoch、fixed window ep12–16、全轮峰值值+epoch、best saved，并继续使用GPU5/6/7；本节没有这些AP数字。
+
+
+## 125. aligned-IoU目标-only四轮短训结束与夜间pre-NMS启动失败（2026-10-19）
+
+### 运行事实、配置与范围
+- 唯一研究变量为`iou_target_type: legacy_centerness → aligned_iou3d`；配置`me_rssm/configs/TJ4D-head_iou3d_short_20261018.py`，source为GP-MSF armA seed0 `epoch_16.pth`。
+- GPU5/6/7 DDP3、deterministic seed20261018、每卡batch2/累积2，AdamW初始lr=1.5e-4。`load_from`仅加载模型；optimizer/四轮Cosine和KL warmup重新起步，不是恢复source ep16原optimizer/schedule。没有matched legacy continuation对照，不能把短训净变化全部归因于质量target。
+- `iou_negative_samples=0`、`iou_score_fusion=False`，readout/OCGR不启用。AP仅检验辅助监督的间接训练效应，未检验质量参与排序的收益。
+- 实际日志`/data/lurui/work_dirs/head_iou3d_short_20261018/20261018_144000.log(.json)`。三rank runtime receipts均为completed/exit0；UTC 2026-10-18 19:21:08结束（北京时间10月19日03:21）。epoch1–4全部保存并有val。
+
+### 全部逐epoch曲线
+|ep|Overall 3D mod|BEV mod|Car strict|Truck strict|Ped loose|Cyc loose|
+|---|---:|---:|---:|---:|---:|---:|
+|1|39.3881|47.0429|43.3222|34.8040|32.0309|47.3953|
+|2|39.7982|47.3328|49.9887|31.8062|28.1700|49.2277|
+|3|40.9426|49.7823|49.7863|31.2047|31.5608|51.2187|
+|4|40.3418|48.2947|49.5336|31.0871|31.7998|48.9465|
+|实际窗口均值ep1–4 n=4|40.1177|48.1132|48.1577|32.2255|30.8904|49.1970|
+
+- **区间均值：实际ep1–4 n=4，40.1177**；fixed ep12–16不存在，不冒充正式成熟窗口。
+- **全轮峰值：40.9426 @ep3**（所有4条val）；**best saved：40.9426 @ep3**。
+- 静态source batch1参考42.1288；短训均值低2.0111、峰值低1.1862，但本次DDP验证与source batch1并非严格同协议，更没有配对续训对照，不能宣称该差值是新target的因果损失。
+
+### 训练动力学（每epoch取日志中的最后一次训练记录，不当作epoch平均）
+|ep|loss_iou|loss_cls|loss_bbox|loss_dir|total|grad_norm|clamp|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|1|0.085840|0.114870|0.252190|0.008090|0.761990|5.966940|0.948120|
+|2|0.081840|0.100110|0.236970|0.005470|0.826460|4.949610|0.978760|
+|3|0.071280|0.077280|0.182670|0.002960|0.796450|4.595680|0.996370|
+|4|0.069290|0.061180|0.136640|0.001620|0.808300|3.879490|0.996690|
+
+### 结论与执行事故
+- 本次短训**未显示AP提升**，不转长训；尚不能证明真实IoU监督无效，更不能把KL clamp直接解释为随机状态坍缩。质量排序能力未测，原始完整loss/val日志保留。
+- 夜间watcher在UTC 2026-10-18 19:22:02（北京时间03:22）确认GPU567空闲后调用smoke，但其`mkdir -p "$out"`先建目录，与审计入口`mkdir(exist_ok=False)`冲突，抛FileExistsError。没有成功执行32帧smoke、没有完整pre-NMS结果；GPU后续闲置，不能称完成夜间规划。
+- 原失败日志和目录完整保留于`/data/lurui/work_dirs/pre_nms_candidate_audit_20261019`，不覆盖、不伪造报告。
+- 补救：新增`tools/run_pre_nms_after_idle.sh`，receipt置于输出目录外、两次空闲检查、失败exit回执、只读commit源码快照隔离并发工作区修改；先32帧，再2040帧。IoU临时展开分块，避免全anchor×GT展开的无界临时内存。
+- 4项定向CPU回归通过；GPU smoke/全量审计状态以后续真实产物为准。本节无新增pre-NMS AP；诊断不产生训练窗口或峰值。

@@ -1483,3 +1483,6 @@
 - [ ] **后续机制验证（不直接上 Transformer）**：先在同一 checkpoint 上保持分支启用，做逐候选 residual 方向/幅度与定位误差、score、range、类别的可分离性诊断；只有发现可分离的有害修正，才预登记并训练 candidate-positive/quality gate 的 matched on/off 对照。若要检验原始 OCGR 的训练期净作用，必须跑 matched train-time ablation，不能再次用 inference-off 代替。现有同 seed 训练期 ep14 证据仍为 baseline `40.3853` vs OCGR `38.8429`（`−1.5424 AP`，n=1）。
 - **预登记文档**：`docs/geometry_conditioned_box_refinement_prereg_20261017.md`。
 - [x] **方向复核与梯度契约审计（2026-10-18）**：已核实 detach 不保护 coarse，补齐 ep12–15 同窗逐类对照并撤回 dense v1 高优先级判断；见 `docs/ocgr_v1_direction_audit_20261018.md`。未启动新训练；gate/Transformer 不作为默认下一步。
+
+- [x] **真实3D质量目标-only短训已完成（§125，2026-10-19）**：ep1–4均值40.1177、全轮峰值/best saved 40.9426@ep3，无提升信号、不转长训。
+- [ ] **pre-NMS夜间任务补跑（§125）**：原watcher目录冲突导致未执行；修复启动器后先32帧smoke再2040帧，只读快照，不占GPU0–4。未完成不得标PASS。
