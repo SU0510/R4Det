@@ -26123,3 +26123,11 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 原失败日志和目录完整保留于`/data/lurui/work_dirs/pre_nms_candidate_audit_20261019`，不覆盖、不伪造报告。
 - 补救：新增`tools/run_pre_nms_after_idle.sh`，receipt置于输出目录外、两次空闲检查、失败exit回执、只读commit源码快照隔离并发工作区修改；先32帧，再2040帧。IoU临时展开分块，避免全anchor×GT展开的无界临时内存。
 - 4项定向CPU回归通过；GPU smoke/全量审计状态以后续真实产物为准。本节无新增pre-NMS AP；诊断不产生训练窗口或峰值。
+
+
+### §125补记：pre-NMS补跑启动与32帧冒烟（北京时间2026-10-19 10:17）
+- 补跑controller PID2604445，来源commit `50a981e`；物理GPU6，独立源码快照，产物：`/data/lurui/work_dirs/pre_nms_candidate_audit_recovery_20261019`。
+- UTC02:16:20启动smoke，02:16:52完成；实际`report.json`为`status=complete,n_frames=32`，包含96个诊断GT；随后02:16:52自动启动2040帧full。此处只确认执行契约跑通，不把32帧结果当总体结论。
+- 当前full仍运行，未声称全量完成、未产生AP或新训练权重。区间均值：不适用（只读诊断，无epoch）；全轮峰值：不适用（无val AP epoch）。
+- 解释边界：报告名中的strict使用的是Car/Truck .5、Ped/Cyc .25混合阈值，不是全部类别strict；argmax类覆盖不等于真实多类别NMS资格；get_ann_info未复刻官方moderate忽略规则；pre到post包含阈值及max_num，不可单归因NMS；未做完整部署输出不变性门，尚不可据此宣称官方召回或定架构。
+- load_checkpoint报告unexpected buffers `cross_attention.offset_bounds,z_refs,_pos_enc`，保留原日志，解释full前需核对兼容路径。不将脚本完成自动等同指标有效。
