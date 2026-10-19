@@ -26131,3 +26131,41 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 当前full仍运行，未声称全量完成、未产生AP或新训练权重。区间均值：不适用（只读诊断，无epoch）；全轮峰值：不适用（无val AP epoch）。
 - 解释边界：报告名中的strict使用的是Car/Truck .5、Ped/Cyc .25混合阈值，不是全部类别strict；argmax类覆盖不等于真实多类别NMS资格；get_ann_info未复刻官方moderate忽略规则；pre到post包含阈值及max_num，不可单归因NMS；未做完整部署输出不变性门，尚不可据此宣称官方召回或定架构。
 - load_checkpoint报告unexpected buffers `cross_attention.offset_bounds,z_refs,_pos_enc`，保留原日志，解释full前需核对兼容路径。不将脚本完成自动等同指标有效。
+
+
+## 126. pre-NMS全量审计完成，但raw覆盖率数值失真；独立几何核验（2026-10-19）
+
+### 执行事实与性能口径
+- GPU6，来源commit `50a981e`隔离快照；同一GP-MSF armA seed0 ep16，不改权重/分数/部署配置。32帧smoke通过；full于UTC02:16:52启动、02:35:45结束（北京时间10:16:52–10:35:45），1133秒/18分53秒，controller exit0。
+- `full/report.json`实际2040帧、2040个唯一sample_idx、9081个GT（Ped999/Cyc2153/Car4361/Truck1404）。所有帧raw642816、pre1000；1823/2040帧最终输出达到300上限，不能把pre→post损失单归因于NMS。
+- 产物根目录 `/data/lurui/work_dirs/pre_nms_candidate_audit_recovery_20261019`：原始`full/report.json`及full.log不覆盖；派生`review_integrity_20261019.json`保留report hash、逐类/距离及完整性；`integrity_probe.py/.json/.log`和`integrity_1/2/3.pt`为真实首帧独立核验。
+- **区间均值：不适用（只读候选审计，无训练epoch）。全轮峰值：不适用（无正式val AP epoch）。无新增AP、无新权重、不启动长训。** source ep16是输入标识，不是本任务峰值。
+
+### 最关键发现：raw主结论不可使用
+- 原报告raw混合阈值几何覆盖93.7342%、raw→pre丢失2426GT，**这两项不作为有效结论**。全量中5460个GT的raw几何最优框同时出现IoU>.99、分类max score<1e-10；2个Car的raw max IoU为NaN，Car raw mean因此NaN。低分本身不使框无效，但触发了进一步真实几何核验。
+- 首帧复现：同一raw框的尺寸约`[482.0547,3.09046e-9,206.2106]`、z=-109.3213、yaw=-50.3439，被脚本对三个不同GT判为IoU约`.999764/.999947/.999645`。底层BEV overlap运算对极端退化矩形返回约1.3e6–3.9e6，脚本`clamp(0,1)`把数值错误变成合法满分，再由BEV IoU逆推交集，造成物理不可能重叠。
+- 独立物理上界（交集面积≤min面积，垂直交集≤共同高度）给出该框对应真实3D IoU最多`9.47365e-7/1.99207e-7/1.22526e-6`，与原近1结果矛盾。
+- 简单切换仓内`bbox_overlaps_3d`也不可靠：首帧raw得到8403/37411/NaN，说明不能用另一个核直接替换并称修复。此为极端全anchor数值处理/审计缺陷；没有证据据此认定高分检测框整体损坏，也不能凭背景框异常给部署加尺寸裁剪。
+- 用独立float64 polygon交集（Shapely）及严格交集上界剪枝，首帧raw真实最大IoU为`.383964/.701566/.669214`；原脚本为`.999764/.999947/.999645`。pre/post首帧最大IoU与独立polygon结果误差<4e-7。详见`integrity_float64_polygon.json`。这只核验一帧，不冒充全量独立核验。
+
+### pre/post原始统计（暂定证据，非正式AP）
+- 口径为逐GT“是否存在达到阈值的框”，非一对一匹配；Ped/Cyc .25、Car/Truck .5混合阈值，并非全类别strict，也未完整复刻官方moderate过滤。semantic仅argmax-class，不等于真实多类别NMS资格。pre/post未见max IoU非有限值，首帧独立计算通过；全量数值/部署parity门尚未完成，因此只作暂定证据。
+
+|类别|GT数|pre几何覆盖%|post几何覆盖%|pre argmax同类覆盖%|post argmax同类覆盖%|pre有/post无GT数|
+|---|---:|---:|---:|---:|---:|---:|
+|Pedestrian|999|63.0631|60.6607|53.9540|53.6537|24|
+|Cyclist|2153|76.7301|76.0334|76.6373|75.8941|15|
+|Car|4361|71.8872|64.8017|71.8872|63.5863|309|
+|Truck|1404|43.8034|38.1054|42.2365|36.5385|80|
+|按GT数micro总计|9081|67.0411|62.0967|65.1580|60.0815|449|
+
+|距离|GT数|pre几何覆盖%|post几何覆盖%|
+|---|---:|---:|---:|
+|0–20m|2567|83.8333|79.0027|
+|20–40m|3108|72.4903|67.0206|
+|≥40m|3406|49.4128|44.8620|
+
+### 机制判断与下一步边界
+- 暂定pre→post几何覆盖损失4.9444百分点、449GT；其中Car309/Truck80，占86.64%。支持优先核对Car/Truck的质量排序/后处理，但该差值不是可兑现AP收益、不是纯NMS损失、更不证明整体排序是最大瓶颈。
+- pre保留候选的Truck几何覆盖仍低43.8%，排序只能利用已有框，不能凭本次断言可解决全部几何缺口；raw已失真，因此无法区分“筛选前本就无好框”和“topK漏掉了好框”。
+- raw部分有效性门失败，不把完整执行标为整个审计PASS。下一必要步骤是数值安全的全量raw重算、输出不变性门与同协议检查；在此之前不据93.73%立新结构/Transformer或启动长训。已有质量权重的同权重排序off/on仍是独立待办，不冒充本次已完成。
