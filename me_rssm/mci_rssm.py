@@ -88,7 +88,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from mmcv.runner import auto_fp16
-from mmcv.cnn import ConvModule
+from mmcv.cnn import ConvModule, xavier_init
 
 from mmdet3d.models.builder import FUSION_LAYERS
 from mmdet3d.models.fusion_layers.rssm_fusion import (
@@ -185,6 +185,8 @@ class MeasurementConditionedInnovationRSSMFusion(
         conf_init_bias=2.0,
         dyn_init_bias=-2.0,
         state_init='zero',
+        use_next_frame_predictor=False,
+        pred_weight=1.0,
         norm_cfg=dict(type='BN', requires_grad=True),
         act_cfg=dict(type='ReLU', inplace=True),
         align_kernel_size=3,
@@ -276,6 +278,8 @@ class MeasurementConditionedInnovationRSSMFusion(
         self.dyn_init_bias = dyn_init_bias
         self.state_init = state_init
         self.gate_in_channels = gate_in_channels
+        self.use_next_frame_predictor = use_next_frame_predictor
+        self.pred_weight = pred_weight
 
         # ---- modality observations + confidence (bus consumers) --------
         if use_modality_obs:
@@ -345,6 +349,24 @@ class MeasurementConditionedInnovationRSSMFusion(
         # zero-init idempotently on later (mmcv-recursive) calls.
         self._mci_modules_built = True
 
+        # ---- next-frame predictor (single-variable addition for the
+        # MCI-Pred arm). Built AFTER all parent + MCI modules to preserve
+        # the inherited RNG stream and checkpoint key set. g(h_t, mu_p)
+        # -> e_hat_{t+1}; loss = smooth_l1(e_hat_{t+1}, sg(e_{t+1})).
+        # Default off (use_next_frame_predictor=False) keeps MCI-v2
+        # bitwise identical to its pretrained checkpoint.
+        self._pred_buffer = None
+        if use_next_frame_predictor:
+            pred_in = self.channels + self.latent_dim
+            self.next_frame_predictor = nn.Sequential(
+                ConvModule(
+                    pred_in, hidden_dim, 3, padding=1,
+                    norm_cfg=norm_cfg, act_cfg=act_cfg),
+                ConvModule(
+                    hidden_dim, self.latent_dim, 3, padding=1,
+                    norm_cfg=norm_cfg, act_cfg=None),
+            )
+
         self._init_mci_weights()
 
     # ------------------------------------------------------------------
@@ -400,6 +422,12 @@ class MeasurementConditionedInnovationRSSMFusion(
             with torch.no_grad():
                 self.dyn_conv.bias.fill_(self.dyn_init_bias)
             self.dyn_beta.data.zero_()
+        if getattr(self, 'next_frame_predictor', None) is not None:
+            # Xavier-init the last conv (matches BalancedPredictiveRSSMFusion).
+            # The first conv uses ConvModule's default init. Non-zero init is
+            # required: the predictor must produce a non-trivial e_hat_next
+            # from step 1 so the prior receives a prediction-supervision signal.
+            xavier_init(self.next_frame_predictor[-1], distribution='uniform')
 
     def init_weights(self):
         # Parent chain xavier-inits encoder/GRU/mu/logstd/output_proj and
@@ -417,6 +445,7 @@ class MeasurementConditionedInnovationRSSMFusion(
     def reset_state(self):
         super().reset_state()
         self._pending_obs_init = None
+        self._pred_buffer = None
 
     def reset_for_samples(self, mask):
         if self.h_init_conv is None:
@@ -634,6 +663,7 @@ class MeasurementConditionedInnovationRSSMFusion(
                     B, self.latent_dim, H, W, device=feat.device,
                     dtype=feat.dtype)
             self._pending_obs_init = None
+            self._pred_buffer = None
         elif (self._pending_obs_init is not None
                 and self.h_init_conv is not None
                 and self._pending_obs_init.shape[0] == B
@@ -749,6 +779,26 @@ class MeasurementConditionedInnovationRSSMFusion(
             stats['stat_obs_pred'] = obs_pred.detach()
             stats['stat_innovation_sq'] = \
                 innovation.square().mean().detach()
+
+        # ---- 7.5. Next-frame prediction supervision (MCI-Pred arm) -----
+        # g(h_t, mu_p) -> e_hat_{t+1}; loss = smooth_l1(prev_pred, sg(e_t)).
+        # Predicts the PLAIN encoded observation (e_t), not e_obs, to keep
+        # the predictor's job independent of the modality bus content.
+        # NOT gated by kl_scale: active from step 1 while KL ramps via
+        # KLScaleSchedulerHook. Dreamer V3's "warmup: 1000" pattern is on
+        # LR (linear warmup 1000 iters), not KL.
+        pred_loss = torch.zeros((), device=feat.device, dtype=feat.dtype)
+        if self.training and self.use_next_frame_predictor \
+                and self.pred_weight > 0:
+            e_hat_next = self.next_frame_predictor(
+                torch.cat([h_t, mu_p], dim=1))
+            if self._pred_buffer is not None:
+                pred_loss = F.smooth_l1_loss(
+                    self._pred_buffer, e_t.detach())
+            self._pred_buffer = e_hat_next
+        else:
+            self._pred_buffer = None
+        stats['stat_pred_loss'] = pred_loss.detach()
         if g_c is not None:
             stats['stat_gain_mean'] = g_c.mean().detach()
             stats['stat_gain_std'] = g_c.std().detach()
@@ -807,5 +857,7 @@ class MeasurementConditionedInnovationRSSMFusion(
         latent_loss = kl * self.kl_scale
         if obs_pred is not None and self.obs_pred_loss_weight > 0:
             latent_loss = latent_loss + self.obs_pred_loss_weight * obs_pred
+        if self.use_next_frame_predictor and self.pred_weight > 0:
+            latent_loss = latent_loss + self.pred_weight * pred_loss
 
         return output, reconstruction, latent_loss, h_t, z_t, stats
