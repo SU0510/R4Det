@@ -26913,3 +26913,63 @@ IoU-any>0.1子集的Spearman相关：
 - §131的63.53%仍只能称为旧诊断规则下的一对一候选匹配率，**不是官方AP召回或数学上限**。本轮official matching、PR与TP/FP/FN已补齐，不能再把它写成官方上限。
 - 下一项应转入预登记的类别条件化真实3D质量学习：冻结source，先只检验pre-topK选框，同一次前向比较基线/候选并跑完整81项AP；若选框无收益，不得直接开NMS quality fusion，也不直接启动RSSM重训。
 - 验证：新增`tests/test_decompose_official_ap.py`，5条定向测试通过（camera布局/yaw、BEV float32 self-IoU、空数组、status帧索引、transition新增TP），`py_compile`通过；本次无GPU占用、无模型/训练配置修改。
+## 134. Truck尺寸-only可学习修复16e机制筛：空GT target修复后仍无有效修复信号，机制门FAIL（2026-10-19，GPU4，单frozen source）
+
+### Hypothesis、配置与唯一变量
+- **Hypothesis**：冻结source与现有image+BEV reader取证路径，只学习Truck `w/l/h` 的可达修正，可以在保持score、bottom-xyz、yaw、label与NMS成员不变时，把真实未达标Truck proposal修过IoU 0.5；原TP和不可修复框学习identity。
+- 预登记：`docs/tj4d_truck_size_repair_prereg_20261020.md`；plan：`me_rssm/box_query/experiment_truck_size_repair_20261020.json`，sha256 `8ce8f1c4e0a4b0855253cd064181f30426f51970f0c40cffeb1b87de4fa8001d`。
+- 唯一变量：`BoxQueryReader.geometry_mode=dims`（3维 `log(w/w0),log(l/l0),log(h/h0)`，逐维hard bound 0.7）；source、image+BEV观测、score/xy/bottom-z/yaw、分类、NMS与topK均冻结或不变。
+- source：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`（sha256 `45722f38…`），source静态参考Overall 3D moderate `42.1288`。
+- 数据：sequence-proxy train screen cache 544帧；fit 432帧/20,306个真实Truck proposal，cal 112帧/4,488个；不使用val拟合或校准。实际fit每轮有431个非空optimizer step（一帧无Truck proposal，故不是plan名义上的432步）。
+- reader：`dim=128, layers=3, heads=4, image_levels=[0,1,2], use_image=true, use_radar=false`；16e cosine，AdamW `lr=3e-4`、wd `0.01`、grad clip `10`、seed `20261021`；source全模块eval且`no_grad`。
+
+### 空GT实现修复与运行事实
+- 首次watchdog正式启动后立即在“有真实Truck proposal、但同帧无Truck GT”的帧失败：target被错误返回为长度0，SmoothL1出现`50 vs 0`。这不是实验负结果。失败证据保留在`/data/lurui/work_dirs/truck_size_repair_short_gpu4_20261020/`。
+- 修复为每条proposal返回等长identity target，并同步覆盖calibration/full-val空GT诊断路径；commit `f462160`。全缓存只读审计：544帧、543个proposal帧、24,794条proposal/target、305个“有proposal但无同帧Truck GT”帧，target行数全部对齐；47项CPU契约测试通过。
+- retry1 preflight再次精确复现Overall `42.1288`；`PREFLIGHT_OK.json` sha256 `9416a533107b562c2fae393fbcf0fcf7f0429d51122bc160f5e7b1765b065a57`。
+- 正式retry：PID `308071`，物理GPU4（`CUDA_VISIBLE_DEVICES=4`），2026-10-19 18:33:34 UTC启动，16e耗时`821.6s`；GPU4观测约890 MiB占用，结束后回到7 MiB/0%。work dir：`/data/lurui/work_dirs/truck_size_repair_short_gpu4_20261020_retry1`。
+
+### 完整逐epoch fit/calibration曲线
+所有数字为该run原始`curve.json`；机制判决固定使用ep16，不按cal挑epoch。fit列固定为20,306 proposals / 146 repairable / 293 original TP / 5,794 out-of-bound，score strata `[15964,3855,219,268]`，故下表只列loss。
+
+| ep | fit loss | cal repaired | cal damaged | cal median ΔIoU | cal mean ΔIoU | score≥.25 Net TP | Truck cal AP | Δ vs source |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.001429078 | 0 | 0 | +0.002688080 | +0.002695220 | 0 | 90.2566 | 0.0000 |
+| 2 | 0.001301589 | 0 | 0 | +0.001175851 | +0.001160771 | 0 | 90.2566 | 0.0000 |
+| 3 | 0.001298438 | 0 | 0 | −0.000148311 | +0.000183454 | 0 | 90.2479 | −0.0087 |
+| 4 | 0.001293062 | 0 | 0 | +0.001532733 | +0.001832376 | 0 | 90.2566 | 0.0000 |
+| 5 | 0.001292544 | 0 | 0 | −0.003169745 | −0.002689304 | 0 | 90.0366 | −0.2200 |
+| 6 | 0.001287376 | 0 | 0 | +0.003289998 | +0.002749630 | 0 | 90.2566 | 0.0000 |
+| 7 | 0.001288823 | 0 | 0 | +0.000359476 | +0.000811609 | 0 | 90.2566 | 0.0000 |
+| 8 | 0.001275370 | 0 | 0 | +0.002449825 | +0.002749915 | 0 | 90.2566 | 0.0000 |
+| 9 | 0.001252008 | 0 | 0 | −0.009615719 | −0.007689913 | 0 | 89.7138 | −0.5428 |
+| 10 | 0.001254376 | 0 | 0 | −0.000019312 | +0.002276325 | 0 | 90.2479 | −0.0087 |
+| 11 | 0.001537077 | 0 | 0 | +0.001385123 | +0.001320988 | 0 | 90.2566 | 0.0000 |
+| 12 | 0.001247177 | 0 | 0 | +0.000061378 | +0.000597147 | 0 | 90.2566 | 0.0000 |
+| 13 | 0.001225889 | 0 | 0 | +0.004030436 | +0.009936572 | 0 | 90.2566 | 0.0000 |
+| 14 | 0.001150018 | 0 | 0 | +0.000889093 | +0.004500275 | 0 | 90.2566 | 0.0000 |
+| 15 | 0.001096944 | 0 | 0 | +0.000494659 | +0.006703058 | 0 | 90.2479 | −0.0087 |
+| 16 | 0.001023395 | 0 | 0 | +0.000485569 | +0.016892558 | 0 | 90.2479 | −0.0087 |
+
+cal固定为112帧/4,488个Truck proposal/30个可修复正例/113个原TP/1,390个out-of-bound；score≥0.25层每轮只有2个可修复正例、85个原TP。16轮中repair与damage始终为0，说明预测变化没有把任何真实样本跨过或跌破IoU门。
+
+### 统一口径与机制门
+- **正式主指标区间均值**：N/A。机制门失败，按预登记未运行2040帧full val，因此没有Overall 3D moderate的`S_ep12–16`均值、逐类别AP或正式全轮val峰值；不得用calibration AP冒充。
+- **calibration代理区间均值**：`S_ep12–16` Truck 3D strict calibration AP = `90.25312`，n=5，相对source `−0.00348`。
+- **calibration全轮峰值**：`90.2566 @ ep1`（ep1/2/4/6/7/8/11/12/13/14同值）；它不是正式val峰值，不参与主指标排名。
+- **best saved**：N/A。16个reader checkpoint均落盘，但未进入full val，不能定义正式val best saved。
+
+| 机制门 | 实测 | 判决 |
+|---|---:|---|
+| cal可修复数 ≥10 | 30 | PASS |
+| median size-IoU gain >0.05 | 0.000486 | FAIL |
+| score≥0.25 Net TP >0 | 0（2个可修复，0 repair，0 damage） | FAIL |
+| 原TP damage fraction ≤5% | 0/113 = 0% | PASS |
+| Truck cal AP不低于source | 90.2479 < 90.2566 | FAIL |
+
+### 结论与下一步
+- **当前Truck尺寸-only reader没有兑现可学习修复**：loss略降且最终mean IoU gain为正，但median仅`0.000486`，全部16轮无任何阈值跨越；增益集中在少数离群样本，不能写成Truck几何修复有效。
+- identity保持本身成功：原TP damage为0；但Truck calibration AP在ep16仍小幅低于source，且ep9曾出现`−0.5428`，没有稳定正向AP证据。
+- 预登记plan写fit/cal可修复正例为`949/168`，实际按落盘target契约和真实缓存得到`146/30`；该覆盖数字不可复现，属于plan/口径质量问题。即使不处理此差异，repair=0与AP不升已足以触发停止，不能用它反向挑选新阈值。
+- 按预登记停止当前尺寸-only路线：不跑full val，不改bound、epoch、采样、loss或cal阈值重跑，不据单点cal挑选checkpoint。若未来重开，必须先另立新预登记，先解释可修复覆盖与当前target契约的差异，并单独证明观测上存在可学习信号。
+- 证据：`curve.json`、`mechanism_gate.json`、`FAILED.json`、16个reader checkpoint及16组calibration AP均在上述work dir；本轮GPU4已释放，GPU5/6/7上的MCI任务未被改动。
