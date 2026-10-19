@@ -1,11 +1,17 @@
 # 2026-09-22 → 2026-10-19 汇报图包
 
-生成脚本：`tools/draw_progress_figures_20261019.py`
+生成脚本：
+
+- `tools/draw_progress_figures_20261019.py`：fig01–fig09
+- `tools/draw_experiment_tables_20261019.py`：fig10–fig14
+- `tools/draw_rssm_architecture_variants_20261019.py`：fig15–fig19
 
 重新生成：
 
 ```bash
 /home/lurui/envs/miniforge3/envs/r4det/bin/python tools/draw_progress_figures_20261019.py
+/home/lurui/envs/miniforge3/envs/r4det/bin/python tools/draw_experiment_tables_20261019.py
+/home/lurui/envs/miniforge3/envs/r4det/bin/python tools/draw_rssm_architecture_variants_20261019.py
 ```
 
 每张图同时提供 PNG（汇报直接插入）、PDF（矢量）、SVG（可再编辑）。
@@ -32,6 +38,34 @@
 | `fig07_pre_nms_funnel` | pre-NMS 候选漏斗：raw→topK→score→NMS→final 的 GT 覆盖率与逐阶段 GT loss | 瓶颈定位 / 负结果 | `docs/training_runs_full.md` §125–§129；覆盖率/loss 审计，不是 AP |
 | `fig08_mechanism_z_prior` | (a) z 干预 zero_z / prior_only / shuffle_z；(b) prior 与 persistence 的 next-frame R² 对比 | RSSM 机制诊断 | §49（z 干预）、§107.8/§107.9（三视界预测探针）；balanced v2 为 ep8 初步读数，run 仍在进行 |
 | `fig09_timeline` | 9/22→10/19 研究时间线：加模块 → 机制可证伪 → 找真瓶颈 | 开场或总结 | 各阶段代表数字来自对应 run；用于叙事，不替代明细表 |
+
+## 网络架构图（fig15–fig19）
+
+这组图与前面的结果图分开画：fig15 是六张卡片的总览，fig16–fig19 是当前几个
+单变量的细节图。版式沿用 `assets/r4det_rssm_adapted.png`：绿色 `h`、棋盘格 `z`、
+蓝色图像/编码器、紫色 prior/posterior/decoder、橙色“相对主线的结构变化”、
+红色检测头。时间展开的 Dreamer 风格三帧图仍以 `assets/r4det_rssm_adapted.png`
+为准；这里聚焦“每个变体改了哪一块”，不重复画 t−2/t−1/t 三帧。
+
+| 图 | 内容 | 讲法 / 注意事项 |
+|---|---|---|
+| `fig15_arch_overview` | 六卡总览：主线、GP-MSF、MCI-v2、BalancedPred、MCI-Pred、互补 readout | 一页讲清“共同骨架 + 每个实验只改哪一处”；适合作为方法页开头 |
+| `fig16_arch_gpmsf` | GP-MSF 前端细节：原生 P2–P4 / R0–R2 抽头、共享米制地址、双向采样、masked softmax、null/fallback、零初始化残差；RSSM/head 不变 | 强调 GP-MSF 只读当前帧原生层、预测深度与标定，不读 GT；BPTT0 与 arm A（BPTT1）只差时序反传深度 |
+| `fig17_arch_mci_v2` | MCI-v2 时序单元：Doppler/模态 bus；C1 Doppler 条件化偏移；C2 `e_obs = e_t + obs_proj([c_cam·e_cam, c_mot·e_mot])`；C3 动态 GRU 门；innovation posterior；correct/readout 两个可靠性门 | MCI-Pred 在同一张图里用虚线框标出：只多一个 `g(h_t, μ_p) → ê_{t+1}` 预测头；所有新增路径零初始化，action_dim=0 |
+| `fig18_arch_balanced_pred` | BalancedPredictive：KL balancing（`L_dyn` prior-only、`L_rep` posterior-only）、per-cell free-bits、下一帧预测；右侧列 v1/v2 的 schedule 差异 | 这是训练目标改动，不是新的时序结构；v1 用 `pred_weight=1.0` + KL ramp ep0–5，v2 用 `3.0` + KL 常数 1.0。两者都是单卡 12e screen，AP 不能与三卡主线直接排名 |
+| `fig19_arch_readout` | 冻结的类互补后处理：Car 图像几何头、Truck source-only 质量头、Ped/Cyc 原样保留，按类 merge 后再做官方 KITTI eval | 不是新检测器，也不是 RSSM 学术贡献；不重跑 NMS/topK，部署不读 GT。窗口 43.268 vs arm A source 42.129（+1.139），未过 +2 效应门 |
+
+注意：
+
+- 这些是结构示意图，不是逐层张量图；通道数、帧数、采样点数是标注，不是按比例画的。
+- `fig16` 的 GP-MSF 与 `fig17` 的 MCI-v2 都保留主线的 `output = x_t + output_proj(z_t)` 骨架；
+  图中只把新增/被替换的路径画成橙色。
+- `fig17` 的 `gate_in` 写作 `[c_cam, c_mot, |ν|]` 是简写：代码里 `|ν|` 先经过
+  `innovation_mag_conv`（1×1）降维，再与两个 confidence map 拼接。
+- `fig18` 的 `L_KL` 已经包含 `β_dyn/β_rep` 权重；per-cell free-bits 是
+  `Σ_c KL_c` 后按 cell clamp 到 1.0 nat，再除以 `latent_dim`。
+- `fig19` 的 `+1.139` 是对固定 arm A source 的窗口差，不是对主线的差；
+  同一 val 已被查看，且是 post-hoc 类互补组合，不能写成独立验证。
 
 ## 汇报时建议的主线
 
