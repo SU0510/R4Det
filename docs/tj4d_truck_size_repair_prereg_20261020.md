@@ -1,8 +1,8 @@
-# Truck 尺寸-only 可学习修复：预登记（2026-10-20，训练前，0 GPU）
+# Truck 尺寸-only 可学习修复：预登记（2026-10-20，GPU4 preflight 已过，16e 待启动）
 
 ## 0. 状态与边界
 
-本文件只冻结假设、唯一干预、数据契约、运行预算与停止门；**没有启动训练、没有新增全量 AP，也不能把预登记当成实验结果**。执行前还必须补入实际实现 SHA、缓存 manifest SHA 和 runtime receipt；在 GPU5/6/7 被 MCI-Pred 占用期间不排队抢卡。
+本文件冻结假设、唯一干预、数据契约、运行预算与停止门。实现已补齐并完成 CPU 契约测试；用户明确授权使用空闲 GPU4，watchdog 以 `<=1024 MiB` 且 `<=5%` 为启动门，不触碰 GPU5/6/7 的 MCI-Pred。GPU4 preflight 已通过：544 帧缓存与 split/source 契约成立，zero-code 对真实 reader 前向逐位 identity，缓存 source 预测精确复现 Overall 42.1288。runtime receipt：`/data/lurui/work_dirs/truck_size_repair_preflight_20261020/runtime_receipt.json`（sha256 `8de64683f2d25798f552f79590551466ab656eb8bd9e380eda59ce9c7e7261f0`）；完成回执：`/data/lurui/work_dirs/truck_size_repair_preflight_20261020/PREFLIGHT_OK.json`（sha256 `8bd11ad00dca32df518143e4eeff0153703719c117fc43e6b1e8ca40193cfb0a`）。正式 16e 训练启动后由新 runtime receipt 记录 PID/设备/占用；预登记本身仍不是实验结果。
 
 固定参考：
 
@@ -11,7 +11,7 @@
 - 序列代理 split：`docs/box_query_v1_split_20261018.json`，sha256 `a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1`；
 - source batch1 静态参考：Overall 3D moderate `42.1288`，Car strict `52.1199`，Truck strict `32.1592`，Ped/Cyc moderate loose `32.3719 / 51.8644`。
 
-本轮只针对 **argmax label 为 Truck 的 source 检测**；不分类、不恢复候选、不改 score、不改 NMS、不改 xy/yaw/中心高度，也不改 RSSM/prior/fusion。
+本轮只针对 **argmax label 为 Truck 的 source 检测**；不分类、不恢复候选、不改 score、不改 NMS、不改 xy/yaw/bottom-z，也不改 RSSM/prior/fusion。
 
 ## 1. 为什么不能直接重复“尺寸分支”
 
@@ -33,11 +33,11 @@
 2. “现有共享 reader 的 dims 输出能兑现”**不成立**：Truck 仅约 +0.08 AP，且 image 臂 Car 同时回退；折算 Overall 接近 0。
 3. 已有约 +1.1 AP 的强 reader 主要来自 Car 几何与 Truck 质量重评分，不能把它的收益回填成尺寸修复成功。
 
-所以本轮不是“再跑一遍 v1 dims 分支”，而是只检验一个新的目标策略：**只对固定中心/xy/yaw 下确实可由尺寸越过 0.5 的真实 Truck proposal 学习尺寸；原 TP 和不可修复框必须学成 no-op。**
+所以本轮不是“再跑一遍 v1 dims 分支”，而是只检验一个新的目标策略：**只对固定 xy/bottom-z/yaw 下确实可由尺寸越过 0.5 的真实 Truck proposal 学习尺寸；原 TP 和不可修复框必须学成 no-op。**
 
 ## 2. Hypothesis 与可证伪预测
 
-**H-size**：冻结 source 和现有观测路径，类别条件化的尺寸-only reader 能从真实 proposal 的局部 image/BEV 观测中学到可泛化的 Truck `w/l/h` 修正；在保持 score、中心、xy、yaw、NMS 输出集合不变时，官方 Truck AP 提升且不损伤原 TP。
+**H-size**：冻结 source 和现有观测路径，类别条件化的尺寸-only reader 能从真实 proposal 的局部 image/BEV 观测中学到可泛化的 Truck `w/l/h` 修正；在保持 score、xy、bottom-z、yaw、NMS 输出集合不变时，官方 Truck AP 提升且不损伤原 TP。
 
 证伪条件：
 
@@ -50,15 +50,16 @@
 ### 3.1 模型/输入
 
 - 复用 `BoxQueryReader` 的 image+BEV 取证路径与目标类 token；不新加 raw radar、全局 Transformer、RSSM 或 fusion 变量。
-- 输出 code 从 4 维缩为 3 维，仅表示 `log(w/w0), log(l/l0), log(h/h0)`；**z、中心、xy、yaw 永远为 identity**。
-- 尺寸总变化沿用 v1 的逐维 bound `0.7`（约 2.01× 上限）；GT 目标超出 bound 的 proposal 归为不可修复并学 no-op，不裁剪成一个永远到不了 GT 的正样本。
+- 输出 code 从 4 维缩为 3 维，仅表示 `log(w/w0), log(l/l0), log(h/h0)`；**LiDAR bottom-centre x/y/z、yaw 永远为 identity**。`w/l/h` 改变高度时，派生 3D gravity-centre z 会随 `h/2` 改变，这是尺寸-only codec 的必然结果，不另加 z 预测。
+- 训练前只读覆盖检查：fit 432 帧有 20,306 个真实 Truck 输出，其中 949 个可修复；cal 112 帧有 4,488 个，其中 168 个可修复。若改成“固定 gravity-centre z”则在相同真实输出上可修复正例为 0，因此该错误口径被显式排除。
+- 尺寸 log-ratio 逐维硬 bound 为 `0.7`（约 2.01× 上限）；GT 目标超出任一分量 bound 的 proposal 归为不可修复并学 no-op，不裁剪成一个永远到不了 GT 的正样本。zero code 对 kernel/输出均逐位 identity。
 - 推理只处理 `labels_3d == Truck(3)` 的 source 输出；Car/Ped/Cyc 的框、score、label 必须逐位不变。
 
 ### 3.2 真实 proposal 与 teacher 选择
 
 只使用真实 source 输出，不使用 GT 插框或合成扰动框：
 
-1. 对每个 Truck proposal，在同一帧同类 GT 中寻找“仅替换 w/l/h、保持中心/xy/yaw”后 3D IoU 最高的 GT；
+1. 对每个 Truck proposal，在同一帧同类 GT 中寻找“仅替换 w/l/h、保持 bottom-z/xy/yaw”后 3D IoU 最高的 GT；
 2. 若 source 原框对该 GT 已经 `IoU >= 0.5`，target 固定为 identity；
 3. 若 GT 尺寸的 log ratio 超出 `0.7` bound，target 固定为 identity；
 4. 若 bounded GT 尺寸仍不能使 IoU `>= 0.5`，target 固定为 identity；
@@ -80,9 +81,9 @@
 
 ### 3.4 训练预算
 
-- 单卡 GPU5，仅在 GPU5/6/7 的 MCI-Pred 结束后启动；不占 GPU4。
+- 单卡物理 GPU4；用户已明确授权，watchdog 等到 `<=1024 MiB` 且 `<=5%` 后启动，GPU5/6/7 上的 MCI-Pred 保持不动。
 - 16 个 reader epoch，`S_ep=1..16`，默认窗口 `S_ep12–16`；
-- 189 optimizer steps/epoch、batch 256、AdamW `lr=3e-4`、`weight_decay=0.01`、grad clip 10；
+- 432 optimizer steps/epoch（每帧一个真实缓存帧 step）、单步最多 batch 256 个真实 Truck proposal、AdamW `lr=3e-4`、`weight_decay=0.01`、grad clip 10；
 - seed `20261021`，deterministic；
 - source 全模块 `eval()`、BN 冻结、`no_grad`；只有 reader 参数接受梯度；
 - 先只在 112 帧 train-calibration 做机制门，通过后才花 2040 帧 val 前向。

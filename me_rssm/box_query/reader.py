@@ -3,6 +3,7 @@
 Independent of the detector registry, so geometry/gradient contracts run on CPU.
 Boxes use LiDAR bottom-centre [x,y,z,w,l,h,yaw]; only z-centre/w/l/h change.
 """
+import copy
 import math
 import torch
 from torch import nn
@@ -24,6 +25,16 @@ def update_boxes(original, code, bounds):
     bottom = bottom - (dims[:, 2] - original[:, 5]) * 0.5
     return torch.cat((original[:, :2], bottom[:, None], dims,
                       original[:, 6:]), dim=-1)
+
+
+def update_box_dimensions(original, code, bounds):
+    """Bounded w/l/h-only update with bottom-centre z, xy and yaw unchanged."""
+    if code.shape != (len(original), 3):
+        raise ValueError('dimension code must have shape [N, 3]')
+    bound = code.new_tensor(bounds)
+    delta = code.clamp(min=-bound, max=bound)
+    dims = original[:, 3:6] * delta.exp()
+    return torch.cat((original[:, :3], dims, original[:, 6:]), dim=-1)
 
 
 def local_points(boxes, relative):
@@ -88,14 +99,14 @@ def overlaps(boxes, gt, three_d=True):
 
 
 class EvidenceLayer(nn.Module):
-    def __init__(self, dim, heads):
+    def __init__(self, dim, heads, code_size=4):
         super().__init__()
         self.attention = nn.MultiheadAttention(dim, heads, dropout=0., batch_first=True)
         self.norm1 = nn.LayerNorm(dim)
         self.norm2 = nn.LayerNorm(dim)
         self.ffn = nn.Sequential(nn.Linear(dim, dim * 2), nn.GELU(),
                                  nn.Linear(dim * 2, dim))
-        self.delta = nn.Linear(dim, 4)
+        self.delta = nn.Linear(dim, code_size)
         nn.init.zeros_(self.delta.weight)
         nn.init.zeros_(self.delta.bias)
 
@@ -115,15 +126,19 @@ class BoxQueryReader(nn.Module):
                  radar_channels=5, radar_points=32, radar_xy_expand=1.5,
                  target_classes=(2, 3), use_image=True, use_radar=True,
                  bounds=(1., .7, .7, .7), assign_bev_iou=.15,
-                 quality_weight=.5):
+                 quality_weight=.5, geometry_mode='full'):
         super().__init__()
         if not set(target_classes).issubset({2, 3}) or len(target_classes) != 2:
             raise ValueError('v1 requires the TJ4D Car=2 / Truck=3 isolation contract')
         if dim % heads or num_layers < 1 or radar_points < 1:
             raise ValueError('invalid decoder dimensions')
-        if radar_channels < 3 or len(bounds) != 4 or min(bounds) <= 0:
+        if geometry_mode not in ('full', 'dims'):
+            raise ValueError('geometry_mode must be full or dims')
+        code_size = 4 if geometry_mode == 'full' else 3
+        if radar_channels < 3 or len(bounds) != code_size or min(bounds) <= 0:
             raise ValueError('invalid radar/code dimensions')
         self.pc_range, self.bounds = tuple(pc_range), tuple(bounds)
+        self.geometry_mode, self.code_size = geometry_mode, code_size
         self.target_classes = tuple(target_classes)
         self.image_levels = tuple(image_levels)
         self.radar_channels, self.radar_points = radar_channels, radar_points
@@ -144,8 +159,9 @@ class BoxQueryReader(nn.Module):
         self.offset = nn.Linear(dim, 27 * 3)
         nn.init.zeros_(self.offset.weight)
         nn.init.zeros_(self.offset.bias)
-        self.layers = nn.ModuleList([EvidenceLayer(dim, heads) for _ in range(num_layers)])
-        self.quality_layer = EvidenceLayer(dim, heads)
+        self.layers = nn.ModuleList([EvidenceLayer(dim, heads, code_size)
+                                     for _ in range(num_layers)])
+        self.quality_layer = EvidenceLayer(dim, heads, code_size)
         # quality_layer.delta is deliberately absent from the optimization graph.
         del self.quality_layer.delta
         self.quality_head = nn.Linear(dim, 1)
@@ -224,12 +240,14 @@ class BoxQueryReader(nn.Module):
         if not all(int(c) in self.target_classes for c in labels.unique()):
             raise ValueError('non-target class entered geometry decoder')
         query = self._query(boxes, scores, labels)
-        refined, code, stages = boxes, boxes.new_zeros((len(boxes), 4)), []
+        refined, code, stages = boxes, boxes.new_zeros((len(boxes), self.code_size)), []
         for layer in self.layers:
             tokens, valid = self._tokens(refined, query, observation)
             query, step = layer(query, tokens, valid)
             code = code + step
-            refined = update_boxes(boxes, code, self.bounds)
+            refined = (update_boxes(boxes, code, self.bounds)
+                       if self.geometry_mode == 'full'
+                       else update_box_dimensions(boxes, code, self.bounds))
             stages.append(refined)
         # Score original/refined using the SAME observer and same depth, not
         # incomparable quality heads before/after different decoder layers.
@@ -261,13 +279,17 @@ class BoxQueryReader(nn.Module):
                 targets = proposals
         geometry = zero
         if positive.any():
-            target_code = torch.cat(((box_centres(targets)[:, 2:3] -
-                                      box_centres(proposals)[:, 2:3]) / proposals[:, 5:6],
-                                      (targets[:, 3:6] / proposals[:, 3:6]).log()), -1)
+            target_code = ((targets[:, 3:6] / proposals[:, 3:6]).log()
+                           if self.geometry_mode == 'dims' else
+                           torch.cat(((box_centres(targets)[:, 2:3] -
+                                       box_centres(proposals)[:, 2:3]) / proposals[:, 5:6],
+                                      (targets[:, 3:6] / proposals[:, 3:6]).log()), -1))
             for stage in result['stages']:
-                predicted = torch.cat(((box_centres(stage)[:, 2:3] -
-                                        box_centres(proposals)[:, 2:3]) / proposals[:, 5:6],
-                                        (stage[:, 3:6] / proposals[:, 3:6]).log()), -1)
+                predicted = ((stage[:, 3:6] / proposals[:, 3:6]).log()
+                             if self.geometry_mode == 'dims' else
+                             torch.cat(((box_centres(stage)[:, 2:3] -
+                                         box_centres(proposals)[:, 2:3]) / proposals[:, 5:6],
+                                        (stage[:, 3:6] / proposals[:, 3:6]).log()), -1))
                 # Equal per-class averages avoid Car count swallowing Truck.
                 active = []
                 for cls in self.target_classes:
@@ -308,6 +330,35 @@ def refine_result(reader, baseline, observation, mode='geometry', quality_margin
     output['boxes_3d'] = original.clone()
     output['boxes_3d'].tensor[indices.to(original.tensor.device)] = chosen.to(original.tensor.device)
     # Scores and labels remain bitwise identical, including target classes.
+    return output, (result, tensor[indices], labels[indices])
+
+
+@torch.no_grad()
+def refine_truck_dimensions(reader, baseline, observation):
+    """Apply a dims-only reader to Truck slots; all other slots stay bit-exact."""
+    if reader.geometry_mode != 'dims':
+        raise ValueError('Truck size repair requires a dims-only reader')
+    original = baseline['boxes_3d']
+    tensor = original.tensor.to(observation['bev'].device).float()
+    labels = baseline['labels_3d'].to(observation['bev'].device)
+    scores = baseline['scores_3d'].to(observation['bev'].device).float()
+    indices = (labels == 3).nonzero(as_tuple=False).flatten()
+    if not len(indices):
+        return baseline, None
+    result = reader(tensor[indices], scores[indices], labels[indices], observation)
+    output = dict(baseline)
+    output['boxes_3d'] = original.clone() if hasattr(original, 'clone') else copy.copy(original)
+    if not hasattr(output['boxes_3d'], 'clone'):
+        output['boxes_3d'].tensor = original.tensor.clone()
+    output['boxes_3d'].tensor[indices.to(original.tensor.device)] = (
+        result['boxes'].to(original.tensor.device))
+    if not torch.equal(output['labels_3d'], baseline['labels_3d']):
+        raise RuntimeError('size repair changed labels')
+    if not torch.equal(output['scores_3d'], baseline['scores_3d']):
+        raise RuntimeError('size repair changed scores')
+    protected = labels != 3
+    if not torch.equal(tensor[protected], output['boxes_3d'].tensor.to(tensor.device)[protected]):
+        raise RuntimeError('size repair changed protected classes')
     return output, (result, tensor[indices], labels[indices])
 
 

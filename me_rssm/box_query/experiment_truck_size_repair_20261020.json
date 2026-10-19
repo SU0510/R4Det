@@ -2,7 +2,7 @@
   "name": "tj4d_truck_size_only_repairable_reader",
   "version": 1,
   "registered_utc": "2026-10-19T17:07:35Z",
-  "status": "preregistered_not_implemented",
+  "status": "gpu4_preflight_passed_ready_to_watchdog",
   "prereg": "docs/tj4d_truck_size_repair_prereg_20261020.md",
   "source_checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
   "source_checkpoint_sha256": "45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1",
@@ -21,21 +21,46 @@
   "existing_dims_only_counterfactual": {
     "evidence": "/data/lurui/work_dirs/box_query_v1_offline_audit_20261018/components.json",
     "sha256": "0678d73a9bebc839d6f963751ff644a959f7901a17ce65aa66a9d87fa49e8c09",
-    "window": [12, 16],
+    "window": [
+      12,
+      16
+    ],
     "n": 5,
-    "image": {"car_ap": 52.03108298911079, "truck_ap": 32.23605707299619},
-    "both": {"car_ap": 52.22801871223568, "truck_ap": 32.24559309813482}
+    "image": {
+      "car_ap": 52.03108298911079,
+      "truck_ap": 32.23605707299619
+    },
+    "both": {
+      "car_ap": 52.22801871223568,
+      "truck_ap": 32.24559309813482
+    }
   },
   "hypothesis": "A Truck-only size reader trained with reachable repairable positives and identity preservation can improve official Truck AP at fixed score, centre, xy, yaw and NMS membership.",
   "treatment": {
-    "classes": [3],
-    "geometry_output": ["log_w_ratio", "log_l_ratio", "log_h_ratio"],
-    "fixed": ["x", "y", "centre_z", "yaw", "score", "label", "NMS_membership", "topK"],
-    "bounds_log_ratio": [0.7, 0.7, 0.7],
+    "classes": [
+      3
+    ],
+    "geometry_output": "log_w_ratio/log_l_ratio/log_h_ratio, hard-clamped to bounded log ratio",
+    "fixed": [
+      "x",
+      "y",
+      "bottom_z",
+      "yaw",
+      "score",
+      "label",
+      "NMS_membership",
+      "topK"
+    ],
+    "bounds_log_ratio": [
+      0.7,
+      0.7,
+      0.7
+    ],
     "teacher": "Bounded GT w/l/h at unchanged centre/xy/yaw, only when source IoU<0.5 and size-only GT IoU>=0.5; source TP and unrepairable cases use identity.",
     "negative_policy": "All non-repairable real Truck proposals, including low-score false positives and background frames, regress to identity.",
     "sampling": "Real source proposals only; equal probability mass across score strata <.01, .01-.1, .1-.25, >=.25; no GT perturbation.",
-    "observation": "Existing frozen image+BEV reader path; no raw radar, fusion, RSSM or global transformer change."
+    "observation": "Existing frozen image+BEV reader path; no raw radar, fusion, RSSM or global transformer change.",
+    "centre_clarification": "LiDAR bottom-centre z is fixed; the derived 3D gravity-centre z moves only when w/l/h height changes. A gravity-centre-preserving codec produced zero repairable real proposals and is explicitly excluded."
   },
   "data": {
     "fit_frames": 432,
@@ -43,19 +68,46 @@
     "split_scope": "sequence-proxy train fit/calibration from docs/box_query_v1_split_20261018.json",
     "validation_used_for_fit_or_calibration": false,
     "post_nms": true,
-    "top1000_outside_candidates_required": false
+    "top1000_outside_candidates_required": false,
+    "preflight_repairable": {
+      "screen_fit": 949,
+      "screen_calibration": 168,
+      "fit_truck_total": 20306,
+      "calibration_truck_total": 4488
+    }
   },
   "budget": {
-    "gpu": 5,
-    "gpu_policy": "only after GPU5/6/7 are released by MCI-Pred; never GPU4",
+    "gpu": 4,
+    "gpu_policy": "user-authorized physical GPU4; watchdog waits for <=1024 MiB and <=5% utilization; GPU5/6/7 untouched",
     "epochs": 16,
-    "comparison_window": [12, 16],
-    "steps_per_epoch": 189,
+    "comparison_window": [
+      12,
+      16
+    ],
+    "steps_per_epoch": 432,
     "batch": 256,
     "lr": 0.0003,
     "weight_decay": 0.01,
     "grad_clip": 10.0,
-    "seed": 20261021
+    "seed": 20261021,
+    "save_epochs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
   },
   "mechanism_gate": {
     "min_repairable_truck": 10,
@@ -81,6 +133,106 @@
     "not independent detector seed or held-out-data confirmation",
     "not proof of RSSM contribution"
   ],
-  "implementation_sha256": null,
-  "runtime_receipt": null
+  "implementation_sha256": {
+    "me_rssm/box_query/reader.py": "0860809afa0724feea2f8b9ff713415c5dd7f09b9bd908113c204f2722966115",
+    "me_rssm/box_query/truck_size.py": "94ed813369126b1be5407a0499eed6f6848f8506566cd6bd603c7f09645d9d3d",
+    "tools/train_truck_size_reader.py": "838b002f242b425e9729d49e88f023c1a069c3c7b6625621a4b539796419346c",
+    "tests/test_truck_size_reader.py": "97e7ba1406202b2bfea2711197497794cc2a2df7769f4f1d821d7fdd5cec9648",
+    "me_rssm/sanity/watch_truck_size_gpu4.sh": "ab9e004777adaaed312d1368cb9800a20e69bfccd815fd09c1a4d1ada2697961"
+  },
+  "runtime_receipt": null,
+  "source_config": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+  "source_snapshot": "/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source",
+  "source_epoch": 16,
+  "expected_source_parameter_sha256": "f270d086cd363ae663cb9a9740353d6f0d82243038b93b5ef85b2a7e650a7225",
+  "source_ap_tolerance": 0.0002,
+  "source_cache_manifest_sha256": "c9fee72c23e097a695d5a4f430459d5c4cfaa140d709a9288dc7a2c5183ef0e8",
+  "source_cache_plan_sha256": "d022a7096121747e71301227035cc560a2a16a42c135d25d5b3726fb00f3656a",
+  "input_sha256": {
+    "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py": "3412f57f8a6b22815ce629b9e40096aefb260b6e2b682ad1e0dc84c4e4abbdf1",
+    "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth": "45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1",
+    "data/TJ4D/TJ4D_infos_val.pkl": "8c27e699d11fc07204d8802a54819d11114905dc74782122da41b3510e4f9af6",
+    "docs/box_query_v1_split_20261018.json": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
+    "/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source/tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
+    "/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source/mmdet3d/models/detectors/R4Det.py": "d00f4895c81c226b7e363221338dc1c6909da57f72130672fcec24572e6fd3d3",
+    "/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source/mmdet3d/models/dense_heads/anchor3d_head.py": "9a6dafff2458505150c0c5f98c83d56b8740cc30f74e2837af439bde9585626b",
+    "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/prepare/val_predictions/manifest.json": "d67bb076c5f11946b340617f1c4104a152f9953325b50f598a374a80fe6e073b",
+    "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/prepare/val_predictions/predictions.pt": "d9fc3632f852537c40861785749cca0bfb70b4d32af392ec551069799f6b68b2"
+  },
+  "source_reader": {
+    "bev_channels": 256,
+    "image_channels": 256,
+    "dim": 128,
+    "num_layers": 3,
+    "heads": 4,
+    "image_levels": [
+      0,
+      1,
+      2
+    ],
+    "pc_range": [
+      0.0,
+      -39.68,
+      -4.0,
+      69.12,
+      39.68,
+      2.0
+    ],
+    "radar_channels": 5,
+    "radar_points": 32,
+    "radar_xy_expand": 1.5,
+    "target_classes": [
+      2,
+      3
+    ],
+    "use_image": true,
+    "use_radar": true,
+    "bounds": [
+      1.0,
+      0.7,
+      0.7,
+      0.7
+    ],
+    "assign_bev_iou": 0.15,
+    "quality_weight": 0.5,
+    "geometry_mode": "full"
+  },
+  "reader_type": {
+    "bev_channels": 256,
+    "image_channels": 256,
+    "dim": 128,
+    "num_layers": 3,
+    "heads": 4,
+    "image_levels": [
+      0,
+      1,
+      2
+    ],
+    "pc_range": [
+      0.0,
+      -39.68,
+      -4.0,
+      69.12,
+      39.68,
+      2.0
+    ],
+    "radar_channels": 5,
+    "radar_points": 32,
+    "radar_xy_expand": 1.5,
+    "target_classes": [
+      2,
+      3
+    ],
+    "use_image": true,
+    "use_radar": false,
+    "bounds": [
+      0.7,
+      0.7,
+      0.7
+    ],
+    "assign_bev_iou": 0.15,
+    "quality_weight": 0.5,
+    "geometry_mode": "dims"
+  },
+  "source_predictions": "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/prepare/val_predictions"
 }
