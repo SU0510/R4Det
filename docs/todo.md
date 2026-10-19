@@ -1489,9 +1489,11 @@
 - [x] **pre-NMS数值修复与CPU回放（§127）**：float64直接裁剪替代失败IoU核，真实首帧raw/pre/post与独立GEOS一致；17项回归通过，纠正164个Other混入总体。
 - [x] **pre-NMS三卡全量安全重算/有效性门（§127–128）**：GPU567各680帧、2040帧完整合并；277461对独立几何核验max误差<3e-8、21次forward parity、首尾state/GT类别距离计数/帧无重漏门通过。raw→topK损失1551GT，NMS几何/同类资格损失332/500，最终300再损96/76；Truck raw覆盖51.4957%。不是正式AP；下一步同checkpoint候选预算正式AP门，未自动长训。
 
-- [x] **ep16候选预算正式AP对照执行完成（§129；历史精确复现门未通过）**：1000/3000/6000 AP=42.1288/42.1543/42.1535，Δ=+0.0255/+0.0247，无明显收益，不改默认预算/不长训。2040帧/输入hash/state门通过；历史42.1124未精确复现，81项不一致，原因待定位。CPU复核新增同类几何覆盖189/192GT却未兑现AP；后续按官方matcher解释覆盖/AP缺口，不能当显著改进。
+- [x] **ep16候选预算正式AP对照执行完成（§129）**：1000/3000/6000 AP=42.1288/42.1543/42.1535，Δ=+0.0255/+0.0247，无明显收益，不改默认预算/不长训。2040帧/输入hash/state门通过；历史42.1124已核实为batch4完整回放、42.1288为batch1基线，均按对应batch协议复现，不再是未解释差异。CPU复核新增同类几何覆盖189/192GT却未兑现AP；后续由§133官方matcher解释。
 
-- [x] **topK300/500/1000同前向正式AP对照（§130，完成且无收益）**：GPU567各680帧、合计2040次source forward共享三预算；AP=41.9491/42.0699/42.1288，缩小Δ=−0.1797/−0.0589，四主类均未升。21次额外parity、帧序/唯一性/state/hash门通过；1000与§129的81项完全一致，历史42.1124复现仍未解决。保留1000，停止预算扫描，不长训；下一步官方matcher归因而非coverage代替AP。
+- [x] **topK300/500/1000同前向正式AP对照（§130，完成且无收益）**：GPU567各680帧、合计2040次source forward共享三预算；AP=41.9491/42.0699/42.1288，缩小Δ=−0.1797/−0.0589，四主类均未升。21次额外parity、帧序/唯一性/state/hash门通过；1000与§129的81项完全一致。历史42.1124已核实为batch4完整回放、42.1288为batch1基线。保留1000，停止预算扫描，不长训；下一步官方matcher归因而非coverage代替AP。
 - [x] **pre-NMS官方一对一匹配/score-quality/Truck几何归因（§131，GPU3只读完成）**：2040帧、官方moderate 8523；pre/after/post有效TP=5984/5491/5415（post候选空间上限63.53%，非AP），NMS损493、最终max_num损76。分类score非全局失效（IoU>0.1的Spearman=0.5491，GT-class score=0.6996），但现有legacy quality分支在Ped/Cyc显著变差、在Truck明显更好，不能全局开`iou_score_fusion`。Truck raw未覆盖531：仅换尺寸/height/length通过69.30%/45.95%/31.07%，换xy+尺寸94.54%，且40.11%最佳框argmax为Car。下一步另立类别条件化真实IoU质量排序与Car/Truck几何/分类修复的matched on/off预登记，不直接改NMS/Transformer/GPMSF/BoxQuery。
 
 - [x] **pre-NMS配额保持legacy quality重排（§132，GPU3只读完成且否决）**：同一ep16 checkpoint/2040帧/单forward五臂；baseline 81项精确复现42.1288。最佳`quota_sqrt_car_truck`仅+0.0020 AP，`quota_sqrt_truck +0.0001`；直接quality臂−4.3701/−0.7905。主门与防拆东墙门均FAIL，停止该路线，不再扫sqrt系数。下一步转Car/Truck尺寸/中心回归与Car↔Truck分类分离的matched on/off预登记。
+
+- [x] **候选预算正式AP误差分解（§133，CPU只读完成）**：2040帧复用同一ep16 checkpoint的1000/3000/6000 KITTI输出，三组81/81项精确重放，AP=42.1288/42.1543/42.1535。已输出完整逐类2D/BEV/3D AP、72条41点PR、全分数TP/FP/FN、duplicate/background FP和最终输出transition；3000/6000新增最终框249175/251324，其中仅269/282成为TP，98%以上为background FP，新增TP全部低于0.1且best-F1工作点不变。保留1000并停止topK扫描；63.53%仅为旧一对一诊断匹配率，不是官方AP上限。下一步另立类别条件化真实3D quality学习并按完整AP验收。
