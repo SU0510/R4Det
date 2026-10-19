@@ -1,427 +1,395 @@
 #!/usr/bin/env python3
-"""Audit 3D candidate coverage before and after NMS.
+"""Read-only candidate audit, schema 2: safe geometry and explicit stage losses.
 
-This is a read-only, prediction-level diagnostic.  It mirrors the deployed
-Anchor3DHead per-level ``nms_pre`` selection, then compares three candidate
-sets against GT boxes:
-
-  raw      : every decoded anchor before per-level nms_pre
-  pre_nms  : candidates retained by nms_pre, before NMS
-  post_nms : deployed final boxes after NMS
-
-The report separates geometry-only coverage from argmax-class coverage.  GT
-labels are used only for diagnosis; no score, threshold, or prediction is
-changed.  It does not report AP and must not be used as a model result.
+Not AP or official moderate recall: GT is dataset.get_ann_info, without all
+KITTI difficulty/ignore/one-to-one matching rules. Never modifies predictions.
 """
 from __future__ import annotations
-
 import argparse
+import copy
 import hashlib
-import inspect
 import json
 import os
 from pathlib import Path
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from tools.pre_nms_geometry import pairwise_iou64, independent_iou64
 
 CLASS_NAMES = ('Pedestrian', 'Cyclist', 'Car', 'Truck')
-STRICT_THRESHOLDS = {0: 0.25, 1: 0.25, 2: 0.50, 3: 0.50}
-DEFAULT_THRESHOLDS = (0.25, 0.50)
+MIXED_THRESHOLDS = {0: .25, 1: .25, 2: .5, 3: .5}
+DEFAULT_THRESHOLDS = (.25, .5)
+STAGES = ('raw', 'pre_nms', 'score_eligible', 'after_nms', 'post_nms')
 
 
 def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as stream:
-        for block in iter(lambda: stream.read(1 << 20), b''):
-            digest.update(block)
-    return digest.hexdigest()
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
 
 
-def _stage_flags(iou, pred_labels, gt_labels, thresholds, strict_thresholds):
-    """Return per-GT geometry and argmax-class coverage for one candidate set."""
+def tensor_digest(value):
+    """Exact values, structure, shape and dtype, including box containers."""
     import torch
+    h = hashlib.sha256()
+    def visit(x):
+        if isinstance(x, torch.Tensor):
+            x = x.detach().cpu().contiguous()
+            h.update(str((str(x.dtype), tuple(x.shape))).encode())
+            h.update(x.numpy().tobytes())
+        elif isinstance(x, dict):
+            for key in sorted(x):
+                h.update(str(key).encode()); visit(x[key])
+        elif isinstance(x, (list, tuple)):
+            h.update(str(type(x)).encode())
+            for item in x: visit(item)
+        elif hasattr(x, 'tensor'):
+            visit(x.tensor)
+        else:
+            h.update(repr(x).encode())
+    visit(value)
+    return h.hexdigest()
 
-    n_pred, n_gt = iou.shape
-    if n_gt == 0:
-        empty = torch.empty(0, dtype=torch.float32)
-        return dict(max_iou=empty, max_sem_iou=empty,
-                    best_pred_label=torch.empty(0, dtype=torch.long),
-                    best_pred_score=empty)
-    if n_pred == 0:
-        zeros = iou.new_zeros(n_gt)
-        return dict(max_iou=zeros, max_sem_iou=zeros,
-                    best_pred_label=torch.full((n_gt,), -1, dtype=torch.long),
-                    best_pred_score=zeros)
 
-    max_iou, best_idx = iou.max(dim=0)
-    best_pred_label = pred_labels[best_idx]
-    best_pred_score = torch.ones_like(max_iou)
-    # ``pred_scores`` is not needed for the geometry argmax itself; the caller
-    # replaces best_pred_score with the corresponding score vector below.
-    max_sem = iou.new_zeros(n_gt)
-    for gt_index in range(n_gt):
-        same = pred_labels == gt_labels[gt_index]
-        if same.any():
-            max_sem[gt_index] = iou[same, gt_index].max()
-    return dict(max_iou=max_iou, max_sem_iou=max_sem,
-                best_pred_label=best_pred_label,
-                best_pred_score=best_pred_score)
+def select_indices(n, shard_index=0, num_shards=1, limit=0):
+    if num_shards < 1 or not 0 <= shard_index < num_shards or limit < 0:
+        raise ValueError('invalid shard/limit')
+    indices = list(range(shard_index, n, num_shards))
+    return indices[:limit] if limit else indices
 
 
 def summarize_iou_matrix(iou, pred_labels, pred_scores, gt_labels,
                          thresholds=DEFAULT_THRESHOLDS,
-                         strict_thresholds=STRICT_THRESHOLDS):
-    """Summarize one candidate set; kept tensor-only for unit testing."""
-    import torch
-
-    pred_labels = torch.as_tensor(pred_labels, dtype=torch.long)
-    pred_scores = torch.as_tensor(pred_scores, dtype=torch.float32)
-    gt_labels = torch.as_tensor(gt_labels, dtype=torch.long)
-    iou = torch.as_tensor(iou, dtype=torch.float32)
-    if iou.numel() == 0 and len(pred_labels) == 0:
-        iou = torch.zeros((0, len(gt_labels)), dtype=torch.float32)
-    if iou.ndim != 2 or iou.shape != (len(pred_labels), len(gt_labels)):
-        raise ValueError('IoU matrix and label dimensions disagree')
-    if pred_scores.shape != (len(pred_labels),):
-        raise ValueError('pred_scores must have one value per candidate')
-
-    if len(gt_labels):
-        if len(pred_labels):
-            max_iou, best = iou.max(dim=0)
-            best_label = pred_labels[best]
-            best_score = pred_scores[best]
-        else:
-            max_iou = torch.zeros(len(gt_labels))
-            best_label = torch.full((len(gt_labels),), -1, dtype=torch.long)
-            best_score = torch.zeros(len(gt_labels))
-        max_sem = torch.zeros(len(gt_labels))
-        for j, label in enumerate(gt_labels):
-            same = pred_labels == label
-            if same.any():
-                max_sem[j] = iou[same, j].max()
-    else:
-        max_iou = torch.empty(0)
-        max_sem = torch.empty(0)
-        best_label = torch.empty(0, dtype=torch.long)
-        best_score = torch.empty(0)
-
-    def count(values, threshold, mask=None):
-        if mask is None:
-            mask = torch.ones(len(values), dtype=torch.bool)
-        if not mask.any():
-            return None
-        return float((values[mask] >= threshold).float().mean())
-
+                         pred_class_scores=None, score_thr=0.):
+    import numpy as np
+    iou = np.asarray(iou, dtype=np.float32)
+    labels = np.asarray(pred_labels, dtype=np.int64)
+    scores = np.asarray(pred_scores, dtype=np.float32)
+    gt = np.asarray(gt_labels, dtype=np.int64)
+    if iou.size == 0:
+        iou = np.zeros((len(labels), len(gt)), dtype=np.float32)
+    if iou.shape != (len(labels), len(gt)) or scores.shape != (len(labels),):
+        raise ValueError('IoU/score/label dimensions disagree')
+    if not np.isfinite(iou).all() or (iou < 0).any() or (iou > 1).any():
+        raise ValueError('nonphysical IoU cannot enter coverage statistics')
+    cls = None if pred_class_scores is None else np.asarray(pred_class_scores)
+    if cls is not None and cls.shape != (len(labels), len(CLASS_NAMES)):
+        raise ValueError('class scores must have shape [N,C]')
     rows = []
-    for j, label_tensor in enumerate(gt_labels):
-        label = int(label_tensor)
-        strict = float(strict_thresholds.get(label, 0.5))
-        rows.append(dict(
-            gt_index=j,
-            label=label,
-            max_iou=float(max_iou[j]),
-            max_sem_iou=float(max_sem[j]),
-            best_pred_label=int(best_label[j]),
-            best_pred_score=float(best_score[j]),
-            strict_threshold=strict,
-            geometry_strict=bool(max_iou[j] >= strict),
-            semantic_strict=bool(max_sem[j] >= strict),
-        ))
-
-    class_summary = {}
-    for label, name in enumerate(CLASS_NAMES):
-        mask = gt_labels == label
-        if not mask.any():
-            continue
-        class_summary[name] = dict(
-            count=int(mask.sum()),
-            geometry={str(t): count(max_iou, t, mask) for t in thresholds},
-            semantic={str(t): count(max_sem, t, mask) for t in thresholds},
-            geometry_strict=count(max_iou, float(strict_thresholds.get(label, 0.5)), mask),
-            semantic_strict=count(max_sem, float(strict_thresholds.get(label, 0.5)), mask),
-        )
-
-    return dict(
-        count=int(len(gt_labels)),
-        candidate_count=int(len(pred_labels)),
-        gt_rows=rows,
-        geometry_max_iou=[float(x) for x in max_iou],
-        semantic_max_iou=[float(x) for x in max_sem],
-        class_summary=class_summary,
-    )
+    for j, label in enumerate(gt):
+        if not 0 <= label < len(CLASS_NAMES):
+            raise ValueError('ignored/unknown GT label must be excluded explicitly')
+        values = iou[:, j]
+        best = int(values.argmax()) if len(values) else -1
+        maximum = float(values[best]) if best >= 0 else 0.
+        same = labels == label
+        eligible = (cls[:, label] > score_thr) if cls is not None else (same & (scores > score_thr))
+        argmax_iou = float(values[same].max()) if same.any() else 0.
+        eligible_iou = float(values[eligible].max()) if eligible.any() else 0.
+        mixed = MIXED_THRESHOLDS[int(label)]
+        rows.append(dict(gt_index=j, label=int(label), max_iou=maximum,
+                         max_argmax_iou=argmax_iou, max_class_eligible_iou=eligible_iou,
+                         best_pred_label=int(labels[best]) if best >= 0 else -1,
+                         best_pred_score=float(scores[best]) if best >= 0 else 0.,
+                         mixed_threshold=mixed, geometry_mixed=maximum >= mixed,
+                         argmax_mixed=argmax_iou >= mixed, eligible_mixed=eligible_iou >= mixed,
+                         geometry_at={str(float(t)): maximum >= t for t in thresholds},
+                         eligible_at={str(float(t)): eligible_iou >= t for t in thresholds}))
+    return dict(count=len(gt), candidate_count=len(labels), gt_rows=rows)
 
 
-def pairwise_bottom_iou3d(prediction, target, chunk_size=2048):
-    """Compute an NxM bottom-centre 3D IoU matrix on the current device."""
+def pairwise_bottom_iou3d(prediction, target, chunk_size=8192):
+    """Compatibility entry point, backed by independent float64 clipping."""
     import torch
-    from mmcv.ops import box_iou_rotated
-
-    prediction = torch.as_tensor(prediction, dtype=torch.float32)
-    target = torch.as_tensor(target, dtype=torch.float32, device=prediction.device)
-    if prediction.ndim != 2 or target.ndim != 2 or prediction.shape[1] < 7 or target.shape[1] < 7:
-        raise ValueError('expected [N,7+] bottom-centre boxes')
-    n, m = len(prediction), len(target)
-    if not n or not m:
-        return prediction.new_zeros((n, m))
-    if chunk_size <= 0:
-        raise ValueError('chunk_size must be positive')
-    chunks = []
-    for start in range(0, n, chunk_size):
-        block = prediction[start:start + chunk_size]
-        a = block[:, None, :7].expand(len(block), m, 7).reshape(-1, 7)
-        b = target[None, :, :7].expand(len(block), m, 7).reshape(-1, 7)
-        bev = box_iou_rotated(
-            a[:, [0, 1, 3, 4, 6]].contiguous(),
-            b[:, [0, 1, 3, 4, 6]].contiguous(),
-            aligned=True, clockwise=True).reshape(len(block), m).clamp(0, 1)
-        area_a = a[:, 3] * a[:, 4]
-        area_b = b[:, 3] * b[:, 4]
-        inter_area = bev.reshape(-1) * (area_a + area_b) / (1 + bev.reshape(-1))
-        height = (torch.minimum(a[:, 2] + a[:, 5], b[:, 2] + b[:, 5]) -
-                  torch.maximum(a[:, 2], b[:, 2])).clamp_min(0)
-        inter = inter_area * height
-        union = area_a * a[:, 5] + area_b * b[:, 5] - inter
-        chunks.append((inter / union.clamp_min(torch.finfo(torch.float32).tiny)).reshape(len(block), m).clamp(0, 1))
-    return torch.cat(chunks, dim=0)
+    a = torch.as_tensor(prediction)
+    b = torch.as_tensor(target)
+    values, _ = pairwise_iou64(a.detach().cpu().numpy(), b.detach().cpu().numpy(), chunk_size)
+    return torch.from_numpy(values).to(a.device)
 
 
 def _decode_candidate_sets(head, cls_scores, bbox_preds, dir_preds, anchors, cfg):
-    """Mirror Anchor3DHead.get_bboxes_single before calling NMS."""
     import torch
-
-    raw_boxes, raw_scores, raw_labels = [], [], []
-    pre_boxes, pre_scores, pre_labels = [], [], []
-    per_level = []
-    for level, (cls_score, bbox_pred, dir_pred, level_anchors) in enumerate(
-            zip(cls_scores, bbox_preds, dir_preds, anchors)):
-        cls_score = cls_score.permute(1, 2, 0).reshape(-1, head.num_classes)
-        scores = cls_score.sigmoid() if head.use_sigmoid_cls else cls_score.softmax(-1)
-        bbox_pred = bbox_pred.permute(1, 2, 0).reshape(-1, head.box_code_size)
-        boxes = head.bbox_coder.decode(level_anchors, bbox_pred)
-        labels = scores.argmax(dim=1)
-        raw_boxes.append(boxes.detach().cpu())
-        raw_scores.append(scores.max(dim=1).values.detach().cpu())
-        raw_labels.append(labels.detach().cpu())
-        n_total = len(scores)
-        ids = torch.arange(n_total, device=scores.device)
-        nms_pre = cfg.get('nms_pre', -1)
-        if nms_pre > 0 and n_total > nms_pre:
-            ids = scores.max(dim=1).values.topk(nms_pre).indices
-        picked_boxes = boxes[ids]
-        picked_scores = scores[ids]
-        picked_labels = picked_scores.argmax(dim=1)
-        pre_boxes.append(picked_boxes.detach().cpu())
-        pre_scores.append(picked_scores.max(dim=1).values.detach().cpu())
-        pre_labels.append(picked_labels.detach().cpu())
-        per_level.append(dict(level=level, raw_count=n_total, pre_count=len(ids)))
-    return dict(
-        raw_boxes=torch.cat(raw_boxes) if raw_boxes else torch.empty((0, 7)),
-        raw_scores=torch.cat(raw_scores) if raw_scores else torch.empty(0),
-        raw_labels=torch.cat(raw_labels) if raw_labels else torch.empty(0, dtype=torch.long),
-        pre_boxes=torch.cat(pre_boxes) if pre_boxes else torch.empty((0, 7)),
-        pre_scores=torch.cat(pre_scores) if pre_scores else torch.empty(0),
-        pre_labels=torch.cat(pre_labels) if pre_labels else torch.empty(0, dtype=torch.long),
-        per_level=per_level,
-    )
+    raw_boxes, raw_scores, pre_boxes, pre_scores, per_level = [], [], [], [], []
+    for level, (cs, bp, anchor) in enumerate(zip(cls_scores, bbox_preds, anchors)):
+        scores = cs.permute(1,2,0).reshape(-1,head.num_classes).sigmoid()
+        boxes = head.bbox_coder.decode(anchor, bp.permute(1,2,0).reshape(-1,head.box_code_size))
+        if not torch.isfinite(scores).all():
+            raise ArithmeticError('nonfinite classification scores')
+        raw_boxes.append(boxes.detach().cpu()); raw_scores.append(scores.detach().cpu())
+        ids = torch.arange(len(scores), device=scores.device)
+        k = cfg.get('nms_pre', -1)
+        if k > 0 and len(scores) > k:
+            ids = scores.max(1).values.topk(k).indices
+        pre_boxes.append(boxes[ids].detach().cpu()); pre_scores.append(scores[ids].detach().cpu())
+        per_level.append(dict(level=level, raw_count=len(scores), pre_count=len(ids)))
+    return dict(raw_boxes=torch.cat(raw_boxes), raw_class_scores=torch.cat(raw_scores),
+                pre_boxes=torch.cat(pre_boxes), pre_class_scores=torch.cat(pre_scores), per_level=per_level)
 
 
 class Capture:
     def __init__(self, head):
-        self.head = head
-        self.record = None
-        self._original = head.get_bboxes_single
+        self.head, self.record, self.calls = head, None, 0
+        self.original = head.get_bboxes_single
+        self.enabled = True
 
     def __enter__(self):
-        import torch
-        head = self.head
-        original = self._original
-
         def wrapped(cls_scores, bbox_preds, dir_cls_preds, mlvl_anchors,
                     input_meta, cfg=None, rescale=False, iou_scores=None):
-            actual_cfg = head.test_cfg if cfg is None else cfg
-            sets = _decode_candidate_sets(
-                head, cls_scores, bbox_preds, dir_cls_preds, mlvl_anchors,
-                actual_cfg)
-            result = original(cls_scores, bbox_preds, dir_cls_preds,
-                              mlvl_anchors, input_meta, cfg, rescale,
-                              iou_scores=iou_scores)
-            post_boxes, post_scores, post_labels = result[:3]
-            self.record = dict(
-                sample_idx=str(input_meta.get('sample_idx')),
-                raw=sets,
-                post_boxes=post_boxes.tensor.detach().float().cpu(),
-                post_scores=post_scores.detach().float().cpu(),
-                post_labels=post_labels.detach().long().cpu(),
-            )
+            if not self.enabled:
+                return self.original(cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,
+                                     input_meta,cfg,rescale,iou_scores=iou_scores)
+            self.calls += 1
+            actual_cfg = self.head.test_cfg if cfg is None else cfg
+            # Preserve deployed return values, then replay only postprocessing with
+            # an upper bound that provably disables final max_num truncation.
+            result = self.original(cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,
+                                   input_meta,cfg,rescale,iou_scores=iou_scores)
+            unchanged = tensor_digest(result)
+            sets = _decode_candidate_sets(self.head,cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,actual_cfg)
+            unlimited_cfg = copy.deepcopy(actual_cfg)
+            unlimited_cfg['max_num'] = len(sets['pre_boxes'])*self.head.num_classes+1
+            unlimited = self.original(cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,
+                                      input_meta,unlimited_cfg,rescale,iou_scores=iou_scores)
+            if tensor_digest(result) != unchanged:
+                raise AssertionError('diagnostic postprocessing mutated deployed predictions')
+            self.record = dict(sample_idx=str(input_meta.get('sample_idx')), raw=sets,
+                               score_thr=float(actual_cfg.get('score_thr',0.)),
+                               configured_max_num=int(actual_cfg.max_num))
+            for prefix, output in (('post',result),('unlimited',unlimited)):
+                self.record[prefix+'_boxes'] = output[0].tensor.detach().float().cpu()
+                self.record[prefix+'_scores'] = output[1].detach().float().cpu()
+                self.record[prefix+'_labels'] = output[2].detach().long().cpu()
             return result
-
-        head.get_bboxes_single = wrapped
+        self.head.get_bboxes_single = wrapped
         return self
 
     def __exit__(self, *exc):
-        self.head.get_bboxes_single = self._original
-        return False
+        self.head.get_bboxes_single = self.original
 
 
-def _stage_report(stage, candidate, gt_boxes, gt_labels, device, thresholds):
+def _stage_report(candidate, gt_boxes, gt_labels, thresholds, score_thr, seed):
+    import numpy as np
+    a = candidate['boxes'].numpy()
+    b = gt_boxes.numpy()
+    iou, receipt = pairwise_iou64(a,b)
+    labels, scores = candidate['labels'].numpy(), candidate['scores'].numpy()
+    result = summarize_iou_matrix(iou,labels,scores,gt_labels.numpy(),thresholds,
+                                 candidate.get('class_scores'),score_thr)
+    # All geometry/argmax/class-eligible winners, threshold-adjacent pairs and
+    # deterministic random pairs: independent GEOS check on EVERY frame/stage.
+    checks = set()
+    rng = np.random.RandomState(seed)
+    cls = candidate.get('class_scores')
+    for j, label in enumerate(gt_labels.tolist()):
+        if not len(a): continue
+        checks.add((int(iou[:,j].argmax()),j))
+        for mask in (labels == label,
+                     (cls[:,label].numpy()>score_thr) if cls is not None else ((labels==label)&(scores>score_thr))):
+            ids = np.flatnonzero(mask)
+            if len(ids): checks.add((int(ids[iou[ids,j].argmax()]),j))
+        for threshold in thresholds:
+            checks.add((int(np.abs(iou[:,j]-threshold).argmin()),j))
+    if len(a) and len(b):
+        checks.update((int(rng.randint(len(a))),int(rng.randint(len(b)))) for _ in range(16))
+    maximum_error = 0.
+    for i,j in sorted(checks):
+        error = abs(float(iou[i,j])-independent_iou64(a[i],b[j]))
+        maximum_error = max(maximum_error,error)
+        if error > 2e-6:
+            raise ArithmeticError(f'independent polygon check failed: error={error}, pair={i,j}')
+    for j,row in enumerate(result['gt_rows']):
+        best = int(iou[:,j].argmax()) if len(a) else -1
+        row['best_pred_box'] = a[best,:7].tolist() if best>=0 and row['max_iou']>0 else None
+    receipt.update(independent_pairs=len(checks),independent_max_abs_error=maximum_error)
+    result['numerics'] = receipt
+    return result
+
+
+def analyze_frame(record, gt_boxes, gt_labels, device=None, thresholds=DEFAULT_THRESHOLDS):
     import torch
-    boxes = candidate['boxes']
-    scores = candidate['scores']
-    labels = candidate['labels']
-    gt_boxes_device = gt_boxes.to(device=device, dtype=torch.float32)
-    iou = pairwise_bottom_iou3d(boxes.to(device), gt_boxes_device).cpu()
-    return summarize_iou_matrix(iou, labels, scores, gt_labels, thresholds)
-
-
-def analyze_frame(record, gt_boxes, gt_labels, device, thresholds):
-    import torch
-    gt_boxes = torch.as_tensor(gt_boxes, dtype=torch.float32)
-    gt_labels = torch.as_tensor(gt_labels, dtype=torch.long)
-    stages = {
-        'raw': dict(boxes=record['raw']['raw_boxes'], scores=record['raw']['raw_scores'],
-                    labels=record['raw']['raw_labels']),
-        'pre_nms': dict(boxes=record['raw']['pre_boxes'], scores=record['raw']['pre_scores'],
-                        labels=record['raw']['pre_labels']),
-        'post_nms': dict(boxes=record['post_boxes'], scores=record['post_scores'],
-                         labels=record['post_labels']),
-    }
-    reports = {name: _stage_report(name, value, gt_boxes, gt_labels, device, thresholds)
-               for name, value in stages.items()}
+    gt_boxes = torch.as_tensor(gt_boxes,dtype=torch.float32).cpu()
+    gt_labels = torch.as_tensor(gt_labels,dtype=torch.long).cpu()
+    raw = record['raw']
+    stages = {}
+    for name, prefix in (('raw','raw'),('pre_nms','pre')):
+        cls = raw[prefix+'_class_scores']
+        stages[name] = dict(boxes=raw[prefix+'_boxes'], scores=cls.max(1).values,
+                            labels=cls.argmax(1),class_scores=cls)
+    pre = stages['pre_nms']
+    eligible = pre['scores'] > record['score_thr']
+    stages['score_eligible'] = {k:v[eligible] for k,v in pre.items()}
+    for name,prefix in (('after_nms','unlimited'),('post_nms','post')):
+        stages[name] = dict(boxes=record[prefix+'_boxes'],scores=record[prefix+'_scores'],labels=record[prefix+'_labels'])
+    reports = {name:_stage_report(value,gt_boxes,gt_labels,thresholds,record['score_thr'],17+i)
+               for i,(name,value) in enumerate(stages.items())}
     rows = []
-    for index, gt in enumerate(gt_labels):
-        row = dict(gt_index=index, label=int(gt),
-                   range_m=float(torch.linalg.vector_norm(gt_boxes[index, :2])))
-        for name, report in reports.items():
-            g = report['gt_rows'][index]
-            for key in ('max_iou', 'max_sem_iou', 'best_pred_label',
-                        'best_pred_score', 'strict_threshold',
-                        'geometry_strict', 'semantic_strict'):
-                row[f'{name}_{key}'] = g[key]
+    for j,label in enumerate(gt_labels):
+        row = dict(gt_index=j,label=int(label),gt_box=gt_boxes[j,:7].tolist(),
+                   range_m=float(torch.linalg.vector_norm(gt_boxes[j,:2])))
+        for name,report in reports.items():
+            row[name] = report['gt_rows'][j]
+        # Geometry is nested at every step; class eligibility is nested too,
+        # unlike argmax-label diagnostics (multiclass NMS can use non-argmax).
+        for left,right in zip(STAGES,STAGES[1:]):
+            for key in ('max_iou','max_class_eligible_iou'):
+                if row[right][key] > row[left][key]+2e-5:
+                    raise AssertionError(f'candidate subset violation {left}->{right} {key}')
         rows.append(row)
-    return dict(sample_idx=record['sample_idx'],
-                candidate_counts=dict(raw=len(stages['raw']['boxes']),
-                                      pre_nms=len(stages['pre_nms']['boxes']),
-                                      post_nms=len(stages['post_nms']['boxes'])),
-                per_level=record['raw']['per_level'], stages=reports,
-                gt_rows=rows)
+    return dict(sample_idx=record['sample_idx'],candidate_counts={k:len(v['boxes']) for k,v in stages.items()},
+                configured_max_num=record['configured_max_num'],score_thr=record['score_thr'],
+                per_level=raw['per_level'],gt_rows=rows,
+                numerics={k:v['numerics'] for k,v in reports.items()})
 
 
-def aggregate(frame_reports):
-    rows = [row for report in frame_reports for row in report['gt_rows']]
-    out = dict(gt_count=len(rows), by_class={}, all={})
-    for label, name in enumerate(CLASS_NAMES):
-        subset = [r for r in rows if r['label'] == label]
-        if not subset:
-            continue
-        out['by_class'][name] = dict(count=len(subset))
-        for stage in ('raw', 'pre_nms', 'post_nms'):
-            for kind in ('geometry', 'semantic'):
-                values = [r[f'{stage}_{kind}_strict'] for r in subset]
-                out['by_class'][name][f'{stage}_{kind}_strict_recall'] = sum(values) / len(values)
-            out['by_class'][name][f'{stage}_mean_max_iou'] = sum(
-                r[f'{stage}_max_iou'] for r in subset) / len(subset)
-    for stage in ('raw', 'pre_nms', 'post_nms'):
-        out['all'][f'{stage}_geometry_strict_recall'] = sum(
-            r[f'{stage}_geometry_strict'] for r in rows) / len(rows) if rows else 0.0
-        out['all'][f'{stage}_semantic_strict_recall'] = sum(
-            r[f'{stage}_semantic_strict'] for r in rows) / len(rows) if rows else 0.0
-    out['all']['raw_to_pre_geometry_strict_loss'] = sum(
-        r['raw_geometry_strict'] and not r['pre_nms_geometry_strict'] for r in rows)
-    out['all']['pre_to_post_geometry_strict_loss'] = sum(
-        r['pre_nms_geometry_strict'] and not r['post_nms_geometry_strict'] for r in rows)
-    return out
+def aggregate(frames):
+    rows = [g for f in frames for g in f['gt_rows']]
+    def summarize(subset):
+        n = len(subset)
+        result = dict(count=n,stages={},losses={})
+        for stage in STAGES:
+            result['stages'][stage] = {
+                key:sum(g[stage][key] for g in subset)/n if n else None
+                for key in ('geometry_mixed','argmax_mixed','eligible_mixed','max_iou','max_class_eligible_iou')}
+            for kind in ('geometry_at','eligible_at'):
+                result['stages'][stage][kind] = {
+                    str(t):sum(g[stage][kind][str(t)] for g in subset)/n if n else None
+                    for t in DEFAULT_THRESHOLDS}
+        for left,right in zip(STAGES,STAGES[1:]):
+            result['losses'][left+'->'+right] = {
+                key:sum(g[left][key] and not g[right][key] for g in subset)
+                for key in ('geometry_mixed','eligible_mixed')}
+        return result
+    return dict(all=summarize(rows),by_class={name:summarize([g for g in rows if g['label']==i]) for i,name in enumerate(CLASS_NAMES)},
+                by_range={name:summarize([g for g in rows if lo<=g['range_m']<hi])
+                          for name,lo,hi in (('0-20m',0,20),('20-40m',20,40),('40m+',40,float('inf')))})
+
+
+def write_json(path, value):
+    path = Path(path)
+    temporary = path.with_suffix(path.suffix+'.tmp')
+    temporary.write_text(json.dumps(value,indent=2,sort_keys=True,allow_nan=False))
+    temporary.replace(path)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', required=True)
-    parser.add_argument('--checkpoint', required=True)
-    parser.add_argument('--out-dir', required=True)
-    parser.add_argument('--gpu-id', type=int, default=0)
-    parser.add_argument('--limit', type=int, default=0)
-    parser.add_argument('--workers', type=int, default=2)
-    parser.add_argument('--thresholds', type=float, nargs='+', default=list(DEFAULT_THRESHOLDS))
+    for arg in ('config','checkpoint','out-dir'): parser.add_argument('--'+arg,required=True)
+    parser.add_argument('--gpu-id',type=int,default=0)
+    parser.add_argument('--limit',type=int,default=0)
+    parser.add_argument('--workers',type=int,default=2)
+    parser.add_argument('--shard-index',type=int,default=0)
+    parser.add_argument('--num-shards',type=int,default=1)
+    parser.add_argument('--parity-interval',type=int,default=100)
     args = parser.parse_args()
-    if args.limit < 0 or args.workers < 0:
-        parser.error('limit/workers must be nonnegative')
-    visible = os.environ.get('CUDA_VISIBLE_DEVICES', '')
-    if visible not in ('5', '6', '7'):
-        parser.error('set CUDA_VISIBLE_DEVICES to exactly one of 5,6,7')
-
+    if args.workers<0 or args.parity_interval<1:
+        parser.error('workers >= 0 and parity-interval >= 1 required')
+    visible = os.environ.get('CUDA_VISIBLE_DEVICES','')
+    if visible not in ('5','6','7'): parser.error('exactly one physical project GPU5/6/7 required')
     import numpy as np
     import torch
     import training_old_version
     training_old_version.use_old_version()
-    import mmcv
     from mmcv import Config
     from mmcv.parallel import MMDataParallel
     from mmcv.runner import load_checkpoint
-    from mmdet3d.datasets import build_dataset, build_dataloader
+    from mmdet3d.datasets import build_dataset,build_dataloader
     from mmdet3d.models import build_model
     try:
-        from mmdet.utils import compat_cfg, setup_multi_processes
+        from mmdet.utils import compat_cfg,setup_multi_processes
     except ImportError:
-        from mmdet3d.utils import compat_cfg, setup_multi_processes
-
+        from mmdet3d.utils import compat_cfg,setup_multi_processes
     torch.cuda.set_device(args.gpu_id)
-    torch.manual_seed(0)
-    np.random.seed(0)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=False, exist_ok=False)
-    cfg = compat_cfg(Config.fromfile(args.config))
-    setup_multi_processes(cfg)
-    cfg.model.pretrained, cfg.model.train_cfg = None, None
-    cfg.data.val.test_mode = True
+    torch.manual_seed(0);np.random.seed(0)
+    torch.backends.cudnn.deterministic=True;torch.backends.cudnn.benchmark=False
+    out = Path(args.out_dir);out.mkdir(parents=False,exist_ok=False)
+    started = time.monotonic()
+    cfg = compat_cfg(Config.fromfile(args.config));setup_multi_processes(cfg)
+    cfg.model.pretrained,cfg.model.train_cfg=None,None
+    cfg.data.val.test_mode=True
     dataset = build_dataset(cfg.data.val)
-    if args.limit:
-        dataset.data_infos = dataset.data_infos[:args.limit]
-    cfg.model.meta_info = dict(project_name=Path(args.config).stem,
-                               figures_path=str(out_dir / 'figures'))
-    (out_dir / 'figures').mkdir()
-    model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
-    checkpoint = load_checkpoint(model, args.checkpoint, map_location='cpu')
-    model.CLASSES = dataset.CLASSES
-    model.eval()
-    model = MMDataParallel(model, device_ids=[args.gpu_id]).cuda(args.gpu_id).eval()
-    head = model.module.pts_bbox_head
-    if head.iou_score_fusion or not head.use_sigmoid_cls:
-        raise ValueError('audit currently requires original sigmoid scores without quality fusion')
-    loader = build_dataloader(dataset, samples_per_gpu=1, workers_per_gpu=args.workers,
-                              dist=False, shuffle=False, seed=0)
-    reports = []
-    with Capture(head) as capture:
-        for index, data in enumerate(loader):
-            with torch.no_grad():
-                outputs = model(return_loss=False, rescale=True, **data)
-            if len(outputs) != 1 or capture.record is None:
-                raise AssertionError('audit requires batch size one and one head call')
-            ann = dataset.get_ann_info(index)
-            gt_boxes = ann['gt_bboxes_3d'].tensor.detach().cpu()
-            gt_labels = ann['gt_labels_3d']
-            reports.append(analyze_frame(capture.record, gt_boxes, gt_labels,
-                                         torch.device(f'cuda:{args.gpu_id}'), args.thresholds))
-            if (index + 1) % 100 == 0:
-                print(f'[pre-nms] {index + 1}/{len(dataset)}', flush=True)
-    report = dict(
-        status='complete', config=str(Path(args.config).resolve()),
-        checkpoint=str(Path(args.checkpoint).resolve()),
-        split='val', n_frames=len(reports), cuda_visible_devices=visible,
-        gpu_id=args.gpu_id, thresholds=args.thresholds,
-        strict_thresholds=STRICT_THRESHOLDS, classes=list(CLASS_NAMES),
-        checkpoint_epoch=checkpoint.get('meta', {}).get('epoch') if checkpoint else None,
-        sources={str(Path(p).resolve()): sha256_file(p) for p in (
-            args.config, args.checkpoint, cfg.data.val.ann_file, __file__)},
-        aggregate=aggregate(reports), frames=reports,
-    )
-    (out_dir / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True))
-    print('[pre-nms] wrote', out_dir / 'report.json')
+    if tuple(dataset.CLASSES) != CLASS_NAMES: raise AssertionError('class order changed')
+    indices = select_indices(len(dataset),args.shard_index,args.num_shards,args.limit)
+    if not indices: raise ValueError('empty shard')
+    cfg.model.meta_info=dict(project_name=Path(args.config).stem,figures_path=str(out/'figures'))
+    (out/'figures').mkdir()
+    model = build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
+    checkpoint = load_checkpoint(model,args.checkpoint,map_location='cpu')
+    state=checkpoint.get('state_dict',checkpoint)
+    if state and all(k.startswith('module.') for k in state): state={k[7:]:v for k,v in state.items()}
+    actual=model.state_dict()
+    missing=sorted(set(actual)-set(state));unexpected=sorted(set(state)-set(actual))
+    allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc'}
+    if missing or set(unexpected)-allowed: raise AssertionError(f'unverified checkpoint mismatch {missing,unexpected}')
+    if any(not torch.equal(actual[k].cpu(),state[k].cpu()) for k in actual):
+        raise AssertionError('loaded model differs from checkpoint state')
+    model.CLASSES=dataset.CLASSES
+    model=MMDataParallel(model.cuda(args.gpu_id).eval(),device_ids=[args.gpu_id]).eval()
+    head=model.module.pts_bbox_head
+    if head.iou_score_fusion or not head.use_sigmoid_cls: raise ValueError('original sigmoid/non-fused score path required')
+    before=tensor_digest(model.module.state_dict())
+    # Never slice data_infos: temporal history indexing must see the full dataset.
+    loader=build_dataloader(torch.utils.data.Subset(dataset,indices),samples_per_gpu=1,
+                           workers_per_gpu=args.workers,dist=False,shuffle=False,seed=0)
+    reports=[];parity_checks=0;ignored_gt=0
+    with Capture(head) as capture, open(out/'frames.jsonl','w',buffering=1) as stream:
+        for local_index,data in enumerate(loader):
+            index=indices[local_index]
+            capture.record=None;capture.calls=0
+            if local_index % args.parity_interval == 0:
+                # Same data and same RNG state: no model/loader mutation by the audit.
+                capture.enabled=False
+                with torch.random.fork_rng(devices=[args.gpu_id]),torch.no_grad():
+                    reference=model(return_loss=False,rescale=True,**copy.deepcopy(data))
+                reference_hash=tensor_digest(reference)
+                capture.enabled=True
+            with torch.no_grad(): outputs=model(return_loss=False,rescale=True,**data)
+            if len(outputs)!=1 or capture.record is None or capture.calls!=1:
+                raise AssertionError('requires one sample and one head call')
+            if local_index % args.parity_interval == 0:
+                if tensor_digest(outputs)!=reference_hash: raise AssertionError('wrapped/unwrapped output parity failed')
+                parity_checks+=1
+            ann=dataset.get_ann_info(index)
+            labels=torch.as_tensor(ann['gt_labels_3d'])
+            valid=(labels>=0)&(labels<len(CLASS_NAMES));ignored_gt+=int((~valid).sum())
+            frame=analyze_frame(capture.record,ann['gt_bboxes_3d'].tensor[valid].cpu(),labels[valid])
+            frame['dataset_index']=index
+            expected_id = str(dataset.data_infos[index]['image']['image_idx'])
+            if frame['sample_idx'] != expected_id:
+                raise AssertionError(f'frame/GT identity mismatch {index}: {frame["sample_idx"]} != {expected_id}')
+            reports.append(frame)
+            stream.write(json.dumps(frame,allow_nan=False)+'\n')
+            if local_index==0 or (local_index+1)%10==0:
+                progress=dict(status='running',completed=len(reports),expected=len(indices),
+                              elapsed_seconds=time.monotonic()-started,parity_checks=parity_checks)
+                write_json(out/'progress.json',progress)
+                print('[pre-nms-v2]',json.dumps(progress),flush=True)
+    after=tensor_digest(model.module.state_dict())
+    if before!=after: raise AssertionError('audit changed model state')
+    ids=[f['sample_idx'] for f in reports]
+    if len(set(ids))!=len(ids): raise AssertionError('duplicate frame IDs in shard')
+    report=dict(schema_version=2,status='complete',config=str(Path(args.config).resolve()),
+                checkpoint=str(Path(args.checkpoint).resolve()),checkpoint_epoch=checkpoint.get('meta',{}).get('epoch'),
+                classes=list(CLASS_NAMES),split='val',n_frames=len(reports),dataset_size=len(dataset),
+                shard_index=args.shard_index,num_shards=args.num_shards,dataset_indices=indices,
+                cuda_visible_devices=visible,gpu_id=args.gpu_id,ignored_gt_count=ignored_gt,
+                mixed_thresholds=MIXED_THRESHOLDS,thresholds=DEFAULT_THRESHOLDS,
+                source_commit=os.environ.get('PRENMS_SOURCE_COMMIT'),
+                sources={str(Path(p).resolve()):sha256_file(p) for p in
+                         (args.config,args.checkpoint,cfg.data.val.ann_file,__file__,ROOT/'tools/pre_nms_geometry.py')},
+                scope='diagnostic candidate coverage; NOT official AP/moderate recall; no one-to-one matching',
+                numerical_method='float64 convex clipping; independent GEOS checks per frame/stage',
+                state_digest_before=before,state_digest_after=after,parity_checks=parity_checks,
+                elapsed_seconds=time.monotonic()-started,aggregate=aggregate(reports),frames=reports)
+    write_json(out/'report.json',report)
+    write_json(out/'progress.json',dict(status='complete',completed=len(reports),expected=len(indices)))
+    print('[pre-nms-v2] COMPLETE',str(out/'report.json'),flush=True)
     return 0
 
 
-if __name__ == '__main__':
+if __name__=='__main__':
     raise SystemExit(main())
