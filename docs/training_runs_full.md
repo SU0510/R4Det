@@ -26294,3 +26294,27 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 再按类别区分候选召回、NMS排序与最终配额；为Ped保留入口、Car/Truck验证3D质量排序/抑制，不直接把全局预算变大当最终创新。raw最佳框分数极低，增预算未必提升AP，以上是廉价方向门，不是性能方案已成功。
 - 若进入网络设计，优先检验“筛选前候选召回/质量对齐 + 候选条件化3D精修”的分解假设：精修不能只在已丢失目标的topK1000之后指望恢复全部目标。与dense OCGR旧负结果分开做匹配消融；不凭本次结果直接启动Transformer或长训。
 - 完整每帧/每GT、mixed/.25/.5、argmax/资格、逐类/距离、数值回执：`/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/merged/report.json`；概览`summary.md`。
+
+
+## 129. ep16候选预算1000/3000/6000正式AP配对门启动（2026-10-19）
+
+### Hypothesis与唯一变量
+- §128观测最大候选损失在raw→topK，用户授权执行同checkpoint正式AP反事实。GPU5/6/7分别nms_pre1000/3000/6000，各完整2040帧；唯一实验干预为`model.test_cfg.pts.nms_pre`，max_num300、nms_post300、score_thr0、nms_thr.5及NMS类型不变。不是训练或结构改动。
+- 权重为GPMSF mainline dense BPTT1 seed0 `epoch_16.pth`；源码独立封存2769962，val pipeline、seed0、legacy Box3D与旧审计一致；不包含另一个会话dirty代码修复。沿用已有numba-jit evaluator、anomaly-off、OMP/MKL/OpenBLAS单线程；不启用改变数值路径的FP16/conv-BN融合。
+- 使用原`dataset.evaluate`和原评估kwargs，保留完整metrics和预测，核验导入来源、权重数值/历史几何常量、首尾state、sample ID、输入SHA256。历史ep16原log实查Overall3Dmoderate=42.1124；与1000组逐项比较全部81项metrics，不复现则显式记录，不冒充历史等价。
+- 预登记：`docs/pre_nms_budget_prereg_20261019.md`；启动前JSON及完整历史参考metrics保存在输出根目录。
+
+### 执行事实与窄修复
+- 首次目录`/data/lurui/work_dirs/pre_nms_budget_ep16_20261019`：三组首帧forward成功，第2帧forward之前身份门失败。根因为runner读取最早历史帧metadata而非N4最后当前帧；是检查取值错误，无正式AP产生，失败日志保留，未改变网络或数据。
+- 将metadata展开索引由首项改为末项，嵌套历史metadata回归用例通过；新目录`/data/lurui/work_dirs/pre_nms_budget_ep16_20261019_retry1`重新启动，原实验预算/输入/评价协议不变。固定runner副本单独封存，不随工作区变动。controller PID2903878，GPU5/6/7 worker PID2903916/2903917/2903918。
+- UTC 2026-10-19T03:58:16.264863+00:00 真实进度：
+
+|设备|topK|完成帧/总帧|状态|
+|---|---:|---:|---|
+|GPU5|1000|100/2040|inference|
+|GPU6|3000|100/2040|inference|
+|GPU7|6000|100/2040|inference|
+
+### 当前结论与完成条件
+- 当前只确认实际启动，未将未完成的单点推断成AP收益；三组完整预测、正式AP、原1000历史复现及逐类/耗时对照均待最终report。controller自动生成`summary.json`；失败保留failure/日志，不启动长训。
+- **区间均值：不适用（仅同一ep16权重推理，无训练epoch区间）。全轮峰值：不适用（无新训练val曲线）；best saved不适用。** 不将三个预算均值冒充ep12–16窗口，不把三组最大值叫训练峰值；各组单点AP与全部metric将在完成后逐项记录。

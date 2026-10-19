@@ -144,10 +144,10 @@ def run_arm(args):
         for index, data in enumerate(loader):
             meta = data['img_metas']
             while not isinstance(meta, dict):
-                meta = meta.data if hasattr(meta, 'data') else meta[0]
+                meta = meta.data if hasattr(meta, 'data') else meta[-1]  # current frame is last in N4 history
             sample_id = str(meta['sample_idx'])
             if sample_id != str(dataset.data_infos[index]['image']['image_idx']):
-                raise AssertionError('loader/GT identity changed')
+                raise AssertionError('loader/GT identity changed: %s != %s' % (sample_id, dataset.data_infos[index]['image']['image_idx']))
             torch.cuda.synchronize(); tick = time.monotonic()
             result = model(return_loss=False, rescale=True, **data)
             torch.cuda.synchronize(); forward_seconds += time.monotonic() - tick
