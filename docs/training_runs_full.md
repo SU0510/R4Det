@@ -26657,3 +26657,136 @@ IoU-any>0.1子集的Spearman相关：
 ### 结论与下一步
 - 当前最值得修的是：①pre-NMS前用真实3D IoU监督、类别条件化的质量排序；②Car/Truck尺寸/中心回归与Car/Truck分类分离；③在官方FP/duplicate/PR分解后才决定是否改NMS。扩大topK、缩topK、直接开legacy quality fusion、直接上Transformer/GPMSF/BoxQuery均未被本轮证据支持。
 - 下一实验必须另立matched on/off预登记，唯一变量改变pre-NMS排序或Car/Truck几何头，保持同一checkpoint/数据/evaluator，对比官方81项AP和逐类拆解；禁止以本轮candidate-space 63.53%或反事实修框94.54%冒充AP提升。当前未启动新训练或模型修改。
+
+## 132. pre-NMS配额保持legacy quality重排：81项精确复现但AP不兑现，停止该路线（2026-10-19，GPU3只读）
+
+### Hypothesis、唯一变量与预登记
+- 承§131：现有legacy quality branch在Truck/Cyclist有额外几何排序信息，但K=500全局替换会严重伤Ped/Cyc。本轮只回答一个因果问题：**保持每层baseline topK总数和每类配额不变，只在Car/Truck（或仅Truck）配额内按现有quality branch重排，能否把更高几何质量候选送入NMS并兑现官方AP收益？**
+- 固定封存源码`2769962422feb80141c42ca1cc877de8248260b1`、GPMSF mainline dense BPTT1 seed0 `epoch_16.pth`、TJ4D val 2040帧、legacy Box3D、原official evaluator、`nms_pre=1000`、`max_num=300`、BEV NMS IoU 0.5、`score_thr=0`。每帧只做一次source forward，在同一组head输出上重放五臂，排除多次forward抖动。
+- baseline严格使用原`max-class score topK`并决定每层每类quota；四个处理臂不得改变quota，只能在各自类内改选候选。唯一变量是类内排序：`quality`或`sqrt(class_score × quality)`，现有quality为`conv_iou` sigmoid（legacy centerness，**不是aligned IoU3D**）。
+- 预登记`docs/pre_nms_quota_quality_ranking_prereg_20261019.md`。主门：最佳臂Overall 3D moderate相对baseline `≥ +0.15 AP`；防拆东墙门：Ped/Cyc各自下降不超过0.25 AP，且Car或Truck至少上升0.20 AP。即使过门也只允许另行预登记aligned-IoU训练，禁止直接把legacy重排当贡献。
+- **区间均值：不适用（无训练epoch）。全轮峰值：不适用（无训练val曲线）；best saved不适用。**ep16只是被审计checkpoint。
+
+### 运行事实、完整性门与失败留痕
+- 推理完成2040/2040帧，五臂各2040条输出，单帧顺序与GT identity逐帧一致；source forward总调用2040次，推理`1007.5458 s`，平均`493.1334 ms/frame`。config、checkpoint、val标注、封存head/dataset/evaluator、runner/ranker共9个输入SHA在运行前后不变，模型state前后digest不变。
+- **baseline 81/81官方指标与§130的`topk_1000`逐位精确相等，Overall 3D moderate=`42.1288`**；因此本轮相对对照有效，不存在§129的历史基线复现偏差。
+- 失败与修复均保留在原目录：import-order失败、相对数据路径失败、root cwd无写权限失败、head tuple被误当多帧展开导致`incomplete arm outputs`；随后修正为每帧恰好一条prediction并加逐帧硬断言。第二次前向已完成并落盘五臂pickle，但首次官方转换仍把head级`LiDARInstance3DBoxes` tuple直接交给dataset，触发`LiDARInstance3DBoxes has no attribute shape`。新增“仅从缓存输出规范化并评测”入口，把每帧转换为部署层`{'pts_bbox': {'boxes_3d','scores_3d','labels_3d'}}`后再评测；**没有重新跑模型，也没有改变任何候选、score、框或评测参数**。
+- 输入和逐臂证据：`/data/lurui/work_dirs/pre_nms_rankers_ep16_gpu3_20261019/`；规范化dumps为`*_deployment.pkl`，失败回执保留为`startup_failure_*.json`与`failure_head_box_not_exported.json`，完成回执为`completion_verification.json`。
+- 记录缺口：旧runner在写`selection_stats.json`前进入官方转换并失败，因此本轮没有保留完整的逐层pre-NMS选替换率；模型进程已退出，numbers无法无损恢复。鉴于AP门已经给出明确负结果，没有为描述性统计再花一次2040帧前向。作为替代，已保存输出相对baseline的逐类变化`output_delta_vs_baseline.json`（下表）。该缺口不影响AP数值和方向否决。
+
+### 主结果：所有臂均未兑现AP
+|arm|Overall 3D moderate|Δ vs baseline|Overall BEV moderate|Δ BEV|Ped 3D mod|Cyc 3D mod|Car 3D mod strict|Truck 3D mod strict|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|baseline|42.12880|+0.00000|48.43680|+0.00000|32.37190|51.86440|52.11990|32.15920|
+|quota_sqrt_car_truck|42.13080|+0.00200|48.43980|+0.00300|32.37190|51.86440|52.12770|32.15920|
+|quota_quality_car_truck|37.75870|-4.37010|41.93840|-6.49840|32.37320|51.86550|37.78620|29.01000|
+|quota_sqrt_truck|42.12890|+0.00010|48.43870|+0.00190|32.37190|51.86440|52.11990|32.15920|
+|quota_quality_truck|41.33830|-0.79050|47.40000|-1.03680|32.37270|51.86480|52.11980|28.99600|
+
+- 主判据FAIL：最佳臂`quota_sqrt_car_truck`仅`+0.00200 AP`，远低于`+0.15`。`quota_sqrt_truck`为`+0.0001`；两个真正按quality主导重排的臂分别为`−4.3701`与`−0.7905 AP`。
+- 防拆东墙门也FAIL：sqrt连续臂几乎保持Ped/Cyc（Δ=0），但Car仅`+0.0078`、Truck`0.0000`，没有达到Car/Truck至少`+0.20`。
+- 机制含义：`sqrt(class_score × quality)`把quality影响压得过小，结果接近identity；直接使用quality则改动很大但显著伤AP。**这排除了“不训练、直接把现有legacy quality branch放入pre-NMS类内重排即可提AP”的假设**，也再次说明该branch不是可部署的真实3D质量概率。
+
+### 输出变化并非完全identity：quality主导臂大幅改动且破坏排序
+下表为2040帧相对baseline的部署输出统计；`mean_abs_class_count_change`是每帧该类框数绝对变化的均值。
+
+|arm|Ped mean abs count Δ|Cyc mean abs count Δ|Car mean abs count Δ|Truck mean abs count Δ|发生变化的Ped/Cyc/Car/Truck帧占比|
+|---|---:|---:|---:|---:|---|
+|quota_sqrt_car_truck|0.441|0.395|0.581|0.500|0.995/1.000/1.000/0.996|
+|quota_quality_car_truck|9.834|10.977|16.892|13.233|0.996/1.000/1.000/0.996|
+|quota_sqrt_truck|0.236|0.223|0.242|0.340|0.995/1.000/1.000/0.996|
+|quota_quality_truck|5.207|4.895|5.158|14.457|0.995/1.000/1.000/0.996|
+
+- `quota_quality_car_truck`把Car总框数`121507→150571`、Truck`95934→115884`，同时把Cyclist`253190→239476`、Pedestrian`117844→105562`；虽然quota在构造上未变，NMS后的类别构成和PR排序仍被改写，Car/Truck AP分别掉到`37.7862/29.0100`。
+- `quota_sqrt_car_truck`的逐类框数变化均值仅0.40–0.58，几乎identity；对应AP也只有`+0.0020`。因此不存在“小幅有效、继续调系数即可放大”的证据。
+
+### 全部81项官方指标（五臂逐项）
+|metric|baseline|quota_sqrt_car_truck|quota_quality_car_truck|quota_sqrt_truck|quota_quality_truck|
+|---|---:|---:|---:|---:|---:|
+|pts_bbox/KITTI/Car_2D_easy_loose|69.19890|69.20200|48.75470|69.19850|69.20500|
+|pts_bbox/KITTI/Car_2D_easy_strict|57.25420|57.25740|38.11460|57.25420|57.25780|
+|pts_bbox/KITTI/Car_2D_hard_loose|68.63540|68.67450|46.97380|68.63400|68.54910|
+|pts_bbox/KITTI/Car_2D_hard_strict|58.07950|58.08040|38.94470|58.07980|58.09020|
+|pts_bbox/KITTI/Car_2D_moderate_loose|70.96740|70.97640|48.93820|70.96770|70.96770|
+|pts_bbox/KITTI/Car_2D_moderate_strict|60.42160|60.42450|40.48480|60.42190|60.43230|
+|pts_bbox/KITTI/Car_3D_easy_loose|71.70890|71.71180|47.30960|71.70890|71.70880|
+|pts_bbox/KITTI/Car_3D_easy_strict|50.99110|50.99920|36.04940|50.99110|50.99110|
+|pts_bbox/KITTI/Car_3D_hard_loose|68.93990|68.94110|44.99150|68.94000|69.08060|
+|pts_bbox/KITTI/Car_3D_hard_strict|50.07530|50.08340|36.07890|50.07530|50.07520|
+|pts_bbox/KITTI/Car_3D_moderate_loose|71.65310|71.65430|46.62390|71.65320|71.79320|
+|pts_bbox/KITTI/Car_3D_moderate_strict|52.11990|52.12770|37.78620|52.11990|52.11980|
+|pts_bbox/KITTI/Car_BEV_easy_loose|72.34660|72.36130|47.92640|72.34620|72.43940|
+|pts_bbox/KITTI/Car_BEV_easy_strict|65.04910|65.05910|43.59170|65.04940|65.12410|
+|pts_bbox/KITTI/Car_BEV_hard_loose|70.06170|70.06020|45.35480|70.06510|70.19430|
+|pts_bbox/KITTI/Car_BEV_hard_strict|62.78640|62.79310|41.64100|62.78670|62.88040|
+|pts_bbox/KITTI/Car_BEV_moderate_loose|72.85070|72.85870|47.22580|72.85020|72.96760|
+|pts_bbox/KITTI/Car_BEV_moderate_strict|65.28490|65.28970|43.58500|65.28520|65.37860|
+|pts_bbox/KITTI/Cyclist_2D_easy_loose|60.08790|60.08790|60.08900|60.08790|60.08830|
+|pts_bbox/KITTI/Cyclist_2D_easy_strict|49.52180|49.52180|49.52280|49.52180|49.52220|
+|pts_bbox/KITTI/Cyclist_2D_hard_loose|55.31200|55.31200|55.31320|55.31200|55.31240|
+|pts_bbox/KITTI/Cyclist_2D_hard_strict|44.83820|44.83820|44.83930|44.83820|44.83850|
+|pts_bbox/KITTI/Cyclist_2D_moderate_loose|55.51840|55.51840|55.51960|55.51840|55.51880|
+|pts_bbox/KITTI/Cyclist_2D_moderate_strict|45.05490|45.05490|45.05600|45.05490|45.05520|
+|pts_bbox/KITTI/Cyclist_3D_easy_loose|56.39770|56.39780|56.39980|56.39780|56.39840|
+|pts_bbox/KITTI/Cyclist_3D_easy_strict|29.54080|29.54080|29.54070|29.54080|29.54070|
+|pts_bbox/KITTI/Cyclist_3D_hard_loose|51.70270|51.70280|51.70380|51.70280|51.70310|
+|pts_bbox/KITTI/Cyclist_3D_hard_strict|26.47260|26.47260|26.47250|26.47260|26.47260|
+|pts_bbox/KITTI/Cyclist_3D_moderate_loose|51.86440|51.86440|51.86550|51.86440|51.86480|
+|pts_bbox/KITTI/Cyclist_3D_moderate_strict|26.62740|26.62740|26.62720|26.62740|26.62730|
+|pts_bbox/KITTI/Cyclist_BEV_easy_loose|58.04050|58.04050|58.04160|58.04050|58.04090|
+|pts_bbox/KITTI/Cyclist_BEV_easy_strict|39.50340|39.50340|39.50330|39.50340|39.50340|
+|pts_bbox/KITTI/Cyclist_BEV_hard_loose|53.13080|53.13090|53.13200|53.13090|53.13120|
+|pts_bbox/KITTI/Cyclist_BEV_hard_strict|35.82330|35.82330|35.82310|35.82330|35.82330|
+|pts_bbox/KITTI/Cyclist_BEV_moderate_loose|53.41090|53.41090|53.41320|53.41090|53.41160|
+|pts_bbox/KITTI/Cyclist_BEV_moderate_strict|35.99030|35.99030|35.99000|35.99030|35.99020|
+|pts_bbox/KITTI/Overall_2D_easy|50.22730|50.22840|44.94580|50.22750|49.73560|
+|pts_bbox/KITTI/Overall_2D_hard|46.82390|46.82440|41.20260|46.82420|46.00030|
+|pts_bbox/KITTI/Overall_2D_moderate|48.37690|48.37770|42.53570|48.37720|47.53640|
+|pts_bbox/KITTI/Overall_3D_easy|45.02550|45.02750|40.53890|45.02550|44.27110|
+|pts_bbox/KITTI/Overall_3D_hard|40.59390|40.59600|36.35610|40.59390|39.85110|
+|pts_bbox/KITTI/Overall_3D_moderate|42.12880|42.13080|37.75870|42.12890|41.33830|
+|pts_bbox/KITTI/Overall_BEV_easy|51.88080|51.88350|45.63280|51.88110|51.02600|
+|pts_bbox/KITTI/Overall_BEV_hard|46.60070|46.60360|40.29980|46.60200|45.61830|
+|pts_bbox/KITTI/Overall_BEV_moderate|48.43680|48.43980|41.93840|48.43870|47.40000|
+|pts_bbox/KITTI/Pedestrian_2D_easy_loose|48.90160|48.90180|48.90730|48.90180|48.90400|
+|pts_bbox/KITTI/Pedestrian_2D_easy_strict|41.50930|41.50930|41.52800|41.50930|41.51010|
+|pts_bbox/KITTI/Pedestrian_2D_hard_loose|44.31810|44.31820|44.32280|44.31820|44.32010|
+|pts_bbox/KITTI/Pedestrian_2D_hard_strict|37.27560|37.27560|37.27810|37.27560|37.27640|
+|pts_bbox/KITTI/Pedestrian_2D_moderate_loose|44.44280|44.44290|44.44640|44.44280|44.44480|
+|pts_bbox/KITTI/Pedestrian_2D_moderate_strict|37.31400|37.31400|37.31650|37.31400|37.31490|
+|pts_bbox/KITTI/Pedestrian_3D_easy_loose|36.55950|36.55950|36.56080|36.55950|36.56020|
+|pts_bbox/KITTI/Pedestrian_3D_easy_strict|0.11350|0.11350|0.11350|0.11350|0.11350|
+|pts_bbox/KITTI/Pedestrian_3D_hard_loose|32.26480|32.26480|32.26720|32.26480|32.26590|
+|pts_bbox/KITTI/Pedestrian_3D_hard_strict|0.12630|0.12630|0.12630|0.12630|0.12630|
+|pts_bbox/KITTI/Pedestrian_3D_moderate_loose|32.37190|32.37190|32.37320|32.37190|32.37270|
+|pts_bbox/KITTI/Pedestrian_3D_moderate_strict|0.12630|0.12630|0.12630|0.12630|0.12630|
+|pts_bbox/KITTI/Pedestrian_BEV_easy_loose|40.06920|40.06930|40.07440|40.06930|40.07080|
+|pts_bbox/KITTI/Pedestrian_BEV_easy_strict|0.62550|0.62550|0.62550|0.62550|0.62550|
+|pts_bbox/KITTI/Pedestrian_BEV_hard_loose|35.52550|35.52550|35.53260|35.52550|35.52710|
+|pts_bbox/KITTI/Pedestrian_BEV_hard_strict|0.60810|0.60810|0.60810|0.60810|0.60810|
+|pts_bbox/KITTI/Pedestrian_BEV_moderate_loose|35.64320|35.64330|35.65020|35.64330|35.64490|
+|pts_bbox/KITTI/Pedestrian_BEV_moderate_strict|0.60810|0.60810|0.60810|0.60810|0.60810|
+|pts_bbox/KITTI/Truck_2D_easy_loose|50.16430|50.16550|46.73900|50.16600|46.80620|
+|pts_bbox/KITTI/Truck_2D_easy_strict|34.66540|34.66640|32.67230|34.66620|32.69230|
+|pts_bbox/KITTI/Truck_2D_hard_loose|43.32240|43.32070|37.60640|43.32200|37.70800|
+|pts_bbox/KITTI/Truck_2D_hard_strict|29.58580|29.58710|26.22960|29.58680|26.27860|
+|pts_bbox/KITTI/Truck_2D_moderate_loose|48.33650|48.33650|42.37560|48.33800|42.48570|
+|pts_bbox/KITTI/Truck_2D_moderate_strict|33.12480|33.12520|29.69200|33.12570|29.74970|
+|pts_bbox/KITTI/Truck_3D_easy_loose|55.23290|55.23160|51.27380|55.23380|51.33150|
+|pts_bbox/KITTI/Truck_3D_easy_strict|36.15370|36.15370|33.14570|36.15370|33.13480|
+|pts_bbox/KITTI/Truck_3D_hard_loose|44.34060|44.34180|39.01530|44.34170|39.08930|
+|pts_bbox/KITTI/Truck_3D_hard_strict|28.33290|28.33290|25.37450|28.33290|25.36020|
+|pts_bbox/KITTI/Truck_3D_moderate_loose|50.07010|50.07140|44.48160|50.07110|44.55820|
+|pts_bbox/KITTI/Truck_3D_moderate_strict|32.15920|32.15920|29.01000|32.15920|28.99600|
+|pts_bbox/KITTI/Truck_BEV_easy_loose|57.56000|57.56150|52.38670|57.56140|52.49950|
+|pts_bbox/KITTI/Truck_BEV_easy_strict|44.36420|44.36520|40.82340|44.36510|40.86830|
+|pts_bbox/KITTI/Truck_BEV_hard_loose|46.98020|46.98160|40.50350|46.98150|40.62770|
+|pts_bbox/KITTI/Truck_BEV_hard_strict|34.96000|34.96500|30.89360|34.96500|30.93450|
+|pts_bbox/KITTI/Truck_BEV_moderate_loose|53.15600|53.15750|46.03040|53.15740|46.15880|
+|pts_bbox/KITTI/Truck_BEV_moderate_strict|39.40840|39.41540|35.10520|39.41530|35.16470|
+
+### 结论与下一步
+- **停止legacy pre-NMS quality rerank路线。**直接quality失败，sqrt也只剩identity级微差，不能改系数后继续扫；该负结果同时否决“仅靠既有quality branch就能修复§131的raw→topK覆盖损失”。
+- aligned-IoU质量头仍是一个明确但需要训练验证的机制候选；不过本轮说明它必须满足两个额外条件：输出经过真实3D IoU校准、排序影响可调但不破坏分类score主体。不得再用现有centerness输出冒充aligned quality。
+- 从§131更强、更直接的证据看，下一步优先级转到**Car/Truck尺寸与中心回归、Car↔Truck分类分离**；仅换尺寸可救Truck失败GT的69.30%，而40.11%的Truck raw best框被argmax为Car。该方向应另立matched train-time on/off预登记。
+- 不启动长训；任何后续头修改必须同时报告区间均值、全轮峰值、完整逐epoch、81项AP与逐类拆解，并在训练前通过零初始化/同checkpoint数值门。

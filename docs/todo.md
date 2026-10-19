@@ -1493,3 +1493,5 @@
 
 - [x] **topK300/500/1000同前向正式AP对照（§130，完成且无收益）**：GPU567各680帧、合计2040次source forward共享三预算；AP=41.9491/42.0699/42.1288，缩小Δ=−0.1797/−0.0589，四主类均未升。21次额外parity、帧序/唯一性/state/hash门通过；1000与§129的81项完全一致，历史42.1124复现仍未解决。保留1000，停止预算扫描，不长训；下一步官方matcher归因而非coverage代替AP。
 - [x] **pre-NMS官方一对一匹配/score-quality/Truck几何归因（§131，GPU3只读完成）**：2040帧、官方moderate 8523；pre/after/post有效TP=5984/5491/5415（post候选空间上限63.53%，非AP），NMS损493、最终max_num损76。分类score非全局失效（IoU>0.1的Spearman=0.5491，GT-class score=0.6996），但现有legacy quality分支在Ped/Cyc显著变差、在Truck明显更好，不能全局开`iou_score_fusion`。Truck raw未覆盖531：仅换尺寸/height/length通过69.30%/45.95%/31.07%，换xy+尺寸94.54%，且40.11%最佳框argmax为Car。下一步另立类别条件化真实IoU质量排序与Car/Truck几何/分类修复的matched on/off预登记，不直接改NMS/Transformer/GPMSF/BoxQuery。
+
+- [x] **pre-NMS配额保持legacy quality重排（§132，GPU3只读完成且否决）**：同一ep16 checkpoint/2040帧/单forward五臂；baseline 81项精确复现42.1288。最佳`quota_sqrt_car_truck`仅+0.0020 AP，`quota_sqrt_truck +0.0001`；直接quality臂−4.3701/−0.7905。主门与防拆东墙门均FAIL，停止该路线，不再扫sqrt系数。下一步转Car/Truck尺寸/中心回归与Car↔Truck分类分离的matched on/off预登记。
