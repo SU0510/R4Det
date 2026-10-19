@@ -26442,3 +26442,27 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - 后续优先从已有预测按原官方matcher追踪新增同类几何覆盖GT：是否有效moderate、是否仅低分TP/FP排序/重复竞争，避免继续以全GT几何coverage代替目标AP。先定位未精确复现的评价/运行差异；另一会话若修数据/推理契约，应单独匹配新基线，不混进本对照。
 - §128的Truck raw几何缺口仍存在，不能只靠排序解决；分类/3D质量对齐与Truck几何精修可作为分解假设，但本轮没有验证某种新结构会提升。
 - 输出根目录`/data/lurui/work_dirs/pre_nms_budget_ep16_20261019_retry1`：`summary.json`、各组`report.json`（全部metrics/hash/state/耗时）、`predictions.pkl`、`sample_ids.json`；CPU复核`prediction_consistency.json`、`final_candidate_coverage.json`（含每帧GT明细）、`completion_verification.json`。无新GPU任务启动。
+
+
+## 130. topK300/500/1000同前向三卡分片正式AP对照启动（2026-10-19）
+
+### Hypothesis、唯一变量与不变项
+- §129仅排除了扩大预算带来明显收益，未回答1000是否过大。用户授权检验小预算；本次只变`get_bboxes_single`的cfg.nms_pre=300/500/1000，保持同一source ep16 checkpoint、分类/质量分数、NMS类型/阈值.5、score_thr0、nms_post300和最终max_num300。无网络训练或新结构，不将预算调参算机制创新。
+- 源码固定2769962，legacy Box3D在父/worker导入前激活；另一会话dirty代码不混入。GPU567分别处理index%3=0/1/2、各680帧；Subset保留完整data_infos给N4历史检索。每帧只调用一次原网络，在同一组head原始输出对象上用原后处理重放三个预算，合计2040次source forward，而不是三组独立前向共6120次。
+- 原1000结果原样返回；每帧捕获的1000输出与真实返回输出digest一致；每片首帧及每100帧额外同输入重放1000检查逐位一致；首尾state/加载权重/历史非persistent常量/导入来源/输入hash/帧identity均设硬门。不为冒烟再额外消耗一次前向批次。
+- 三片全部成功后，controller自动在GPU567分别合并预算300/500/1000的全量2040帧，再用原dataset.evaluate计算正式AP；完整81项metrics、raw预测、KITTI预测均保存。1000与上一轮42.1288逐项比对，不把历史42.1124精确复现未通过问题说成解决。
+- 已有提速：numba-jit evaluator、anomaly-off、OMP/MKL/OpenBLAS单线程；本次不启用FP16/conv-BN融合等额外数值变化。两项纯CPU回归与py_compile通过；验证相同输入对象、唯一配置变量、baseline parity和异常方法恢复。
+- 预登记`docs/pre_nms_small_budget_prereg_20261019.md`；启动前JSON/两份runner副本均已写入`/data/lurui/work_dirs/pre_nms_small_sameforward_ep16_20261019`；controller PID2918238，GPU567 worker PID2918248/2918249/2918250。
+
+### 真实GPU启动回执
+- UTC 2026-10-19T04:30:24.725256+00:00，三片均已写出真实forward+三预算重放结果，首帧baseline parity通过：
+
+|设备|完成帧/本片总帧|source forward次数|同输入1000重放校验次数|
+|---|---:|---:|---:|
+|GPU5|100/680|100|1|
+|GPU6|100/680|100|1|
+|GPU7|100/680|100|1|
+
+### 完成条件与当前边界
+- 当前只有执行中回执，不报告尚未产生的AP。需三片完整且输入/state一致后才能正式评估；controller自动产出每组report及summary，不自动追加预算扫描或长训。若无明显AP收益或明显类别互抵，停止预算方向。
+- **区间均值：不适用（同一ep16权重的推理反事实，无训练epoch窗口）。全轮峰值：不适用（无新训练val曲线）；best saved不适用。** source ep16仅是输入标识，不将预算组最大值称训练峰值；完整三组metrics在完成后记录。
