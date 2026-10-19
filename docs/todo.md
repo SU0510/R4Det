@@ -1492,3 +1492,4 @@
 - [x] **ep16候选预算正式AP对照执行完成（§129；历史精确复现门未通过）**：1000/3000/6000 AP=42.1288/42.1543/42.1535，Δ=+0.0255/+0.0247，无明显收益，不改默认预算/不长训。2040帧/输入hash/state门通过；历史42.1124未精确复现，81项不一致，原因待定位。CPU复核新增同类几何覆盖189/192GT却未兑现AP；后续按官方matcher解释覆盖/AP缺口，不能当显著改进。
 
 - [x] **topK300/500/1000同前向正式AP对照（§130，完成且无收益）**：GPU567各680帧、合计2040次source forward共享三预算；AP=41.9491/42.0699/42.1288，缩小Δ=−0.1797/−0.0589，四主类均未升。21次额外parity、帧序/唯一性/state/hash门通过；1000与§129的81项完全一致，历史42.1124复现仍未解决。保留1000，停止预算扫描，不长训；下一步官方matcher归因而非coverage代替AP。
+- [x] **pre-NMS官方一对一匹配/score-quality/Truck几何归因（§131，GPU3只读完成）**：2040帧、官方moderate 8523；pre/after/post有效TP=5984/5491/5415（post候选空间上限63.53%，非AP），NMS损493、最终max_num损76。分类score非全局失效（IoU>0.1的Spearman=0.5491，GT-class score=0.6996），但现有legacy quality分支在Ped/Cyc显著变差、在Truck明显更好，不能全局开`iou_score_fusion`。Truck raw未覆盖531：仅换尺寸/height/length通过69.30%/45.95%/31.07%，换xy+尺寸94.54%，且40.11%最佳框argmax为Car。下一步另立类别条件化真实IoU质量排序与Car/Truck几何/分类修复的matched on/off预登记，不直接改NMS/Transformer/GPMSF/BoxQuery。

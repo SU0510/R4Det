@@ -26581,3 +26581,79 @@ best saved均对应输出目录`image_seed{seed}_ep{epoch}.pth`+`quality_seed{se
 - Truck raw几何覆盖51.4957%（全部有效Truck GT诊断口径，不是官方moderate recall）仍表明仅排序有上限；几何精修是待验证假设，不是本轮已证实的方案收益。质量学习也未被这次预算对照证伪或证实。
 - 与另一会话修复对齐时应单独建立修后基线，不能拿修前42.1288直接归因修后模块收益。当前未启动新GPU任务、预算扫描或训练。
 - 证据目录：`/data/lurui/work_dirs/pre_nms_small_sameforward_ep16_20261019`；`summary.json`为81项对照，`completion_verification.json`为完成后独立完整性/文件hash复核；`shard*/report.json`、`topk_*/report.json`、`sample_ids.json`、`predictions.pkl`与`kittipts_bbox.pkl`均保留。
+
+---
+
+## 131. pre-NMS官方一对一匹配、score-quality排序与Truck raw几何归因（2026-10-19，GPU3只读）
+
+### Hypothesis、边界与不变项
+- 回答§130留下的三个问题：raw→topK损失中有多少是官方moderate有效GT；分类分数是否真的与3D几何质量脱钩；Truck raw未覆盖主要由尺寸、高度、中心还是yaw造成。另补一项只读排序保留分析：现有IoU branch是否已经能比分类分数更好地保留真候选。
+- 不训练、不改模型、不改变部署预测、不扫预算、不直接替换NMS/Transformer/GPMSF/BoxQuery。源码固定封存`2769962422feb80141c42ca1cc877de8248260b1`；另一会话dirty工作区不混入。GPU3只读，GPU5/6/7留给另一会话训练。
+- 固定GPMSF mainline dense BPTT1 seed0 `epoch_16.pth`、TJ4D val 2040帧、legacy Box3D数据和原混合Overall阈值：Pedestrian/Cyclist IoU>0.25，Car/Truck IoU>0.5。以下TP/FN均为**candidate-space一对一匹配**，不含官方PR排序、FP和重复框惩罚，**不是AP**。
+- 预登记`docs/pre_nms_match_quality_prereg_20261019.md`。审计保存每个pre-NMS候选的max-class score、best-GT对应类别score、legacy IoU branch输出、best-IoU、同类best-IoU及是否被一对一匹配；原输出保持逐位不变。
+
+### 完整性、运行事实与口径
+- 完成2040/2040帧，dataset index唯一且严格顺序0…2039；2040行`frames.jsonl`，其中2020帧有四目标GT。耗时1366.738秒，workers=0，无failure/error artifact；8个每250帧可视化点共40张图。
+- 四类GT参考8917，官方moderate有效8523；hard/无效394已排除。pre-NMS候选缓存2,020,000行，等于2020帧×1000；matched候选数5984与逐帧聚合完全一致。
+- config、checkpoint、val标注、封存审计源码SHA256均与report一致；工作区审计脚本与封存副本hash相同。模型state前后digest均为`ed69023a…d24b5`；每次诊断的`max_num`无限重放都在原输出digest不变的断言下完成。
+- 独立回执：`/data/lurui/work_dirs/pre_nms_match_quality_full_gpu3_v5_20261019/completion_verification.json`。**区间均值：不适用（无训练epoch）。全轮峰值：不适用（无新训练val曲线）；best saved不适用。** ep16只是被审计checkpoint，不将任何本轮最大值称训练峰值。
+
+### 1. 官方moderate一对一匹配：NMS后仍有63.5%候选空间上限
+|stage|Ped TP|Cyc TP|Car TP|Truck TP|总TP/8523|FN|TP率|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|pre-NMS|630|1649|3124|581|5984|2539|70.21%|
+|after-NMS|608|1632|2764|487|5491|3032|64.43%|
+|post-NMS|536|1631|2763|485|5415|3108|63.53%|
+
+- pre→after一对一损失493：Ped 22、Cyc 17、Car 360、Truck 94；after→final `max_num=300`再损76：Ped 72、Cyc 1、Car 1、Truck 2。
+- 因而NMS/最终截断是真实损失，但当前最大可诊断瓶颈仍发生在pre-NMS之前。post阶段即使不考虑PR排序，candidate-space可用匹配GT也只剩63.53%，说明必须同时改善“候选几何”和“候选排序”，不能只动后处理。
+
+### 2. 官方moderate有效GT的覆盖损失
+- raw→pre-NMS mixed-threshold覆盖损失为1493个moderate GT（此前的1551含394个hard/无效GT），逐类Ped 363、Cyc 480、Car 559、Truck 91；其中1466个的最佳raw框argmax类别仍与GT同类。score-thr损失为0。
+- pre-NMS→after-NMS覆盖损失328，逐类Ped 13、Cyc 9、Car 235、Truck 71；after→post再损94，逐类Ped 11、Cyc 6、Car 73、Truck 4。
+- strict IoU0.5的raw→pre损失为650，全部来自Car 559与Truck 91；Ped/Cyc使用loose0.25，不能把这650混入Overall四类总和。
+
+### 3. 分类分数并非全局失效，但排序信息明显类间不一致
+IoU-any>0.1子集的Spearman相关：
+|类别|score vs IoU|GT-class score vs IoU|quality branch vs IoU|score vs same-class IoU|quality vs same-class IoU|
+|---|---:|---:|---:|---:|---:|
+|Overall|0.5491|0.6996|0.5997|0.5397|0.5906|
+|Pedestrian|0.3472|0.3825|0.3648|0.6401|0.5855|
+|Cyclist|0.4104|0.6629|0.5690|0.4242|0.5969|
+|Car|0.5778|0.6404|0.5736|0.5513|0.5457|
+|Truck|0.5245|0.7220|0.6923|0.4822|0.6958|
+
+- 全体2,020,000候选中score vs IoU-any为0.4435，GT-class score为0.5808，quality为0.4036。与“分类分数完全无信息”相比，更准确的结论是：**中间/高IoU候选有中等排序信息，但低分尾部会丢掉高几何质量候选；现有quality branch在Truck/Cyclist有额外信息，在Pedestrian不稳，不能全局替换分类分数。**
+
+### 4. 现有IoU branch的topK保留反事实：只能类别条件化使用
+以下是对已进入pre-NMS的1000候选union做离线重排，比较K=500时保留多少一对一matched候选/同类几何合格候选；它是诊断，不是raw全候选反事实，也不是AP。
+|类别|matched：score→quality|matched保留率|几何合格：score→quality|几何保留率|
+|---|---:|---:|---:|---:|
+|Overall|4744→4393|79.28%→73.41%|222041→215395|87.60%→84.98%|
+|Pedestrian|417→293|78.24%→54.97%|19924→14529|92.26%→67.28%|
+|Cyclist|1338→873|76.63%→50.00%|37610→27332|81.87%→59.49%|
+|Car|2558→2697|81.31%→85.73%|99566→100862|90.34%→91.52%|
+|Truck|431→530|77.10%→94.81%|64941→72672|85.76%→95.97%|
+
+- K=300方向相同但更尖锐：Truck matched保留322→434、几何52613→61596；Ped matched342→45、几何17923→4291。现有legacy centerness不能直接当统一pre-NMS ranker。
+- 若要修复，目标应是**按类别条件化、用真实3D IoU对齐训练的质量排序**：Truck/Car/部分Cyclist可引入quality，Pedestrian必须保留分类score或学习专门的校准门。直接打开`iou_score_fusion=True`没有证据支持。
+
+### 5. Truck raw几何缺口：尺寸/中心是主因，Car↔Truck混淆占40%
+官方moderate Truck中raw mixed IoU<0.5且有raw best框者531个。把raw best框的分量替换为GT后的IoU≥0.5通过数：
+|替换分量|通过数/531|通过率|
+|---|---:|---:|
+|仅dimensions|368|69.30%|
+|仅height|244|45.95%|
+|仅length|165|31.07%|
+|仅width|42|7.91%|
+|仅xy|18|3.39%|
+|dimensions+yaw|403|75.89%|
+|xy+dimensions|502|94.54%|
+|xy+dimensions+yaw|530|99.81%|
+
+- raw best框argmax为Truck 318（59.89%），Car 213（40.11%），Ped/Cyc 0。若best框被判为Car，仅尺寸替换已有93.43%过0.5；若被判为Truck，仅尺寸替换为53.14%，但xy+尺寸为91.51%。因此Truck缺口是**尺寸回归（尤其height/length）+中心误差+Car/Truck类混淆**，不是yaw或z单独主导。
+- 这不是部署修复收益；它只说明class-conditioned size/height/length回归与Car/Truck分离比先上Transformer/BoxQuery更贴近证据。
+
+### 结论与下一步
+- 当前最值得修的是：①pre-NMS前用真实3D IoU监督、类别条件化的质量排序；②Car/Truck尺寸/中心回归与Car/Truck分类分离；③在官方FP/duplicate/PR分解后才决定是否改NMS。扩大topK、缩topK、直接开legacy quality fusion、直接上Transformer/GPMSF/BoxQuery均未被本轮证据支持。
+- 下一实验必须另立matched on/off预登记，唯一变量改变pre-NMS排序或Car/Truck几何头，保持同一checkpoint/数据/evaluator，对比官方81项AP和逐类拆解；禁止以本轮candidate-space 63.53%或反事实修框94.54%冒充AP提升。当前未启动新训练或模型修改。
