@@ -246,11 +246,17 @@ class AlignedAnchor3DRangeGenerator(Anchor3DRangeGenerator):
             voxel grid. By default it is False and the anchor's center will be
             the same as the corresponding voxel's center, which is also the
             center of the corresponding greature grid. Defaults to False.
+        x_major (bool, optional): Whether the first spatial feature axis is x
+            and the second is y. The R4Det dense-head input is ``[C, y, x]``,
+            so the default ``[y, x]`` layout applies and this stays False.
+            Setting it True is reserved for callers that explicitly transpose
+            the feature map to ``[x, y]`` before anchor generation.
     """
 
-    def __init__(self, align_corner=False, **kwargs):
+    def __init__(self, align_corner=False, x_major=False, **kwargs):
         super(AlignedAnchor3DRangeGenerator, self).__init__(**kwargs)
         self.align_corner = align_corner
+        self.x_major = x_major
 
     def anchors_single_range(self,
                              feature_size,
@@ -283,6 +289,13 @@ class AlignedAnchor3DRangeGenerator(Anchor3DRangeGenerator):
         """
         if len(feature_size) == 2:
             feature_size = [1, feature_size[0], feature_size[1]]
+        if self.x_major:
+            # The generic generator maps x to the last spatial axis and y to
+            # the first. Swap them while sampling so an [x, y] feature map is
+            # paired with x/y centres of the correct lengths, then transpose
+            # the returned [y, x] anchor grid back to [x, y].
+            feature_size = [
+                feature_size[0], feature_size[2], feature_size[1]]
         anchor_range = torch.tensor(anchor_range, device=device)
         z_centers = torch.linspace(
             anchor_range[2],
@@ -337,6 +350,8 @@ class AlignedAnchor3DRangeGenerator(Anchor3DRangeGenerator):
             # TODO: check the support of custom values
             # custom[:] = self.custom_values
             ret = torch.cat([ret, custom], dim=-1)
+        if self.x_major:
+            ret = ret.transpose(1, 2).contiguous()
         return ret
 
 

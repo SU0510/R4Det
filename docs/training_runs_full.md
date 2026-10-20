@@ -27387,3 +27387,51 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - matched C0/G head-only对照，冻结source输入缓存；随后同一G上Q off/on，避免三次全RSSM训练。全量cache约146GiB未压缩，先核查磁盘/已有缓存，固定增强/量化边界，不能承诺不测就能缓存全量。
 - 不先上动态分配/多Truck模板：无资格比例只有2.53%，不足以解释多数漏检。静态参数化差异与目标负担已量化，尚未证明其为已训练模型误差主因；AP因果与完整修复收益未证。
 - **本次完成：探针、证据及方案。未完成：生产head改动、缓存正式导出、C0/G/Q训练。**工作树已有他人head/数据管线修改未触碰、未纳入本提交。§137下一步post-NMS联合几何试验不再自动执行；以本文dense head方案替代优先顺序，不改写历史结果。
+
+## 139. Dense-head G 几何修复实现、真实构建契约与100-step smoke（2026-10-20，GPU4 smoke；正式C0/G待GPU5/6/7）
+
+### 139.1 范围、配置与唯一变量
+
+- **任务性质**：实现并验证 raw dense head 的几何修复包 G；本节只记录代码/配置门禁和单卡100-step runtime smoke，不把 smoke 冒充 matched C0/G 训练或 AP 结果。
+- **冻结边界**：backbone、image/radar neck、depth/LSS、GP-MSF fusion、RSSM、辅助分支全部 `requires_grad=False` 且训练时保持 eval；仅原 `Anchor3DHead` 可训练。未增加 query、未改融合、未增加模板、未启用动态分配。
+- **source**：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`；C0/G 均加载同一 checkpoint。
+- **C0 control**：`configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py`，保留 source 的 anchor 参数化、旧网格与 encoded SmoothL1。
+- **G**：`configs/r4det/TJ4D-R4Det_dense_head_g_geomfix_20261020.py`。Cyc/Car/Truck 模板局部 xy 改为 `[1.77,0.78]`、`[4.56,1.84]`、`[10.76,2.66]`；Ped 不变。anchor extent 对齐真实 head 特征 `[C,y,x]=[C,248,216]`，cell centers 为 x `0.16..68.96`、y `-39.52..39.52`，保留6个槽位/2旋转/类别映射。encoded SmoothL1 保留，另加 decoded bottom-z 的 differentiable rotated-3D IoU loss，权重1.0。
+- **唯一正式变量**：C0→G 的几何参数化/网格与新增 decoded IoU loss 组成一个 repair package；不得把未来 AP 差异拆成未测过的单项因果。
+
+### 139.2 真实构建、checkpoint 与冻结契约
+
+- 用和训练入口相同的 `build_model(cfg.model, train_cfg, test_cfg)` 分别真实构建 C0/G，均成功；模型总参数 `57,518,358`，可训练参数 `43,176`，可训练张量恰为 head 的8个最终卷积 weight/bias，非 head 可训练张量为0。
+- 构造后调用 `.train()`，非 head 处于 training mode 的模块数仍为0；head 为 training mode。真实 `R4Det.train()` 重断言冻结模块 eval。
+- 两份配置均从同一 source checkpoint 加载：missing keys `0`，unexpected keys `5`，均为 source 中不进入参数量、与新模型结构无关的旧字段（`rangeview_foreground.ce_loss.pos_weight`、`cross_attention.{offset_bounds,z_refs,_pos_enc}`、`proposal_layer_former.ce_loss.pos_weight`）。没有 head 权重缺失。
+- C0 anchor 实建范围 x `0..70.4`、y `-40..40`，shape `(248,216,6,2,7)`，source 模板顺序保持不变。G 实建中心范围 x `0.16..68.96`、y `-39.52..39.52`，shape 相同，size 槽位和 `x_major=False` 均按配置生效；未复用旧 checkpoint 的 decode grid。
+- bottom-z 契约：detector/box coder 输出 bottom-centre z，MMCV differentiable 3D IoU kernel 使用 centre-z；损失内执行 attached 的 `z_center=z_bottom+h/2`，预测不 detach，target 才 detach。解析平移高度测试、包含关系测试、不同高度测试和 autograd 梯度测试通过；没有把 no-grad quality helper 当回归损失。
+- 定向 CPU/CUDA 测试：`tests/test_dense_head_geomfix.py` 6/6 passed；相关旧质量测试 `tests/test_anchor3d_true_quality.py` 28/28 passed；修改代码/配置均通过 `py_compile`。
+
+### 139.3 100-step runtime smoke 运行事实
+
+- GPU5/6/7 当时由既有 seed1 24e 训练持续占用（每卡约22.2 GiB），只剩 GPU4 空闲；为避免干扰既有任务，smoke 使用 GPU4 单卡，不声称与 source DDP3 训练同协议。
+- 命令使用 `tools/train_vod_runtime.py --detect-anomaly off`，`IterBasedRunner max_iters=100`，其他模型/优化器/数据配置继承 G；work dir `/data/lurui/work_dirs/dense_head_g_geomfix_smoke100_20261020_r2`。
+- receipt：rank0 `status=completed`、`exit_code=0`、`detect_anomaly_effective=false`；日志出现 `USING EVAL TOOLS OF TJ4D DATASET`。100 step 峰值记录显存 `3304 MiB`，step time `0.978–1.046 s`。
+- 训练诊断（不是正式 epoch 曲线）：
+
+| iter | loss | loss_cls | loss_bbox | loss_bbox3d | loss_dir | loss_iou | grad_norm |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|50|9.4021|1.8279|5.3491|0.5719|0.2772|0.0500|23.3723|
+|100|8.7020|1.8389|4.7473|0.5389|0.2425|0.0523|23.0414|
+
+- `loss_bbox3d` 非零且下降，梯度有限，证明 decoded geometry loss 已进入真实训练图；checkpoint 的 optimizer state 只有8个张量条目，与 head-only 冻结契约一致。
+- 100-step checkpoint 的 val 快照：Overall 3D moderate `11.5312`，BEV moderate `13.2633`；3D moderate 构成 Car strict `0.1067`、Truck strict `0.0221`、Ped loose `18.7200`、Cyc loose `27.2760`。这是**新网格配旧 source head 卷积权重的未成熟快照**，只用于 runtime/接线诊断，不是 G 的性能结论。
+
+### 139.4 统一口径摘要
+
+- ep12–16区间均值：**N/A，n=0**；本节无正式 epoch 训练。
+- 全轮已记录 val 峰值：**N/A，无正式 epoch**。best saved：**N/A，无正式 epoch 权重**。
+- 100-step快照 `Overall_3D_moderate=11.5312 @iter100` 只作 smoke 状态记录，不属于全轮峰值，不可与正式 run 的性能峰值或区间均值混排。
+
+### 139.5 归因、结论与下一步
+
+- 参数化/网格与 bottom-z 可微 IoU 的实现、checkpoint 加载、head-only 冻结和真实训练接线均已验证；当前没有梯度断裂、NaN 或 anomaly-on 偏差。
+- 100-step val 大幅低于 source `42.1288` 不能用来说明 G 无效：G 更换了 anchor decode grid/模板，而 head 仍是旧网格训练的 source 卷积权重；这正是必须重新训练 head、不能直接换旧 checkpoint 解码网格的原因。C0 与 G 的初始化权重相同，正式对照才回答 repair package 的 AP 因果。
+- **未完成**：matched C0/G 4e head-only 正式训练与完整逐 epoch/逐类 AP 对照。GPU5/6/7 被既有 24e 任务占用，未启动、未杀进程、未用 GPU0–3 干扰他人任务。
+- **下一步（资源释放后）**：在 GPU5/6/7 用 `tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --seed 0 --deterministic --work-dir <新目录>` 依次运行 C0/G，固定 source、数据、样本顺序、4e预算与优化器；完成后按统一口径补 ep1–4 全曲线、n=4均值、全轮峰值+epoch、best saved、逐类AP和机制归因。

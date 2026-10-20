@@ -1,0 +1,229 @@
+"""Contracts for the 2026-10-20 dense-head geometry repair package G."""
+from pathlib import Path
+import sys
+
+import pytest
+import torch
+from torch import nn
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import training_old_version
+training_old_version.use_old_version()
+
+from mmcv import Config
+from mmcv import ConfigDict
+import mmdet3d.models.losses.rotated_iou_loss as rotated_loss_module
+from mmdet3d.core.anchor.anchor_3d_generator import (
+    AlignedAnchor3DRangeGenerator)
+from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
+from mmdet3d.models.detectors.R4Det import R4Det
+from mmdet3d.models.losses.rotated_iou_loss import RotatedIoU3DLoss
+
+C0_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py'
+G_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_g_geomfix_20261020.py'
+
+
+def test_g_config_encodes_local_xy_order_and_real_head_grid():
+    cfg = Config.fromfile(str(G_CONFIG))
+    assert cfg.model.dense_head_only is True
+    head_cfg = cfg.model.pts_bbox_head
+    assert head_cfg.loss_bbox3d.type == 'RotatedIoU3DLoss'
+    assert head_cfg.loss_bbox3d.box_origin == 'bottom'
+    assert head_cfg.anchor_generator.type == 'AlignedAnchor3DRangeGenerator'
+    assert head_cfg.anchor_generator.x_major is False
+    assert head_cfg.anchor_generator.sizes == [
+        [0.50, 0.60, 1.60],
+        [0.60, 0.80, 1.69],
+        [0.75, 0.90, 1.80],
+        [1.77, 0.78, 1.60],
+        [4.56, 1.84, 1.70],
+        [10.76, 2.66, 3.47],
+    ]
+
+    generator_cfg = dict(head_cfg.anchor_generator)
+    generator_cfg.pop('type')
+    generator = AlignedAnchor3DRangeGenerator(**generator_cfg)
+    anchors = generator.grid_anchors([(248, 216)], device='cpu')[0][0]
+    assert tuple(anchors.shape) == (248, 216, 6, 2, 7)
+    # [H=y, W=x], cell centres, no x_major transpose.
+    assert anchors[..., 0].min().item() == pytest.approx(0.16)
+    assert anchors[..., 0].max().item() == pytest.approx(68.96)
+    assert anchors[..., 1].min().item() == pytest.approx(-39.52)
+    assert anchors[..., 1].max().item() == pytest.approx(39.52)
+    assert anchors[0, 0, 0, 0, 3:6].tolist() == pytest.approx([0.5, 0.6, 1.6])
+    assert anchors[0, 0, 3, 0, 3:6].tolist() == pytest.approx([1.77, 0.78, 1.6])
+    assert anchors[0, 0, 4, 0, 3:6].tolist() == pytest.approx([4.56, 1.84, 1.7])
+    assert anchors[0, 0, 5, 0, 3:6].tolist() == pytest.approx([10.76, 2.66, 3.47])
+
+
+def test_c0_keeps_source_parameterization_and_matches_g_budget():
+    c0 = Config.fromfile(str(C0_CONFIG))
+    g = Config.fromfile(str(G_CONFIG))
+    assert c0.model.dense_head_only is True
+    assert c0.model.pts_bbox_head.anchor_generator.sizes[3:] == [
+        [0.78, 1.77, 1.6], [1.84, 4.56, 1.7], [2.66, 10.76, 3.47]]
+    assert c0.runner.max_epochs == g.runner.max_epochs == 4
+    assert c0.optimizer == g.optimizer
+    assert c0.load_from == g.load_from
+
+
+def test_bottom_origin_is_converted_without_detaching(monkeypatch):
+    seen = {}
+
+    def fake_diff_iou(pred, target):
+        seen['pred'] = pred.detach().clone()
+        seen['target'] = target.detach().clone()
+        return pred[..., 2] - target[..., 2]
+
+    monkeypatch.setattr(rotated_loss_module, 'diff_iou_rotated_3d',
+                        fake_diff_iou)
+    pred = torch.tensor([
+        [0.0, 0.0, 0.25, 2.0, 4.0, 2.0, 0.0],
+        [1.0, 2.0, 0.50, 3.0, 5.0, 4.0, 0.3],
+    ], requires_grad=True)
+    target = torch.tensor([
+        [0.0, 0.0, 0.00, 2.0, 4.0, 2.0, 0.0],
+        [1.0, 2.0, 0.25, 3.0, 5.0, 4.0, 0.3],
+    ])
+    loss = RotatedIoU3DLoss(
+        box_origin='bottom', loss_weight=1.0)(
+            pred, target, reduction_override='none')
+    assert seen['pred'].reshape(-1, 7)[:, 2].tolist() == pytest.approx(
+        [1.25, 2.5])
+    assert seen['target'].reshape(-1, 7)[:, 2].tolist() == pytest.approx(
+        [1.0, 2.25])
+    loss.sum().backward()
+    assert pred.grad is not None
+    assert torch.count_nonzero(pred.grad).item() == 4
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason='MMCV 3D IoU needs CUDA')
+def test_bottom_iou_matches_center_contract_and_has_geometry_gradient():
+    device = torch.device('cuda')
+    pred_bottom = torch.tensor(
+        [[0.0, 0.0, 0.5, 2.0, 4.0, 2.0, 0.0]],
+        device=device, requires_grad=True)
+    target_bottom = torch.tensor(
+        [[0.0, 0.0, 0.0, 2.0, 4.0, 2.0, 0.0]], device=device)
+    bottom_loss = RotatedIoU3DLoss(
+        box_origin='bottom', loss_weight=1.0)(
+            pred_bottom, target_bottom, reduction_override='none')
+    assert bottom_loss.item() == pytest.approx(0.4, abs=2e-5)
+    bottom_loss.sum().backward()
+    # IoU=(2-s)/(2+s), so d(1-IoU)/ds = 4/(2+s)^2 = 0.64 at s=0.5.
+    assert pred_bottom.grad[0, 2].item() == pytest.approx(0.64, abs=2e-4)
+
+    pred_center = pred_bottom.detach().clone()
+    target_center = target_bottom.clone()
+    pred_center[:, 2] += pred_center[:, 5] / 2
+    target_center[:, 2] += target_center[:, 5] / 2
+    center_loss = RotatedIoU3DLoss(
+        box_origin='center', loss_weight=1.0)(
+            pred_center, target_center, reduction_override='none')
+    assert center_loss.item() == pytest.approx(bottom_loss.item(), abs=2e-5)
+
+    # Different heights make a missing conversion observable.
+    pred_short = torch.tensor(
+        [[0.0, 0.0, 0.2, 2.0, 4.0, 2.0, 0.1]], device=device)
+    target_tall = torch.tensor(
+        [[0.0, 0.0, 0.5, 2.0, 4.0, 3.0, 0.1]], device=device)
+    left = RotatedIoU3DLoss(
+        box_origin='bottom', loss_weight=1.0)(
+            pred_short, target_tall, reduction_override='none')
+    pred_short_center = pred_short.clone()
+    target_tall_center = target_tall.clone()
+    pred_short_center[:, 2] += pred_short_center[:, 5] / 2
+    target_tall_center[:, 2] += target_tall_center[:, 5] / 2
+    right = RotatedIoU3DLoss(
+        box_origin='center', loss_weight=1.0)(
+            pred_short_center, target_tall_center,
+            reduction_override='none')
+    assert left.item() == pytest.approx(right.item(), abs=2e-5)
+
+
+def _make_geom_head():
+    return Anchor3DHead(
+        num_classes=1,
+        in_channels=4,
+        feat_channels=4,
+        use_direction_classifier=False,
+        anchor_generator=dict(
+            type='Anchor3DRangeGenerator',
+            ranges=[[0.0, 0.0, 0.0, 1.0, 1.0, 0.0]],
+            sizes=[[2.0, 4.0, 2.0], [3.0, 5.0, 2.0]],
+            rotations=[0.0, 1.57],
+            reshape_out=False),
+        train_cfg=ConfigDict(
+            assigner=dict(
+                type='MaxIoUAssigner',
+                iou_calculator=dict(type='BboxOverlapsNearest3D'),
+                pos_iou_thr=0.5, neg_iou_thr=0.3, min_pos_iou=0.3),
+            pos_weight=-1),
+        test_cfg=ConfigDict(
+            nms_pre=10, score_thr=0.0, max_num=10,
+            use_rotate_nms=True, nms_thr=0.1),
+        loss_cls=dict(type='FocalLoss', use_sigmoid=True),
+        loss_bbox3d=dict(
+            type='RotatedIoU3DLoss', box_origin='bottom',
+            loss_weight=1.0))
+
+
+def test_head_loss_wires_decoded_iou_into_bbox_gradient(monkeypatch):
+    seen = {}
+
+    def fake_diff_iou(pred, target):
+        seen['pred'] = pred.detach().clone()
+        return (pred[..., 3] - target[..., 3]).abs() + pred[..., 3]
+
+    monkeypatch.setattr(rotated_loss_module, 'diff_iou_rotated_3d',
+                        fake_diff_iou)
+    head = _make_geom_head()
+    anchors = torch.tensor([
+        [0.0, 0.0, 0.0, 2.0, 4.0, 2.0, 0.0],
+        [0.0, 0.0, 0.0, 2.0, 4.0, 2.0, 1.57],
+        [0.0, 0.0, 0.0, 3.0, 5.0, 2.0, 0.0],
+        [0.0, 0.0, 0.0, 3.0, 5.0, 2.0, 1.57],
+    ])
+    bbox_pred = torch.zeros(1, 28, 1, 1, requires_grad=True)
+    labels = torch.tensor([[0, 0, 1, 1]])
+    bbox_weights = torch.zeros(1, 4, 7)
+    bbox_weights[:, :2] = 1.0
+    result = head.loss_single(
+        cls_score=torch.zeros(1, 4, 1, 1, requires_grad=True),
+        bbox_pred=bbox_pred,
+        dir_cls_preds=None,
+        labels=labels,
+        label_weights=torch.ones(1, 4),
+        bbox_targets=torch.zeros(1, 4, 7),
+        bbox_weights=bbox_weights,
+        dir_targets=torch.zeros(1, 4, dtype=torch.long),
+        dir_weights=torch.zeros(1, 4),
+        iou_pred=None,
+        anchors=anchors,
+        num_total_samples=4)
+    assert result[4] is not None
+    result[4].backward()
+    assert bbox_pred.grad is not None
+    assert torch.count_nonzero(bbox_pred.grad).item() > 0
+    # Decoded anchor geometry is bottom-z; the loss receives centre-z.
+    assert seen['pred'].reshape(-1, 7)[:, 2].tolist() == pytest.approx(
+        [1.0, 1.0])
+
+
+def test_dense_head_only_freezes_every_other_subtree_in_eval_mode():
+    class Dummy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.backbone = nn.Sequential(nn.Linear(2, 2), nn.BatchNorm1d(2))
+            self.fusion = nn.Linear(2, 2)
+            self.pts_bbox_head = nn.Sequential(nn.Linear(2, 2), nn.BatchNorm1d(2))
+
+    dummy = Dummy()
+    R4Det._freeze_for_dense_head_only(dummy)
+    assert all(not p.requires_grad for p in dummy.backbone.parameters())
+    assert all(not p.requires_grad for p in dummy.fusion.parameters())
+    assert all(p.requires_grad for p in dummy.pts_bbox_head.parameters())
+    assert dummy.backbone.training is False
+    assert dummy.fusion.training is False
+    assert dummy.pts_bbox_head.training is True

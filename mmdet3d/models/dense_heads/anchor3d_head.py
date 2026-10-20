@@ -68,6 +68,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                      loss_weight=1.0),
                  loss_bbox=dict(
                      type='SmoothL1Loss', beta=1.0 / 9.0, loss_weight=2.0),
+                 loss_bbox3d=None,
                  loss_dir=dict(type='CrossEntropyLoss', loss_weight=0.2),
                  init_cfg=None,
                  truck_refine=False,
@@ -200,6 +201,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             self.num_classes += 1
         self.loss_cls = build_loss(loss_cls)
         self.loss_bbox = build_loss(loss_bbox)
+        self.loss_bbox3d = (build_loss(loss_bbox3d)
+                            if loss_bbox3d is not None else None)
         self.loss_dir = build_loss(loss_dir)
         self.fp16_enabled = False
 
@@ -759,6 +762,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         pos_bbox_pred = bbox_pred[pos_inds]
         pos_bbox_targets = bbox_targets[pos_inds]
         pos_bbox_weights = bbox_weights[pos_inds]
+        # Decoded IoU must see the raw yaw residual, not the sin-difference
+        # representation used only by the encoded SmoothL1 term.
+        raw_pos_bbox_pred = pos_bbox_pred
+        raw_pos_bbox_targets = pos_bbox_targets
         if self.iou_target_type == 'aligned_iou3d':
             # Keep raw yaw residuals before add_sin_difference below.
             quality_bbox_pred = pos_bbox_pred.detach()
@@ -787,6 +794,22 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 pos_bbox_weights,
                 avg_factor=num_total_samples)
 
+            loss_bbox3d = None
+            if self.loss_bbox3d is not None:
+                pos_anchors = anchors[pos_inds % anchors.size(0)]
+                # Prediction stays attached: this is the geometric regression
+                # signal. Only the decoded target is detached.
+                decoded_pos = self.bbox_coder.decode(
+                    pos_anchors, raw_pos_bbox_pred)
+                with torch.no_grad():
+                    decoded_target = self.bbox_coder.decode(
+                        pos_anchors, raw_pos_bbox_targets)
+                loss_bbox3d = self.loss_bbox3d(
+                    decoded_pos[:, :7],
+                    decoded_target[:, :7].detach(),
+                    pos_bbox_weights,
+                    avg_factor=num_total_samples)
+
             # direction classification loss
             loss_dir = None
             if self.use_direction_classifier:
@@ -803,6 +826,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     avg_factor=num_total_samples)
         else:
             loss_bbox = pos_bbox_pred.sum()
+            loss_bbox3d = (pos_bbox_pred.sum()
+                           if self.loss_bbox3d is not None else None)
             if self.use_direction_classifier:
                 loss_dir = pos_dir_cls_preds.sum()
 
@@ -848,7 +873,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             if supervised and self.training and torch.is_grad_enabled():
                 self._iou3d_supervised_batches.add_(1)
 
-        return loss_cls, loss_bbox, loss_dir, loss_iou
+        return loss_cls, loss_bbox, loss_dir, loss_iou, loss_bbox3d
 
     def _iou3d_negative_loss(self, iou_pred, bbox_pred, cls_score, labels,
                              label_weights, anchors, gt_boxes, gt_labels):
@@ -989,7 +1014,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         quality_kwargs = (dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
                           if self.iou_target_type == 'aligned_iou3d' and self.iou_negative_samples else {})
-        losses_cls, losses_bbox, losses_dir, losses_iou = multi_apply(
+        (losses_cls, losses_bbox, losses_dir, losses_iou,
+         losses_bbox3d) = multi_apply(
             self.loss_single,
             cls_scores,
             bbox_preds,
@@ -1005,6 +1031,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             num_total_samples=num_total_samples, **quality_kwargs)
         loss_dict = dict(
             loss_cls=losses_cls, loss_bbox=losses_bbox, loss_dir=losses_dir)
+        available_bbox3d_losses = [l for l in losses_bbox3d if l is not None]
+        if available_bbox3d_losses:
+            loss_dict['loss_bbox3d'] = available_bbox3d_losses
         if any(l is not None for l in losses_iou):
             loss_dict['loss_iou'] = losses_iou
         return loss_dict

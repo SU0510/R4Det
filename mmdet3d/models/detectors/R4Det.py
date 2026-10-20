@@ -186,6 +186,7 @@ class R4Det(MVXFasterRCNN):
                  ped_center_head=None,
                  seq_len=2,
                  rssm_bptt_steps=1,
+                 dense_head_only=False,
                  ped_stage1=False,
                  ped_stage2_dim=False,
                  ped_stage2_delta=False,
@@ -259,6 +260,7 @@ class R4Det(MVXFasterRCNN):
         # Number of history timesteps folded into the training graph. None or
         # negative means "all available history frames".
         self.rssm_bptt_steps = rssm_bptt_steps
+        self.dense_head_only = dense_head_only
         self.ped_stage1 = ped_stage1
         self.ped_stage2_dim = ped_stage2_dim
         self.ped_stage2_delta = ped_stage2_delta
@@ -339,7 +341,9 @@ class R4Det(MVXFasterRCNN):
         if self.freeze_images: self.freeze_img_model()
         if self.freeze_radars: self.freeze_pts_model()
         self._frozen_eval_modules = []
-        if self.ped_stage2_dim and self.ped_center_head is not None:
+        if self.dense_head_only:
+            self._freeze_for_dense_head_only()
+        elif self.ped_stage2_dim and self.ped_center_head is not None:
             self._freeze_for_ped_stage2_dim()
         elif (self.ped_stage2_delta
                 and self.ped_center_head is not None):
@@ -579,6 +583,25 @@ class R4Det(MVXFasterRCNN):
         if self.with_pts_bbox:
             for param in self.pts_bbox_head.parameters():
                 param.requires_grad = False
+
+    def _freeze_for_dense_head_only(self):
+        """Freeze all producers and train only the existing dense 3D head.
+
+        This is the matched head-repair mode: backbone, image/radar necks,
+        depth/LSS, fusion, RSSM and auxiliary heads are frozen and kept in
+        eval mode. ``pts_bbox_head`` remains trainable in training mode.
+        """
+        trainable_prefixes = ('pts_bbox_head',)
+        for name, param in self.named_parameters():
+            param.requires_grad = name.startswith(trainable_prefixes)
+
+        self._frozen_eval_modules = []
+        for name, module in self.named_modules():
+            if name == '' or name.startswith(trainable_prefixes):
+                continue
+            self._frozen_eval_modules.append(module)
+        for module in self._frozen_eval_modules:
+            module.training = False
 
     def _freeze_for_ped_stage1(self):
         """Stage-1 isolation freeze.

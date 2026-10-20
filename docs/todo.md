@@ -1521,5 +1521,5 @@
 ### 2026-10-20 dense head主线修复（§138）
 - [x] 独立读取冻结source配置/代码，完成5706帧train标注CPU探针；确认quality目标缺失几何、anchor参数化负担及网格偏移；8/8定向测试。报告 `docs/evidence/dense_head_contract_cpu_20261020.json`。
 - [x] 固定三问题修复方案 `docs/dense_head_repair_plan_20261020.md`：原始dense框G、真实quality Q、pre-topK/NMS一致评分。不再自动执行§137的post-NMS联合几何补丁。
-- [ ] 实现并验证C0/G matched head-only训练；处理head实际y/x布局、decoded bottom-z/center-z契约、初始化公平性、完整train cache成本。
+- [ ] 实现/门禁已完成：head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/G matched配置、真实checkpoint加载与head-only冻结已验证；G 100-step anomaly-off smoke 在GPU4通过（receipt false、8个head张量更新、无NaN）。matched C0/G 4e正式训练仍未启动：GPU5/6/7被既有seed1 24e任务占用，未干扰他人任务；详见训练记录§139。
 - [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动，不能标完成或宣称提升。
