@@ -27280,3 +27280,71 @@ cal固定为112帧/4,488个Truck proposal/30个可修复正例/113个原TP/1,390
 - 全轮峰值低于 MCI-v2 `42.9447 @ep7`，但 MCI-Pred 的峰值出现在更晚的 ep15；最终 ep24 已回落到 `39.0195`，后五轮均值 `39.4592`，没有维持成熟窗口水平。
 - **下一步**：先对已有 `epoch_8.pth` / `epoch_16.pth` 运行同一 §107 G2 probe；若机制门通过，再补 seed 和类别误差归因。未通过时不要直接扩 seed 或把 Ped loose 的单类提升当作通用预测机制收益。
 - 证据：24轮val日志、偶数epoch权重、三rank completed receipt、watchdog日志均在该work dir；GPU5/6/7已于2026-10-20 01:52 UTC释放。
+## 137. Stage-A Car/Truck 类条件候选审计：Car-argmax/Truck-second 仅 22/1203，类别切换 oracle 上限 +0.0526 Overall，停止进入 class-aware reader（2026-10-20，GPU4只读）
+
+### 137.1 任务性质、配置与唯一变量
+
+- **任务性质**：只读候选审计，不训练、不修改模型参数、不改 pre-topK/NMS/max_num、不改 RSSM/GPMSF、不改 detector 输出。唯一变量是“对同一 frozen source 的 Car/Truck 分数、decoded box、anchor/level、各阶段状态和官方逐帧匹配做类条件归因”。
+- **source 协议**：commit `2769962422feb80141c42ca1cc877de8248260b1` 的冻结快照；config `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`；checkpoint `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`（epoch 16）。
+- **数据与评测口径**：TJ4D val 2040 帧；moderate Truck GT 1203 个；官方匹配使用 `strict_3d@0.5`，source best-F1 阈值为 Car `0.4102505147457123`、Truck `0.6246238350868225`。这不是训练 run，**无区间均值/全轮峰值**；两项统一训练口径不适用。
+- **工具**：`tools/audit_car_truck_class_candidates.py`；候选 shortlist、逐阶段状态、score-stage matrix 与逐 GT 记录在 `report.json`/`frames.jsonl`。新增 6 项单元测试，包含 official matcher 与参考格式校验。
+
+### 137.2 运行事实、完整性与基础复现
+
+- GPU4（逻辑 device 0），2 dataloader workers；2040/2040 帧完成，1501.97 s（25m 2s）。
+- 21 次 wrapped/unwrapped forward parity 全部通过；模型 state digest 前后同为 `ed69023aa69cc67427b3176f86f45e38ed59742308e9eb4f8935687a8a3d24b5`，证明审计没有写入模型状态。
+- 保存的 KITTI 输出共 549,741 个最终框；使用正确参考 `/data/lurui/work_dirs/pre_nms_budget_ep16_20261019_retry1/topk_1000/report.json` 重放，**81/81 AP 精确相等、mismatch=0**：Overall 3D moderate `42.1288`、Car strict `52.1199`、Truck strict `32.1592`。
+- 初次命令误把 raw `predictions.pkl`（`pts_bbox` 结构）传给 KITTI 参考比较，审计报告中的 `pickle_comparison` 因而显示 schema mismatch；随后改用同目录 `kittipts_bbox.pkl` 做字段复核，并用官方 evaluator 对保存输出重放，得到上述 81/81 精确结果。该误传不改变任何候选聚合或官方匹配结果，但禁止把 raw 结构当成 KITTI 参考。
+- 证据：`/data/lurui/work_dirs/car_truck_class_candidate_audit_gpu4_20261020_full/report.json`、`stage_a_summary.json`、`official_replay_verification_topk1000_report/summary.json`。
+
+### 137.3 Truck GT 的类条件失败分层
+
+source 在 Truck best-F1 点有 **421 个官方 TP、782 个 non-TP**。对 non-TP 的 primary reason 分层如下（每 GT 只取最高优先级）：
+
+| primary reason | non-TP 数量 | 占 782 non-TP | 含义 |
+|---|---:|---:|---|
+| `geometry_between_0_25_and_0_5` | 528 | 67.52% | 有近邻候选，但 raw 几何未达 strict 0.5 |
+| `argmax_truck_geometry_lost_by_topk` | 115 | 14.71% | 存在 argmax=Truck 且 IoU>0.5 的候选，但未进入 pre-topK |
+| `final_truck_geometry_but_not_official_tp` | 86 | 11.00% | final Truck 框几何可达，但在 source best-F1 点未成为官方 TP；其中 82 个为 below-score、3 个 background FP、1 个 ignored class |
+| `argmax_truck_geometry_lost_by_nms` | 14 | 1.79% | argmax=Truck 几何候选进入 pre-topK，但被逐类 NMS 删除 |
+| `car_argmax_truck_second_geometry_reachable` | 21 | 2.69% | raw argmax=Car、Truck 次高且存在 IoU>0.5 候选 |
+| `other_argmax_truck_second_geometry_reachable` | 15 | 1.92% | 其他 argmax 类、Truck 次高且几何可达 |
+| `geometry_between_0_1_and_0_25` | 3 | 0.38% | 几何仅处于 0.1–0.25 |
+| `no_raw_candidate` | 0 | 0% | 本数据中没有“完全没有 raw 候选”的 GT |
+
+按距离段，non-TP 分别为 `0–20m: 150`、`20–40m: 202`、`40m+: 430`；其中 40m+ 有 330 个落在 0.25–0.5 几何区间，说明远距几何仍是主要缺口。
+
+### 137.4 raw/pre-topK/NMS/final 与分数阶段
+
+逐 GT 的 raw best geometry 覆盖：
+
+- raw any IoU>0.5：全部 `672/1203`，其中 non-TP `251/782`；
+- non-TP 的 `528` 个最高 raw IoU 只在 0.25–0.5，另有 `3` 个仅在 0.1–0.25；
+- **531/782（67.90%）non-TP 的第一瓶颈是几何本身未达 strict 0.5**，不是 topK 或类别切换。
+
+Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少有一个 IoU>0.5 的候选通过该阶段；不是 TP 数）：
+
+| Truck score > | raw reachable | pre-topK reachable | after-NMS Truck reachable | final Truck reachable |
+|---:|---:|---:|---:|---:|
+| 0.01 | 587 | 559 | 484 | 484 |
+| 0.05 | 556 | 555 | 480 | 480 |
+| 0.10 | 537 | 537 | 470 | 470 |
+| 0.25 | 516 | 516 | 448 | 448 |
+
+对应 candidate-GT pair 的 score-stage matrix 保存在 `report.json`；例如 score>0.25 时 raw/pre/after-NMS/final 分别为 `43,867 / 43,867 / 453 / 453` 对，明确显示候选对数量不能直接当作 GT 覆盖或 AP。
+
+### 137.5 Car-argmax / Truck-second 与类别切换反事实
+
+- 每个 Truck GT 的 best raw Car-argmax/Truck-second IoU：`>=0.5: 22`、`0.25–0.5: 361`、`<0.25: 820`，中位数 `0.1336`。**Car-argmax/Truck-second 的严格几何覆盖只有 22/1203（1.83%）**，且 22 个全部属于 source non-TP。
+- 这 22 个中，只有 `4` 个最终仍以 Car 类别保留并进入类别切换反事实；`same_score` 与改用 raw Truck score 都**没有**产生新的 Truck TP。其余 18 个在进入 final Car 前已被 topK/NMS/最终输出淘汰或被别的框取代。
+- 对全部 final Car 候选做 GT-conditioned 类别切换（这是一个“知道 GT 后选择切换对象”的 oracle，不是可部署策略）：364 帧、465 个唯一候选、450 个需要新追加 Truck detection；`same_score` 在 source 固定阈值下 Truck TP `400→401`，FP 不变，Car TP `174→174`；但 377 个目标 GT 原来已有 Truck TP，所以表面的 `target_tp=378` 绝大多数是已有 TP，不是新增 TP。
+- 若改用 raw Truck class score，固定阈值 Truck TP `400→405`，但 FP `94→418`，其中 duplicate FP `+320`、background FP `+4`；Car TP `174→174`。这说明“把 Car 框直接改名并用 Truck 分数输出”会把大量已有 Truck TP 复制成 duplicate，不是可用的类别修复。
+- 完整官方 AP 的 oracle 诊断：`same_score` Overall `42.1814`（相对 42.1288 `+0.0526`）、Car `52.1747`（`+0.0548`）、Truck `32.3145`（`+0.1553`），Ped/Cyc 不变；`truck_class_score` Overall `39.9881`、Truck `23.5414`（相对 source `−8.6178`）。两部分都标明为 **GT-conditioned oracle，不是模型 AP，也不是部署上界**。
+
+### 137.6 结论与下一步
+
+- **Stage B class-aware quality reader 不启动。** 直接类别切换的可恢复 Truck 新 TP 仅 5 个，且伴随 320 个 duplicate FP；Car-argmax/Truck-second 严格几何只有 22/1203，最终反事实 0 个新 TP。当前证据不支持把“Car/Truck 分类分离”作为主线，也不支持先训练 class-aware quality reader。
+- **主要瓶颈回到候选几何/回归覆盖**：531/782 non-TP 的最高 raw IoU 仍低于 0.5，其中 528 个在 0.25–0.5 的近邻区间；这不是继续扩大 topK（§129–§130）、继续 Truck size-only（§134）或直接做 legacy quality 重排（§132）能解决的。
+- 保留已验证的强 reader 对照：两个 reader seed 的 ep12–16 均值 `43.2429`/`43.2981`，不得因本轮负结果丢掉；它仍是后续 proposal geometry/regression 实验的对照，不是独立 detector seed 或未见数据确认。
+- **下一步单个可证伪实验**：在冻结 source 上针对 0.25–0.5 的近邻真实候选，验证中心/几何联合回归能否把 FN 修成 strict TP，同时测原 TP 损坏、Car/Truck/Ped/Cyc 逐类 AP 与 Overall；首轮不放宽 `.7` 尺寸 bound、不改 NMS/topK、不训练 RSSM。若观测不足以学习，再回到 proposal generation，而不是继续类别切换或加模块。
+- 证据总表：`/data/lurui/work_dirs/car_truck_class_candidate_audit_gpu4_20261020_full/stage_a_summary.json`；oracle 类别切换固定阈值与 AP 分别见 `class_switch_oracle/summary.json`、`class_switch_oracle/official_ap/official_ap_and_decomposition.json`。
