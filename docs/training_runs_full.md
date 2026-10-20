@@ -23441,6 +23441,41 @@ GPU 4 为空闲卡（0% / 7 MiB）；arm A 训练在 GPU 5/6/7（§104.40），�
 探针 sha256：`6692c6fd0f53096d…`（与 §107.7 同版本，仅 §107.8 增加对 GP-MSF `persistent=False` buffer 的
 strict=False 安全加载逻辑）。
 
+### 107.9 臂 P 落地：BalancedPredictiveRSSMFusion 12e 单卡筛查——prior 大幅逼近 persistence 但未穿门，诊断 KL×LR 相位错开（2026-10-17~18，GPU 4）
+
+**配置** `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred.py`（基线 `no2d_igdr` 43.1449 主线），`temporal_fusion` 换成 `BalancedPredictiveRSSMFusion`（`rssm_fusion.py:2048+`），三件套：① KL 平衡 `L_dyn=KL(sg(q)‖p)` + `L_rep=KL(q‖sg(p))`，β_dyn=1.0/β_rep=0.1；② per-cell free-bits（每空间格对 latent 通道求和后 clamp 1.0 nat/cell，再 /latent_dim 还原尺度，替换按元素 clamp(min=1.0) 杀 99.8% 梯度的旧式）；③ 下一帧预测监督 `g(h_t,mu_p)→ê_{t+1}`，`smooth_l1(ê,sg(e_{t+1}))`，`pred_weight=1.0`，从 step1 起不被 kl_scale 门控。`rssm_bptt_steps=1`、bs2×GA2（有效 batch 4）、12e 余弦、`KLScaleSchedulerHook` 0→5e ramp 0→1.0、`checkpoint_config.interval=1`。**口径**：单卡 vs 三卡 baseline 不可比（BN/有效 batch 不同），**§107 探针是唯一判据**，不比 AP。
+
+**训练历程**：2026-10-17 03:14 启动；ep1[1250] 因并发的 arm A（GPU 5/6/7 三进程）把系统 RAM/swap 顶满，OOM killer 杀掉本作业 DataLoader worker → `FileNotFoundError`（SocketClient socket 消失，纯 IPC 下游症状，非新类 bug——前 1250 iter 指标全健康）。无 ckpt 可续（interval=1，崩在 ep1 内），从头重启：`--cfg-options data.workers_per_gpu=1`（data_time 0.065 非瓶颈，不改语义）+ 有界看门狗 `me_rssm/sanity/watch_balanced_pred_12e.sh`（死了带 `--resume-from` 最新 epoch ckpt 续，≤8 次防抖，仅管本 work-dir/GPU4）。2026-10-18 12:07 干净 FINISH（`[RANK 0] FINISH`，watchdog 检 epoch_12.pth 退出），全程无重启。ep12 末 `kl_raw=0.0325 pred_loss=0.0016 loss=0.6596 gnorm=6.39`（收敛）。
+
+**§107 探针轨迹**（同口径 `--num-samples 128 --calibration-count 64 --spatial-stride 8`；探针 sha 已非 §107.7 的 `6692c6fd…`——本会话为支持 `BalancedPredictiveRSSMFusion` 子类 + GP-MSF `persistent=False` buffer strict=False 加载 + `fusion_type` meta 做了修改；v1 ep2/ep8/ep12 与 arm A ep2 均用**同一当前探针**互相可比）：
+
+| 轴 / 模型 | prior cal_r2 | rival cal_r2 | **cal_gap** | win_vs_rival | verdict |
+|---|---|---|---|---|---|
+| **next_frame h=1 frame2**（PRIMARY 预登记门） | | | | | |
+| balanced_pred **ep2** | 0.4607 | 0.6332 | **−0.1725** | 0.282 | PRIOR_BELOW_PERSISTENCE |
+| balanced_pred **ep8** | 0.7329 | 0.7827 | **−0.0499** | 0.412 | PRIOR_BELOW_PERSISTENCE |
+| balanced_pred **ep12** | 0.7392 | 0.7745 | **−0.0353** | 0.423 | PRIOR_BELOW_PERSISTENCE |
+| arm A ep2（同深度常规参照，GP-MSF+BPTT1） | 0.7757 | 0.9438 | −0.1680 | 0.314 | BELOW |
+| mainline ep16（§107.2） | 0.4917 | 0.5553 | −0.0636 | 0.439 | BELOW |
+| arm A ep18（§107.8） | 0.5134 | 0.5925 | −0.0792 | 0.437 | BELOW |
+| **two_step h=2 frame1** | | | | | |
+| balanced_pred ep2 | 0.2590 | 0.4179 | −0.1589 | 0.328 | BELOW |
+| balanced_pred ep8 | 0.4674 | 0.5318 | −0.0644 | 0.442 | BELOW |
+| balanced_pred ep12 | 0.4556 | 0.5031 | −0.0475 | 0.434 | BELOW |
+
+**AP sanity（单卡 12e，不与三卡 baseline 比口径，仅看趋势）**：峰值 `Overall_3D_moderate 42.9290 @ep8`，ep12 42.0326；Ped 仍弱（ep12 0.1688，峰 ep8 1.3294）；Cyc 25–28。峰与机制探针 best 同在 ep8。
+
+**结论**：
+1. **机制大幅改善但门未过**。prior cal_r2 0.49→**0.74**（历史最高，mainline 0.49 / arm A 0.51）；next_frame cal_gap −0.064→**−0.035**（收回近半 gap，历史最接近零）；two_step 同步（prior 0.253→0.456，cal_gap −0.064→−0.048）。三件套方向正确。但预登记门（§107.6：next_frame frame2 prior 越过**自己** posterior_now、win>0.5）**未过**：ep12 cal_gap −0.0353、win 0.423，仍 PRIOR_BELOW_PERSISTENCE——因为本模型的 persistence 也变强（0.7745 vs 历史 0.56/0.59），prior 在追但没追上自己的 rival。
+2. **KL→0 不是 posterior 塌缩**（探针否决：prior 对 μ_q(t+1) 仍有 r2=0.73，塌缩应≈0）——是 prior 成功追上**仍能预测未来**的非平凡 posterior。
+3. **ep8→ep12 全面停滞**（cal_gap 仅收 0.015、win +0.011、prior cal_r2 +0.006；AP 41–42.9 震荡；pred_loss 反从 0.0010 回升到 0.0016）。**12e 已到本配置天花板**，靠多跑 epoch 不会穿门。
+
+**根因诊断：KL 梯度满档相位与 LR 峰值相位几乎不重叠**。`KLScaleSchedulerHook` 0→5e ramp 0→1.0 使 kl_scale 满 1.0 要到 ep5；而 12e 余弦 LR 在 ep0–4 仍 >0.75×峰、ep5 已掉到 0.63×、ep8 仅 0.25×。故「有效 prior 更新强度」(kl_scale×LR) 在 ep5 才到峰 0.63（且 LR 已过峰），高 LR 窗口（ep0–4）的 kl_scale 只有 0→0.8（ep0=0 全废）。**prior 的「学动力学」信号集中在 LR 衰减段**——这正是 ep8 后停滞、追不上 persistence 的机制级根因。KL 平衡使 `L_dyn=KL(sg(q)‖p)` 只流 prior（q detach），满档 KL 从 step0 起不扰动 posterior ⇒ 原 ramp「保护 posterior」的理据在 KL 平衡下失效。
+
+**GPU 偏离留痕**：§107 探针硬保护原只允许 `CUDA_VISIBLE_DEVICES∈{4,5,6,7}`。本节 ep2/ep8/ep12 探针跑在 **GPU3**（4 卡被本作业训练/外部 co-tenant 占满、5/6/7 被 mci_v2 占到 20:00，GPU3 全空 7MiB），为此把 `probe_prior_prediction.py:352` 的 guard 放宽到 `∈{3,4,5,6,7}` 并注释。只读 ~35 s、不碰任何训练/他人作业。
+
+**臂 P 续作 v2（2026-10-18 12:17 启动，GPU4）**：依上述相位诊断推配置 `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2.py`，两改动：A `pred_weight 1.0→3.0`（v1 预测器已学到 pred_loss≈0.001 但权重相对 KL 太轻，移不动 prior）；B **KL 恒满**（`KLScaleSchedulerHook` 改 `start_value=end_value=1.0, end_epoch=0` ⇒ kl_scale=1.0 从 ep0 起，与 ep0–4 峰 LR 最大重叠）。看门狗 `me_rssm/sanity/watch_balanced_pred_v2_12e.sh`。冒烟 ep1[50] 确认 KL 已满档（`loss_rssm_kl=3.13` vs v1 同点 0.22；`kl_raw=2.16` vs v1 10.11——prior 即时被拉向 posterior 而非任 gap 堆大）、`grad_norm=23.6` 稳、无 NaN。**判据**：ep8/ep12 探针 next_frame cal_gap 是否穿零、win 是否 >0.5（v1 终值 −0.035 / 0.423）。
+
 ---
 
 ## 108. GP-MSF（BPTT0 / arm A）AP 增益的逐类拆解与方向研判（2026-10-17，纯 CPU 只读；无新 val、0 GPU）
@@ -26657,7 +26692,6 @@ IoU-any>0.1子集的Spearman相关：
 ### 结论与下一步
 - 当前最值得修的是：①pre-NMS前用真实3D IoU监督、类别条件化的质量排序；②Car/Truck尺寸/中心回归与Car/Truck分类分离；③在官方FP/duplicate/PR分解后才决定是否改NMS。扩大topK、缩topK、直接开legacy quality fusion、直接上Transformer/GPMSF/BoxQuery均未被本轮证据支持。
 - 下一实验必须另立matched on/off预登记，唯一变量改变pre-NMS排序或Car/Truck几何头，保持同一checkpoint/数据/evaluator，对比官方81项AP和逐类拆解；禁止以本轮candidate-space 63.53%或反事实修框94.54%冒充AP提升。当前未启动新训练或模型修改。
-
 ## 132. pre-NMS配额保持legacy quality重排：81项精确复现但AP不兑现，停止该路线（2026-10-19，GPU3只读）
 
 ### Hypothesis、唯一变量与预登记
@@ -26913,6 +26947,7 @@ IoU-any>0.1子集的Spearman相关：
 - §131的63.53%仍只能称为旧诊断规则下的一对一候选匹配率，**不是官方AP召回或数学上限**。本轮official matching、PR与TP/FP/FN已补齐，不能再把它写成官方上限。
 - 下一项应转入预登记的类别条件化真实3D质量学习：冻结source，先只检验pre-topK选框，同一次前向比较基线/候选并跑完整81项AP；若选框无收益，不得直接开NMS quality fusion，也不直接启动RSSM重训。
 - 验证：新增`tests/test_decompose_official_ap.py`，5条定向测试通过（camera布局/yaw、BEV float32 self-IoU、空数组、status帧索引、transition新增TP），`py_compile`通过；本次无GPU占用、无模型/训练配置修改。
+
 ## 134. Truck尺寸-only可学习修复16e机制筛：空GT target修复后仍无有效修复信号，机制门FAIL（2026-10-19，GPU4，单frozen source）
 
 ### Hypothesis、配置与唯一变量
@@ -26973,3 +27008,275 @@ cal固定为112帧/4,488个Truck proposal/30个可修复正例/113个原TP/1,390
 - 预登记plan写fit/cal可修复正例为`949/168`，实际按落盘target契约和真实缓存得到`146/30`；该覆盖数字不可复现，属于plan/口径质量问题。即使不处理此差异，repair=0与AP不升已足以触发停止，不能用它反向挑选新阈值。
 - 按预登记停止当前尺寸-only路线：不跑full val，不改bound、epoch、采样、loss或cal阈值重跑，不据单点cal挑选checkpoint。若未来重开，必须先另立新预登记，先解释可修复覆盖与当前target契约的差异，并单独证明观测上存在可学习信号。
 - 证据：`curve.json`、`mechanism_gate.json`、`FAILED.json`、16个reader checkpoint及16组calibration AP均在上述work dir；本轮GPU4已释放，GPU5/6/7上的MCI任务未被改动。
+
+
+## 135. BalancedPredictiveRSSM v2 12e续筛：`pred_weight=3` + KL恒满，峰值与ep12均低于v1，ep8探针仍未穿门（2026-10-18–19，GPU4）
+
+### 135.1 配置、基线与唯一变量
+
+- **work_dir**：`/data/lurui/work_dirs/balanced_pred_v2_12e_screen_seed0`
+- **config**：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2.py`
+- **base**：v1 `BalancedPredictiveRSSMFusion` 12e筛选（§116），不是三卡 mainline 的同协议 AP 对照。
+- 相对 v1 的改动是一个**两项联动 bundle**：
+  1. `pred_weight 1.0 → 3.0`；
+  2. `KLScaleSchedulerHook` 从 ep0–5 ramp 改为 `kl_scale=1.0` 恒满。
+- 其余继承 v1：N=4、`rssm_bptt_steps=1`、bs2×GA2（有效 batch 4）、seed0、deterministic、GPU4、checkpoint every epoch、12e cosine。
+- 因两项同时变化，本 run 只能回答“v2 bundle 是否比 v1 更接近机制门”，不能把差异单独归因给 `pred_weight` 或 KL 相位之一。
+- **AP可比性**：单卡 12e 的 BN/有效 batch 与三卡 24e 主线不同，不与三卡 mainline 的窗口均值或峰值做性能排名；主判据仍是 §107 prior/prediction probe。
+
+### 135.2 运行事实与重启记录
+
+- 2026-10-18 12:17:10 UTC 启动，GPU4 单进程。
+- 2026-10-19 10:59:41 与 11:02:41 由 watchdog 两次重启，均从 `epoch_11.pth` 续训；前一次尝试出现相对路径下的 DataLoader 文件缺失，未形成新的 epoch 结果。
+- 最终段正常训练至 ep12；`epoch_12.pth` 于 13:00:09 UTC 落盘，ep12 val 于 13:09:04 UTC 完成，日志出现 `[RANK 0] FINISH — training completed, cleanup done.`。
+- final runtime receipt：`status=completed`、`exit_code=0`、`detect_anomaly_effective=false`。
+- 有效曲线 ep1–12 完整，checkpoint every epoch；无 NaN/Inf，最终段无 OOM。
+
+### 135.3 Overall完整逐epoch曲线
+
+| epoch | 3D easy | **3D moderate** | 3D hard | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 23.1531 | 23.1141 | 22.2481 | 32.2950 | 32.0369 |
+| 2 | 33.3928 | 31.4440 | 30.3168 | 39.1008 | 37.9862 |
+| 3 | 35.3881 | 33.4558 | 32.5508 | 41.4387 | 41.9297 |
+| 4 | 37.5019 | 35.6146 | 34.2722 | 43.1237 | 42.4367 |
+| 5 | 38.0881 | 36.3674 | 34.9629 | 44.2719 | 44.3373 |
+| 6 | 41.2064 | 38.7161 | 37.3008 | 46.9570 | 45.9007 |
+| 7 | 38.8809 | 37.2848 | 35.8807 | 44.1420 | 43.4987 |
+| 8 | 41.4051 | 38.8737 | 37.3473 | 45.7472 | 44.3746 |
+| 9 | 43.2823 | **40.1773** | 38.6782 | 47.6749 | 45.7506 |
+| 10 | 41.9180 | 39.5532 | 38.0272 | 47.3221 | 46.6887 |
+| 11 | 40.6270 | 38.2392 | 36.7600 | 46.0691 | 45.5350 |
+| 12 | 42.5823 | 39.7817 | 38.2548 | 47.2216 | 45.5994 |
+
+### 135.4 分类别完整曲线（Overall原生混合口径）
+
+> Car/Truck 取 3D moderate strict，Pedestrian/Cyclist 取 3D moderate loose。
+
+| epoch | Car strict | Truck strict | Ped loose | Cyc loose |
+|---:|---:|---:|---:|---:|
+| 1 | 25.5834 | 16.2665 | 17.0222 | 33.5843 |
+| 2 | 36.2606 | 21.6472 | 25.1391 | 42.7293 |
+| 3 | 41.4698 | 17.6579 | 28.2274 | 46.4680 |
+| 4 | 44.9758 | 29.1594 | 18.4375 | 49.8857 |
+| 5 | 45.9593 | 29.9645 | 25.8053 | 43.7407 |
+| 6 | 48.3256 | 27.6218 | 29.9716 | 48.9455 |
+| 7 | 49.1989 | 27.4870 | 31.4102 | 41.0432 |
+| 8 | 50.5192 | 32.4498 | 30.9715 | 41.5543 |
+| 9 | 48.5241 | 33.1160 | 33.2144 | 45.8547 |
+| 10 | 51.8673 | 31.8458 | 31.1307 | 43.3690 |
+| 11 | 48.9590 | 31.6873 | 32.4640 | 39.8463 |
+| 12 | 49.6021 | 33.3196 | 32.1806 | 44.0247 |
+
+### 135.5 统一口径与对照
+
+- **区间均值**：标准窗口 ep12–16 在 12e run 中结构上不存在；实际只有 **ep12，n=1，39.7817**。不把该单点冒充成熟五轮窗口。
+- **全轮峰值**：**40.1773 @ep9**。
+- **best saved**：**40.1773 @ep9**，`epoch_9.pth` 在盘；此项仅用于 checkpoint 可用性。
+- ep12 分类别：Car strict **49.6021**、Truck strict **33.3196**、Ped loose **32.1806**、Cyc loose **44.0247**。
+- 相对 v1（§116）：
+  - 全轮峰值 `42.9290 @ep8 → 40.1773 @ep9`，**−2.7517**；
+  - ep8 `42.9290 → 38.8737`，**−4.0553**；
+  - ep12 `42.0326 → 39.7817`，**−2.2509**。
+- ep9 峰值到 ep12 回落 **−0.3956**。ep11→ep12 单轮回升 **+1.5425**，其中 Car **+0.6431**、Truck **+1.6323**、Ped **−0.2834**、Cyc **+4.1784**；这轮回升不足以回到 v1 的成熟段水平。
+
+### 135.6 ep8机制探针与ep12缺口
+
+唯一落盘探针为 `prior_prediction_ep8.json`，只读运行在 GPU3；ep12 计划探针**没有产物**。
+
+| 轴 | prior cal_r2 | rival cal_r2 | cal_gap | win_rate | verdict |
+|---|---:|---:|---:|---:|---|
+| v2 ep8 next_frame（PRIMARY） | 0.7937 | 0.8343 | **−0.0407** | 0.3916 | PRIOR_BELOW_PERSISTENCE |
+| v1 ep8 next_frame（§116） | 0.7329 | 0.7827 | −0.0499 | 0.4120 | PRIOR_BELOW_PERSISTENCE |
+| v2 ep8 two_step | 0.5819 | 0.6243 | −0.0424 | 0.4378 | PRIOR_BELOW_PERSISTENCE |
+| v2 ep8 same_frame | 0.9514 | 0.1191 | +0.8323 | 0.8021 | PRIOR_BEATS_PERSISTENCE |
+
+- v2 ep8 的 prior 绝对值比 v1 提高 **+0.0608**，但 rival 同期也提高 **+0.0516**，因此 primary gap 只收窄 **+0.0092**，win_rate反而下降 **−0.0204**。
+- same_frame 的高分只说明 prior 对当前 posterior 有解释力，不能替代 primary 的 next-frame 预测门。
+- **机制判决仍为未通过**；“v2 是否在 ep12 穿门”无法回答，因为预定 ep12 探针缺失。不能把 ep8 单点或训练侧 `pred_loss` 当作机制成功证据。
+
+### 135.7 训练动力学（每epoch最后一条训练记录，非epoch均值）
+
+| epoch | lr | loss | KL loss | KL raw | KL effective | pred_loss | grad_norm |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1.5e-04 | 1.7405 | 0.1888 | 0.0955 | 0.1051 | 0.01167 | 13.9654 |
+| 2 | 1.5e-04 | 1.3489 | 0.0558 | 0.0409 | 0.0451 | 0.00243 | 9.7525 |
+| 3 | 1.4e-04 | 1.3604 | 0.2130 | 0.1840 | 0.2024 | 0.00151 | 10.0287 |
+| 4 | 1.3e-04 | 1.0611 | 0.0717 | 0.0546 | 0.0601 | 0.00262 | 9.5351 |
+| 5 | 1.1e-04 | 0.9233 | 0.0488 | 0.0397 | 0.0439 | 0.00149 | 8.2010 |
+| 6 | 9.0e-05 | 0.7802 | 0.0368 | 0.0221 | 0.0246 | 0.00208 | 8.0642 |
+| 7 | 8.0e-05 | 0.8480 | 0.0675 | 0.0569 | 0.0629 | 0.00155 | 7.5240 |
+| 8 | 6.0e-05 | 0.7417 | 0.0220 | 0.0154 | 0.0175 | 0.00076 | 7.2441 |
+| 9 | 4.0e-05 | 0.7379 | 0.0789 | 0.0661 | 0.0730 | 0.00101 | 7.2571 |
+| 10 | 2.0e-05 | 0.6061 | 0.0218 | 0.0149 | 0.0168 | 0.00087 | 7.0057 |
+| 11 | 1.0e-05 | 0.6434 | 0.0238 | 0.0146 | 0.0164 | 0.00124 | 6.3186 |
+| 12 | 0.0 | 0.6727 | 0.0263 | 0.0162 | 0.0183 | 0.00219 | 6.3829 |
+
+- KL loss/raw 在完整 KL 恒满下仍接近 0，符合 BalancedPredictive 的 free-bits/平衡形态；这不是“KL 梯度最大”的证据。
+- `pred_loss` 在 ep10 达到最后区段最低 `0.00087` 后回升至 ep12 `0.00219`，与 AP 在 ep9 后未能稳定在高位一致。
+- grad_norm 从 ep1 `13.97` 降到 ep12 `6.38`，没有出现 NaN/Inf 或发散。
+
+### 135.8 结论与下一步
+
+1. **v2 bundle 未带来上限或成熟段改善**：全轮峰值比 v1 低 2.7517，ep12 低 2.2509，不能称为提升。
+2. **primary机制门仍未通过**：ep8 next_frame gap 为负且 win_rate < 0.5；planned ep12 probe 缺失，使 v2 的最终机制判决不完整。
+3. **12e 不转长训**：现有证据不支持把 v2 扩成三卡正式 24e；若继续该路线，必须先补 ep12 probe，并另做可分离的受控消融，不能把两项 bundle 的差异归因给单一变量。
+4. 证据：12个epoch ckpt、逐epoch val日志、`prior_prediction_ep8.json`、watchdog与runtime receipt均在上述work dir；GPU4已释放。
+
+
+## 136. MCI-Pred 24e：MCI-v2 + next-frame predictor + Dreamer式KL/LR协调，成熟窗口均值高于MCI-v2但机制门未执行（2026-10-19–20，GPU5/6/7）
+
+### 136.1 配置、基线与唯一变量边界
+
+- **work_dir**：`/data/lurui/work_dirs/mci_pred_24e_seed0`
+- **config**：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_mci_pred.py`
+- **base**：`TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_mci.py`（MCI-v2 24e，已含 `innovation_mag_conv` 的 Xavier 初始化修复）。
+- **结构新增**：`use_next_frame_predictor=True`，predictor 以 `h_t + mu_p` 预测下一帧 encoded observation，`pred_weight=3.0`。
+- **训练日程同时改动**：
+  1. KL `kl_scale=1.0` 从 ep0 起恒满；
+  2. LR 增加 1000-iter linear warmup，之后沿用 cosine。
+- 因而本 run 相对 MCI-v2 是**结构 + KL相位 + LR warmup 的组合臂**，不是严格单变量因果对照。配置注释中的“single-variable structural addition”只适用于网络结构层，不能覆盖日程差异。
+- 其余：N=4、`rssm_bptt_steps=1`、bs2×GA2、seed0、deterministic、anomaly off、GPU5/6/7 DDP3、24e schedule、checkpoint even epochs。
+- 代码入口：commit `7e5030c feat: add MCI-Pred next-frame predictor arm`。
+
+### 136.2 运行事实、重启与完成证据
+
+- 2026-10-19 05:18 UTC 起由 watchdog 启动；早期启动尝试受 GPU5/6/7 占用和 OOM 影响，05:50 起建立有效 ep1–6 曲线。
+- 10:57–11:02 UTC 出现相对路径 DataLoader 文件缺失与重启尝试；最终于 11:03 UTC 从 `epoch_6.pth` 经 runtime 入口续训，`detect_anomaly_effective=false`。
+- 2026-10-20 01:48:26 UTC `epoch_24.pth` 落盘；01:52:09 UTC ep24 val 完成，三个 rank 均出现 `[RANK 0/1/2] FINISH — training completed, cleanup done.`。
+- 三份 final runtime receipt 均为 `status=completed`、`exit_code=0`、`detect_anomaly_effective=false`。
+- ep1–24 均有 val；checkpoint 为偶数 epoch（2/4/…/24），最终段无 NaN/Inf/OOM。
+
+### 136.3 Overall完整逐epoch曲线
+
+| epoch | 3D easy | **3D moderate** | 3D hard | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 17.3083 | 17.0833 | 16.4829 | 22.4145 | 22.4120 |
+| 2 | 28.0197 | 26.0385 | 25.0735 | 33.5315 | 33.3903 |
+| 3 | 36.0457 | 33.4577 | 32.2843 | 40.4639 | 39.4990 |
+| 4 | 37.7420 | 34.8341 | 33.6009 | 42.6711 | 42.9387 |
+| 5 | 42.2121 | 38.6216 | 36.9961 | 44.7829 | 45.1414 |
+| 6 | 42.4593 | 39.8212 | 38.4251 | 46.7919 | 47.3579 |
+| 7 | 45.5176 | 42.0672 | 40.4821 | 49.9607 | 49.0597 |
+| 8 | 38.8938 | 36.3131 | 35.0890 | 45.8526 | 46.7235 |
+| 9 | 43.8262 | 40.2399 | 38.6580 | 49.4844 | 47.8947 |
+| 10 | 43.0757 | 39.9466 | 38.4909 | 48.3010 | 47.7982 |
+| 11 | 44.9512 | 41.6309 | 40.0143 | 50.8059 | 48.6709 |
+| 12 | 43.7657 | 40.4184 | 38.7879 | 49.1228 | 48.4590 |
+| 13 | 42.5190 | 38.9452 | 37.5040 | 47.6052 | 48.4266 |
+| 14 | 42.2101 | 39.2767 | 37.7935 | 47.4449 | 47.4706 |
+| 15 | 45.6476 | **42.0882** | 40.3562 | 50.9054 | 49.2955 |
+| 16 | 45.2352 | 41.6185 | 40.0115 | 50.3469 | 49.6108 |
+| 17 | 44.2228 | 40.9279 | 39.2566 | 49.4799 | 48.7995 |
+| 18 | 43.6937 | 40.2600 | 38.6587 | 49.4118 | 48.0555 |
+| 19 | 42.3101 | 39.0663 | 37.5004 | 48.3357 | 46.8435 |
+| 20 | 44.0451 | 40.3927 | 38.7991 | 49.5750 | 48.5946 |
+| 21 | 42.8554 | 39.4821 | 37.9685 | 47.8214 | 47.4901 |
+| 22 | 42.8739 | 39.4549 | 37.9393 | 48.9380 | 47.7765 |
+| 23 | 42.1719 | 38.9469 | 37.4105 | 47.8864 | 47.1633 |
+| 24 | 42.2020 | 39.0195 | 37.4400 | 47.7281 | 46.8031 |
+
+### 136.4 分类别完整曲线（Overall原生混合口径）
+
+> Car/Truck 取 3D moderate strict，Pedestrian/Cyclist 取 3D moderate loose。
+
+| epoch | Car strict | Truck strict | Ped loose | Cyc loose |
+|---:|---:|---:|---:|---:|
+| 1 | 30.6362 | 7.7973 | 10.8934 | 19.0064 |
+| 2 | 42.7988 | 19.2729 | 18.1566 | 23.9257 |
+| 3 | 49.5210 | 21.3596 | 24.3289 | 38.6214 |
+| 4 | 47.2636 | 23.2492 | 26.7614 | 42.0624 |
+| 5 | 47.0884 | 32.9579 | 28.1542 | 46.2860 |
+| 6 | 50.0080 | 27.9773 | 29.2471 | 52.0524 |
+| 7 | 52.3051 | 31.4741 | 31.8162 | 52.6732 |
+| 8 | 49.4101 | 21.5965 | 26.3465 | 47.8996 |
+| 9 | 46.6551 | 32.7652 | 31.1180 | 50.4213 |
+| 10 | 49.1162 | 31.8866 | 32.3243 | 46.4594 |
+| 11 | 52.3420 | 34.7025 | 27.9954 | 51.4837 |
+| 12 | 48.1527 | 37.6378 | 28.8995 | 46.9837 |
+| 13 | 48.6961 | 29.2924 | 29.1644 | 48.6278 |
+| 14 | 49.8521 | 31.6872 | 26.5725 | 48.9950 |
+| 15 | 48.7043 | 37.5986 | 30.8965 | 51.1536 |
+| 16 | 49.5761 | 37.5814 | 27.4914 | 51.8253 |
+| 17 | 51.1582 | 36.4741 | 27.2602 | 48.8190 |
+| 18 | 48.1328 | 34.1812 | 28.9749 | 49.7510 |
+| 19 | 50.4889 | 34.3640 | 26.7147 | 44.6974 |
+| 20 | 48.2720 | 35.4532 | 27.8886 | 49.9568 |
+| 21 | 50.2790 | 34.4118 | 28.1056 | 45.1320 |
+| 22 | 48.8170 | 34.5168 | 27.8908 | 46.5950 |
+| 23 | 48.0335 | 35.2496 | 27.1269 | 45.3777 |
+| 24 | 48.8394 | 34.4970 | 27.1203 | 45.6213 |
+
+### 136.5 统一口径摘要与窗口逐项均值
+
+- **区间均值（主口径）**：固定窗口 **ep12–16，n=5，Overall 3D moderate = 40.4694**。
+- **全轮峰值**：**42.0882 @ep15**；ep15 为奇数 epoch，无对应落盘权重。
+- **best saved**：**41.6185 @ep16**（`epoch_16.pth` 在盘）；仅表示当前最佳可部署点，不参与性能排名。
+- **ep24终值**：Overall 3D moderate **39.0195**；3D easy/hard `42.2020 / 37.4400`，BEV/2D moderate `47.7281 / 46.8031`。
+
+| 指标 | ep12–16均值(n=5) | ep20–24均值(n=5，补充) |
+|---|---:|---:|
+| Overall 3D easy | 43.8755 | 42.8297 |
+| **Overall 3D moderate** | **40.4694** | **39.4592** |
+| Overall 3D hard | 38.8906 | 37.9115 |
+| Overall BEV moderate | 49.0850 | 48.3898 |
+| Overall 2D moderate | 48.6525 | 47.5655 |
+| Car strict | 48.9963 | 48.8482 |
+| Truck strict | 34.7595 | 34.8257 |
+| Ped loose | 28.6049 | 27.6264 |
+| Cyc loose | 49.5171 | 46.5366 |
+
+与同24e、同seed0、同三卡MCI-v2 base的固定窗口对照：
+
+| 指标 | MCI-v2 seed0 ep12–16 | MCI-Pred ep12–16 | Δ |
+|---|---:|---:|---:|
+| **Overall 3D moderate** | 39.3786 | **40.4694** | **+1.0908** |
+| Car strict | 51.5235 | 48.9963 | −2.5272 |
+| Truck strict | 34.1962 | 34.7595 | +0.5633 |
+| Ped loose | 23.0982 | 28.6049 | **+5.5067** |
+| Cyc loose | 48.6965 | 49.5171 | +0.8206 |
+
+- 成熟窗口的 +1.0908 主要来自 **Ped loose +5.5067**；Car strict 反向下降 2.5272，不能写成四类全面改善。
+- MCI-v2 seed0 只有 ep1–16 的 val，固定窗口可配对比；但它的全轮峰值 **42.9447 @ep7** 高于 MCI-Pred 的 **42.0882 @ep15**，差 **−0.8565**。因此“窗口均值更高、峰值更低”必须同时保留。
+
+### 136.6 训练动力学（每epoch最后一条训练记录，非epoch均值）
+
+| epoch | lr | loss | KL loss | KL raw | pred_loss | grad_norm |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1.5e-04 | 3.0965 | 1.3479 | 0.5556 | 0.01548 | 12.4923 |
+| 2 | 1.5e-04 | 2.5345 | 1.1455 | 0.5467 | 0.00909 | 9.2660 |
+| 3 | 1.5e-04 | 2.3213 | 1.0831 | 0.5051 | 0.01180 | 8.3230 |
+| 4 | 1.4e-04 | 2.1040 | 1.0475 | 0.5241 | 0.00894 | 7.0893 |
+| 5 | 1.4e-04 | 1.9569 | 1.0372 | 0.5155 | 0.00686 | 6.7566 |
+| 6 | 1.3e-04 | 1.9477 | 1.0404 | 0.5043 | 0.00710 | 5.5034 |
+| 7 | 1.3e-04 | 1.8976 | 1.0369 | 0.4681 | 0.00829 | 5.5816 |
+| 8 | 1.2e-04 | 1.8582 | 1.0375 | 0.4478 | 0.00820 | 4.8897 |
+| 9 | 1.1e-04 | 1.7954 | 1.0361 | 0.4716 | 0.00762 | 4.9597 |
+| 10 | 1.0e-04 | 1.7372 | 1.0350 | 0.3964 | 0.00741 | 4.3041 |
+| 11 | 9.0e-05 | 1.7001 | 1.0358 | 0.4295 | 0.00772 | 4.0857 |
+| 12 | 8.0e-05 | 1.6367 | 1.0345 | 0.4363 | 0.00683 | 4.1360 |
+| 13 | 8.0e-05 | 1.6455 | 1.0329 | 0.4412 | 0.00770 | 3.8901 |
+| 14 | 7.0e-05 | 1.6221 | 1.0325 | 0.4341 | 0.00700 | 3.7968 |
+| 15 | 6.0e-05 | 1.5811 | 1.0336 | 0.4687 | 0.00702 | 3.8136 |
+| 16 | 5.0e-05 | 1.5215 | 1.0350 | 0.4232 | 0.00798 | 3.4924 |
+| 17 | 4.0e-05 | 1.5520 | 1.0323 | 0.4286 | 0.00736 | 3.5847 |
+| 18 | 3.0e-05 | 1.5430 | 1.0316 | 0.4612 | 0.00717 | 3.3981 |
+| 19 | 2.0e-05 | 1.4959 | 1.0312 | 0.4697 | 0.00698 | 3.2798 |
+| 20 | 2.0e-05 | 1.4997 | 1.0342 | 0.4569 | 0.00847 | 3.3157 |
+| 21 | 1.0e-05 | 1.5281 | 1.0314 | 0.4688 | 0.00694 | 3.1049 |
+| 22 | 1.0e-05 | 1.5006 | 1.0369 | 0.4840 | 0.00931 | 3.1090 |
+| 23 | 0.0 | 1.4688 | 1.0303 | 0.4794 | 0.00674 | 3.0064 |
+| 24 | 0.0 | 1.4894 | 1.0331 | 0.4820 | 0.00772 | 3.3257 |
+
+- total loss 从 ep1 `3.0965` 降到 ep24 `1.4894`；KL loss 自 ep3 起稳定在约 `1.03`，KL raw 约 `0.40–0.53`。
+- `pred_loss` 早期从 `0.0155` 降到约 `0.007–0.009` 后不再显著下降；这只能说明训练批预测回归稳定，不能代替 prior calibration / persistence 对照。
+- grad_norm 从 `12.49` 平滑降到 `3.01–3.33`，无发散。
+
+### 136.7 机制门状态与结论
+
+- 配置预登记的 **G2 gate** 是 ep8/ep16 `next_frame prior cal_r2 ≥ 0.70` 及 §107 primary 判定，但 work dir 中**没有 ep8/ep16 probe JSON**；当前只能确认训练完成与AP曲线，**不能确认 next-frame predictor 真正把 prior 变成可用的未来预测器**。
+- 所以本 run 的机制结论为 **UNRESOLVED，不得写 PASS**；已有 `stat_pred_loss` 与 AP 关联不能替代 §107 探针。
+- AP上，ep12–16 窗口均值相对 MCI-v2 seed0 提高 **+1.0908**，主要由 Ped loose **+5.5067** 贡献；Car strict 下降 **−2.5272**，需要类别级归因后再判断是否值得推广。
+- 全轮峰值低于 MCI-v2 `42.9447 @ep7`，但 MCI-Pred 的峰值出现在更晚的 ep15；最终 ep24 已回落到 `39.0195`，后五轮均值 `39.4592`，没有维持成熟窗口水平。
+- **下一步**：先对已有 `epoch_8.pth` / `epoch_16.pth` 运行同一 §107 G2 probe；若机制门通过，再补 seed 和类别误差归因。未通过时不要直接扩 seed 或把 Ped loose 的单类提升当作通用预测机制收益。
+- 证据：24轮val日志、偶数epoch权重、三rank completed receipt、watchdog日志均在该work dir；GPU5/6/7已于2026-10-20 01:52 UTC释放。

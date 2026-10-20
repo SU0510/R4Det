@@ -24,26 +24,27 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-18 12:40 UTC 实时快照）
+## 进行中（2026-10-20 03:57 UTC 实时快照）
 
-- **GPU4：BalancedPredictiveRSSM v2 12e 单卡机制续筛（运行中）**：v1 已完成：ep12
-  Overall 3D/BEV/2D moderate `42.0326 / 49.6224 / 49.1055`，全轮峰值仍为
-  `42.9290 @ep8`，best saved 同为 `42.9290 @ep8`；机制探针未过门，ep8 后基本停滞。
-  2026-10-18 12:17 UTC 启动 v2，work_dir
-  `/data/lurui/work_dirs/balanced_pred_v2_12e_screen_seed0`，config
-  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2.py`；
-  唯一变量为 `pred_weight 1.0→3.0` + KL 从 step0 起恒满档。截至 12:40 UTC，ep1
-  `1150/5706`，最近100点均值约 `1.191 s/it`（瞬时 `1.188`），GPU4约78%，
-  loss `2.79`、grad_norm `23.07`，无 NaN/OOM。按当前速度预计总剩余约 **23.5–24.5 小时**，
-  即约 2026-10-19 12:20–12:45 UTC 完成；实际受同卡争用与val波动影响。详见
-  `training_runs_full.md` §107 的「臂 P 续作 v2」。
-- **GPU5/6/7：固定互补读出两新seed复核已完成（§123）**：reader种子20261019/20261020的ep12–16 n=5均值分别43.24290（+1.11410）/43.29806（+1.16926），全记录峰值43.5257@R_ep16/43.4918@R_ep13；Car与Truck两seed五轮均正，Ped/Cyc不变。两新seed通过预登记+.8收益保留门，原+2门均未过；同source/已查看val，非独立source/数据确认。全部本轮GPU任务结束，无自动长训；完整记录`docs/tj4d_readout_replication_results_20261018.md`。
+- **GPU5/6/7：GP-MSF BPTT1 seed1 24e（运行中）**：2026-10-20 02:58 UTC 启动，work_dir
+  `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`，config
+  `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`；
+  seed1、N4、bs2×GA2、24e、deterministic、anomaly off、numba-jit eval。截至 03:57 UTC，
+  ep1 `1700/1902`，最近步约 `2.03–2.11 s/iter`，日志 ETA 约 `1 day 00:18:08`（含后续 val），
+  loss `1.4943`、grad_norm `13.5701`，无 NaN/Inf/OOM/Traceback。该 run 尚无 val，
+  ep12–16 区间均值 n=0；seed2 未启动。
 
 ### GP-MSF 与机制验证未完成事项
 
+- [ ] **BalancedPredictiveRSSM v2 的 ep12 机制 probe 缺失（§135）**：ep8 probe 已产出且
+  `prior_cal_r2=0.7937`、rival `0.8343`、gap `−0.0407`、win `0.3916`，结论为
+  `PRIOR_BELOW_PERSISTENCE`；ep12 probe 未执行，不能把 12e 筛选 run 记为机制 PASS。
+- [ ] **MCI-Pred 的 ep8/ep16 G2 机制 probe 缺失（§136）**：当前没有对应 JSON，故 AP 曲线虽可比较，
+  机制 verdict 仍为 `UNRESOLVED`，不得写 PASS；需补同 checkpoint/同协议的 prior calibration、
+  posterior-now 与 prediction 检查后再裁决。
 - [ ] **论文层面对基线结论须 ≥3 seed（未完成）**：预登记端点见 §108.7；主判据为 Overall
   ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
-  BPTT0 seed1 已按用户要求在ep3中止；BPTT1 seed1/seed2 仍待 GPU 窗口，见「训练补充 #1」。
+  BPTT0 seed1 已按用户要求在 ep3 中止；BPTT1 seed1 正在 GPU5/6/7 运行，seed2 仍待 GPU 窗口，见「训练补充 #1」。
 - [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
   对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
   产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
@@ -63,7 +64,7 @@
 
 ## 训练补充
 
-1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（未开始，需 GPU 5/6/7 空闲窗口）。**预算只够一次时先跑 seed1**（用户 2026-10-17 预登记，§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
+1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**seed1 运行中；seed2 未开始，待 GPU 5/6/7 空闲窗口**）。**预算只够一次时先跑 seed1**（用户 2026-10-17 预登记，§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
    - 起因：GP-MSF 目前**只有 seed0 两格**（BPTT0 + BPTT1）。对 `no2d_igdr` 三 seed 基线（ep12-16 均值 40.4400 ± 1.3475）的同 seed Δ 虽为正（BPTT1 +1.9518 / BPTT0 +1.3293），但相对三 seed 均值的净增益只有 +0.7927 / +0.1701，**落在单 seed 噪声内**；论文层面「GP-MSF 有效」必须 ≥3 seed。
    - 口径要求：同 config（BPTT1 格）、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一三口径（区间均值 ep12-16 n=5 + 全轮峰值 值@ep + best saved），并给逐类别（尤其 2D moderate 弱项）与 GP-MSF 机制 probe。
 2. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。
@@ -71,8 +72,8 @@
 3. ~~清理 `no2d_igdr` N4 RSSM seed2 的中间权重~~（**已完成 2026-10-03，§17.5.3**；目录现只剩 ep14 = best saved 41.9586 + ep24 = last）。
    - 目录 `fgfull_N4_no2d_igdr_2x4_24e_seed2` 保存了 ep2-24 全部偶数 epoch，按 17.5 规则只留 best saved（ep14）与 last（ep24），其余删除约释放 6.40 GB。
    - 该 run 在 2026-09-24 那轮清理时仍在训练，被整体排除，已在第二轮（2026-10-03）并入并执行。
-4. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 进行中**，seed2 未开始）。
-   - **[seed1 已启动 2026-10-16 09:08:56 UTC，详 §106]**：GPU **1/2/3**（用户指定；5/6/7 由 arm A §104.40 占用），同 config（work_dir 快照与 seed0 仅 3 行路径差），**唯一计划内变量 = seed 0→1**（`--seed 1 --deterministic`）；checkpoint `interval=2`（预期 epoch_2..24 共 12 个），val 每轮；eval 为 **numba-CPU-jit 代际**（`tools/eval_tools/TJ4D-eval.py` sha `af4079a3…`，§104.28 已证与未 jit 代际 81/81 AP key 逐位相等 ⇒ 与 seed0 曲线可同口径比较）；seed0 是 ep16 门控停训，seed1 按 `max_epochs=24` 全跑。tmux `mci_v2_seed1` / pgid 2789258 / work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`。**待办：逐轮 val 记录（§106.x）+ ep12-16 三口径 + 逐类别/机制 probe。**
+4. 给 `mci_v2_2x4_24e_seed0`（MCI-v2，innov 通道复活）补 **seed1 / seed2**（**seed1 已停止于 ep19/iter1300、24e 未完成；seed2 未开始**）。
+   - **[seed1 已启动 2026-10-16 09:08:56 UTC，详 §106]**：GPU **1/2/3**（用户指定；5/6/7 由 arm A §104.40 占用），同 config（work_dir 快照与 seed0 仅 3 行路径差），**唯一计划内变量 = seed 0→1**（`--seed 1 --deterministic`）；checkpoint `interval=2`（预期 epoch_2..24 共 12 个），val 每轮；eval 为 **numba-CPU-jit 代际**（`tools/eval_tools/TJ4D-eval.py` sha `af4079a3…`，§104.28 已证与未 jit 代际 81/81 AP key 逐位相等 ⇒ 与 seed0 曲线可同口径比较）；seed0 是 ep16 门控停训，seed1 按 `max_epochs=24` 全跑。tmux `mci_v2_seed1` / pgid 2789258 / work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`。**停止状态：seed1 于 2026-10-17 16:18 UTC 停在 ep19/iter1300；逐轮 val 记录见 §106，ep12-16 三口径 + 逐类别/机制 probe 仍未完成。**
    - 起因：MCI-v2 目前只有 seed0，**单点峰值 42.9447 @ep7**（无该轮权重）高于现役 GP-MSF seed0，但**区间均值仅 39.3786（ep12-16）**且 **ep16 崩到 33.9343**（Ped 12.53）。单 seed 无法区分「真·方法尖峰」与「seed0 对点波动」，需按 no2d_igdr/MAI/MCI-v1 的三 seed 口径补跑。
    - 口径要求：与 seed0 同 config、同 GPU、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一按「区间均值（ep12-16，n=5）+ 全轮峰值（值@ep）+ best saved」三口径记录，并给逐类别（尤其 Ped）与机制 probe。
 5. 给 `mci_pdrop10_2x4_24e_seed0`（MCI-pdrop10，Ped 修复）补 **seed1 / seed2**（未开始，需要 GPU 5/6/7 空闲窗口）。
@@ -86,9 +87,9 @@
    - 口径：三口径（区间均值 ep12-16 + 全轮峰值 值@ep + best saved）+ 逐类别；对照现役 **BPTT0 N=4**（区间均值 40.6101 / 全轮峰值 41.8270@ep15）。
    - ⚠️ 待用户确认：`N=3` 按仓库惯例取 **`seq_len=3`（帧数）**；栈默认沿用 GP-MSF 主线。
 
-7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**运行中；2026-10-18 05:34 UTC 在 GPU 5/6/7 启动**）。
+7. **给 GP-MSF BPTT0 主线（`…_gpmsf_formal24e_dense_bptt0.py`）补 seed1**（**已按用户要求中止；2026-10-18 07:38 UTC 停在 ep3 `150/1902`，仅 ep1/ep2 val，24e 未完成**）。
    - **启动核验**：work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`；driver pid `1118995`，三 rank pgid `1119276`；contract PASS（bptt=0 seed=1）；三 rank receipt 均 `detect_anomaly_effective=false`；3× numba-jit eval 日志；`--seed 1 --deterministic`，无 resume。ep1[50] `loss=5.0847`、`grad_norm=10.3815`，无 NaN/Inf/OOM。详见 `training_runs_full.md` §109.7。
-   - **运行结果（2026-10-18 07:10 UTC）**：ep1 Overall 3D moderate `20.4768`，全轮峰值 `20.4768 @ep1`，best saved 同为 `20.4768 @ep1`（`epoch_1.pth`）；当前 ep2 `1300/1902`，约 1.66–1.72 s/iter。标准 ep12–16 区间均值 n=0，不提前与 seed0 做成熟窗口排名。
+   - **停止前结果（2026-10-18 07:38 UTC）**：ep1/ep2 Overall 3D moderate `20.4768` / `27.1162`；全轮峰值 `27.1162 @ep2`，best saved 同为 `27.1162 @ep2`；标准 ep12–16 区间均值 n=0。ep3 在 `150/1902` 中止，未保存、无 val。
    - 目的：BPTT0+GP-MSF 目前只有 seed0（区间均值 40.6101 / 全轮峰值 41.8270@ep15，§104.24.18）；配合 arm A BPTT1 的 seed1/seed2（本表 #1）把「GP-MSF 有效」提到 ≥2 seed。
    - 严格复刻：相对 seed0，**唯一差异 = `--seed 1` + 新 work_dir**；config 复用同一文件（未新增）。
    - 交付物：driver `run_gpmsf_24e_runtime_fast_v2.sh` 新增第 5 参数 `seed`（默认 0，向后兼容）；一键启动器 `me_rssm/sanity/launch_gpmsf_bptt0_seed1.sh`（含 GPU 5/6/7 排空等待，默认 WD `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed1`、TAG `formal24e_dense_bptt0_seed1`）。契约自检已跑通 `contract PASS: bptt=0 seed=1`。备查 §109。
@@ -376,6 +377,22 @@
   C 最小臂已实测（FAIL，§86/§87）；B/D 尚未正式验证；匹配消融与多 seed 均未做。
 
 ## 已完成
+
+- [x] **2026-10-19：BalancedPredictiveRSSM v2 12e 续筛完成（§135）**：GPU4 单卡 12e 筛选 run
+  于 2026-10-19 13:09 UTC 干净完成。实际跨度仅 ep12、n=1 的区间均值 `39.7817`；全轮峰值
+  `40.1773 @ep9`；best saved 同为 `40.1773 @ep9`。相对 v1 峰值 `−2.7517`、ep12 `−2.2509`；
+  ep8 probe 判 `PRIOR_BELOW_PERSISTENCE`，ep12 probe 缺失。该 run 是筛选结果，不是机制 PASS，
+  不转正式长训。
+- [x] **2026-10-19–20：MCI-Pred 24e seed0 完成（§136）**：GPU5/6/7，2026-10-20 01:52 UTC
+  三 rank `FINISH`。ep12–16 区间均值 n=5 为 `40.4694`；全轮峰值 `42.0882 @ep15`；
+  best saved `41.6185 @ep16`；ep24 `39.0195`。相对 MCI-v2 seed0 ep12–16 均值 `+1.0908`，
+  但相对其全轮峰值 `42.9447 @ep7` 为 `−0.8565`；Car `−2.5272`、Ped loose `+5.5067`。
+  ep8/ep16 G2 probe 均缺失，机制 verdict 保持 `UNRESOLVED`。
+- [x] **2026-10-18：固定互补读出两新 seed 复核完成（§123）**：reader 种子 20261019/20261020
+  的 ep12–16 n=5 均值分别 `43.24290`（`+1.11410`）/ `43.29806`（`+1.16926`），全记录峰值
+  `43.5257 @R_ep16` / `43.4918 @R_ep13`；Car 与 Truck 两 seed 五轮均正，Ped/Cyc 不变。
+  两 seed 通过预登记 `+0.8` 收益保留门，原 `+2` 门均未过；同 source/已查看 val，属于复现证据，
+  不是独立 source/数据确认。完整记录见 `docs/tj4d_readout_replication_results_20261018.md`。
 
 - [x] **2026-10-17–18：GPU5/6/7 上一轮训练队列归档**：BPTT0+GP-MSF seed0 已干净完成
   （§104.24）；arm A BPTT1+GP-MSF seed0 于 2026-10-17 06:08 UTC 受控停止于 ep21
