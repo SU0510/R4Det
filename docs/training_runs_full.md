@@ -27348,3 +27348,42 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - 保留已验证的强 reader 对照：两个 reader seed 的 ep12–16 均值 `43.2429`/`43.2981`，不得因本轮负结果丢掉；它仍是后续 proposal geometry/regression 实验的对照，不是独立 detector seed 或未见数据确认。
 - **下一步单个可证伪实验**：在冻结 source 上针对 0.25–0.5 的近邻真实候选，验证中心/几何联合回归能否把 FN 修成 strict TP，同时测原 TP 损坏、Car/Truck/Ped/Cyc 逐类 AP 与 Overall；首轮不放宽 `.7` 尺寸 bound、不改 NMS/topK、不训练 RSSM。若观测不足以学习，再回到 proposal generation，而不是继续类别切换或加模块。
 - 证据总表：`/data/lurui/work_dirs/car_truck_class_candidate_audit_gpu4_20261020_full/stage_a_summary.json`；oracle 类别切换固定阈值与 AP 分别见 `class_switch_oracle/summary.json`、`class_switch_oracle/official_ap/official_ap_and_decomposition.json`。
+
+
+## 138. Dense head独立训练契约探针与修复设计（2026-10-20，CPU）
+
+### 范围与运行事实
+
+- 用户要求停止post-NMS补丁循环，独立定位raw框、IoU监督、分类质量排序三个问题。本次只执行CPU train标注/编码/网格探针，不训练、不运行val、不使用GPU、不修改冻结source。
+- 冻结代码 `/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source`，读取source GPMSF armA dense BPTT1落盘配置；配置/标注/五个源码SHA见原始报告。未依赖历史结论认定原因。
+- 工具 `tools/probe_dense_head_contract.py`；原始报告 `/data/lurui/work_dirs/dense_head_contract_cpu_20261020/report.json`，仓库副本 `docs/evidence/dense_head_contract_cpu_20261020.json`；修复设计 `docs/dense_head_repair_plan_20261020.md`。
+- 首次整dataset导入触发localattention的CUDA断言；改为直接读取同一train pkl、调用冻结source的CameraInstance3DBoxes转换（同get_ann_info），无GPU冒充。随后修正builder导入名；最终全量完成。pytest自动插件因既有Hydra/OmegaConf不兼容失败，禁自动插件后8/8通过；未改环境依赖。
+- 5706 train帧，23029个xy范围内四类GT；无增强。nearest-BEV实现与实际assigner calculator逐类/slot/rotation前至多128 GT对拍通过；encode/decode全GT往返通过；准确3D anchor IoU仅每类前128例独立float64计算，不外推为全量AP。
+
+### 统一指标摘要
+
+- ep12–16区间均值：**N/A，n=0，无训练/正式val**。
+- 全轮已记录val峰值：**N/A，无epoch**。best saved：N/A。
+- 无逐epoch训练曲线、无正式AP，不得把下面GT统计当coverage/AP或拟合提升。
+
+### 全量train资格及参数化诊断
+
+|类别|GT|最大nearest anchor IoU低于min_pos_iou|原abs(log dx/dy)中位数|交换模板xy后|原yaw梯度因子中位数|交换后|
+|---|---:|---:|---|---|---:|---:|
+|Ped|3242|0（阈值.2）|.0876/.1994|.1875/.1047|.5944|.8036|
+|Cyc|5125|0（阈值.2）|.8304/.8507|.0639/.1183|.0863|.9963|
+|Car|11030|0（阈值.35）|.8990/.9126|.0566/.0463|.0529|.9986|
+|Truck|3632|92（2.53%，阈值.35）|1.3262/1.3925|.2934/.1096|.0413|.9992|
+
+- 每GT独立取本类最佳nearest-BEV模板，不考虑GT竞争；表内包含无资格GT，不是实际训练正样本分布。无资格92个是尺寸上界即不达阈值；其他GT有资格不保证最终获正样本。增强可改变资格。
+- 实际LiDAR GT Car局部xy尺寸中位数4.5212/1.8308，Truck10.0189/2.6735；source模板1.84/4.56和2.66/10.76。两旋转使物理框仍近似等价，问题是编码需要大幅改变局部尺寸和yaw，**不是网络无法表示长车**。
+- yaw梯度因子为预测residual=0处abs(cos(target_residual))，不是当前checkpoint实测梯度。交换模板xy只作为受控参数化比较，未改生产配置；nearest-BEV全集相同，前128真实3D anchor IoU分布近似相同。
+- 真实head `[C,248,216]`=y/x（缓存一个真实record亦一致），内部RSSM x/y不能直接套给head。旧anchor端点x0..70.4/y-40..40，对实际feature cell centers最大偏移x1.44m/y.48m。不能直接切旧权重decode网格，更不能误开x_major=True。
+- legacy quality对同xy、同bottom-z、三维尺寸全翻倍仍给1，真实包含IoU=.125；z/yaw亦不进入target。该缺陷不限Car/Truck。分类Focal正例目标1，未按decoded质量监督；source默认推理不使用quality，故不能把现有score问题归咎于legacy quality参与了排序。
+
+### 决策及未完成项
+
+- 修复路线改为dense head：G修正局部尺寸/网格参数化并加入decoded几何监督；Q在真实dense候选上学习detached真3D质量，统一进入pre-topK和NMS排序。不是再做argmax-Truck尺寸reader。
+- matched C0/G head-only对照，冻结source输入缓存；随后同一G上Q off/on，避免三次全RSSM训练。全量cache约146GiB未压缩，先核查磁盘/已有缓存，固定增强/量化边界，不能承诺不测就能缓存全量。
+- 不先上动态分配/多Truck模板：无资格比例只有2.53%，不足以解释多数漏检。静态参数化差异与目标负担已量化，尚未证明其为已训练模型误差主因；AP因果与完整修复收益未证。
+- **本次完成：探针、证据及方案。未完成：生产head改动、缓存正式导出、C0/G/Q训练。**工作树已有他人head/数据管线修改未触碰、未纳入本提交。§137下一步post-NMS联合几何试验不再自动执行；以本文dense head方案替代优先顺序，不改写历史结果。

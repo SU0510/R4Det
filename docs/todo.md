@@ -1516,3 +1516,10 @@
 - [x] **pre-NMS配额保持legacy quality重排（§132，GPU3只读完成且否决）**：同一ep16 checkpoint/2040帧/单forward五臂；baseline 81项精确复现42.1288。最佳`quota_sqrt_car_truck`仅+0.0020 AP，`quota_sqrt_truck +0.0001`；直接quality臂−4.3701/−0.7905。主门与防拆东墙门均FAIL，停止该路线，不再扫sqrt系数。下一步转Car/Truck尺寸/中心回归与Car↔Truck分类分离的matched on/off预登记。
 
 - [x] **候选预算正式AP误差分解（§133，CPU只读完成）**：2040帧复用同一ep16 checkpoint的1000/3000/6000 KITTI输出，三组81/81项精确重放，AP=42.1288/42.1543/42.1535。已输出完整逐类2D/BEV/3D AP、72条41点PR、全分数TP/FP/FN、duplicate/background FP和最终输出transition；3000/6000新增最终框249175/251324，其中仅269/282成为TP，98%以上为background FP，新增TP全部低于0.1且best-F1工作点不变。保留1000并停止topK扫描；63.53%仅为旧一对一诊断匹配率，不是官方AP上限。下一步另立类别条件化真实3D quality学习并按完整AP验收。
+
+
+### 2026-10-20 dense head主线修复（§138）
+- [x] 独立读取冻结source配置/代码，完成5706帧train标注CPU探针；确认quality目标缺失几何、anchor参数化负担及网格偏移；8/8定向测试。报告 `docs/evidence/dense_head_contract_cpu_20261020.json`。
+- [x] 固定三问题修复方案 `docs/dense_head_repair_plan_20261020.md`：原始dense框G、真实quality Q、pre-topK/NMS一致评分。不再自动执行§137的post-NMS联合几何补丁。
+- [ ] 实现并验证C0/G matched head-only训练；处理head实际y/x布局、decoded bottom-z/center-z契约、初始化公平性、完整train cache成本。
+- [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动，不能标完成或宣称提升。
