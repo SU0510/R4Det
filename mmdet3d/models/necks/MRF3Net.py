@@ -40,7 +40,10 @@ class MRF3Net(nn.Module):
             nn.Conv2d(base_channel // 4, output_channel, 1, 1))
         
         self.dice_loss = FUSION_LAYERS.build(dict(type='CustomDiceLoss', use_sigmoid=True, loss_weight=1.))
-        self.ce_loss = torch.nn.BCEWithLogitsLoss(pos_weight=torch.tensor([2.13]))  # From lss
+
+    def _bce_loss(self, prediction, target):
+        return F.binary_cross_entropy_with_logits(
+            prediction, target, pos_weight=prediction.new_tensor([2.13]))
 
     def forward(self, inputs):
 
@@ -69,17 +72,27 @@ class MRF3Net(nn.Module):
         return final
     
     def get_range_view_mask_loss(self, gt_mask_box, gt_mask_seg, predit_mask):
+        shapes = [x.shape for x in (gt_mask_box, gt_mask_seg, predit_mask)]
+        if any(len(shape) != 4 for shape in shapes):
+            raise ValueError(
+                'range-view mask loss expects 4D tensors, got '
+                + ', '.join(str(tuple(shape)) for shape in shapes))
+        if shapes[0] != shapes[1] or shapes[0] != shapes[2]:
+            raise ValueError(
+                'range-view prediction, box mask, and segmentation mask must '
+                'have identical shapes, got '
+                + ', '.join(str(tuple(shape)) for shape in shapes))
         bs, _, h, w = gt_mask_box.shape
         # box, coarse but locate true
         b = gt_mask_box.reshape(bs, h * w).permute(1, 0).to(torch.float)
         a = predit_mask.reshape(bs, h * w).permute(1, 0).to(torch.float)
-        mask_ce_loss_box = self.ce_loss(a, b)*self.loss_box
+        mask_ce_loss_box = self._bce_loss(a, b)*self.loss_box
         mask_dc_loss_box = self.dice_loss(predit_mask.reshape(bs, -1), gt_mask_box.reshape(bs, -1))*self.loss_box
         range_loss_box = mask_ce_loss_box + mask_dc_loss_box
         # seg, fine but may lose some target or add some target
         b = gt_mask_seg.reshape(bs, h * w).permute(1, 0).to(torch.float)
         a = predit_mask.reshape(bs, h * w).permute(1, 0).to(torch.float)
-        mask_ce_loss_seg = self.ce_loss(a, b)*self.loss_seg
+        mask_ce_loss_seg = self._bce_loss(a, b)*self.loss_seg
         mask_dc_loss_seg = self.dice_loss(predit_mask.reshape(bs, -1), gt_mask_seg.reshape(bs, -1))*self.loss_seg
         range_loss_seg = mask_ce_loss_seg + mask_dc_loss_seg
         return dict(range_loss_box=range_loss_box, range_loss_seg=range_loss_seg)
@@ -208,9 +221,9 @@ class FFE(nn.Module):
         self.conv_sum = Vanila_Conv_no_pool(inchannel_high, inchannel_high, 1)
 
     def forward(self, x_low, x_high):
-        b1, c1, w1, h1 = x_low.size()
-        b2, c2, w2, h2 = x_high.size()
-        if (w1, h2) != (w2, h2):
+        b1, c1, h1, w1 = x_low.size()
+        b2, c2, h2, w2 = x_high.size()
+        if (h1, w1) != (h2, w2):
             x_low = self.downsample(x_low)
         att_low = self.conv_block(x_high)
         x_low = self.modify_low(x_low * att_low)
@@ -280,9 +293,9 @@ class FFD(nn.Module):
         # )
 
     def forward(self, x_spatial_low, x_spatial_high):
-        b1, c1, w1, h1 = x_spatial_low.size()
-        b2, c2, w2, h2 = x_spatial_high.size()
-        if (w1, h2) != (w2, h2):
+        b1, c1, h1, w1 = x_spatial_low.size()
+        b2, c2, h2, w2 = x_spatial_high.size()
+        if (h1, w1) != (h2, w2):
             x_spatial_high = self.Up_to_2(x_spatial_high)
 
         x_low_map = self.conv_block_low(x_spatial_low)
@@ -339,9 +352,9 @@ class FFD_final(nn.Module):
         # )
 
     def forward(self, x_spatial_low, x_spatial_high):
-        b1, c1, w1, h1 = x_spatial_low.size()
-        b2, c2, w2, h2 = x_spatial_high.size()
-        if (w1, h2) != (w2, h2):
+        b1, c1, h1, w1 = x_spatial_low.size()
+        b2, c2, h2, w2 = x_spatial_high.size()
+        if (h1, w1) != (h2, w2):
             x_spatial_high = self.Up_to_2(x_spatial_high)
 
         x_low_map = self.conv_block_low(x_spatial_low)
@@ -446,5 +459,4 @@ if __name__ == '__main__':
     output = model(input)
     print(input.shape, output.shape)
     
-
 

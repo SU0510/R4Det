@@ -370,7 +370,12 @@ class TJ4DDataset(Custom3DDataset):
                     random.seed(seed)
                     fr = prepare_func(j)
                     if fr is None:
-                        frame_valid[t] = False
+                        # History is old->new and state is folded forward.  A
+                        # break at t also makes every earlier frame unusable;
+                        # leaving them marked valid would feed an
+                        # all-zero frame into the recurrent state before the
+                        # first correctly-invalid placeholder.
+                        frame_valid[:t + 1] = [False] * (t + 1)
                         data_frames.append(self._create_empty_frame_data(data_curr))
                     else:
                         data_frames.append(fr)
@@ -511,7 +516,8 @@ class TJ4DDataset(Custom3DDataset):
         Returns:
             dict[str, float]: Results of each evaluation metric.
         """
-        result_files, tmp_dir = self.format_results(results, pklfile_prefix)
+        result_files, tmp_dir = self.format_results(
+            results, pklfile_prefix, submission_prefix)
         from mmdet3d.core.evaluation import kitti_eval
         gt_annos = [info['annos'] for info in self.data_infos]
 
@@ -630,7 +636,7 @@ class TJ4DDataset(Custom3DDataset):
                 annos.append(anno)
 
             if submission_prefix is not None:
-                curr_file = f'{submission_prefix}/{sample_idx:05d}.txt'
+                curr_file = f'{submission_prefix}/{sample_idx:06d}.txt'
                 with open(curr_file, 'w') as f:
                     bbox = anno['bbox']
                     loc = anno['location']
@@ -655,10 +661,11 @@ class TJ4DDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
-            if not pklfile_prefix.endswith(('.pkl', '.pickle')):
-                out = f'{pklfile_prefix}.pkl'
-            mmcv.dump(det_annos, out)
-            print(f'Result is saved to {out}.')
+            pklfile_path = (
+                pklfile_prefix if pklfile_prefix.endswith(('.pkl', '.pickle'))
+                else f'{pklfile_prefix}.pkl')
+            mmcv.dump(det_annos, pklfile_path)
+            print(f'Result is saved to {pklfile_path}.')
 
         return det_annos
 
@@ -740,12 +747,9 @@ class TJ4DDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
-            # save file in pkl format
             pklfile_path = (
-                pklfile_prefix[:-4] if pklfile_prefix.endswith(
-                    ('.pkl', '.pickle')) else pklfile_prefix)
-            if not pklfile_path.endswith(('.pkl', '.pickle')):
-                pklfile_path += '.pkl'
+                pklfile_prefix if pklfile_prefix.endswith(('.pkl', '.pickle'))
+                else f'{pklfile_prefix}.pkl')
             mmcv.dump(det_annos, pklfile_path)
 
         if submission_prefix is not None:
@@ -754,11 +758,11 @@ class TJ4DDataset(Custom3DDataset):
             print(f'Saving KITTI submission to {submission_prefix}')
             for i, anno in enumerate(det_annos):
                 sample_idx = self.data_infos[i]['image']['image_idx']
-                cur_det_file = f'{submission_prefix}/{sample_idx:05d}.txt'
+                cur_det_file = f'{submission_prefix}/{sample_idx:06d}.txt'
                 with open(cur_det_file, 'w') as f:
                     bbox = anno['bbox']
                     loc = anno['location']
-                    dims = anno['dimensions'][::-1]  # lhw -> hwl
+                    dims = anno['dimensions']  # 2D detections are already hwl
                     for idx in range(len(bbox)):
                         print(
                             '{} -1 -1 {:4f} {:4f} {:4f} {:4f} {:4f} {:4f} '
@@ -804,8 +808,9 @@ class TJ4DDataset(Custom3DDataset):
         scores = box_dict['scores_3d']
         labels = box_dict['labels_3d']
         sample_idx = info['image']['image_idx']
-        # TODO: remove the hack of yaw
-        box_preds.tensor[:, -1] = box_preds.tensor[:, -1] - np.pi
+        # Predictions already contain the direction-classifier result. Keep
+        # the full heading and only normalize it; subtracting pi here mirrors
+        # an obsolete half-heading decode and exports every box backwards.
         box_preds.limit_yaw(offset=0.5, period=np.pi * 2)
 
         if len(box_preds) == 0:

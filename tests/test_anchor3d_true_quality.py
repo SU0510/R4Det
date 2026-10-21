@@ -18,7 +18,7 @@ from mmdet3d.core.bbox import LiDARInstance3DBoxes
 
 
 def make_head(**extra):
-    return Anchor3DHead(num_classes=2, in_channels=4, feat_channels=4,
+    kwargs = dict(num_classes=2, in_channels=4, feat_channels=4,
         anchor_generator=dict(type='Anchor3DRangeGenerator',
             ranges=[[0.,0.,0.,1.,1.,0.]], sizes=[[2.,4.,2.]], rotations=[0.,1.57]),
         train_cfg=ConfigDict(assigner=dict(type='MaxIoUAssigner',
@@ -27,7 +27,9 @@ def make_head(**extra):
         test_cfg=ConfigDict(nms_pre=1,score_thr=0.,max_num=10,
             use_rotate_nms=True,nms_thr=.1),
         loss_cls=dict(type='FocalLoss',use_sigmoid=True),
-        use_iou_branch=True, **extra)
+        use_iou_branch=True)
+    kwargs.update(extra)
+    return Anchor3DHead(**kwargs)
 
 
 def loss_inputs(head, batch=1, empty=False, quality=None, yaw=0.):
@@ -49,6 +51,131 @@ def loss_inputs(head, batch=1, empty=False, quality=None, yaw=0.):
         label_weights=torch.ones(batch,4),bbox_targets=gt,bbox_weights=weights,
         dir_targets=torch.zeros(batch,4,dtype=torch.long),dir_weights=(labels<2).float(),
         iou_pred=q,anchors=anchors,num_total_samples=max(1,int((labels<2).sum())))
+
+
+def test_real_batch_loss_handles_empty_partial_and_all_ignored_gt():
+    from mmdet.models.detectors.base import BaseDetector
+
+    def parse(losses):
+        total, log_vars = BaseDetector._parse_losses(None, losses)
+        assert torch.isfinite(total)
+        assert all(math.isfinite(value) for value in log_vars.values())
+
+    empty_box = LiDARInstance3DBoxes(torch.empty((0, 7)))
+    empty_label = torch.empty((0,), dtype=torch.long)
+    head = make_head()
+    cls_scores, bbox_preds, dir_preds = head(
+        [torch.randn(2, 4, 1, 2)])
+    metas = [dict(box_type_3d=LiDARInstance3DBoxes)
+             for _ in range(2)]
+    losses = head.loss(
+        cls_scores, bbox_preds, dir_preds,
+        [empty_box, empty_box], [empty_label, empty_label], metas)
+    parse(losses)
+    assert 'loss_iou' not in losses
+
+    one_box = LiDARInstance3DBoxes(torch.tensor([
+        [0.0, 0.0, 0.0, 2.0, 4.0, 2.0, 0.0],
+    ]), box_dim=7)
+    losses = head.loss(
+        cls_scores, bbox_preds, dir_preds,
+        [one_box, empty_box], [torch.tensor([0]), empty_label], metas)
+    parse(losses)
+    assert 'loss_iou' in losses
+
+    ignored_head = make_head(train_cfg=ConfigDict(
+        assigner=dict(
+            type='MaxIoUAssigner',
+            iou_calculator=dict(type='BboxOverlapsNearest3D'),
+            pos_iou_thr=.5, neg_iou_thr=.3, min_pos_iou=.3,
+            ignore_iof_thr=0.1),
+        pos_weight=-1))
+    cls_scores, bbox_preds, dir_preds = ignored_head(
+        [torch.randn(2, 4, 1, 2)])
+    ignored_box = LiDARInstance3DBoxes(torch.tensor([
+        [0.0, 0.0, 0.0, 100.0, 100.0, 100.0, 0.0],
+    ]), box_dim=7)
+    losses = ignored_head.loss(
+        cls_scores, bbox_preds, dir_preds,
+        [empty_box, empty_box], [empty_label, empty_label], metas,
+        gt_bboxes_ignore=[ignored_box, ignored_box])
+    parse(losses)
+
+
+def test_real_loss_without_direction_is_parseable_with_no_positives(monkeypatch):
+    from mmdet.models.detectors.base import BaseDetector
+
+    head = make_head(use_direction_classifier=False, use_iou_branch=False)
+    feats = [torch.randn(1, 4, 1, 2)]
+    cls_score, bbox_pred, dir_pred = head(feats)
+    assert dir_pred == [None]
+
+    monkeypatch.setattr(
+        head, 'anchor_target_3d',
+        lambda *args, **kwargs: (
+            [torch.full((4,), 2, dtype=torch.long)],
+            [torch.ones((4,))],
+            [torch.zeros((4, 7))],
+            [torch.zeros((4, 7))],
+            [torch.zeros((4,), dtype=torch.long)],
+            [torch.zeros((4,))],
+            0, 0))
+    boxes = LiDARInstance3DBoxes(torch.empty((0, 7)))
+    losses = head.loss(
+        cls_score, bbox_pred, dir_pred, [boxes],
+        [torch.empty((0,), dtype=torch.long)],
+        [dict(box_type_3d=LiDARInstance3DBoxes)])
+
+    assert 'loss_dir' not in losses
+    assert 'loss_iou' not in losses
+    total, log_vars = BaseDetector._parse_losses(None, losses)
+    assert torch.isfinite(total)
+    assert {'loss_cls', 'loss_bbox', 'loss'} <= set(log_vars)
+
+
+def test_partial_legacy_iou_levels_are_filtered_for_mmdet_parser(monkeypatch):
+    from mmdet.models.detectors.base import BaseDetector
+
+    head = make_head(iou_target_type='legacy_centerness')
+    head.anchor_generator = type('_TwoLevelAnchors', (), {'num_levels': 2})()
+    monkeypatch.setattr(
+        head, 'get_anchors',
+        lambda featmap_sizes, input_metas, device: [[
+            torch.zeros((4, 7), device=device),
+            torch.zeros((4, 7), device=device),
+        ]])
+    monkeypatch.setattr(
+        head, 'anchor_target_3d',
+        lambda *args, **kwargs: (
+            [torch.zeros((4,), dtype=torch.long),
+             torch.zeros((4,), dtype=torch.long)],
+            [torch.ones((4,)), torch.ones((4,))],
+            [torch.zeros((4, 7)), torch.zeros((4, 7))],
+            [torch.zeros((4, 7)), torch.zeros((4, 7))],
+            [torch.zeros((4,), dtype=torch.long),
+             torch.zeros((4,), dtype=torch.long)],
+            [torch.zeros((4,)), torch.zeros((4,))],
+            1, 0))
+    level = iter((0, 1))
+
+    def fake_loss_single(cls_score, bbox_pred, *args, **kwargs):
+        index = next(level)
+        iou_loss = (cls_score.sum() * 0 + 0.5 if index == 0 else None)
+        return cls_score.sum() * 0, bbox_pred.sum() * 0, None, iou_loss, None
+
+    monkeypatch.setattr(head, 'loss_single', fake_loss_single)
+    feats = [torch.randn(1, 4, 1, 2), torch.randn(1, 4, 1, 2)]
+    cls_scores, bbox_preds, dir_preds = head(feats)
+    boxes = LiDARInstance3DBoxes(torch.empty((0, 7)))
+    losses = head.loss(
+        cls_scores, bbox_preds, dir_preds, [boxes],
+        [torch.empty((0,), dtype=torch.long)],
+        [dict(box_type_3d=LiDARInstance3DBoxes)])
+
+    assert 'loss_dir' not in losses
+    assert len(losses['loss_iou']) == 1
+    total, _ = BaseDetector._parse_losses(None, losses)
+    assert torch.isfinite(total)
 
 
 def test_true_target_sees_height_size_and_yaw():
@@ -238,3 +365,103 @@ def test_max_quality_matches_pairwise_reference():
     assert torch.allclose(max_bottom_iou3d(a,b,1),torch.tensor([1.,1/3]),atol=2e-5)
     assert torch.equal(max_bottom_iou3d(a,b[:0]),torch.zeros(2))
     assert max_bottom_iou3d(a[:0],b).shape==(0,)
+
+
+@pytest.mark.parametrize('yaw,direction_bin',[
+    (0.2,0),(-0.2,1),(math.pi/2,0),(3*math.pi/2,1),
+    (-math.pi,1),(math.pi,1),
+])
+def test_direction_decode_round_trips_yaw_and_bin(monkeypatch,yaw,direction_bin):
+    head=make_head()
+
+    def nms(boxes,bev,scores,thr,maxnum,cfg,direction):
+        return boxes,scores[:,0],torch.zeros(len(boxes),dtype=torch.long),direction
+
+    monkeypatch.setattr(head_module,'box3d_multiclass_nms',nms)
+    anchor=torch.tensor([[0.,0.,0.,2.,4.,2.,yaw]])
+    cls_score=torch.zeros(2,1,1)
+    bbox_pred=torch.zeros(7,1,1)
+    dir_pred=torch.zeros(2,1,1)
+    dir_pred[direction_bin,0,0]=10.
+    boxes,_,_=head.get_bboxes_single(
+        [cls_score],[bbox_pred],[dir_pred],[anchor],
+        dict(box_type_3d=LiDARInstance3DBoxes))
+    actual=float(boxes.tensor[0,6])
+    # The direction bin selects the half-period representation; decoding the
+    # consistent training bin must recover the original full heading.
+    expected=yaw
+    assert math.cos(actual)==pytest.approx(math.cos(expected),abs=2e-5)
+    assert math.sin(actual)==pytest.approx(math.sin(expected),abs=2e-5)
+
+
+def test_iou_loss_rejects_side_channel_from_another_forward():
+    head=make_head(iou_target_type='aligned_iou3d')
+    outputs=head([torch.randn(1,4,1,2)])
+    stale_cls_score=[outputs[0][0].detach().clone()]
+    with pytest.raises(RuntimeError,match='IoU loss side-channel'):
+        head.loss(
+            stale_cls_score,outputs[1],outputs[2],
+            [torch.empty((0,7))],[torch.empty((0,),dtype=torch.long)],
+            [dict(box_type_3d=LiDARInstance3DBoxes)])
+
+
+def test_shape_aware_direction_decode_uses_training_offset(monkeypatch):
+    from mmdet3d.models.dense_heads import shape_aware_head as shape_module
+    from mmdet3d.models.dense_heads.shape_aware_head import ShapeAwareHead
+    from mmdet3d.core.bbox.coders import DeltaXYZWLHRBBoxCoder
+
+    head = ShapeAwareHead.__new__(ShapeAwareHead)
+    torch.nn.Module.__init__(head)
+    head.test_cfg = ConfigDict(
+        nms_pre=-1, score_thr=0., max_num=10,
+        use_rotate_nms=True, nms_thr=.1)
+    head.use_sigmoid_cls = True
+    head.num_classes = 1
+    head.box_code_size = 7
+    head.dir_offset = 0.
+    head.dir_limit_offset = 1.
+    head.bbox_coder = DeltaXYZWLHRBBoxCoder()
+
+    def nms(boxes, bev, scores, score_thr, max_num, cfg, direction):
+        return (boxes, scores[:, 0],
+                torch.zeros(len(boxes), dtype=torch.long), direction)
+
+    monkeypatch.setattr(shape_module, 'box3d_multiclass_nms', nms)
+    yaw = 0.7
+    anchor = torch.tensor([[0., 0., 0., 2., 4., 2., yaw]])
+    cls_score = torch.zeros(1, 1)
+    bbox_pred = torch.zeros(1, 7)
+    dir_pred = torch.tensor([[10., 0.]])
+    boxes, _, _ = head.get_bboxes_single(
+        [cls_score], [bbox_pred], [dir_pred], [anchor],
+        dict(box_type_3d=LiDARInstance3DBoxes))
+    actual = float(boxes.tensor[0, 6])
+    assert math.cos(actual) == pytest.approx(math.cos(yaw), abs=2e-5)
+    assert math.sin(actual) == pytest.approx(math.sin(yaw), abs=2e-5)
+
+
+def test_loss_passes_full_per_level_anchor_tensor_to_iou_branch(monkeypatch):
+    head = make_head(iou_target_type='aligned_iou3d')
+    outputs = head([torch.randn(1, 4, 1, 2)])
+    seen_anchor_shapes = []
+    original_loss_single = head.loss_single
+
+    def capture_anchors(*args, **kwargs):
+        # loss_single's anchors argument follows iou_pred.
+        seen_anchor_shapes.append(tuple(args[10].shape))
+        return original_loss_single(*args, **kwargs)
+
+    monkeypatch.setattr(head, 'loss_single', capture_anchors)
+    result = head.loss(
+        outputs[0], outputs[1], outputs[2],
+        [torch.empty((0, 7))],
+        [torch.empty((0, ), dtype=torch.long)],
+        [dict(box_type_3d=LiDARInstance3DBoxes)])
+
+    assert result is not None
+    # 1x2 spatial grid, one size and two rotations: four anchors per level.
+    # The target assigner mutates anchor_list in place, so the old ordering
+    # exposed only one [1, 7] row to the IoU branch after that call.
+    assert seen_anchor_shapes == [(4, 7)]
+
+

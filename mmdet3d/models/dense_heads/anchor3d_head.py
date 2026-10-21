@@ -661,6 +661,12 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             residuals = [cls_logit_residual]
 
         outputs = multi_apply(self.forward_single, feats, residuals)
+        if self.use_iou_branch:
+            # The IoU loss is reconstructed from a side channel because the
+            # public forward return signature is kept stable for callers.  Pin
+            # it to this forward's class tensors so a stale call cannot train
+            # the IoU branch against another feature map.
+            self._iou_loss_cls_refs = tuple(outputs[0])
         if self.iou_score_fusion:
             # Prevent a stale forward's side-channel from scoring new boxes.
             self._iou_score_cls_refs = tuple(outputs[0])
@@ -709,6 +715,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             tuple[torch.Tensor]: Losses of class, bbox
                 and direction, respectively.
         """
+        loss_dir = None
         # classification loss
         if num_total_samples is None:
             num_total_samples = int(cls_score.shape[0])
@@ -976,8 +983,22 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         featmap_sizes = [featmap.size()[-2:] for featmap in cls_scores]
         assert len(featmap_sizes) == self.anchor_generator.num_levels
         device = cls_scores[0].device
+        iou_preds = getattr(self, '_iou_preds', None)
+        if self.use_iou_branch:
+            refs = getattr(self, '_iou_loss_cls_refs', ())
+            if (iou_preds is None or len(refs) != len(cls_scores)
+                    or any(a is not b for a, b in zip(refs, cls_scores))):
+                raise RuntimeError(
+                    'IoU loss side-channel does not match this forward')
         anchor_list = self.get_anchors(
             featmap_sizes, input_metas, device=device)
+        # ``anchor_target_3d`` concatenates each image's per-level anchors in
+        # place.  Keep the per-level views before that mutation; otherwise the
+        # IoU branch receives one single-anchor tensor instead of every level.
+        anchor_levels = [
+            anchors.reshape(-1, self.box_code_size)
+            for anchors in anchor_list[0]
+        ] if anchor_list else [None] * len(cls_scores)
         label_channels = self.cls_out_channels if self.use_sigmoid_cls else 1
         gt_bboxes = [b.to(device) for b in gt_bboxes]
 
@@ -1005,21 +1026,21 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         num_total_samples = (
             num_total_pos + num_total_neg if self.sampling else num_total_pos)
 
-        # Get IoU predictions from side channel (set during forward)
-        iou_preds = getattr(self, '_iou_preds', None)
-        if iou_preds is None:
+        # The IoU predictions are pinned to the forward above.  For heads
+        # without the auxiliary branch preserve the historical no-IoU path.
+        if not self.use_iou_branch and iou_preds is None:
             iou_preds = [None] * len(cls_scores)
-        # Prepare per-level anchors for IoU decoding
-        anchor_levels = [a.reshape(-1, self.box_code_size) for a in anchor_list[0]] if anchor_list else [None] * len(cls_scores)
-
         quality_kwargs = (dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
                           if self.iou_target_type == 'aligned_iou3d' and self.iou_negative_samples else {})
+        dir_cls_inputs = (
+            dir_cls_preds if dir_cls_preds is not None
+            else [None] * len(cls_scores))
         (losses_cls, losses_bbox, losses_dir, losses_iou,
          losses_bbox3d) = multi_apply(
             self.loss_single,
             cls_scores,
             bbox_preds,
-            dir_cls_preds,
+            dir_cls_inputs,
             labels_list,
             label_weights_list,
             bbox_targets_list,
@@ -1029,13 +1050,21 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             iou_preds,
             anchor_levels,
             num_total_samples=num_total_samples, **quality_kwargs)
-        loss_dict = dict(
-            loss_cls=losses_cls, loss_bbox=losses_bbox, loss_dir=losses_dir)
+        loss_dict = dict(loss_cls=losses_cls, loss_bbox=losses_bbox)
         available_bbox3d_losses = [l for l in losses_bbox3d if l is not None]
         if available_bbox3d_losses:
             loss_dict['loss_bbox3d'] = available_bbox3d_losses
-        if any(l is not None for l in losses_iou):
-            loss_dict['loss_iou'] = losses_iou
+        if any(l is not None for l in losses_dir):
+            if any(l is None for l in losses_dir):
+                raise RuntimeError(
+                    'direction loss is only partially available across '
+                    'feature levels')
+            loss_dict['loss_dir'] = losses_dir
+        available_iou_losses = [l for l in losses_iou if l is not None]
+        if available_iou_losses:
+            # A legacy IoU level without positives legitimately has no target.
+            # MMDetection's parser sums lists directly and rejects None entries.
+            loss_dict['loss_iou'] = available_iou_losses
         return loss_dict
 
     def get_bboxes(self,
@@ -1060,7 +1089,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             list[tuple]: Prediction resultes of batches.
         """
         assert len(cls_scores) == len(bbox_preds)
-        assert len(cls_scores) == len(dir_cls_preds)
+        assert (dir_cls_preds is None
+                or len(cls_scores) == len(dir_cls_preds))
         num_levels = len(cls_scores)
         featmap_sizes = [cls_scores[i].shape[-2:] for i in range(num_levels)]
         device = cls_scores[0].device
@@ -1084,9 +1114,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             bbox_pred_list = [
                 bbox_preds[i][img_id].detach() for i in range(num_levels)
             ]
-            dir_cls_pred_list = [
-                dir_cls_preds[i][img_id].detach() for i in range(num_levels)
-            ]
+            dir_cls_pred_list = (
+                [dir_cls_preds[i][img_id].detach()
+                 for i in range(num_levels)]
+                if dir_cls_preds is not None else [None] * num_levels)
             input_meta = input_metas[img_id]
             quality_kwargs = (dict(iou_scores=[p[img_id].detach() for p in self._iou_preds])
                               if self.iou_score_fusion else {})
@@ -1138,9 +1169,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         for level, (cls_score, bbox_pred, dir_cls_pred, anchors) in enumerate(zip(
                 cls_scores, bbox_preds, dir_cls_preds, mlvl_anchors)):
             assert cls_score.size()[-2:] == bbox_pred.size()[-2:]
-            assert cls_score.size()[-2:] == dir_cls_pred.size()[-2:]
-            dir_cls_pred = dir_cls_pred.permute(1, 2, 0).reshape(-1, 2)
-            dir_cls_score = torch.max(dir_cls_pred, dim=-1)[1]
+            if dir_cls_pred is not None:
+                assert cls_score.size()[-2:] == dir_cls_pred.size()[-2:]
+                dir_cls_pred = dir_cls_pred.permute(1, 2, 0).reshape(-1, 2)
+                dir_cls_score = torch.max(dir_cls_pred, dim=-1)[1]
 
             cls_score = cls_score.permute(1, 2,
                                           0).reshape(-1, self.num_classes)
@@ -1151,6 +1183,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
             bbox_pred = bbox_pred.permute(1, 2,
                                           0).reshape(-1, self.box_code_size)
+            if dir_cls_pred is None:
+                # Without a direction classifier, decode every box with the
+                # zero direction bin rather than dereferencing None.
+                dir_cls_score = bbox_pred.new_zeros(
+                    bbox_pred.shape[0], dtype=torch.long)
             if self.iou_score_fusion:
                 from .iou3d_quality import fuse_iou3d_scores
                 quality_map = iou_scores[level]
@@ -1199,9 +1236,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         bboxes, scores, labels, dir_scores = results
 
         if bboxes.shape[0] > 0:
-            yaw_minus_offset = bboxes[..., 6] - self.dir_offset
             dir_rot = limit_period(bboxes[..., 6] - self.dir_offset,
-                                   self.dir_limit_offset, np.pi)
+                                   0, np.pi)
 
             bboxes[..., 6] = (
                     dir_rot + self.dir_offset +

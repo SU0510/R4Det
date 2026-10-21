@@ -1068,6 +1068,8 @@ class LoadAnnotations3D(LoadAnnotations):
             dict: The dict containing loaded 2.5D bounding box annotations.
         """
         results['centers2d'] = results['ann_info']['centers2d']
+        # ImageAug3D/ImageAug3D2 historically use the underscored spelling.
+        results['centers_2d'] = results['centers2d']
         results['depths'] = results['ann_info']['depths']
         return results
 
@@ -1170,25 +1172,26 @@ class LoadAnnotations3D(LoadAnnotations):
                 return None
         if self.with_label_3d:
             results = self._load_labels_3d(results)
-            if 'gt_labels_3d' in results:
-                invalid_label_mask = results['gt_labels_3d'] == -1
-                if invalid_label_mask.any():
-                    num_invalid = torch.sum(torch.from_numpy(invalid_label_mask)).item()
-                    valid_indices = ~invalid_label_mask
-                    results['gt_labels_3d'] = results['gt_labels_3d'][valid_indices]
-                    if 'gt_bboxes_3d' in results:
-                        results['gt_bboxes_3d'] = results['gt_bboxes_3d'][valid_indices]
-                    if 'gt_bboxes' in results:
-                        results['gt_bboxes'] = results['gt_bboxes'][valid_indices]
-                    if 'gt_labels' in results:
-                        results['gt_labels'] = results['gt_labels'][valid_indices]
-
         if self.with_attr_label:
             results = self._load_attr_labels(results)
         if self.with_mask_3d:
             results = self._load_masks_3d(results)
         if self.with_seg_3d:
             results = self._load_semantic_seg_3d(results)
+
+        # Invalid 3D classes are removed only after every per-object field has
+        # been loaded, so masks, centers/depths and attributes stay aligned.
+        if 'gt_labels_3d' in results:
+            invalid_label_mask = results['gt_labels_3d'] == -1
+            if invalid_label_mask.any():
+                valid_indices = np.flatnonzero(~invalid_label_mask)
+                aligned_fields = (
+                    'gt_labels_3d', 'gt_bboxes_3d', 'gt_bboxes',
+                    'gt_labels', 'gt_masks', 'attr_labels', 'centers_2d',
+                    'centers2d', 'depths')
+                for field in aligned_fields:
+                    if field in results and results[field] is not None:
+                        results[field] = results[field][valid_indices]
         return results
 
     def __repr__(self):

@@ -73,7 +73,7 @@ class SigmoidRankingLoss(nn.Module):
             total_weight += pair_weights.sum()
 
         if total_weight == 0:
-            return torch.tensor(0.0, device=gt_flat.device, requires_grad=True)
+            return pred_flat.sum() * 0
 
         return total_weighted_loss / total_weight
 

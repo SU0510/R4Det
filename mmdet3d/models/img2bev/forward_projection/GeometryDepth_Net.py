@@ -1,4 +1,4 @@
-import torch, os, cv2, pdb
+import torch, os, cv2
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
@@ -12,6 +12,19 @@ from ....utils.depth_tools import generate_guassian_depth_target
 from ....utils.depth_tools import get_downsample_depths_torch
 from mmdet3d.models.builder import FUSION_LAYERS, build_loss
 import matplotlib.pyplot as plt
+
+
+def _depth_bin_support_mask(depth, depth_range):
+    """Return depths represented by the Gaussian/one-hot depth bins.
+
+    ``dbound=[min, max, step]`` creates bins centred at min, min + step,
+    ..., max - step.  Their support is therefore the closed interval
+    ``[min - step / 2, max - step / 2]``, excluding invalid zero returns.
+    """
+    depth_min, depth_max, depth_step = depth_range
+    return ((depth > 0) &
+            (depth >= depth_min - depth_step / 2.0) &
+            (depth <= depth_max - depth_step / 2.0))
 
 
 class DepthVolumeEncoder(nn.Module):
@@ -95,12 +108,13 @@ class GeometryDepth_Net(BaseModule):
             )
         self.constant_std = 0.5
 
-    def get_bce_depth_loss(self, depth_labels, depth_preds, radar_depth, img, extra_depth, precise_depth,
-                           rangeview_logit):
+    def get_bce_depth_loss(self, depth_labels, depth_preds, rangeview_logit):
         _, depth_labels = self.get_downsampled_gt_depth(depth_labels)
         # depth_labels = self._prepare_depth_gt(depth_labels)
         depth_preds = depth_preds.permute(0, 2, 3, 1).contiguous().view(-1, self.D)
         fg_mask = torch.max(depth_labels, dim=1).values > 0.0
+        if not fg_mask.any():
+            return depth_preds.sum() * 0
         depth_labels = depth_labels[fg_mask]
         depth_preds = depth_preds[fg_mask]
 
@@ -115,8 +129,14 @@ class GeometryDepth_Net(BaseModule):
                                                                              constant_std=self.constant_std)
 
         depth_values = depth_values.view(B, H, W)
-        fg_mask = (depth_values >= self.cam_depth_range[0]) & (
-                    depth_values <= (self.cam_depth_range[1] - self.cam_depth_range[2]))
+        fg_mask = _depth_bin_support_mask(
+            depth_values, self.cam_depth_range)
+
+        # Empty foreground is a valid outcome (e.g. a batch of images without
+        # LiDAR returns).  Keep the loss differentiable but avoid indexing an
+        # empty tensor and dividing by zero below.
+        if not fg_mask.any():
+            return depth_preds.sum() * 0
 
         depth_gaussian_labels = depth_gaussian_labels.view(B, H, W, self.D)
         depth_preds = depth_preds.permute(0, 2, 3, 1).contiguous().view(B, H, W, self.D)
@@ -126,10 +146,13 @@ class GeometryDepth_Net(BaseModule):
 
         depth_gaussian_labels = depth_gaussian_labels[fg_mask]
         depth_preds = depth_preds[fg_mask]
-        pv_foreground_logit = rangeview_logit.squeeze(1)[fg_mask]
 
         # sparse radar depth make edge bad, thus need stronger depth supervision 'foreground-aware'
         if self.use_radar_depth:
+            if rangeview_logit is None:
+                raise ValueError(
+                    'rangeview_logit is required when use_radar_depth=True')
+            pv_foreground_logit = rangeview_logit.squeeze(1)[fg_mask]
             kl_loss = F.kl_div(torch.log(depth_preds + 1e-4), depth_gaussian_labels, reduction='none', log_target=False)
             weighted_kl_loss = kl_loss * (1 + self.alpha * pv_foreground_logit.unsqueeze(-1))
             depth_loss = weighted_kl_loss.sum() / weighted_kl_loss.shape[0]
@@ -142,6 +165,28 @@ class GeometryDepth_Net(BaseModule):
     def get_depth_loss(self, depth_labels, depth_preds, precise_depth, rangeview_logit, my_gt_depth=None,
                        img_metas=None):
         sample_idx = img_metas[0]['sample_idx']
+        # `precise_depth` is at feature-map resolution while full-resolution
+        # image depth arrives from ImageAug3D/loadExtraDepth. Align the target
+        # once so masks and predictions always share one spatial layout.
+        if my_gt_depth is not None:
+            if my_gt_depth.dim() == 4:
+                if my_gt_depth.shape[1] != 1:
+                    raise ValueError(
+                        'my_gt_depth must have shape [B, H, W] or [B, 1, H, W]')
+                my_gt_depth = my_gt_depth.squeeze(1)
+            if my_gt_depth.dim() != 3:
+                raise ValueError(
+                    'my_gt_depth must have shape [B, H, W] or [B, 1, H, W]')
+            if my_gt_depth.shape[0] != precise_depth.shape[0]:
+                raise ValueError(
+                    'my_gt_depth and precise_depth batch sizes differ')
+            if my_gt_depth.shape[-2:] != precise_depth.shape[-2:]:
+                my_gt_depth = F.interpolate(
+                    my_gt_depth.unsqueeze(1),
+                    size=precise_depth.shape[-2:],
+                    mode='nearest').squeeze(1)
+            my_gt_depth = my_gt_depth.to(
+                device=precise_depth.device, dtype=precise_depth.dtype)
         # exit(0)
         if self.loss_depth_type == 'bce':
             depth_loss_prob = self.get_bce_depth_loss(depth_labels, depth_preds, rangeview_logit)
@@ -150,12 +195,18 @@ class GeometryDepth_Net(BaseModule):
             depth_loss_prob = self.get_klv_depth_loss(depth_labels, depth_preds, rangeview_logit)
 
         else:
-            pdb.set_trace()
+            raise ValueError(
+                f"Unsupported loss_depth_type: {self.loss_depth_type!r}")
 
         # extra precise loss of depth
         gt_depths_down = get_downsample_depths_torch(depth_labels, down=self.downsample, processing='min')
-        mask = (gt_depths_down > self.cam_depth_range[0]) & (gt_depths_down < self.cam_depth_range[1])
-        depth_loss_abs = F.smooth_l1_loss(precise_depth[mask], gt_depths_down[mask])
+        mask = _depth_bin_support_mask(
+            gt_depths_down, self.cam_depth_range)
+        if mask.any():
+            depth_loss_abs = F.smooth_l1_loss(
+                precise_depth[mask], gt_depths_down[mask])
+        else:
+            depth_loss_abs = precise_depth.sum() * 0
         '''
         # loss re-weighted
         depth_loss_prob = self.loss_prob_weight * depth_loss_prob
@@ -166,8 +217,8 @@ class GeometryDepth_Net(BaseModule):
         # entries when the sam2 branch is skipped (loss_abs_weight == 0)
         depth_loss_sam2 = precise_depth.sum() * 0.0
         if self.loss_abs_weight > 0 and my_gt_depth is not None:
-            mask = (my_gt_depth > self.cam_depth_range[0]) & \
-                   (my_gt_depth < self.cam_depth_range[1])
+            mask = _depth_bin_support_mask(
+                my_gt_depth, self.cam_depth_range)
             if mask.sum() > 0:
                 depth_loss_sam2 = F.smooth_l1_loss(
                     precise_depth.squeeze(1)[mask],
@@ -188,10 +239,9 @@ class GeometryDepth_Net(BaseModule):
         if self.relative_loss_weight > 0 and my_gt_depth is not None:
 
             pred_depth_for_loss = precise_depth.squeeze(1)
-            base_sampling_mask = (my_gt_depth > 0.1) & (my_gt_depth < 65)
-            gt_depth_for_loss = torch.clamp(my_gt_depth,
-                                            min=self.cam_depth_range[0],
-                                            max=self.cam_depth_range[1] - self.cam_depth_range[2])
+            base_sampling_mask = _depth_bin_support_mask(
+                my_gt_depth, self.cam_depth_range)
+            gt_depth_for_loss = my_gt_depth
 
             # no_lidar_mask = ~lidar_presence_mask
 
@@ -207,10 +257,9 @@ class GeometryDepth_Net(BaseModule):
 
             seg_mask_tensor_float = seg_mask_tensor_bool.unsqueeze(1).float()
 
-            downsampled_seg_mask_float = F.max_pool2d(
+            downsampled_seg_mask_float = F.adaptive_max_pool2d(
                 seg_mask_tensor_float,
-                kernel_size=self.downsample,
-                stride=self.downsample
+                output_size=pred_depth_for_loss.shape[-2:]
             )
             foreground_mask = (downsampled_seg_mask_float.squeeze(1) > 0).bool()
             mask_for_dilation = foreground_mask.float().unsqueeze(1)
@@ -238,7 +287,7 @@ class GeometryDepth_Net(BaseModule):
             loss_global = self.relative_loss(
                 pred_depth=pred_depth_for_loss,
                 gt_depth=gt_depth_for_loss,
-                sampling_mask=base_sampling_mask,
+                sampling_mask=global_sampling_area,
                 num_samples=1000
             )
 
@@ -276,15 +325,31 @@ class GeometryDepth_Net(BaseModule):
         gt_depths = torch.min(gt_depths_tmp, dim=-1).values
         gt_depths = gt_depths.view(B * N, H // down_here, W // down_here)
 
-        # [min - step / 2, min + step / 2] creates min depth
-        gt_depths = (gt_depths - (self.grid_config['dbound'][0] - self.grid_config['dbound'][2] / 2)) / \
-                    self.grid_config['dbound'][2]
-        gt_depths_vals = gt_depths.clone()
+        depth_min, depth_max, depth_step = self.grid_config['dbound']
+        raw_depths = gt_depths
 
-        gt_depths = torch.where((gt_depths < self.D + 1) & (gt_depths >= 0.0), gt_depths, torch.zeros_like(gt_depths))
-        gt_depths = F.one_hot(gt_depths.long(), num_classes=self.D + 1).view(-1, self.D + 1)[:, 1:]
+        # Preserve the historical diagnostic values: normalized bin
+        # coordinates whose integer part is still one below the class index
+        # used by the Gaussian depth target.
+        gt_depths_vals = (
+            raw_depths - (depth_min - depth_step / 2.0)) / depth_step
 
-        return gt_depths_vals, gt_depths.float()
+        # The Gaussian target uses bins centred at depth_min,
+        # depth_min + step, ... without dropping the first bin.  Convert the
+        # minimum LiDAR depth in each cell to that same bin indexing.  Zeros
+        # and depths beyond the final Gaussian bin stay invalid (all-zero).
+        bin_indices = torch.floor(
+            (raw_depths - (depth_min - depth_step / 2.0)) / depth_step
+        ).long().clamp_(0, self.D - 1)
+        valid = _depth_bin_support_mask(
+            raw_depths, self.grid_config['dbound'])
+        gt_depths = F.one_hot(
+            bin_indices, num_classes=self.D).float().view(-1, self.D)
+        valid = valid.reshape(-1, 1)
+        gt_depths = torch.where(
+            valid, gt_depths, torch.zeros_like(gt_depths))
+
+        return gt_depths_vals, gt_depths
 
     def get_depth_dist(self, x):
         return x.softmax(dim=1)
@@ -333,7 +398,7 @@ class GeometryDepth_Net(BaseModule):
         sensor2ego = torch.cat([rot, tran.reshape(B, 3, 1)], dim=-1).reshape(B, -1)  # 12=3x4
         mlp_input = torch.cat([mlp_input, sensor2ego], dim=-1)  # 21+12=33
         mlp_input = mlp_input.to(torch.float32)
-        mlp_input = mlp_input.to('cuda') if torch.cuda.is_available() else mlp_input
+        mlp_input = mlp_input.to(rot.device)
 
         return mlp_input
 
@@ -377,4 +442,3 @@ class GeometryDepth_Net(BaseModule):
 
         # exit(0)
         return img_feat.view(B, N, -1, H, W), depth_volume
-

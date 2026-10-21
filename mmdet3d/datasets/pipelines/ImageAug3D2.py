@@ -76,6 +76,7 @@ class ImageAug3D2():
 
     def img_transform(self, img,my_gt_depth, post_rot, post_tran, resize, resize_dims, crop, flip, rotate):
         img = Image.fromarray(img.astype('uint8'), mode='RGB')
+        source_w, source_h = img.size
         img = img.resize(resize_dims)
         img_np_after_resize = np.array(img).astype(np.float32)
         img = img.crop(crop)
@@ -97,8 +98,16 @@ class ImageAug3D2():
             my_gt_depth = np.array(gt_depth_pil)
 
         # post-homography transformation
-        post_rot *= resize
-        post_tran -= torch.Tensor(crop[:2])
+        # ``resize_dims`` is produced by ``int`` truncation.  Use the actual
+        # x/y scale of the image written by PIL rather than the requested
+        # scalar; otherwise post_rot drifts from the resized pixels whenever
+        # one dimension is rounded differently.
+        resize_scale = torch.tensor(
+            [resize_dims[0] / float(source_w),
+             resize_dims[1] / float(source_h)],
+            dtype=post_rot.dtype)
+        post_rot = torch.diag(resize_scale) @ post_rot
+        post_tran -= torch.Tensor(crop[:2]).to(post_tran.dtype)
         if flip:
             A = torch.Tensor([[-1, 0], [0, 1]])
             b = torch.Tensor([crop[2] - crop[0], 0])
@@ -166,7 +175,9 @@ class ImageAug3D2():
         
         if "depths" in data.keys():
             depths = data['depths']
-            centers_2d = data['centers_2d']
+            centers_key = (
+                'centers_2d' if 'centers_2d' in data else 'centers2d')
+            centers_2d = data[centers_key]
             input = np.concatenate([centers_2d, depths.reshape(-1,1)], axis=-1)
             # modify centers_2d and draw a depth map (H, W, 1) where centers_2d is not 0
             depth_map, centers_2d = self._depth_transform(
@@ -176,46 +187,55 @@ class ImageAug3D2():
                 crop=crop,
                 flip=flip,
                 rotate=rotate,
+                src_shape=data['ori_shape'],
             )
             data['centers_2d'] = centers_2d
+            data['centers2d'] = centers_2d
             data['depth_map'] = depth_map
         
         if 'segmentation' in data.keys():
             
             map = data['segmentation']
             map = Image.fromarray(map)
-            map = map.resize(resize_dims)
+            map = map.resize(resize_dims, resample=Image.NEAREST)
             map = map.crop(crop)
             if flip: map = map.transpose(method=Image.FLIP_LEFT_RIGHT)
-            map = map.rotate(rotate)
+            if rotate != 0:
+                map = map.rotate(
+                    rotate, resample=Image.NEAREST, fillcolor=0)
             segmentation = np.array(map).astype(np.bool_)
             data['segmentation'] = segmentation
 
-        if 'gt_masks' in data and data['gt_masks'] is not None and len(data['gt_masks'].masks) > 0:
+        if 'gt_masks' in data and data['gt_masks'] is not None:
+            if len(data['gt_masks'].masks) > 0:
+                original_masks_np = data['gt_masks'].masks
+                augmented_masks_list = []
 
-            original_masks_np = data['gt_masks'].masks
-
-            augmented_masks_list = []
-
-            for i in range(original_masks_np.shape[0]):
-                single_mask_np = original_masks_np[i]
-                mask_pil = Image.fromarray(single_mask_np.astype(np.uint8) * 255)
-                mask_pil = mask_pil.resize(resize_dims, resample=Image.NEAREST)
-                mask_pil = mask_pil.crop(crop)
-                if flip:
-                    mask_pil = mask_pil.transpose(method=Image.FLIP_LEFT_RIGHT)
-                if rotate != 0:
-                    mask_pil = mask_pil.rotate(rotate, resample=Image.NEAREST, fillcolor=0)
-                augmented_mask_np = (np.array(mask_pil) > 128).astype(np.uint8)
-                augmented_masks_list.append(augmented_mask_np)
-
-            if augmented_masks_list:
+                for i in range(original_masks_np.shape[0]):
+                    single_mask_np = original_masks_np[i]
+                    mask_pil = Image.fromarray(
+                        single_mask_np.astype(np.uint8) * 255)
+                    mask_pil = mask_pil.resize(
+                        resize_dims, resample=Image.NEAREST)
+                    mask_pil = mask_pil.crop(crop)
+                    if flip:
+                        mask_pil = mask_pil.transpose(
+                            method=Image.FLIP_LEFT_RIGHT)
+                    if rotate != 0:
+                        mask_pil = mask_pil.rotate(
+                            rotate, resample=Image.NEAREST, fillcolor=0)
+                    augmented_mask_np = (
+                        np.array(mask_pil) > 128).astype(np.uint8)
+                    augmented_masks_list.append(augmented_mask_np)
                 final_masks_np = np.stack(augmented_masks_list, axis=0)
             else:
-                fH, fW = self.final_dim
-                final_masks_np = np.zeros((0, fH, fW), dtype=np.uint8)
+                # Keep empty-mask metadata consistent with the augmented
+                # image.  BitmapMasks otherwise retains the source H/W.
+                final_masks_np = np.zeros(
+                    (0, *self.final_dim), dtype=np.uint8)
             data['gt_masks'].masks = final_masks_np
-            data['gt_masks'].height, data['gt_masks'].width = final_masks_np.shape[1:]
+            data['gt_masks'].height, data['gt_masks'].width = (
+                final_masks_np.shape[1:])
 
         if 'depth_comple' in data.keys():
             map = data['depth_comple']
@@ -268,30 +288,64 @@ class ImageAug3D2():
         data['scale_factor'] = scale_factor
 
         return data
+    def _filter_aligned_annotations(self, results, valid_inds):
+        """Apply one visibility mask to every per-object annotation field."""
+        if valid_inds.all():
+            return
+        results['gt_bboxes'] = results['gt_bboxes'][valid_inds]
+        results['gt_labels'] = results['gt_labels'][valid_inds]
+        results['gt_bboxes_3d'] = results['gt_bboxes_3d'][valid_inds]
+        results['gt_labels_3d'] = results['gt_labels_3d'][valid_inds]
+        if 'gt_masks' in results and results['gt_masks'] is not None:
+            results['gt_masks'] = results['gt_masks'][valid_inds]
+        if 'centers_2d' in results:
+            results['centers_2d'] = results['centers_2d'][valid_inds]
+        if 'centers2d' in results:
+            results['centers2d'] = results['centers2d'][valid_inds]
+        if 'depths' in results:
+            results['depths'] = results['depths'][valid_inds]
+
     def gt_bboxes_transform(self, results, img, resize, resize_dims, crop, flip, rotate):
         results['gt_bboxes'] = HorizontalBoxes(results['gt_bboxes'], in_mode='xyxy')
-        if resize: results['gt_bboxes'].tensor = results['gt_bboxes'].tensor * resize
+        if resize:
+            if 'ori_shape' in results:
+                source_h, source_w = results['ori_shape'][:2]
+                scale = [
+                    resize_dims[0] / float(source_w),
+                    resize_dims[1] / float(source_h),
+                ]
+            else:
+                # Stand-alone callers that exercise crop-only behaviour do not
+                # carry metadata; retain their scalar-resize contract.
+                scale = [resize, resize]
+            scale = results['gt_bboxes'].tensor.new_tensor(
+                scale + scale)
+            results['gt_bboxes'].tensor = results['gt_bboxes'].tensor * scale
         if crop: 
             offset_w, offset_h = crop[0], crop[1] 
             bboxes = results['gt_bboxes']
             bboxes.translate_([-offset_w, -offset_h])
             if self.bbox_clip_border: bboxes.clip_(self.final_dim)
             valid_inds = bboxes.is_inside(self.final_dim).numpy()
-            results['gt_bboxes'] = bboxes[valid_inds]
-            results['gt_labels'] = results['gt_labels'][valid_inds]
-            results['gt_bboxes_3d'] = results['gt_bboxes_3d'][valid_inds]
-            results['gt_labels_3d'] = results['gt_labels_3d'][valid_inds]
-            if 'centers_2d' in results: results['centers_2d'] = results['centers_2d'][valid_inds]
-            if 'depths' in results: results['depths'] = results['depths'][valid_inds]
+            results['gt_bboxes'] = bboxes
+            self._filter_aligned_annotations(results, valid_inds)
         if flip: 
             results['gt_bboxes'].flip_(self.final_dim, 'horizontal')
         if rotate: 
             rotn_center = (self.final_dim[1] / 2.0, self.final_dim[0] / 2.0)
             results['gt_bboxes'].rotate_(rotn_center, -rotate)
+        # Rotation can move an already valid box outside the image again.
+        # Clip and re-apply one shared mask so 2D labels, 3D boxes, masks,
+        # centers and depth annotations cannot become misaligned.
+        if self.bbox_clip_border:
+            results['gt_bboxes'].clip_(self.final_dim)
+        valid_inds = results['gt_bboxes'].is_inside(self.final_dim).numpy()
+        self._filter_aligned_annotations(results, valid_inds)
         
         results['gt_bboxes'] = results['gt_bboxes'].tensor
         return results
-    def _depth_transform(self, cam_depth, resize, resize_dims, crop, flip, rotate):
+    def _depth_transform(self, cam_depth, resize, resize_dims, crop, flip,
+                         rotate, src_shape=None):
         """
         Input:
             cam_depth: Nx3, 3: x,y,d
@@ -304,15 +358,29 @@ class ImageAug3D2():
             cam_depth: [h/down_ratio, w/down_ratio, d]
         """
 
-        H, W = resize_dims
-        cam_depth[:, :2] = cam_depth[:, :2] * resize
+        # The image is always cropped to `final_dim`, which can be larger than
+        # the resized image (PIL crop pads in that case).  All post-crop pixel
+        # transforms must use the output image size, not the intermediate
+        # resize size.
+        out_h = crop[3] - crop[1]
+        out_w = crop[2] - crop[0]
+        if src_shape is None:
+            # Backward-compatible callers provide only the requested scalar.
+            scale = np.array([resize, resize], dtype=cam_depth.dtype)
+        else:
+            source_h, source_w = src_shape[:2]
+            scale = np.array([
+                resize_dims[0] / float(source_w),
+                resize_dims[1] / float(source_h),
+            ], dtype=cam_depth.dtype)
+        cam_depth[:, :2] = cam_depth[:, :2] * scale
         cam_depth[:, 0] -= crop[0]
         cam_depth[:, 1] -= crop[1]
         if flip:
-            cam_depth[:, 0] = resize_dims[1] - cam_depth[:, 0]
+            cam_depth[:, 0] = out_w - cam_depth[:, 0]
 
-        cam_depth[:, 0] -= W / 2.0
-        cam_depth[:, 1] -= H / 2.0
+        cam_depth[:, 0] -= out_w / 2.0
+        cam_depth[:, 1] -= out_h / 2.0
 
         h = rotate / 180 * np.pi
         rot_matrix = [
@@ -321,19 +389,27 @@ class ImageAug3D2():
         ]
         cam_depth[:, :2] = np.matmul(rot_matrix, cam_depth[:, :2].T).T
 
-        cam_depth[:, 0] += W / 2.0
-        cam_depth[:, 1] += H / 2.0
+        cam_depth[:, 0] += out_w / 2.0
+        cam_depth[:, 1] += out_h / 2.0
 
-        depth_coords = cam_depth[:, :2].astype(np.int16)
+        # Floor only after rejecting non-finite values; truncation toward zero
+        # would incorrectly map small negative coordinates onto pixel zero.
+        finite = np.isfinite(cam_depth[:, :2]).all(axis=1)
+        depth_coords = np.full((cam_depth.shape[0], 2), -1, dtype=np.int32)
+        depth_coords[finite] = np.floor(
+            cam_depth[finite, :2]).astype(np.int32)
 
-        depth_map = np.zeros((H, W, 1))
-        valid_mask = (
-            (depth_coords[:, 1] < resize_dims[0])
-            & (depth_coords[:, 0] < resize_dims[1])
-            & (depth_coords[:, 1] >= 0)
-            & (depth_coords[:, 0] >= 0)
-        )
-        depth_map[depth_coords[valid_mask, 1], depth_coords[valid_mask, 0], :] = cam_depth[valid_mask, 2:3]
-        depth_map = depth_map.astype(np.float32)
-        
+        depth_map = np.full((out_h, out_w, 1), np.inf, dtype=np.float32)
+        valid_mask = finite & (
+            (depth_coords[:, 1] >= 0) & (depth_coords[:, 1] < out_h)
+            & (depth_coords[:, 0] >= 0) & (depth_coords[:, 0] < out_w))
+        if valid_mask.any():
+            flat_indices = (
+                depth_coords[valid_mask, 1] * out_w
+                + depth_coords[valid_mask, 0])
+            np.minimum.at(
+                depth_map.reshape(-1), flat_indices,
+                cam_depth[valid_mask, 2])
+        depth_map[~np.isfinite(depth_map)] = 0.0
+
         return depth_map, depth_coords

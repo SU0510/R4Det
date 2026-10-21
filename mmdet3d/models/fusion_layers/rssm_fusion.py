@@ -367,7 +367,11 @@ class BEVRSSMTemporalFusion(BaseModule):
             stat_prior_std=std_p.mean().detach(),
         )
 
-        return kl_clamped.mean(), stats
+        # Keep a differentiable per-sample view for the folded-history loss.
+        # The current-frame API still returns the batch scalar unchanged.
+        kl_per_sample = kl_clamped.flatten(1).mean(dim=1)
+        self._last_kl_per_sample = kl_per_sample
+        return kl_per_sample.mean(), stats
 
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
@@ -418,7 +422,10 @@ class BEVRSSMTemporalFusion(BaseModule):
         # Initialize state if first call
         # h_0 = zeros — NOT derived from any observation!
         ################################################
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W,
                 device=feat.device, dtype=feat.dtype
@@ -497,7 +504,13 @@ class BEVRSSMTemporalFusion(BaseModule):
             self.h_state = h_t
             self.z_state = z_t
 
-        return output, reconstruction, kl * self.kl_scale, h_t, z_t, stats
+        latent_loss = kl * self.kl_scale
+        # Keep the exact per-sample value that produced index 2.  The folded
+        # history path averages only valid batch members; using the raw KL
+        # here would silently drop kl_scale (and any subclass-specific terms).
+        self._last_latent_loss_per_sample = (
+            self._last_kl_per_sample * self.kl_scale)
+        return (output, reconstruction, latent_loss, h_t, z_t, stats)
 
 @FUSION_LAYERS.register_module()
 class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
@@ -605,7 +618,17 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self._init_alignment_weights()
 
     def _init_alignment_weights(self):
-        """Zero-init offset/mask generators so alignment starts as identity."""
+        """Initialize alignment as an identity warp at the start of training.
+
+        Zero offsets keep every sampling point at its input pixel. The mask
+        bias is deliberately large so sigmoid(mask) is effectively one, and
+        the deformable convolution keeps only the centre tap, initialized to
+        the identity channel mapping. Zero-padded border pixels are the only
+        positions that cannot be exactly preserved by this convolution.
+        """
+        k2 = self.align_kernel_size * self.align_kernel_size
+        offset_channels = 2 * self.align_deform_groups * k2
+
         for prefix in ['align_h_', 'align_z_']:
             if not self.align_z_state and prefix == 'align_z_':
                 continue
@@ -614,8 +637,15 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             if offset_mask is not None:
                 nn.init.constant_(offset_mask.weight, 0)
                 nn.init.constant_(offset_mask.bias, 0)
+                # sigmoid(20) == 1 - 2e-9 in float32.
+                offset_mask.bias.data[offset_channels:].fill_(20.0)
             if deform_conv is not None:
-                xavier_init(deform_conv, distribution='uniform')
+                nn.init.constant_(deform_conv.weight, 0)
+                centre = self.align_kernel_size // 2
+                for channel in range(min(
+                        deform_conv.in_channels,
+                        deform_conv.out_channels)):
+                    deform_conv.weight.data[channel, channel, centre, centre] = 1.0
 
     def init_weights(self):
         """Override: parent init + zero-init for alignment layers."""
@@ -665,7 +695,10 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             velocity_map = None
 
         # ---- state init -------------------------------------------------
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
@@ -724,7 +757,10 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             self.h_state = h_t
             self.z_state = z_t
 
-        return output, reconstruction, kl * self.kl_scale, h_t, z_t, stats
+        latent_loss = kl * self.kl_scale
+        self._last_latent_loss_per_sample = (
+            self._last_kl_per_sample * self.kl_scale)
+        return (output, reconstruction, latent_loss, h_t, z_t, stats)
 
 
 @FUSION_LAYERS.register_module()
@@ -806,7 +842,10 @@ class DeterministicMotionAlignedLatentFusion(MotionAlignedRSSMFusion):
         else:
             velocity_map = None
 
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
@@ -962,7 +1001,10 @@ class PosteriorOnlyLearnableStdLatentFusion(MotionAlignedRSSMFusion):
         else:
             velocity_map = None
 
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
@@ -1583,7 +1625,11 @@ class LowDimFutureConsistentLatentFusion(BaseModule):
         else:
             velocity_map = None
 
-        if self.h_state is None or self.h_state.shape[0] != B:
+        expected_state_shape = (B, self.latent_dim, *self.latent_size)
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != expected_state_shape
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.latent_dim, *self.latent_size,
                 device=feat.device, dtype=feat.dtype)
@@ -1967,7 +2013,10 @@ class MotionAlignedInnovationRSSMFusion(MotionAlignedRSSMFusion):
         else:
             velocity_map = None
 
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
@@ -2094,7 +2143,16 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         self.beta_rep = beta_rep
         self.free_nats_per_cell = free_nats_per_cell
         self.pred_weight = pred_weight
+        # Index 2 of forward() is not a bare KL term: it is
+        # ``kl_scale * KL + pred_weight * prediction``. The detector uses
+        # this marker to log the combined objective truthfully while still
+        # adding the separate reconstruction loss to the total.
+        self.rssm_index2_loss_key = 'loss_rssm_latent'
         self._pred_buffer = None
+        self._pred_buffer_valid = None
+        # Opt in to the detector's per-sample validity mask.  History frames
+        # with an invalid observation must not supervise the next prediction.
+        self.accepts_sample_valid = True
 
         super().__init__(
             in_channels=in_channels,
@@ -2152,7 +2210,8 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             kl_dyn_cell = torch.clamp(kl_dyn_cell, min=fnc)
         # Divide by latent_dim: per-cell sum (~3328 nats) -> per-element
         # average (~13), comparable scale to the old per-element scheme.
-        kl_dyn_loss = kl_dyn_cell.mean() / self.latent_dim
+        kl_dyn_per_sample = kl_dyn_cell.flatten(1).mean(dim=1) / self.latent_dim
+        kl_dyn_loss = kl_dyn_per_sample.mean()
 
         # L_rep = KL(q || sg(p)) — gradient to posterior only
         kl_rep = kl_elementwise(
@@ -2160,9 +2219,14 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         kl_rep_cell = kl_rep.sum(dim=1)  # (B, H, W)
         if fnc > 0:
             kl_rep_cell = torch.clamp(kl_rep_cell, min=fnc)
-        kl_rep_loss = kl_rep_cell.mean() / self.latent_dim
+        kl_rep_per_sample = kl_rep_cell.flatten(1).mean(dim=1) / self.latent_dim
+        kl_rep_loss = kl_rep_per_sample.mean()
 
-        kl_total = self.beta_dyn * kl_dyn_loss + self.beta_rep * kl_rep_loss
+        kl_per_sample = (
+            self.beta_dyn * kl_dyn_per_sample
+            + self.beta_rep * kl_rep_per_sample)
+        self._last_kl_per_sample = kl_per_sample
+        kl_total = kl_per_sample.mean()
 
         # Stats (all detached — no graph retained)
         kl_raw = kl_elementwise(mu_q, logstd_q, mu_p, logstd_p)
@@ -2183,9 +2247,21 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         )
         return kl_total, stats
 
+    def reset_state(self):
+        super().reset_state()
+        self._pred_buffer = None
+        self._pred_buffer_valid = None
+
+    def reset_for_samples(self, mask):
+        super().reset_for_samples(mask)
+        if self._pred_buffer_valid is not None:
+            mask = mask.to(
+                device=self._pred_buffer_valid.device, dtype=torch.bool)
+            self._pred_buffer_valid = self._pred_buffer_valid & ~mask
+
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
-                deterministic=True, detach_state=True):
+                deterministic=True, detach_state=True, sample_valid=None):
         """Same interface as MotionAlignedRSSMFusion.forward().
 
         Returns:
@@ -2203,7 +2279,10 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         # ---- state init (clear prediction buffer on new sequence) ------
-        if self.h_state is None or self.h_state.shape[0] != B:
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
                 B, self.channels, H, W,
                 device=feat.device, dtype=feat.dtype)
@@ -2211,6 +2290,17 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
                 B, self.latent_dim, H, W,
                 device=feat.device, dtype=feat.dtype)
             self._pred_buffer = None
+            self._pred_buffer_valid = None
+
+        if sample_valid is None:
+            sample_valid = feat.new_ones(B, dtype=torch.bool)
+        else:
+            if sample_valid.shape != (B,):
+                raise ValueError(
+                    'sample_valid must have one entry per batch sample: '
+                    f'{tuple(sample_valid.shape)} vs {(B,)}')
+            sample_valid = sample_valid.to(
+                device=feat.device, dtype=torch.bool)
 
         # ---- motion-aware alignment --------------------------------------
         h_aligned = self._deform_align(
@@ -2249,23 +2339,59 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
 
         # ---- 6. KL (balanced + per-cell free-bits) -----------------------
         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+        if sample_valid.any():
+            # Match the per-sample view consumed by folded-history masking.
+            # Invalid rows must not contribute a KL term through the batch
+            # mean while their prediction term is correctly excluded.
+            kl_loss = self._last_kl_per_sample[sample_valid].mean()
+        else:
+            kl_loss = kl.new_zeros(())
 
         # ---- 7. Next-frame prediction supervision (training only) -------
-        pred_loss = torch.zeros((), device=feat.device, dtype=feat.dtype)
+        pred_loss = feat.new_zeros(())
+        pred_loss_per_sample = feat.new_zeros(B)
         if self.training and self.pred_weight > 0:
             # Predict next frame's observation from current (h_t, mu_p)
             e_hat_next = self.next_frame_predictor(
                 torch.cat([h_t, mu_p], dim=1))
-            # If previous frame left a prediction, compute loss vs current e_t
+            # If previous frame left a prediction, score it only where both
+            # the source frame and the current target frame are valid.
             if self._pred_buffer is not None:
-                pred_loss = F.smooth_l1_loss(
-                    self._pred_buffer, e_t.detach())
+                paired_valid = sample_valid
+                if self._pred_buffer_valid is not None:
+                    paired_valid = paired_valid & self._pred_buffer_valid
+                pred_raw = F.smooth_l1_loss(
+                    self._pred_buffer, e_t.detach(), reduction='none')
+                pred_raw = pred_raw.flatten(1).mean(dim=1)
+                pred_loss_per_sample = torch.where(
+                    paired_valid, pred_raw,
+                    torch.zeros_like(pred_raw))
+                # Treat a valid frame with no usable predecessor as a zero
+                # contribution, but keep invalid samples out of the mean.
+                if sample_valid.any():
+                    pred_loss = pred_loss_per_sample[sample_valid].mean()
             # Store current prediction for next frame (keep graph)
             self._pred_buffer = e_hat_next
+            self._pred_buffer_valid = sample_valid.clone()
         else:
             self._pred_buffer = None
+            self._pred_buffer_valid = None
 
         stats['stat_pred_loss'] = pred_loss.detach()
+        # Exact decomposition of the combined index-2 objective:
+        # loss_rssm_latent = stat_kl_scaled_mean + stat_pred_weighted_mean.
+        # Both components use the same valid-sample population as the folded
+        # history loss; otherwise diagnostics silently include placeholders
+        # that the optimized objective excludes.
+        if sample_valid.any():
+            kl_scaled_mean = (
+                self._last_kl_per_sample.detach()[sample_valid].mean())
+        else:
+            kl_scaled_mean = kl.new_zeros(())
+        stats['stat_kl_scaled_mean'] = kl_scaled_mean * self.kl_scale
+        stats['stat_kl_effective_mean'] = kl_loss.detach()
+        stats['stat_pred_weighted_mean'] = (
+            pred_loss.detach() * self.pred_weight)
 
         # ---- 8. Reconstruction -------------------------------------------
         reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
@@ -2284,8 +2410,11 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
 
         # kl_scale gates the balanced KL (ramped by KLScaleSchedulerHook);
         # prediction loss is NOT gated — active from step 1.
-        latent_loss = kl * self.kl_scale
+        latent_loss = kl_loss * self.kl_scale
         if self.pred_weight > 0:
             latent_loss = latent_loss + self.pred_weight * pred_loss
+        self._last_latent_loss_per_sample = (
+            self._last_kl_per_sample * self.kl_scale
+            + self.pred_weight * pred_loss_per_sample)
 
         return output, reconstruction, latent_loss, h_t, z_t, stats

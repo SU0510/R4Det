@@ -1,6 +1,7 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from mmcv.runner import BaseModule
 import torch.utils.checkpoint as cp
 from mmdet3d.models.builder import FUSION_LAYERS
@@ -33,7 +34,6 @@ class FRPN(BaseModule):
             )
         self.upsample = nn.Upsample(scale_factor = scale_factor , mode ='bilinear', align_corners = True)
         self.dice_loss = FUSION_LAYERS.build(dict(type='CustomDiceLoss', use_sigmoid=True, loss_weight=1.))
-        self.ce_loss = torch.nn.BCEWithLogitsLoss(pos_weight=torch.tensor([2.13]))  # From lss
         self.mask_thre = mask_thre
         self.topk_rate_test = topk_rate_test
         self.loss_weight = loss_weight
@@ -46,10 +46,21 @@ class FRPN(BaseModule):
         return bev_mask
     
     def get_bev_mask_loss(self, gt_bev_mask, pred_bev_mask):
+        if gt_bev_mask.ndim != 4 or pred_bev_mask.ndim != 4:
+            raise ValueError(
+                'BEV mask loss expects 4D tensors, got '
+                f'{tuple(gt_bev_mask.shape)} and '
+                f'{tuple(pred_bev_mask.shape)}')
+        if gt_bev_mask.shape != pred_bev_mask.shape:
+            raise ValueError(
+                'BEV mask prediction and target must have identical shapes, '
+                f'got {tuple(pred_bev_mask.shape)} and '
+                f'{tuple(gt_bev_mask.shape)}')
         bs, _, bev_h, bev_w = gt_bev_mask.shape
         b = gt_bev_mask.reshape(bs, bev_w * bev_h).permute(1, 0).to(torch.float)
         a = pred_bev_mask.reshape(bs, bev_w * bev_h).permute(1, 0)
-        mask_ce_loss = self.ce_loss(a, b)*self.loss_weight
+        mask_ce_loss = F.binary_cross_entropy_with_logits(
+            a, b, pos_weight=a.new_tensor([2.13]))*self.loss_weight
         mask_dc_loss = self.dice_loss(pred_bev_mask.reshape(bs, -1), gt_bev_mask.reshape(bs, -1))*self.loss_weight
         return dict(bev_mask_ce_loss=mask_ce_loss, 
                     bev_mask_dc_loss=mask_dc_loss)
@@ -104,9 +115,12 @@ def dice_loss(pred,
     target = target.reshape(target.size()[0], -1).float()
 
     a = torch.sum(input * target, 1)
-    b = torch.sum(input * input, 1) + eps
-    c = torch.sum(target * target, 1) + eps
-    d = (2 * a) / (b + c)
+    b = torch.sum(input * input, 1)
+    c = torch.sum(target * target, 1)
+    # Put the smoothing term in both numerator and denominator.  Adding eps
+    # only to the denominator makes the empty-vs-empty case return loss 1
+    # instead of the correct zero overlap loss.
+    d = (2 * a + eps) / (b + c + eps)
     loss = 1 - d
     if weight is not None:
         assert weight.ndim == loss.ndim

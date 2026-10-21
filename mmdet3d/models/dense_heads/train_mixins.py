@@ -145,11 +145,14 @@ class AnchorTrainMixin(object):
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes[gt_per_cls, :],
                         gt_bboxes_ignore, gt_labels[gt_per_cls], input_meta,
-                        num_classes, sampling)
+                        bev_semantic_mask=bev_semantic_mask,
+                        num_classes=num_classes, sampling=sampling)
                 else:
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes, gt_bboxes_ignore,
-                        gt_labels, input_meta, num_classes, sampling)
+                        gt_labels, input_meta,
+                        bev_semantic_mask=bev_semantic_mask,
+                        num_classes=num_classes, sampling=sampling)
 
                 (labels, label_weights, bbox_targets, bbox_weights,
                  dir_targets, dir_weights, pos_inds, neg_inds) = anchor_targets
@@ -203,11 +206,14 @@ class AnchorTrainMixin(object):
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes[gt_per_cls, :],
                         gt_bboxes_ignore, gt_labels[gt_per_cls], input_meta,
-                        num_classes, sampling)
+                        bev_semantic_mask=bev_semantic_mask,
+                        num_classes=num_classes, sampling=sampling)
                 else:
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes, gt_bboxes_ignore,
-                        gt_labels, input_meta, num_classes, sampling)
+                        gt_labels, input_meta,
+                        bev_semantic_mask=bev_semantic_mask,
+                        num_classes=num_classes, sampling=sampling)
 
                 (labels, label_weights, bbox_targets, bbox_weights,
                  dir_targets, dir_weights, pos_inds, neg_inds) = anchor_targets
@@ -234,12 +240,51 @@ class AnchorTrainMixin(object):
                     total_bbox_weights, total_dir_targets, total_dir_weights,
                     total_pos_inds, total_neg_inds)
         else:
-            return self.anchor_target_single_assigner(self.bbox_assigner,
-                                                      anchors, gt_bboxes,
-                                                      gt_bboxes_ignore,
-                                                      gt_labels, input_meta,
-                                                      bev_semantic_mask,
-                                                      num_classes, sampling)
+            return self.anchor_target_single_assigner(
+                self.bbox_assigner, anchors, gt_bboxes, gt_bboxes_ignore,
+                gt_labels, input_meta, bev_semantic_mask=bev_semantic_mask,
+                num_classes=num_classes, sampling=sampling)
+
+    @staticmethod
+    def _boxes_to_tensor(value, device):
+        if value is None:
+            return None
+        if isinstance(value, torch.Tensor):
+            return value.to(device)
+        if hasattr(value, 'tensor'):
+            return value.tensor.to(device)
+        return torch.as_tensor(value, device=device)
+
+    def _ignored_anchor_mask(self, bbox_assigner, anchors,
+                             gt_bboxes_ignore):
+        """Apply the assigner's ignore-IoF rule when there is no valid GT.
+
+        ``MaxIoUAssigner`` has a zero-GT early return that marks every anchor
+        as background *after* it computed ignore overlaps.  Calling it with an
+        empty GT therefore cannot preserve ignore regions, so reproduce its
+        documented ignore rule before choosing negative samples.
+        """
+        ignored = anchors.new_zeros((anchors.shape[0], ), dtype=torch.bool)
+        gt_bboxes_ignore = self._boxes_to_tensor(
+            gt_bboxes_ignore, anchors.device)
+        if (gt_bboxes_ignore is None or gt_bboxes_ignore.numel() == 0
+                or anchors.numel() == 0):
+            return ignored
+
+        ignore_thr = getattr(bbox_assigner, 'ignore_iof_thr', -1)
+        iou_calculator = getattr(bbox_assigner, 'iou_calculator', None)
+        if ignore_thr <= 0 or iou_calculator is None:
+            return ignored
+
+        if getattr(bbox_assigner, 'ignore_wrt_candidates', True):
+            overlaps = iou_calculator(
+                anchors, gt_bboxes_ignore, mode='iof')
+            max_overlaps = overlaps.max(dim=1).values
+        else:
+            overlaps = iou_calculator(
+                gt_bboxes_ignore, anchors, mode='iof')
+            max_overlaps = overlaps.max(dim=0).values
+        return max_overlaps > ignore_thr
 
     def anchor_target_single_assigner(self,
                                       bbox_assigner,
@@ -248,6 +293,7 @@ class AnchorTrainMixin(object):
                                       gt_bboxes_ignore,
                                       gt_labels,
                                       input_meta,
+                                      bev_semantic_mask=None,
                                       num_classes=1,
                                       sampling=True):
         """Assign anchors and encode positive anchors.
@@ -259,6 +305,8 @@ class AnchorTrainMixin(object):
             gt_bboxes_ignore (torch.Tensor): Ignored gt bboxes.
             gt_labels (torch.Tensor): Gt class labels.
             input_meta (dict): Meta info of each image.
+            bev_semantic_mask (torch.Tensor, optional): BEV mask consumed by
+                assigners that explicitly support semantic guidance.
             num_classes (int): The number of classes.
             sampling (bool): Whether to sample anchors.
 
@@ -273,11 +321,16 @@ class AnchorTrainMixin(object):
         dir_weights = anchors.new_zeros((anchors.shape[0]), dtype=torch.float)
         labels = anchors.new_zeros(num_valid_anchors, dtype=torch.long)
         label_weights = anchors.new_zeros(num_valid_anchors, dtype=torch.float)
+        gt_bboxes = self._boxes_to_tensor(gt_bboxes, anchors.device)
+        gt_bboxes_ignore = self._boxes_to_tensor(
+            gt_bboxes_ignore, anchors.device)
         if len(gt_bboxes) > 0:
-            if not isinstance(gt_bboxes, torch.Tensor):
-                gt_bboxes = gt_bboxes.tensor.to(anchors.device)
-            assign_result = bbox_assigner.assign(anchors, gt_bboxes,
-                                                 gt_bboxes_ignore, gt_labels)
+            assign_kwargs = {}
+            if getattr(bbox_assigner, 'supports_bev_semantic_mask', False):
+                assign_kwargs['bev_semantic_mask'] = bev_semantic_mask
+            assign_result = bbox_assigner.assign(
+                anchors, gt_bboxes, gt_bboxes_ignore, gt_labels,
+                **assign_kwargs)
 
             ###############
             num_potential_pos = (assign_result.gt_inds > 0).sum().item()
@@ -298,12 +351,11 @@ class AnchorTrainMixin(object):
             pos_inds = sampling_result.pos_inds
             neg_inds = sampling_result.neg_inds
         else:
-            pos_inds = torch.nonzero(
-                anchors.new_zeros((anchors.shape[0], ), dtype=torch.bool) > 0,
-                as_tuple=False).squeeze(-1).unique()
+            pos_inds = anchors.new_empty((0, ), dtype=torch.long)
+            ignored_inds = self._ignored_anchor_mask(
+                bbox_assigner, anchors, gt_bboxes_ignore)
             neg_inds = torch.nonzero(
-                anchors.new_zeros((anchors.shape[0], ), dtype=torch.bool) == 0,
-                as_tuple=False).squeeze(-1).unique()
+                ~ignored_inds, as_tuple=False).squeeze(-1).unique()
 
         if gt_labels is not None:
             labels += num_classes

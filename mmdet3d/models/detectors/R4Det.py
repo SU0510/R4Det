@@ -2,6 +2,7 @@ import inspect
 import Pyro4
 import uuid
 import traceback
+from contextlib import contextmanager
 from mmdet.models import HEADS
 import warnings
 import torch.distributed as dist
@@ -31,6 +32,233 @@ from mmdet3d.models.dense_heads import Anchor3DHead
 from mmdet3d.models.dense_heads.centerpoint_head import CenterHeadkitti
 from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
+
+
+def _masked_sample_mean(values, valid_mask):
+    """Average per-sample values over valid samples only."""
+    if values.ndim != 1 or values.shape[0] != valid_mask.numel():
+        raise ValueError(
+            'values must have one entry per validity flag: '
+            f'{tuple(values.shape)} vs {tuple(valid_mask.shape)}')
+    valid_mask = valid_mask.to(device=values.device, dtype=torch.bool)
+    if not valid_mask.any():
+        raise ValueError('at least one sample must be valid')
+    return values[valid_mask].mean()
+
+
+def _masked_sample_mse(prediction, target, valid_mask):
+    """MSE per sample, reduced only over currently valid observations."""
+    if prediction.shape != target.shape:
+        raise ValueError(
+            'prediction/target shape mismatch: '
+            f'{tuple(prediction.shape)} vs {tuple(target.shape)}')
+    per_sample = (prediction - target).square().flatten(1).mean(dim=1)
+    return _masked_sample_mean(per_sample, valid_mask)
+
+
+def _average_rssm_stats(stats_list):
+    """Average per-frame RSSM diagnostics with equal frame weights.
+
+    The detector averages RSSM losses over every folded frame.  Logging only
+    the current frame's ``stat_*`` values makes diagnostics disagree with the
+    actual optimized objective, especially once history losses are enabled.
+    All present stats must have the same keys and scalar values so a future
+    fusion layer cannot silently mix incompatible diagnostics.
+    """
+    stats_list = [stats for stats in stats_list if stats is not None]
+    if not stats_list:
+        return None
+    expected_keys = set(stats_list[0])
+    for stats in stats_list[1:]:
+        if set(stats) != expected_keys:
+            raise ValueError(
+                'RSSM stats keys differ across folded frames: '
+                f'{sorted(expected_keys)} vs {sorted(stats)}')
+    for stats in stats_list:
+        for key, value in stats.items():
+            if torch.is_tensor(value) and value.numel() != 1:
+                raise ValueError(
+                    f'RSSM statistic {key} must be scalar, got '
+                    f'{tuple(value.shape)}')
+    return {
+        key: sum(stats[key] for stats in stats_list) / len(stats_list)
+        for key in expected_keys
+    }
+
+
+def _make_rssm_history_loss(uses_latent_loss, latent_loss, recon_loss,
+                            kl_loss):
+    """Select the history supervision term matching the fusion contract.
+
+    Latent-primary modules already fold every objective into ``latent_loss``;
+    using their reconstruction output instead silently optimises the wrong
+    quantity.  Legacy modules keep separate reconstruction and KL terms.
+    """
+    if uses_latent_loss:
+        if latent_loss is None:
+            return None
+        return latent_loss, None
+    if recon_loss is None:
+        return None
+    return recon_loss, kl_loss
+
+
+def _downsample_binary_mask(mask, size):
+    """Downsample a hard mask without shifting or inventing support.
+
+    Bilinear interpolation with ``align_corners=True`` samples the
+    full-resolution field at shifted coordinates when 480x640 is reduced to
+    60x80.  Area interpolation preserves each source cell's coverage and
+    remains a valid soft target for BCE/Dice.
+    """
+    if mask.dim() != 4:
+        raise ValueError(
+            f'mask must have shape [B, 1, H, W], got {tuple(mask.shape)}')
+    return F.interpolate(mask, size=size, mode='area')
+
+
+def _binarize_mask_logits(mask_logits):
+    """Convert mask logits to a binary mask.
+
+    The ROI mask head returns logits, regardless of whether one batch happens
+    to contain a value above 1.0.  Testing the maximum as a probability/logit
+    heuristic silently misclassifies logits in [-1, 1].
+    """
+    return mask_logits.sigmoid() > 0.5
+
+
+def _depth_focus_weight(precise_depth, max_depth):
+    """Map predicted depth to a bounded [0, 1] foreground focus weight."""
+    if max_depth <= 0:
+        raise ValueError(f'max_depth must be positive, got {max_depth}')
+    return (precise_depth / max_depth).clamp(0.0, 1.0)
+
+
+def _per_sample_minmax_or_identity(values):
+    """Min-max normalise each sample, preserving constant samples.
+
+    A constant range has zero denominator.  Returning the original constant
+    is deterministic and keeps downstream features finite without inventing
+    a gradient direction.
+    """
+    minimum = values.flatten(1).min(dim=1).values.view(-1, 1, 1, 1)
+    maximum = values.flatten(1).max(dim=1).values.view(-1, 1, 1, 1)
+    span = maximum - minimum
+    eps = torch.finfo(values.dtype).eps
+    normalized = (values - minimum) / span.clamp_min(eps)
+    return torch.where(span > eps, normalized, values)
+
+
+def _camera_to_augmented_lidar_matrix(lidar2cam,
+                                      lidar_aug_matrix=None):
+    """Return the homogeneous camera-to-augmented-LiDAR transform.
+
+    ``lidar2cam`` maps original LiDAR coordinates to camera coordinates,
+    while ``lidar_aug_matrix`` maps original LiDAR coordinates to the
+    augmented LiDAR frame consumed by the BEV network.  Projecting camera
+    points therefore requires both transforms, not only ``inv(lidar2cam)``.
+    """
+    if lidar2cam.shape != (4, 4):
+        raise ValueError(
+            f'lidar2cam must have shape (4, 4), got {tuple(lidar2cam.shape)}')
+    if lidar_aug_matrix is None:
+        lidar_aug_matrix = torch.eye(
+            4, device=lidar2cam.device, dtype=lidar2cam.dtype)
+    if lidar_aug_matrix.shape != (4, 4):
+        raise ValueError(
+            'lidar_aug_matrix must have shape (4, 4), got '
+            f'{tuple(lidar_aug_matrix.shape)}')
+    lidar_aug_matrix = lidar_aug_matrix.to(
+        device=lidar2cam.device, dtype=lidar2cam.dtype)
+    return lidar_aug_matrix @ torch.linalg.inv(lidar2cam)
+
+
+def _pixel_to_depth_indices(points_x, points_y, image_hw, depth_hw):
+    """Map source-image pixels to depth/feature cells by pixel centre.
+
+    ``torch.nn.functional.interpolate(..., align_corners=False)`` treats a
+    pixel centre at integer coordinate ``i`` as covering ``[i, i + 1)``.
+    Scaling the raw left edge ``i`` (without the half-pixel term) can select
+    the neighbouring depth cell when the image/depth ratio is not integral.
+    """
+    image_h, image_w = image_hw
+    depth_h, depth_w = depth_hw
+    scale_x = float(depth_w) / float(image_w)
+    scale_y = float(depth_h) / float(image_h)
+    pixels_x = torch.floor(
+        (points_x.to(dtype=torch.float32) + 0.5) * scale_x).long()
+    pixels_y = torch.floor(
+        (points_y.to(dtype=torch.float32) + 0.5) * scale_y).long()
+    return (pixels_x.clamp(0, depth_w - 1),
+            pixels_y.clamp(0, depth_h - 1))
+
+
+def _camera_rays_from_pixels(points_x, points_y, augmented_intrinsics):
+    """Invert augmented intrinsics without assuming a diagonal matrix.
+
+    Image rotation is represented by the augmented intrinsics.  Reading only
+    ``fx``/``fy`` from the diagonal ignores possible post-rotation and skew.
+    """
+    if augmented_intrinsics.shape[0] < 3 or augmented_intrinsics.shape[1] < 3:
+        raise ValueError(
+            'augmented_intrinsics must be at least 3x3, got '
+            f'{tuple(augmented_intrinsics.shape)}')
+    dtype = augmented_intrinsics.dtype
+    device = augmented_intrinsics.device
+    points_x = points_x.to(device=device, dtype=dtype)
+    points_y = points_y.to(device=device, dtype=dtype)
+    pixels_h = torch.stack(
+        [points_x, points_y, torch.ones_like(points_x)], dim=0)
+    rays = torch.linalg.solve(augmented_intrinsics[:3, :3], pixels_h)
+    return rays[0], rays[1]
+
+
+def _validate_optional_meta_keys(batch_img_metas, keys):
+    """Reject partially-present optional metadata in a batch.
+
+    Several preprocessing branches stack the values for every sample after
+    checking only the first element.  A mixed batch would either raise a
+    confusing KeyError halfway through or silently misalign tensors.
+    """
+    for key in keys:
+        present = [key in meta for meta in batch_img_metas]
+        if any(present) and not all(present):
+            raise KeyError(
+                f"Optional meta key {key!r} must be present for every "
+                'sample in the batch or for none')
+
+
+@contextmanager
+def _batch_norm_eval_if_mixed(module, valid_mask):
+    """Keep invalid zero frames out of BatchNorm statistics.
+
+    A mixed-validity batch still runs the invalid samples through the network
+    as zero placeholders.  BatchNorm in train mode would include those zeros
+    in both batch and running statistics.  Temporarily using eval mode for
+    BatchNorm only preserves dropout and all other training behaviour.  The
+    original per-module training flags are restored on exit.
+    """
+    if valid_mask is None:
+        yield
+        return
+
+    valid_mask = valid_mask.bool()
+    if valid_mask.all() or not valid_mask.any():
+        yield
+        return
+
+    bn_states = []
+    for submodule in module.modules():
+        if isinstance(submodule, nn.modules.batchnorm._BatchNorm):
+            bn_states.append((submodule, submodule.training))
+            submodule.training = False
+    try:
+        yield
+    finally:
+        for submodule, was_training in bn_states:
+            submodule.training = was_training
+
+
 def _calculate_bev_iou(gt_boxes, pred_boxes):
     if gt_boxes.shape[0] == 0 or pred_boxes.shape[0] == 0:
         return torch.tensor([], device=gt_boxes.device)
@@ -79,7 +307,13 @@ class IGDRModule(nn.Module):
         beta_BEV = self.conv_beta(E_BEV)
         F_fixed = RC_BEV * gamma_BEV + beta_BEV
         G_bg_logits = S_BEV_permuted.sum(dim=1, keepdim=True)  # (B, 1, W, H)
-        G_bg = torch.sigmoid(self.gate_conv(G_bg_logits))  # (B, 1, W, H)
+        # No instance proposal means no evidence for the instance-conditioned
+        # branch.  Without this support mask, softmax(S / T) at S == 0 is a
+        # uniform average over every RoI and sigmoid(0) injects that average
+        # into 50% of every empty background cell.
+        support = (S_BEV_permuted > 0).any(dim=1, keepdim=True)
+        G_bg = (support.to(RC_BEV.dtype) *
+                torch.sigmoid(self.gate_conv(G_bg_logits)))  # (B, 1, W, H)
         F_Final = (1.0 - G_bg) * RC_BEV + G_bg * F_fixed
         return F_Final
 
@@ -234,6 +468,10 @@ class R4Det(MVXFasterRCNN):
         self.freeze_depths = freeze_depths
         self.freeze_radars = freeze_radars
         self.lift_method = camera_stream
+        if self.lift_method != 'LSS':
+            raise NotImplementedError(
+                "R4Det currently supports only camera_stream='LSS'; "
+                f"got {self.lift_method!r}")
         self.point_cloud_range = point_cloud_range
         self.grid_config = grid_config
         self.img_norm_cfg = img_norm_cfg
@@ -423,7 +661,13 @@ class R4Det(MVXFasterRCNN):
             if pred_masks_per_img.shape[0] == 0:
                 continue
             global_idx_offset = sum(num_pos_per_img[:i])
-            cam2lidar = torch.inverse(torch.tensor(img_meta['lidar2cam'], device=device, dtype=torch.float32))
+            lidar2cam = torch.as_tensor(
+                img_meta['lidar2cam'], device=device, dtype=torch.float32)
+            lidar_aug_matrix = torch.as_tensor(
+                img_meta.get('lidar_aug_matrix', np.eye(4)),
+                device=device, dtype=torch.float32)
+            cam2aug_lidar = _camera_to_augmented_lidar_matrix(
+                lidar2cam, lidar_aug_matrix)
             intrins_matrix = torch.tensor(img_meta['cam2img'], device=device, dtype=torch.float32)
             aug_post_rot = torch.tensor(img_meta['cam_aware'][3][:2, :2], device=device, dtype=torch.float32)
             aug_post_tran = torch.tensor(img_meta['cam_aware'][4][:2], device=device, dtype=torch.float32)
@@ -433,12 +677,6 @@ class R4Det(MVXFasterRCNN):
 
             aug_h, aug_w = img[i].shape[-2:]
             depth_h, depth_w = depth_map.shape
-            scale_w_ratio = depth_w / aug_w
-            scale_h_ratio = depth_h / aug_h
-
-            scale_matrix = torch.tensor([[scale_w_ratio, 0, 0], [0, scale_h_ratio, 0], [0, 0, 1]], device=device,
-                                        dtype=torch.float32)
-            intrins = scale_matrix @ aug_intrins_matrix[:3, :3]
             for idx in range(pred_masks_per_img.shape[0]):
                 global_idx = global_idx_offset + idx
                 roi_box = pos_rois_per_img[idx, 1:]
@@ -451,10 +689,7 @@ class R4Det(MVXFasterRCNN):
                 mask_in_roi = F.interpolate(mask_template.unsqueeze(0).unsqueeze(0).float(),
                                             size=(roi_h.item(), roi_w.item()),
                                             mode='bilinear', align_corners=False).squeeze(0).squeeze(0)
-                if pred_masks.max() > 1.0:
-                    binary_mask_in_roi = mask_in_roi.sigmoid() > 0.5
-                else:
-                    binary_mask_in_roi = mask_in_roi > 0.5
+                binary_mask_in_roi = _binarize_mask_logits(mask_in_roi)
                 coords = torch.where(binary_mask_in_roi)
                 if coords[0].numel() == 0:
                     continue
@@ -469,8 +704,8 @@ class R4Det(MVXFasterRCNN):
                     continue
                 abs_x = abs_x[valid_abs_mask]
                 abs_y = abs_y[valid_abs_mask]
-                pixels_y = (abs_y * scale_h_ratio).long().clamp(0, depth_h - 1)
-                pixels_x = (abs_x * scale_w_ratio).long().clamp(0, depth_w - 1)
+                pixels_x, pixels_y = _pixel_to_depth_indices(
+                    abs_x, abs_y, (aug_h, aug_w), (depth_h, depth_w))
 
                 predicted_depths = depth_map[pixels_y, pixels_x]
                 depth_samples_offset = torch.linspace(-depth_range_meters / 2, depth_range_meters / 2,
@@ -480,16 +715,20 @@ class R4Det(MVXFasterRCNN):
                 gaussian_weights = torch.exp(
                     -0.5 * torch.pow((depth_samples - predicted_depths.unsqueeze(1)) / depth_sigma, 2))
 
-                all_depth_samples, all_pixels_x, all_pixels_y = depth_samples.view(-1), pixels_x.unsqueeze(1).expand(-1,
-                                                                                                                     num_samples_per_ray).reshape(
-                    -1), pixels_y.unsqueeze(1).expand(-1, num_samples_per_ray).reshape(-1)
+                all_depth_samples = depth_samples.reshape(-1)
+                all_pixels_x = abs_x.unsqueeze(1).expand(
+                    -1, num_samples_per_ray).reshape(-1)
+                all_pixels_y = abs_y.unsqueeze(1).expand(
+                    -1, num_samples_per_ray).reshape(-1)
+                ray_x, ray_y = _camera_rays_from_pixels(
+                    all_pixels_x, all_pixels_y, aug_intrins_matrix)
 
                 points_cam_z = all_depth_samples
-                points_cam_x = (all_pixels_x.float() - intrins[0, 2]) * points_cam_z / intrins[0, 0]
-                points_cam_y = (all_pixels_y.float() - intrins[1, 2]) * points_cam_z / intrins[1, 1]
+                points_cam_x = ray_x * points_cam_z
+                points_cam_y = ray_y * points_cam_z
                 points_cam_hom = torch.stack([points_cam_x, points_cam_y, points_cam_z, torch.ones_like(points_cam_z)],
                                              dim=0)
-                lidar_points = (cam2lidar @ points_cam_hom)[:3, :].T
+                lidar_points = (cam2aug_lidar @ points_cam_hom)[:3, :].T
                 bev_x, bev_y = ((lidar_points[:, 0] - self.point_cloud_range[0]) / self.voxel_size[0]).long(), (
                         (lidar_points[:, 1] - self.point_cloud_range[1]) / self.voxel_size[1]).long()
 
@@ -920,23 +1159,28 @@ class R4Det(MVXFasterRCNN):
         if self.lift_method == 'OFT': pass
         if self.lift_method == None: img_bev_feats = pts_bev_feats
         step2_time = end_time - start_time
+        rangeview_logit_sigmoid = None
         if (curr_frame_supervision and self.rangeview_foreground is not None
                 and self.use_msk2d_supervision and context is not None):
             start_time = time.time()
             rangeview_logit = self.rangeview_foreground(context.squeeze(1))
             end_time = time.time()
             rangeview_logit_sigmoid = rangeview_logit.sigmoid()
-            focus_weight = 1.0 * precise_depth / self.point_cloud_range[3]
+            focus_weight = _depth_focus_weight(
+                precise_depth, self.point_cloud_range[3])
             mask_reweighted = (1 - focus_weight) * rangeview_logit_sigmoid + focus_weight * torch.ones_like(
                 rangeview_logit_sigmoid).to(context.device)
-            min_vals = torch.min(mask_reweighted.reshape(B, -1), dim=1)[0].reshape(B, 1, 1, 1)
-            max_vals = torch.max(mask_reweighted.reshape(B, -1), dim=1)[0].reshape(B, 1, 1, 1)
-            mask_reweighted = (mask_reweighted - min_vals) / (max_vals - min_vals)
-            rangeview_logit_sigmoid = mask_reweighted
+            rangeview_logit_sigmoid = _per_sample_minmax_or_identity(
+                mask_reweighted)
         else:
             rangeview_logit = None
         step3_time = end_time - start_time
         if self.use_sa_radarnet:
+            if context is None or rangeview_logit is None:
+                raise RuntimeError(
+                    'use_sa_radarnet requires both LSS context and a '
+                    'range-view foreground logit; enable current-frame mask '
+                    'supervision and use lift_method="LSS".')
             radar_decorate_img_feats = context.squeeze(1)
             pts_bev_feats = self.extract_pts_feat(points, img_metas)[0]
             h, w, z = self.voxelpainting_points.shape[:3]
@@ -1023,6 +1267,11 @@ class R4Det(MVXFasterRCNN):
             rssm_fusion_kwargs = {}
             if getattr(self.temporal_fusion, 'accepts_obs_valid', False):
                 rssm_fusion_kwargs['obs_points'] = points
+            if (feat_or_dict == 0 and is_valid_mask is not None
+                    and getattr(
+                        self.temporal_fusion, 'accepts_sample_valid',
+                        False)):
+                rssm_fusion_kwargs['sample_valid'] = is_valid_mask
             # A2-R hook: the ``anchor_slot`` readout arm broadcasts each class
             # logit over every anchor slot, so the fusion needs the detection
             # head's own ``num_anchors``. Bind it BEFORE any fusion forward --
@@ -1052,16 +1301,41 @@ class R4Det(MVXFasterRCNN):
                     rssm_kl = fusion_out[2]
                 rssm_stats = fusion_out[5]
                 if rssm_history_losses is not None:
-                    if rssm_recon is not None:
+                    history_recon = None
+                    history_kl = None
+                    if not uses_latent_loss and rssm_recon is not None:
+                        history_valid = (
+                            is_valid_mask if is_valid_mask is not None
+                            else bev_feats.new_ones(
+                                (bev_feats.shape[0], ), dtype=torch.bool))
+                        history_recon = _masked_sample_mse(
+                            rssm_recon, bev_feats_cache, history_valid)
+                        # Prefer the subclass' effective per-frame objective
+                        # (including KL scaling and prediction terms) over a
+                        # raw KL view, so history and current losses use the
+                        # same definition.
+                        history_loss_per_sample = getattr(
+                            self.temporal_fusion,
+                            '_last_latent_loss_per_sample', None)
+                        if history_loss_per_sample is None:
+                            history_loss_per_sample = getattr(
+                                self.temporal_fusion,
+                                '_last_kl_per_sample', None)
+                        if history_loss_per_sample is None:
+                            if not history_valid.all():
+                                raise RuntimeError(
+                                    'RSSM did not expose a per-sample history '
+                                    'loss for a mixed-validity batch')
+                            history_kl = rssm_kl
+                        else:
+                            history_kl = _masked_sample_mean(
+                                history_loss_per_sample, history_valid)
+                    history_loss = _make_rssm_history_loss(
+                        uses_latent_loss, rssm_latent_loss,
+                        history_recon, history_kl)
+                    if history_loss is not None:
                         rssm_history_losses.append(
-                            (F.mse_loss(rssm_recon, bev_feats_cache),
-                             rssm_kl, rssm_stats))
-                    elif uses_latent_loss and rssm_latent_loss is not None:
-                        # Latent path: index 0 is the per-frame training
-                        # objective (KL + future consistency) to be averaged
-                        # with the current frame below.
-                        rssm_history_losses.append(
-                            (rssm_latent_loss, None, rssm_stats))
+                            history_loss + (rssm_stats,))
             else:
                 # Curr frame: full RSSM forward with gradients + losses
                 bev_feats_cache = bev_feats
@@ -1086,7 +1360,13 @@ class R4Det(MVXFasterRCNN):
         if self.backward_projection is not None and self.lift_method == 'LSS':
             bev_mask = torch.ones((B, 1, self.bev_h_, self.bev_w_), dtype=torch.bool).to(img.device)
             search_img_feats = img_feats[index]
-            search_img_feats = search_img_feats * rangeview_logit_sigmoid if self.backward_use_pv_logits else search_img_feats
+            if self.backward_use_pv_logits:
+                if rangeview_logit_sigmoid is None:
+                    raise RuntimeError(
+                        'backward_use_pv_logits=True requires a current-frame '
+                        'range-view foreground logit; enable mask supervision '
+                        'instead of silently using unmasked image features.')
+                search_img_feats = search_img_feats * rangeview_logit_sigmoid
             search_img_feats = search_img_feats.unsqueeze(1)
             depth_dist = torch.full(depth.shape, 1.0 / depth.shape[1]).to(
                 context.device) if not self.backward_use_depth_prob else depth
@@ -1311,6 +1591,12 @@ class R4Det(MVXFasterRCNN):
         lists; gt is list[B] of length-N per-frame GT.  B=1 and B>1 are
         handled by the same indexing, so batch size cannot change results.
         """
+        if (gt_bboxes_3d is None) != (gt_labels_3d is None):
+            raise ValueError(
+                'gt_bboxes_3d and gt_labels_3d must be provided together')
+        if (gt_bboxes is None) != (gt_labels is None):
+            raise ValueError(
+                'gt_bboxes and gt_labels must be provided together')
         outs_pts = None
 
         # Normalise to instance-major: points[B][N], img[B, N, C, H, W],
@@ -1340,6 +1626,35 @@ class R4Det(MVXFasterRCNN):
 
         N = self.seq_len
         B = len(img_metas)
+        for name, gt in (
+                ('gt_bboxes_3d', gt_bboxes_3d),
+                ('gt_labels_3d', gt_labels_3d),
+                ('gt_bboxes', gt_bboxes),
+                ('gt_labels', gt_labels)):
+            if gt is None:
+                continue
+            if len(gt) != B:
+                raise ValueError(
+                    f'{name} must have one item per image: expected {B}, '
+                    f'got {len(gt)}')
+            if any(len(sample_gt) != N for sample_gt in gt):
+                raise ValueError(
+                    f'{name} must have seq_len={N} frames per image')
+        for box_name, label_name, boxes, labels in (
+                ('gt_bboxes_3d', 'gt_labels_3d', gt_bboxes_3d,
+                 gt_labels_3d),
+                ('gt_bboxes', 'gt_labels', gt_bboxes, gt_labels)):
+            if boxes is None:
+                continue
+            for image_idx, (image_boxes, image_labels) in enumerate(
+                    zip(boxes, labels)):
+                for frame_idx, (frame_boxes, frame_labels) in enumerate(
+                        zip(image_boxes, image_labels)):
+                    if len(frame_boxes) != len(frame_labels):
+                        raise ValueError(
+                            f'{box_name} and {label_name} count mismatch at '
+                            f'image {image_idx}, frame {frame_idx}: '
+                            f'{len(frame_boxes)} vs {len(frame_labels)}')
         # frame-major slicing, same convention as forward_train: frame_points[t]
         # is the per-sample list for frame t, frame_img[t] is [B, C, H, W].
         frame_points = [[p[t] for p in points] for t in range(N)]
@@ -1437,7 +1752,8 @@ class R4Det(MVXFasterRCNN):
             sampling_results_test = [DummySamplingResult(0) for _ in range(len(img_metas))]
 
         pts_feats_refined_list = pts_feats
-        if instance_features_test is not None and instance_features_test.shape[0] > 0 and self.igdr_fusion:
+        if instance_features_test is not None and instance_features_test.shape[0] > 0 and self.igdr_fusion \
+                and indexed_pred_masks is not None:
             S_BEV = self._build_bev_instance_map(
                 img_metas=img_metas,
                 precise_depth=precise_depth,
@@ -1454,6 +1770,7 @@ class R4Det(MVXFasterRCNN):
 
 
         bbox_list = [dict() for i in range(len(img_metas))]
+        bbox_pts = None
         if pts_feats and self.with_pts_bbox and self.use_box3d_supervision:  # pts means 3D detection
             bbox_pts, outs_pts = self.simple_test_pts(pts_feats, frame_img_metas[N - 1], rescale=rescale)
             for result_dict, pts_bbox in zip(bbox_list, bbox_pts):
@@ -1480,7 +1797,8 @@ class R4Det(MVXFasterRCNN):
 
         # visualization for test stage
         threshold = 0.3
-        if gt_bboxes_3d is not None and self.use_box3d_supervision:
+        if (gt_bboxes_3d is not None and self.use_box3d_supervision
+                and bbox_pts is not None):
             cur_img = frame_img[N - 1]
             if cur_img.dim() == 3 and cur_img.size(0)== 3: cur_img = cur_img.unsqueeze(0)
             cur_pts = frame_points[N - 1]
@@ -1490,7 +1808,8 @@ class R4Det(MVXFasterRCNN):
                                          bbox_list=bbox_pts)
         else: # vanilla testing method
             self.vis_time_box3d += 1
-            if self.vis_time_box3d % self.SAVE_INTERVALS == 0:
+            if (self.vis_time_box3d % self.SAVE_INTERVALS == 0
+                    and bbox_pts is not None):
                 figures_path_det3d = self.figures_path_det3d_test
                 cur_img = frame_img[N - 1]
                 input_img = np.array(cur_img[0].cpu()).transpose(1,2,0)
@@ -1564,7 +1883,8 @@ class R4Det(MVXFasterRCNN):
                 frame_img_metas[t][i]['gt_bboxes_3d'] = frame_gt3d[t][i].to(frame_gtl3d[t][i].device)
                 frame_img_metas[t][i]['gt_labels_3d'] = frame_gtl3d[t][i]
 
-        # Current-frame GT for loss (frame N-1)
+        # Current-frame GT and metas for loss (frame N-1)
+        cur_img_metas = frame_img_metas[N - 1]
         gt_bboxes_3d = frame_gt3d[N - 1]
         gt_labels_3d = frame_gtl3d[N - 1]
         gt_labels = frame_gtlabels[N - 1] if frame_gtlabels is not None else None
@@ -1594,9 +1914,12 @@ class R4Det(MVXFasterRCNN):
             for t in range(burn_in):
                 valid_t = frame_valid[t]
                 if valid_t.any():
-                    with torch.no_grad():
-                        self.extract_feat(frame_points[t], frame_img[t], frame_img_metas[t],
-                                          is_valid_mask=valid_t, feat_or_dict=0)
+                    with _batch_norm_eval_if_mixed(self, valid_t):
+                        with torch.no_grad():
+                            self.extract_feat(
+                                frame_points[t], frame_img[t],
+                                frame_img_metas[t], is_valid_mask=valid_t,
+                                feat_or_dict=0)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
 
@@ -1607,11 +1930,24 @@ class R4Det(MVXFasterRCNN):
                     # Keep the recurrent h/z in the graph for this folded
                     # window so detection reconstructions/backbone gradients
                     # flow back through recent history.
-                    self.extract_feat(
-                        frame_points[t], frame_img[t], frame_img_metas[t],
-                        is_valid_mask=valid_t, feat_or_dict=0,
-                        rssm_detach_state=False, rssm_history_losses=history_rssm_losses,
-                        curr_frame_supervision=False)
+                    with _batch_norm_eval_if_mixed(self, valid_t):
+                        self.extract_feat(
+                            frame_points[t], frame_img[t],
+                            frame_img_metas[t], is_valid_mask=valid_t,
+                            feat_or_dict=0, rssm_detach_state=False,
+                            # Legacy reconstruction/KL losses expose a
+                            # per-sample value internally, so valid members of
+                            # a mixed history batch still receive supervision.
+                            # Latent-primary arms remain conservative until
+                            # their combined objective exposes the same view.
+                            rssm_history_losses=(
+                                history_rssm_losses
+                                if valid_t.all()
+                                or not getattr(
+                                    self.temporal_fusion,
+                                    'latent_loss_is_primary', False)
+                                else None),
+                            curr_frame_supervision=False)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
 
@@ -1689,6 +2025,8 @@ class R4Det(MVXFasterRCNN):
                     sum(loss[0] for loss in history_rssm_losses)
                     + rssm_latent_loss
                 ) / (len(history_rssm_losses) + 1)
+                rssm_stats = _average_rssm_stats(
+                    [loss[2] for loss in history_rssm_losses] + [rssm_stats])
             losses['loss_rssm_latent'] = rssm_latent_loss
             if rssm_stats is not None:
                 losses.update(rssm_stats)
@@ -1701,8 +2039,17 @@ class R4Det(MVXFasterRCNN):
                     rssm_kl = (
                         sum(loss[1] for loss in history_rssm_losses) + rssm_kl
                     ) / (len(history_rssm_losses) + 1)
+                rssm_stats = _average_rssm_stats(
+                    [loss[2] for loss in history_rssm_losses] + [rssm_stats])
             if rssm_kl is not None:
-                losses['loss_rssm_kl'] = rssm_kl
+                # Most RSSMs expose a bare KL value at index 2. Predictive
+                # variants override this key because index 2 is their combined
+                # KL + prediction objective. The value and total loss are
+                # unchanged; only the misleading `loss_rssm_kl` label is fixed.
+                loss_key = getattr(
+                    self.temporal_fusion, 'rssm_index2_loss_key',
+                    'loss_rssm_kl')
+                losses[loss_key] = rssm_kl
             losses['loss_rssm_recon'] = rssm_recon_loss
             if rssm_stats is not None:
                 # stat_* keys: logged by logger but not summed into total loss
@@ -1724,7 +2071,7 @@ class R4Det(MVXFasterRCNN):
             # config does.
             rpn_losses, proposal_list = self.img_rpn_head.forward_train(
                 img_feats,
-                frame_img_metas[self.seq_len - 1],
+                cur_img_metas,
                 gt_bboxes,
                 gt_labels=None,
                 gt_bboxes_ignore=gt_bboxes_ignore,
@@ -1755,7 +2102,7 @@ class R4Det(MVXFasterRCNN):
         if self.with_roi_head and self.img_roi_head.with_bbox:
             bbox_results = self.img_roi_head._bbox_forward_train(img_feats, sampling_results,
                                                                  gt_bboxes, gt_labels,
-                                                                 img_metas)
+                                                                 cur_img_metas)
             losses.update(bbox_results['loss_bbox'])
 
         # mask head forward and loss
@@ -1763,7 +2110,7 @@ class R4Det(MVXFasterRCNN):
             pos_rois = bbox2roi([res.pos_bboxes for res in sampling_results])
             mask_results = self.img_roi_head._mask_forward_train(img_feats, sampling_results,
                                                                  bbox_results['bbox_feats'],
-                                                                 gt_masks, img_metas)
+                                                                 gt_masks, cur_img_metas)
             losses.update(mask_results['loss_mask'])
             instance_features = mask_results.get('mask_feats')
 
@@ -1771,8 +2118,10 @@ class R4Det(MVXFasterRCNN):
 
             if pos_rois is not None and pos_rois.shape[0] > 0 and raw_mask_pred is not None:
                 pos_labels = torch.cat([res.pos_gt_labels for res in sampling_results])
-                N = raw_mask_pred.shape[0]
-                pred_masks = raw_mask_pred[torch.arange(N, device=raw_mask_pred.device), pos_labels, :, :]
+                N_masks = raw_mask_pred.shape[0]
+                pred_masks = raw_mask_pred[
+                    torch.arange(N_masks, device=raw_mask_pred.device),
+                    pos_labels, :, :]
 
         instance_features_for_fusion = None
         indexed_pred_masks_for_fusion = None
@@ -1781,7 +2130,6 @@ class R4Det(MVXFasterRCNN):
 
         if self.with_rpn and self.with_roi_head and self.img_roi_head.with_mask and \
                 hasattr(self.img_roi_head, 'simple_test_with_intermediate'):
-            cur_img_metas = frame_img_metas[self.seq_len - 1]  # single-frame metas for the 2D branch (NOT N: reused above)
             # forward_train already decoded proposals with the same
             # img_rpn test/proposal cfg. Reuse them instead of rerunning RPN.
             proposal_list_inf = [p.detach() for p in proposal_list]
@@ -1827,18 +2175,22 @@ class R4Det(MVXFasterRCNN):
             pts_feats = [fused_bev_feat]
         outs_pts = None
         if self.use_box3d_supervision and gt_bboxes_3d is not None:
-            losses_pts, outs_pts = self.forward_pts_train(pts_feats, gt_bboxes_3d, gt_labels_3d,
-                                                          img_metas,gt_bboxes_ignore, bev_semantic_mask)
+            losses_pts, outs_pts = self.forward_pts_train(
+                pts_feats, gt_bboxes_3d, gt_labels_3d, cur_img_metas,
+                gt_bboxes_ignore, bev_semantic_mask)
             losses.update(losses_pts)
         if self.use_depth_supervision and self.depth_net is not None:
 
             # get_depth_loss expects single-frame (current) metas for
             # sample_idx/segmentation; img_metas here is per-frame (old->new)
+            rangeview_logit_for_depth = (
+                rangeview_logit.sigmoid().detach()
+                if rangeview_logit is not None else None)
             loss_depth = self.depth_net.get_depth_loss(gt_depths, pd_depths, precise_depth,
-                                                       rangeview_logit.sigmoid().detach(), my_gt_depth=my_gt_depth,
-                                                       img_metas=frame_img_metas[self.seq_len - 1])  # .detach()
+                                                       rangeview_logit_for_depth, my_gt_depth=my_gt_depth,
+                                                       img_metas=cur_img_metas)  # .detach()
             losses.update(loss_depth)
-        if self.use_props_supervision is not None and self.proposal_layer_former is not None:
+        if self.use_props_supervision and self.proposal_layer_former is not None:
             if bev_mask_logit['former'] is not None:
 
                 losses_proposal_former = self.proposal_layer_former.get_bev_mask_loss(gt_bev_mask,
@@ -1846,14 +2198,14 @@ class R4Det(MVXFasterRCNN):
                 losses_proposal_former = {f"{key}_former": value for key, value in losses_proposal_former.items()}
 
                 losses.update(losses_proposal_former)
-        if self.use_props_supervision is not None and self.proposal_layer_latter is not None:
+        if self.use_props_supervision and self.proposal_layer_latter is not None:
             if bev_mask_logit['latter'] is not None:
 
                 losses_proposal_latter = self.proposal_layer_latter.get_bev_mask_loss(gt_bev_mask,
                                                                                       bev_mask_logit['latter'])
                 losses_proposal_latter = {f"{key}_latter": value for key, value in losses_proposal_latter.items()}
                 losses.update(losses_proposal_latter)
-        if self.use_msk2d_supervision is not None and self.rangeview_foreground is not None:
+        if self.use_msk2d_supervision and self.rangeview_foreground is not None:
             losses_proposal = self.rangeview_foreground.get_range_view_mask_loss(bbox_Mask, segmentation,
                                                                                  rangeview_logit)
             losses.update(losses_proposal)
@@ -2005,6 +2357,10 @@ class R4Det(MVXFasterRCNN):
         return voxels, num_points, coors_batch
     def preprocessing_information(self, batch_img_metas, device,
                                   with_curr_frame_supervision=True):
+        _validate_optional_meta_keys(
+            batch_img_metas,
+            ('gt_depths', 'depth_comple', 'radar_depth', 'segmentation',
+             'bbox_Mask', 'lidar_aug_matrix', 'bda_rot'))
         if self.training:
             # all important informations
             batch_size = len(batch_img_metas)
@@ -2094,7 +2450,8 @@ class R4Det(MVXFasterRCNN):
             if 'segmentation' in batch_img_metas[0].keys():
                 segmentation = [img_meta['segmentation'].astype(np.float32) for img_meta in batch_img_metas]
                 segmentation = torch.tensor(np.stack(segmentation, axis=0), dtype=torch.float32).to(device).unsqueeze(1)
-                segmentation = F.interpolate(segmentation, (h_down, w_down), mode='bilinear', align_corners=True)
+                segmentation = _downsample_binary_mask(
+                    segmentation, (h_down, w_down))
             else:
                 segmentation = torch.zeros((len(batch_img_metas), 1, h_down, w_down), dtype=torch.float32).to(device)
             bbox_Mask = [img_meta['bbox_Mask'] for img_meta in batch_img_metas if 'bbox_Mask' in img_meta]
@@ -2102,7 +2459,8 @@ class R4Det(MVXFasterRCNN):
                 bbox_Mask = torch.tensor(np.stack(bbox_Mask, axis=0)).to(device).unsqueeze(1)
             else:
                 bbox_Mask = torch.zeros((len(batch_img_metas), 1, h_down, w_down), dtype=torch.float32).to(device)
-            bbox_Mask = F.interpolate(bbox_Mask, (h_down, w_down), mode='bilinear', align_corners=True)
+            bbox_Mask = _downsample_binary_mask(
+                bbox_Mask, (h_down, w_down))
         else:
             # Evaluation path.  batch_img_metas is list[B] of per-frame meta
             # dicts for the current frame.  Everything below is vectorised
@@ -2115,10 +2473,10 @@ class R4Det(MVXFasterRCNN):
                             if 'gt_bboxes_3d' in meta]
             gt_labels_3d = [meta['gt_labels_3d'] for meta in batch_img_metas
                             if 'gt_labels_3d' in meta]
-            gt_bboxes_2d = [meta['gt_bboxes_2d'] for meta in batch_img_metas
-                            if 'gt_bboxes_2d' in meta]
-            gt_labels_2d = [meta['gt_labels_2d'] for meta in batch_img_metas
-                            if 'gt_labels_2d' in meta]
+            gt_bboxes_2d = [meta.get('gt_bboxes', [])
+                            for meta in batch_img_metas]
+            gt_labels_2d = [meta.get('gt_labels', [])
+                            for meta in batch_img_metas]
 
             if 'gt_depths' in batch_img_metas[0]:
                 gt_depths = torch.stack([meta['gt_depths'] for meta in batch_img_metas]).unsqueeze(1)
@@ -2168,8 +2526,8 @@ class R4Det(MVXFasterRCNN):
                 segmentation = torch.tensor(np.stack(
                     [meta['segmentation'].astype(np.float32) for meta in batch_img_metas],
                     axis=0)).to(device).unsqueeze(1)
-                segmentation = F.interpolate(segmentation, (h_down, w_down),
-                                             mode='bilinear', align_corners=True)
+                segmentation = _downsample_binary_mask(
+                    segmentation, (h_down, w_down))
             else:
                 segmentation = torch.zeros((B, 1, h_down, w_down)).to(device)
             if 'bbox_Mask' in batch_img_metas[0]:
@@ -2177,7 +2535,8 @@ class R4Det(MVXFasterRCNN):
                     [meta['bbox_Mask'] for meta in batch_img_metas], axis=0)).to(device).unsqueeze(1)
             else:
                 bbox_Mask = torch.zeros((B, 1, h_down, w_down)).to(device)
-            bbox_Mask = F.interpolate(bbox_Mask, (h_down, w_down), mode='bilinear', align_corners=True)
+            bbox_Mask = _downsample_binary_mask(
+                bbox_Mask, (h_down, w_down))
 
         return batch_img_metas, gt_bboxes_3d, gt_labels_3d, gt_bboxes_2d, gt_labels_2d, depth_comple, bbox_Mask, segmentation, radar_depth, \
             cam_aware, img_aug_matrix, lidar_aug_matrix, bda_rot, gt_depths, gt_bev_mask, final_lidar2img
@@ -2200,7 +2559,11 @@ class R4Det(MVXFasterRCNN):
             final_cam2img[:2, :3] = post_rots[:2, :2] @ final_cam2img[:2, :3]
             final_cam2img[:2, 2] = post_trans[:2] + final_cam2img[:2, 2]
             final_lidar2img = final_cam2img @ img_metas['lidar2cam']
-            final_lidar2img = final_lidar2img @ np.linalg.inv(img_metas['lidar_aug_matrix'])
+            lidar_aug_matrix = img_metas.get('lidar_aug_matrix')
+            if lidar_aug_matrix is None:
+                lidar_aug_matrix = np.eye(4)
+            final_lidar2img = final_lidar2img @ np.linalg.inv(
+                np.asarray(lidar_aug_matrix))
             img_metas['final_lidar2img'] = final_lidar2img
 
         return batch_input_metas
@@ -2211,21 +2574,46 @@ class R4Det(MVXFasterRCNN):
         if len(gt_bboxes_3d) != 0:
             bev_cell_size = torch.tensor(self.bev_cell_size).to(device)
             for bsid in range(len(gt_bboxes_3d)):
-                bev_mask = torch.zeros(self.bev_grid_shape)
+                bev_mask = torch.zeros(
+                    self.bev_grid_shape, dtype=torch.bool, device=device)
                 current_boxes = gt_bboxes_3d[bsid]
                 if len(current_boxes.tensor) == 0:
-                    gt_bev_mask.append(bev_mask.to(torch.bool))
+                    gt_bev_mask.append(bev_mask)
                     continue
                 bbox_corners = gt_bboxes_3d[bsid].corners[:, [0, 2, 4, 6], :2]  # bev corners
                 num_rectangles = bbox_corners.shape[0]
                 bbox_corners[:, :, 0] = (bbox_corners[:, :, 0] - self.xbound[0]) / bev_cell_size[0]  # id_num, 4, 2
                 bbox_corners[:, :, 1] = (bbox_corners[:, :, 1] - self.ybound[0]) / bev_cell_size[1]  # id_num, 4, 2
 
+                # Clipping the AABB of a box that lies completely outside the
+                # grid would pin it to a boundary cell and create fake
+                # occupancy. Keep only AABBs that intersect the BEV extent.
+                corner_min = bbox_corners.min(dim=1).values
+                corner_max = bbox_corners.max(dim=1).values
+                intersects = (
+                    (corner_max[:, 0] >= 0)
+                    & (corner_max[:, 1] >= 0)
+                    & (corner_min[:, 0] < self.bev_grid_shape[0])
+                    & (corner_min[:, 1] < self.bev_grid_shape[1]))
+                bbox_corners = bbox_corners[intersects]
+                num_rectangles = bbox_corners.shape[0]
+                if num_rectangles == 0:
+                    gt_bev_mask.append(bev_mask)
+                    continue
+
                 # precise bur slow method
-                grid_min = torch.clip(torch.floor(torch.min(bbox_corners, axis=1).values).to(torch.int64), 0,
-                                      self.bev_grid_shape[0] - 1)
-                grid_max = torch.clip(torch.ceil(torch.max(bbox_corners, axis=1).values).to(torch.int64), 0,
-                                      self.bev_grid_shape[1] - 1)
+                grid_min = torch.floor(
+                    torch.min(bbox_corners, axis=1).values).to(torch.int64)
+                grid_min[:, 0] = torch.clip(
+                    grid_min[:, 0], 0, self.bev_grid_shape[0] - 1)
+                grid_min[:, 1] = torch.clip(
+                    grid_min[:, 1], 0, self.bev_grid_shape[1] - 1)
+                grid_max = torch.ceil(
+                    torch.max(bbox_corners, axis=1).values).to(torch.int64)
+                grid_max[:, 0] = torch.clip(
+                    grid_max[:, 0], 0, self.bev_grid_shape[0] - 1)
+                grid_max[:, 1] = torch.clip(
+                    grid_max[:, 1], 0, self.bev_grid_shape[1] - 1)
                 possible_mask_h_all = torch.cat([grid_min[:, 0:1], grid_max[:, 0:1]], dim=1).tolist()
                 possible_mask_w_all = torch.cat([grid_min[:, 1:2], grid_max[:, 1:2]], dim=1).tolist()
                 for n in range(num_rectangles):
@@ -2253,7 +2641,10 @@ class R4Det(MVXFasterRCNN):
                 gt_bev_mask.append(bev_mask)
             gt_bev_mask = torch.stack(gt_bev_mask, dim=0).unsqueeze(1)  # B 1 H W
         else:
-            gt_bev_mask = torch.zeros((batch_size, 1, self.bev_grid_shape[0], self.bev_grid_shape[1]))
+            gt_bev_mask = torch.zeros(
+                (batch_size, 1, self.bev_grid_shape[0],
+                 self.bev_grid_shape[1]),
+                dtype=torch.bool, device=device)
         gt_bev_mask = gt_bev_mask.to(torch.bool)
         return gt_bev_mask
 
