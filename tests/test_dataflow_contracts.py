@@ -19,6 +19,12 @@ from torch import nn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+# Box3DMode snapshots this flag at import time.  Pin the whole contract suite
+# to the same legacy branch used by every training entrypoint so test order
+# cannot silently change point/box rotation semantics.
+import training_old_version
+training_old_version.use_old_version()
+
 import mmdet3d.datasets.pipelines.BEVAug3D as bev_module
 from mmdet3d.core.bbox import (
     Box3DMode, CameraInstance3DBoxes, LiDARInstance3DBoxes)
@@ -66,8 +72,13 @@ def test_bev_aug_points_boxes_and_projection_share_one_transform(
         ), is_train=True)
 
     results = transform({'points': points, 'gt_bboxes_3d': boxes})
+    from mmdet3d.core.bbox.structures import box_3d_mode
+    # Legacy LiDAR boxes rotate row-vector points with p @ R(+angle), which is
+    # the column-vector map R(-angle) @ p.  The current branch uses +angle.
+    effective_angle = (
+        -angle if box_3d_mode.TRAINING_OLD_VERSION else angle)
     expected = _expected_bev_transform(
-        original_center.astype(np.float64), angle, translation,
+        original_center.astype(np.float64), effective_angle, translation,
         scale, flip_x, flip_y)
 
     assert np.allclose(results['points'].tensor[0, :3].numpy(), expected[0], atol=1e-5)
@@ -131,14 +142,15 @@ def test_motion_aligned_rssm_initializes_as_identity_alignment():
         assert torch.count_nonzero(offset_mask.weight) == 0
         assert torch.count_nonzero(
             offset_mask.bias[:offset_channels]) == 0
-        assert torch.all(offset_mask.bias[offset_channels:] > 10.0)
+        assert torch.count_nonzero(
+            offset_mask.bias[offset_channels:]) == 0
 
         expected_weight = torch.zeros_like(deform_conv.weight)
         for channel in range(channels):
-            expected_weight[channel, channel, centre, centre] = 1.0
+            expected_weight[channel, channel, centre, centre] = 2.0
         assert torch.equal(deform_conv.weight, expected_weight)
 
-    state = torch.randn(2, channels, 7, 9)
+    state = torch.randn(2, channels, 7, 9, requires_grad=True)
     feat = torch.randn(2, channels, 7, 9)
     with torch.no_grad():
         aligned_h = fusion._deform_align(
@@ -152,6 +164,17 @@ def test_motion_aligned_rssm_initializes_as_identity_alignment():
                           state[:, :, 1:-1, 1:-1], atol=1e-5)
     assert torch.allclose(aligned_z[:, :, 1:-1, 1:-1],
                           state[:, :, 1:-1, 1:-1], atol=1e-5)
+
+    # sigmoid(0) has a non-zero derivative.  Check the actual modulated
+    # deformable path, not just the raw bias, so a saturated mask regresses.
+    fusion.zero_grad()
+    aligned_h_grad = fusion._deform_align(
+        state, feat, fusion.align_h_offset_mask,
+        fusion.align_h_deform_conv)
+    aligned_h_grad[:, :, 1:-1, 1:-1].square().mean().backward()
+    mask_grad = fusion.align_h_offset_mask.bias.grad[offset_channels:]
+    assert mask_grad is not None
+    assert torch.count_nonzero(mask_grad) > 0
 
 
 def test_legacy_bev_transform_matches_points_and_boxes_only():
@@ -831,6 +854,52 @@ def test_balanced_predictive_loss_ignores_invalid_prediction_samples():
     model.reset_for_samples(torch.tensor([False, True]))
     assert torch.equal(
         model._pred_buffer_valid, torch.tensor([True, False]))
+
+
+def test_balanced_predictive_diagnostics_use_only_valid_samples():
+    rssm_module = importlib.import_module(
+        'mmdet3d.models.fusion_layers.rssm_fusion')
+    model = rssm_module.BalancedPredictiveRSSMFusion(
+        in_channels=4, out_channels=4, latent_dim=2, hidden_dim=8,
+        action_dim=0, kl_scale=1.0, pred_weight=0.0,
+        beta_dyn=1.0, beta_rep=0.1, free_nats_per_cell=1.0,
+        norm_cfg=None, act_cfg=dict(type='ReLU'))
+
+    def inputs(invalid_shift):
+        mu_q = torch.zeros(2, 2, 3, 3)
+        logstd_q = torch.zeros_like(mu_q)
+        mu_p = torch.zeros_like(mu_q)
+        logstd_p = torch.zeros_like(mu_q)
+        mu_q[0].fill_(0.7)
+        mu_p[0].fill_(-0.2)
+        logstd_q[0].fill_(-0.3)
+        logstd_p[0].fill_(-0.5)
+        mu_q[1].fill_(invalid_shift)
+        mu_p[1].fill_(-invalid_shift)
+        logstd_q[1].fill_(invalid_shift * 0.25)
+        logstd_p[1].fill_(-invalid_shift * 0.5)
+        return mu_q, logstd_q, mu_p, logstd_p
+
+    valid = torch.tensor([True, False])
+    kl_a, stats_a = model.kl_loss(
+        *inputs(0.0), sample_valid=valid)
+    kl_b, stats_b = model.kl_loss(
+        *inputs(100.0), sample_valid=valid)
+    diagnostic_keys = (
+        'stat_kl_raw_mean', 'stat_kl_effective_mean',
+        'stat_clamped_ratio', 'stat_mu_diff_sq',
+        'stat_posterior_std', 'stat_prior_std',
+        'stat_kl_dyn_mean', 'stat_kl_rep_mean')
+    for key in diagnostic_keys:
+        assert torch.equal(stats_a[key], stats_b[key]), key
+    assert torch.equal(kl_a, kl_b)
+
+    kl_none, stats_none = model.kl_loss(
+        *inputs(100.0), sample_valid=torch.tensor([False, False]))
+    assert float(kl_none) == 0.0
+    for key in diagnostic_keys:
+        assert torch.isfinite(stats_none[key])
+        assert float(stats_none[key]) == 0.0
 
 
 
@@ -1956,10 +2025,10 @@ def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
     )
     fusion.eval()
 
-    # The projected point is at the centre of full-image pixel (u=3, v=1).
-    # That is feature-map cell (row=0, col=1) at stride 2.  A regression that
-    # treats the full-image uv as feature-map pixel coordinates samples the
-    # right/bottom border instead and returns zero.
+    # At stride 2, the centre of source pixels [2, 3] is source coordinate
+    # 2.5 and maps exactly to feature-map cell (row=0, col=1).  The old
+    # u/stride-.5 formula maps 2.5 to feature coordinate .75 and contaminates
+    # the read with the adjacent cell.
     feat = torch.zeros((1, 1, 2, 4))
     feat[0, 0, 0, 1] = 1.0
     lidar2img = torch.eye(4)
@@ -1978,12 +2047,20 @@ def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
         z_shift=torch.zeros(1, 1),
         depth_stats=None,
     )
-    addr = torch.tensor([[[[[3.0, 1.0]], [[3.0, 1.0]]]]])
     q_ift = torch.zeros(1, 1, 1, 1)
-    i_h, ok, _, _ = fusion._image_terms(ctx, addr, q_ift)
 
+    exact_addr = torch.tensor([[[[[2.5, 0.5]]]]])
+    exact, ok, _, _ = fusion._image_terms(ctx, exact_addr, q_ift)
     assert ok.all()
-    assert torch.allclose(i_h, torch.ones_like(i_h))
+    assert torch.allclose(exact, torch.ones_like(exact))
+
+    # A source coordinate 0.5 px to the right is bilinearly between feature
+    # cells 1 and 2.  This value is 0.75 only with the source-canvas
+    # normalization; the old no-op formula returns 1.0.
+    shifted_addr = torch.tensor([[[[[3.0, 0.5]]]]])
+    shifted, ok, _, _ = fusion._image_terms(ctx, shifted_addr, q_ift)
+    assert ok.all()
+    assert torch.allclose(shifted, torch.full_like(shifted, 0.75))
 
 
 def test_igdr_pixel_mapping_uses_depth_cells_and_augmented_rays():
@@ -2366,10 +2443,12 @@ def test_aligned_anchor_config_matches_bev_cell_centres():
     assert torch.allclose(torch.unique(anchors[:, 0]), expected_x, atol=1e-5)
     assert torch.allclose(torch.unique(anchors[:, 1]), expected_y, atol=1e-5)
 
-    expected_limit = [0, -39.68, -4, 69.12, 39.68, 2]
-    assert cfg.data.train.dataset.pcd_limit_range == expected_limit
+    expected_limit = [0, -40, -3, 70.4, 40, 0]
     assert cfg.data.val.pcd_limit_range == expected_limit
     assert cfg.data.test.pcd_limit_range == expected_limit
+    # Training does not consume this prediction filter; leave the base config
+    # untouched so the anchor-grid experiment does not also change evaluation.
+    assert cfg.data.train.dataset.get('pcd_limit_range') is None
 
 
 def test_concat_conv_fusion_is_batch_and_order_equivariant():

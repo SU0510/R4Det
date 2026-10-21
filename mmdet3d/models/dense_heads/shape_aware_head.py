@@ -517,10 +517,11 @@ class ShapeAwareHead(Anchor3DHead):
                                        mlvl_scores, score_thr, cfg.max_num,
                                        cfg, mlvl_dir_scores)
         bboxes, scores, labels, dir_scores = results
-        if bboxes.shape[0] > 0:
+        if bboxes.shape[0] > 0 and self.use_direction_classifier:
             # get_direction_target always splits the full heading at
             # dir_offset, independently of dir_limit_offset.  Decoding must
             # use the same zero offset or the two direction bins are swapped.
+            # With no direction classifier, preserve the full decoded yaw.
             dir_rot = limit_period(bboxes[..., 6] - self.dir_offset,
                                    0, np.pi)
             bboxes[..., 6] = (

@@ -15,7 +15,12 @@ _base_ = './TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_p
 # the head must use the normal MMDetection3D [H=y, W=x] anchor convention;
 # x_major=True would silently swap the x/y centre axes while preserving the
 # tensor shape.
-point_cloud_range = [0, -39.68, -4, 69.12, 39.68, 2]
+#
+# This config changes the anchor grid, not the evaluation contract.  TJ4D's
+# prediction filter historically used [0, -40, -3, 70.4, 40, 0]; changing it
+# to the model extent changes which predicted centres enter AP.  Keep that
+# filter fixed so a future C0/aligned comparison isolates the anchor grid.
+model_extent = [0, -39.68, -4, 69.12, 39.68, 2]
 
 model = dict(
     pts_bbox_head=dict(
@@ -34,10 +39,8 @@ model = dict(
     ),
 )
 
-# Evaluation must use the model extent, not TJ4DDataset's legacy default
-# [0, -40, -3, 70.4, 40, 0].
+evaluation_pcd_limit_range = [0, -40, -3, 70.4, 40, 0]
 data = dict(
-    train=dict(dataset=dict(pcd_limit_range=point_cloud_range)),
-    val=dict(pcd_limit_range=point_cloud_range),
-    test=dict(pcd_limit_range=point_cloud_range),
+    val=dict(pcd_limit_range=evaluation_pcd_limit_range),
+    test=dict(pcd_limit_range=evaluation_pcd_limit_range),
 )

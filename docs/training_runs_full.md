@@ -27436,3 +27436,41 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - 100-step val 大幅低于 source `42.1288` 不能用来说明 G 无效：G 更换了 anchor decode grid/模板，而 head 仍是旧网格训练的 source 卷积权重；这正是必须重新训练 head、不能直接换旧 checkpoint 解码网格的原因。C0 与 G 的初始化权重相同，正式对照才回答 repair package 的 AP 因果。
 - **未完成**：matched C0/G 4e head-only 正式训练与完整逐 epoch/逐类 AP 对照。GPU5/6/7 被既有 24e 任务占用，未启动、未杀进程、未用 GPU0–3 干扰他人任务。
 - **下一步（资源释放后）**：在 GPU5/6/7 用 `tools/dist_train_runtime.sh <cfg> 3 --detect-anomaly off --seed 0 --deterministic --work-dir <新目录>` 依次运行 C0/G，固定 source、数据、样本顺序、4e预算与优化器；完成后按统一口径补 ep1–4 全曲线、n=4均值、全轮峰值+epoch、best saved、逐类AP和机制归因。
+
+
+## 140. Dense-head probe legacy Box3D 约定复算：撤回尺寸交换并重建 corrected G（2026-10-21，CPU）
+
+### 140.1 范围与错误定位
+
+- 本节是 §138–139 的证据纠错与 CPU 复算，不训练、不跑 val、不使用 GPU。IGDR 不在主模型路径，本节不涉及。
+- 根因：训练入口在导入任何 `mmdet3d` box structure 前调用 `training_old_version.use_old_version()`；§138 初版探针没有启用该开关，`CameraInstance3DBoxes` 因而走新 Box3DMode 分支，转换后的 GT local x/y 与训练相反。
+- probe 已改为在导入 box structure 前启用 legacy 分支，并在 fresh process 中与 `TJ4DDataset.get_ann_info()` 逐元素对齐；报告明确写出 `legacy_box3d=true`、`box_convention=training_old_version`，并纳入 `training_old_version.py` 与 `box_3d_mode.py` SHA。
+- 修正后报告：`/data/lurui/work_dirs/dense_head_contract_cpu_20261020/report_legacy.json`；仓库副本 `docs/evidence/dense_head_contract_cpu_20261021_legacy.json`（SHA256 `2eeff6774432109425fbb5d38e2a2cb9ba45c64972c1e71815a40f88dccdd0bb`）。
+- 冻结 source `/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source`；config `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`（SHA256 `3412f57f8a6b22815ce629b9e40096aefb260b6e2b682ad1e0dc84c4e4abbdf1`）。5706 train 帧、23029 个 xy 范围内四类 GT。
+
+### 140.2 legacy 复算结果
+
+| 类别 | GT local xy 中位数 | source abs(log xy residual) 中位数 | swap xy 后中位数 | source yaw 梯度因子中位数 | swap 后中位数 | source/swap exact anchor-IoU 中位数 |
+|---|---:|---:|---:|---:|---:|---:|
+| Pedestrian | [0.6273, 0.6555] | [0.1047, 0.1875] | [0.1994, 0.0876] | 0.8046 | 0.5958 | 0.4383 / 0.4384 |
+| Cyclist | [0.7560, 1.7895] | [0.1183, 0.0639] | [0.8507, 0.8304] | 0.9963 | 0.0855 | 0.4571 / 0.4573 |
+| Car | [1.8308, 4.5212] | [0.0463, 0.0566] | [0.9126, 0.8990] | 0.9986 | 0.0521 | 0.4797 / 0.4796 |
+| Truck | [2.6735, 10.0189] | [0.1096, 0.2934] | [1.3925, 1.3262] | 0.9991 | 0.0406 | 0.5716 / 0.5723 |
+
+- 相对误差超过 0.7 的 GT 数：Cyc/Car/Truck 在 source 参数化下为 `2/0/99`，交换 xy 后为 `5077/11030/3632`。source sizes `[0.78,1.77]`、`[1.84,4.56]`、`[2.66,10.76]` 与 legacy GT tensor 顺序已经对齐。
+- exact anchor-IoU 对交换不敏感，是因为两方向 anchor 的 `rotation=1.57` 可近似交换长宽；它不能抵消 residual 与轴向梯度已明显恶化的事实。Truck 仍有 `92/3632` GT 在中心最优时低于 `min_pos_iou=.35`，该条不变。
+- 唯一发生顺序变化的是 Ped：legacy 下 source `[0.60,0.80]` 与 GT `[0.6273,0.6555]` 接近，交换没有稳定收益；不据此改 Ped。
+
+### 140.3 修复与影响
+
+- §139 的 `TJ4D-R4Det_dense_head_g_geomfix_20261020.py` 中 Cyc/Car/Truck 尺寸交换已被证伪；文件只保留用于复现历史 100-step smoke，并加 `INVALIDATED` 标注，禁止用于新 C0/G 对照。
+- 新建 `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`（SHA256 `fbcb31297418a7e1add89064400941f6172205a90d1a8d870eade308dd182e0c`）：保留 source sizes，只保留“真实 head 网格 + decoded bottom-z 可微 3D IoU loss”两个待验证变量。
+- 定向回归 `tests/test_dataflow_contracts.py`、`tests/test_probe_dense_head_contract.py`、`tests/test_dense_head_geomfix.py`、`tests/test_anchor3d_true_quality.py` 共 `155/155 passed`；`py_compile` 与 `git diff --check` 通过。测试套件固定在 training legacy Box3D 分支，避免 import 顺序改变点/框旋转符号。
+- §139 的 100-step smoke 仍可证明 runtime/梯度接线，但不能代表 corrected G，也不能用于判断尺寸交换或几何修复包的 AP 作用；其 `11.5312` val 快照不进入任何性能排名。
+- 真实 head 网格与底中心 z/IoU 契约仍是待训练验证的结构假设，不因本节被证明有 AP 收益。
+
+### 140.4 统一口径摘要
+
+- 固定窗口 ep12–16 区间均值：**N/A，n=0**；本节为 CPU 探针，没有训练 epoch。
+- 全轮已记录 val 峰值：**N/A，无 val epoch**；best saved：**N/A，无本节权重**。
+- 本节唯一运行指标是 5706 帧/23029 GT 的契约复算与误差统计，不得与正式训练 AP 混排。

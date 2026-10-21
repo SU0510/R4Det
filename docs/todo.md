@@ -1519,7 +1519,9 @@
 
 
 ### 2026-10-20 dense head主线修复（§138）
-- [x] 独立读取冻结source配置/代码，完成5706帧train标注CPU探针；确认quality目标缺失几何、anchor参数化负担及网格偏移；8/8定向测试。报告 `docs/evidence/dense_head_contract_cpu_20261020.json`。
+- [x] 独立读取冻结source配置/代码，完成5706帧train标注CPU探针；确认quality目标缺失几何及anchor网格偏移。**2026-10-21 更正：初版探针未启用legacy Box3D，尺寸轴结论错误，已由 corrected probe 撤回并重建 G，详见训练记录§140。**
 - [x] 固定三问题修复方案 `docs/dense_head_repair_plan_20261020.md`：原始dense框G、真实quality Q、pre-topK/NMS一致评分。不再自动执行§137的post-NMS联合几何补丁。
-- [ ] 实现/门禁已完成：head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/G matched配置、真实checkpoint加载与head-only冻结已验证；G 100-step anomaly-off smoke 在GPU4通过（receipt false、8个head张量更新、无NaN）。matched C0/G 4e正式训练仍未启动：GPU5/6/7被既有seed1 24e任务占用，未干扰他人任务；详见训练记录§139。
+- [x] **corrected legacy probe（2026-10-21，CPU）**：fresh process与`TJ4DDataset.get_ann_info()`逐元素对齐；5706帧/23029 GT复算。报告 `docs/evidence/dense_head_contract_cpu_20261021_legacy.json`。结论：source Cyc/Car/Truck sizes已对齐legacy GT；旧G尺寸交换作废。
+- [x] head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/corrected-G matched配置、真实checkpoint加载与head-only冻结已验证；旧G 100-step anomaly-off smoke只保留为historical接线证据，不代表corrected G。corrected G配置为 `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
+- [ ] corrected-G 100-step runtime smoke与matched C0/G 4e正式训练未启动：需优先使用GPU5/6/7；完成后按§140修正后的变量重新记录，禁止引用旧G尺寸交换结论。详见训练记录§139–140。
 - [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动，不能标完成或宣称提升。

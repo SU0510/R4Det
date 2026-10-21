@@ -15,6 +15,25 @@ import sys
 
 import numpy as np
 
+# The training entrypoints enable the legacy Box3DMode branch before importing
+# any mmdet3d box structure.  ``box_3d_mode.py`` snapshots the flag at import
+# time, so doing this inside main() would silently leave the probe on the new
+# branch and produce evidence that does not describe training.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import training_old_version  # noqa: E402
+training_old_version.use_old_version()
+
+
+def camera_boxes_to_lidar(camera_boxes, rect, transform):
+    """Convert KITTI camera boxes with the exact training box convention."""
+    from mmdet3d.core.bbox import CameraInstance3DBoxes, Box3DMode
+
+    return CameraInstance3DBoxes(camera_boxes).convert_to(
+        Box3DMode.LIDAR,
+        np.linalg.inv(rect @ transform)).tensor.numpy()
+
 
 def nearest_axis_iou(anchor_wh, target_wh, offsets=None):
     """Broadcastable axis-aligned IoU of centred or offset BEV rectangles."""
@@ -56,10 +75,16 @@ def main():
     source = Path(args.source).resolve()
     sys.path.insert(0, str(source))
     import torch
-    from mmdet3d.core.bbox import CameraInstance3DBoxes, Box3DMode
+    from mmdet3d.core.bbox.structures import box_3d_mode
     from mmdet.core import build_prior_generator as build_anchor_generator
     from mmdet3d.core.bbox.iou_calculators import BboxOverlapsNearest3D
     from mmdet3d.core.bbox.coders import DeltaXYZWLHRBBoxCoder
+    if not training_old_version.get_old_version():
+        raise RuntimeError('probe failed to enable training_old_version')
+    if not box_3d_mode.TRAINING_OLD_VERSION:
+        raise RuntimeError(
+            'box_3d_mode was imported before training_old_version was enabled; '
+            'run this probe in a fresh process')
     geometry_spec = importlib.util.spec_from_file_location(
         'head_probe_geometry', Path(__file__).resolve().parent / 'pre_nms_geometry.py')
     geometry = importlib.util.module_from_spec(geometry_spec)
@@ -92,8 +117,7 @@ def main():
                                        ann['rotation_y'][:, None]), axis=1).astype('float32')
         rect = info['calib']['R0_rect'].astype('float32')
         transform = info['calib']['Tr_velo_to_cam'].astype('float32')
-        box = CameraInstance3DBoxes(camera_boxes).convert_to(
-            Box3DMode.LIDAR, np.linalg.inv(rect @ transform)).tensor.numpy()
+        box = camera_boxes_to_lidar(camera_boxes, rect, transform)
         label = np.asarray([cfg['class_names'].index(name) if name in cfg['class_names'] else -1
                             for name in names])
         keep = ((box[:, :2] >= extent[:2]) & (box[:, :2] <= extent[3:5])).all(1)
@@ -174,11 +198,15 @@ def main():
     examples = dict(legacy_target=float(legacy_quality(prediction,target)[0]),
                     exact_containment_iou=1/8,
                     assigned_positive_focal_target=1.)
-    source_files = ['mmdet3d/models/dense_heads/anchor3d_head.py',
+    source_files = ['training_old_version.py',
+                    'mmdet3d/core/bbox/structures/box_3d_mode.py',
+                    'mmdet3d/models/dense_heads/anchor3d_head.py',
                     'mmdet3d/models/dense_heads/train_mixins.py',
                     'mmdet3d/core/anchor/anchor_3d_generator.py',
                     'mmdet3d/models/detectors/R4Det.py', 'mmdet3d/datasets/TJ4D_dataset.py']
     report = dict(source=str(source), config=args.config, config_sha256=sha256(args.config),
+        legacy_box3d=bool(training_old_version.get_old_version()),
+        box_convention='training_old_version',
         source_sha256={f:sha256(source/f) for f in source_files},
         annotation_file=train['ann_file'], annotation_sha256=sha256(train['ann_file']),
         train_frames=len(dataset), kept_gt_count=len(boxes),

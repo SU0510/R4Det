@@ -1,3 +1,10 @@
+# INVALIDATED 2026-10-21: this config swapped Cyc/Car/Truck local xy sizes
+# after the dense-head probe accidentally used the new Box3DMode branch.
+# Training uses training_old_version, under which the source sizes already
+# match GT tensor order; swapping them makes the regression target much harder.
+# Keep this file only to reproduce the historical 100-step smoke.  New C0/G
+# comparisons must use ..._g_legacy_geomfix_20261021.py.
+#
 # Geometry repair package G for the dense head (2026-10-20).
 #
 # Matched against ..._dense_head_c0_control_20261020.py:

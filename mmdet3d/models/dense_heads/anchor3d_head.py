@@ -1235,7 +1235,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         bboxes, scores, labels, dir_scores = results
 
-        if bboxes.shape[0] > 0:
+        if bboxes.shape[0] > 0 and self.use_direction_classifier:
+            # Only a direction classifier provides the second half-period bin.
+            # Without one, bbox_coder.decode() already returned the full yaw;
+            # folding it modulo pi here would silently destroy that heading.
             dir_rot = limit_period(bboxes[..., 6] - self.dir_offset,
                                    0, np.pi)
 

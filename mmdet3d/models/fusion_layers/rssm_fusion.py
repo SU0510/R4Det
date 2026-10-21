@@ -620,15 +620,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
 
-        Zero offsets keep every sampling point at its input pixel. The mask
-        bias is deliberately large so sigmoid(mask) is effectively one, and
-        the deformable convolution keeps only the centre tap, initialized to
-        the identity channel mapping. Zero-padded border pixels are the only
-        positions that cannot be exactly preserved by this convolution.
+        Zero offsets keep every sampling point at its input pixel.  The mask
+        bias is deliberately *unsaturated*: at zero it produces sigmoid(0)=.5,
+        and the centre deformable-convolution tap is initialized to 2 so the
+        product is still the identity.  A large positive bias would make the
+        modulation branch exactly one at initialization but would also zero
+        its gradient.  Zero-padded border pixels are the only positions that
+        cannot be exactly preserved by this convolution.
         """
-        k2 = self.align_kernel_size * self.align_kernel_size
-        offset_channels = 2 * self.align_deform_groups * k2
-
         for prefix in ['align_h_', 'align_z_']:
             if not self.align_z_state and prefix == 'align_z_':
                 continue
@@ -637,15 +636,13 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             if offset_mask is not None:
                 nn.init.constant_(offset_mask.weight, 0)
                 nn.init.constant_(offset_mask.bias, 0)
-                # sigmoid(20) == 1 - 2e-9 in float32.
-                offset_mask.bias.data[offset_channels:].fill_(20.0)
             if deform_conv is not None:
                 nn.init.constant_(deform_conv.weight, 0)
                 centre = self.align_kernel_size // 2
                 for channel in range(min(
                         deform_conv.in_channels,
                         deform_conv.out_channels)):
-                    deform_conv.weight.data[channel, channel, centre, centre] = 1.0
+                    deform_conv.weight.data[channel, channel, centre, centre] = 2.0
 
     def init_weights(self):
         """Override: parent init + zero-init for alignment layers."""
@@ -2186,12 +2183,33 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         )
         xavier_init(self.next_frame_predictor[-1], distribution='uniform')
 
-    def kl_loss(self, mu_q, logstd_q, mu_p, logstd_p):
-        """KL balancing (L_dyn + L_rep) with per-cell free-bits."""
+    def kl_loss(self, mu_q, logstd_q, mu_p, logstd_p, sample_valid=None):
+        """KL balancing (L_dyn + L_rep) with per-cell free-bits.
+
+        ``sample_valid`` is shared with the folded-history loss.  Invalid
+        placeholder rows must not contribute to the scalar objective or to
+        any detached diagnostic; otherwise the logged KL and clamping ratio
+        describe a different population than the one being optimized.
+        """
         logstd_q = self.min_logstd + F.softplus(logstd_q - self.min_logstd)
         logstd_p = self.min_logstd + F.softplus(logstd_p - self.min_logstd)
         logstd_q = torch.clamp(logstd_q, max=0.0)
         logstd_p = torch.clamp(logstd_p, max=0.0)
+
+        if sample_valid is None:
+            sample_valid = mu_q.new_ones(mu_q.shape[0], dtype=torch.bool)
+        else:
+            if sample_valid.shape != (mu_q.shape[0],):
+                raise ValueError(
+                    'sample_valid must have one entry per batch sample: '
+                    f'{tuple(sample_valid.shape)} vs {(mu_q.shape[0],)}')
+            sample_valid = sample_valid.to(
+                device=mu_q.device, dtype=torch.bool)
+
+        def masked_mean(value):
+            if not bool(sample_valid.any()):
+                return value.new_zeros(())
+            return value[sample_valid].mean()
 
         def kl_elementwise(mu_q_, logstd_q_, mu_p_, logstd_p_):
             var_q_ = torch.exp(2.0 * logstd_q_)
@@ -2211,7 +2229,7 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         # Divide by latent_dim: per-cell sum (~3328 nats) -> per-element
         # average (~13), comparable scale to the old per-element scheme.
         kl_dyn_per_sample = kl_dyn_cell.flatten(1).mean(dim=1) / self.latent_dim
-        kl_dyn_loss = kl_dyn_per_sample.mean()
+        kl_dyn_loss = masked_mean(kl_dyn_per_sample)
 
         # L_rep = KL(q || sg(p)) — gradient to posterior only
         kl_rep = kl_elementwise(
@@ -2220,13 +2238,13 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         if fnc > 0:
             kl_rep_cell = torch.clamp(kl_rep_cell, min=fnc)
         kl_rep_per_sample = kl_rep_cell.flatten(1).mean(dim=1) / self.latent_dim
-        kl_rep_loss = kl_rep_per_sample.mean()
+        kl_rep_loss = masked_mean(kl_rep_per_sample)
 
         kl_per_sample = (
             self.beta_dyn * kl_dyn_per_sample
             + self.beta_rep * kl_rep_per_sample)
         self._last_kl_per_sample = kl_per_sample
-        kl_total = kl_per_sample.mean()
+        kl_total = masked_mean(kl_per_sample)
 
         # Stats (all detached — no graph retained)
         kl_raw = kl_elementwise(mu_q, logstd_q, mu_p, logstd_p)
@@ -2234,14 +2252,15 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         std_q = torch.exp(logstd_q)
         std_p = torch.exp(logstd_p)
         stats = dict(
-            stat_kl_raw_mean=kl_raw.mean().detach(),
+            stat_kl_raw_mean=masked_mean(kl_raw).detach(),
             stat_kl_effective_mean=kl_total.detach(),
             stat_clamped_ratio=(
-                (kl_raw_cell < fnc).float().mean().detach()
+                masked_mean((kl_raw_cell < fnc).float()).detach()
                 if fnc > 0 else torch.zeros((), device=kl_raw.device)),
-            stat_mu_diff_sq=(mu_q - mu_p).square().mean().detach(),
-            stat_posterior_std=std_q.mean().detach(),
-            stat_prior_std=std_p.mean().detach(),
+            stat_mu_diff_sq=masked_mean(
+                (mu_q - mu_p).square()).detach(),
+            stat_posterior_std=masked_mean(std_q).detach(),
+            stat_prior_std=masked_mean(std_p).detach(),
             stat_kl_dyn_mean=kl_dyn_loss.detach(),
             stat_kl_rep_mean=kl_rep_loss.detach(),
         )
@@ -2338,14 +2357,8 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
 
         # ---- 6. KL (balanced + per-cell free-bits) -----------------------
-        kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
-        if sample_valid.any():
-            # Match the per-sample view consumed by folded-history masking.
-            # Invalid rows must not contribute a KL term through the batch
-            # mean while their prediction term is correctly excluded.
-            kl_loss = self._last_kl_per_sample[sample_valid].mean()
-        else:
-            kl_loss = kl.new_zeros(())
+        kl_loss, stats = self.kl_loss(
+            mu_q, logstd_q, mu_p, logstd_p, sample_valid=sample_valid)
 
         # ---- 7. Next-frame prediction supervision (training only) -------
         pred_loss = feat.new_zeros(())
@@ -2383,12 +2396,7 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         # Both components use the same valid-sample population as the folded
         # history loss; otherwise diagnostics silently include placeholders
         # that the optimized objective excludes.
-        if sample_valid.any():
-            kl_scaled_mean = (
-                self._last_kl_per_sample.detach()[sample_valid].mean())
-        else:
-            kl_scaled_mean = kl.new_zeros(())
-        stats['stat_kl_scaled_mean'] = kl_scaled_mean * self.kl_scale
+        stats['stat_kl_scaled_mean'] = kl_loss.detach() * self.kl_scale
         stats['stat_kl_effective_mean'] = kl_loss.detach()
         stats['stat_pred_weighted_mean'] = (
             pred_loss.detach() * self.pred_weight)

@@ -21,10 +21,11 @@ from mmdet3d.models.detectors.R4Det import R4Det
 from mmdet3d.models.losses.rotated_iou_loss import RotatedIoU3DLoss
 
 C0_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py'
-G_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_g_geomfix_20261020.py'
+G_CONFIG = ROOT / (
+    'configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py')
 
 
-def test_g_config_encodes_local_xy_order_and_real_head_grid():
+def test_g_config_keeps_legacy_local_xy_order_and_uses_real_head_grid():
     cfg = Config.fromfile(str(G_CONFIG))
     assert cfg.model.dense_head_only is True
     head_cfg = cfg.model.pts_bbox_head
@@ -36,9 +37,9 @@ def test_g_config_encodes_local_xy_order_and_real_head_grid():
         [0.50, 0.60, 1.60],
         [0.60, 0.80, 1.69],
         [0.75, 0.90, 1.80],
-        [1.77, 0.78, 1.60],
-        [4.56, 1.84, 1.70],
-        [10.76, 2.66, 3.47],
+        [0.78, 1.77, 1.60],
+        [1.84, 4.56, 1.70],
+        [2.66, 10.76, 3.47],
     ]
 
     generator_cfg = dict(head_cfg.anchor_generator)
@@ -52,17 +53,20 @@ def test_g_config_encodes_local_xy_order_and_real_head_grid():
     assert anchors[..., 1].min().item() == pytest.approx(-39.52)
     assert anchors[..., 1].max().item() == pytest.approx(39.52)
     assert anchors[0, 0, 0, 0, 3:6].tolist() == pytest.approx([0.5, 0.6, 1.6])
-    assert anchors[0, 0, 3, 0, 3:6].tolist() == pytest.approx([1.77, 0.78, 1.6])
-    assert anchors[0, 0, 4, 0, 3:6].tolist() == pytest.approx([4.56, 1.84, 1.7])
-    assert anchors[0, 0, 5, 0, 3:6].tolist() == pytest.approx([10.76, 2.66, 3.47])
+    assert anchors[0, 0, 3, 0, 3:6].tolist() == pytest.approx([0.78, 1.77, 1.6])
+    assert anchors[0, 0, 4, 0, 3:6].tolist() == pytest.approx([1.84, 4.56, 1.7])
+    assert anchors[0, 0, 5, 0, 3:6].tolist() == pytest.approx([2.66, 10.76, 3.47])
 
 
 def test_c0_keeps_source_parameterization_and_matches_g_budget():
     c0 = Config.fromfile(str(C0_CONFIG))
     g = Config.fromfile(str(G_CONFIG))
     assert c0.model.dense_head_only is True
-    assert c0.model.pts_bbox_head.anchor_generator.sizes[3:] == [
-        [0.78, 1.77, 1.6], [1.84, 4.56, 1.7], [2.66, 10.76, 3.47]]
+    assert (c0.model.pts_bbox_head.anchor_generator.sizes[3:] ==
+            g.model.pts_bbox_head.anchor_generator.sizes[3:] == [
+                [0.78, 1.77, 1.6],
+                [1.84, 4.56, 1.7],
+                [2.66, 10.76, 3.47]])
     assert c0.runner.max_epochs == g.runner.max_epochs == 4
     assert c0.optimizer == g.optimizer
     assert c0.load_from == g.load_from

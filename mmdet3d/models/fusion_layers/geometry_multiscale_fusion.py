@@ -363,9 +363,11 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
 
         Pixel ``i`` has its centre at coordinate ``i`` and occupies
         ``[i, i + 1)``; ``grid_sample`` places pixel centres at
-        ``2 * (i + 0.5) / size - 1``.  Omitting the half-pixel term samples
-        the boundary between adjacent pixels and bilinearly contaminates an
-        otherwise exact projection.
+        ``2 * (i + 0.5) / size - 1``.  ``size_hw`` is the *source canvas*
+        those coordinates index.  For a strided feature map, pass the full
+        image size: the same normalized coordinate maps to the corresponding
+        feature cell, while passing the feature-map size would introduce a
+        second half-pixel shift.
         """
         h, w = int(size_hw[0]), int(size_hw[1])
         return torch.stack([
@@ -686,15 +688,13 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         lv_val, lv_score = [], []
         for s in range(self.image_num_levels):
             feat = ctx['img_src'][s]                     # (B*Hd*N,dk,h,w)
-            # `grid_uv` is in the full image's pixel-index coordinate system,
-            # while `feat` is a stride-s feature map.  Convert a full-image
-            # coordinate to the feature-map coordinate before applying the
-            # align_corners=False half-pixel rule; passing the full-resolution
-            # uv directly with a 60x80/120x160 map clamps almost every sample
-            # to the right/bottom border.
-            feat_uv = (grid_uv / float(self.image_level_strides[s])
-                       - 0.5)
-            grid = self._grid_from_image_pixels(feat_uv, feat.shape[-2:])
+            # `grid_uv` is in the full image's pixel-centre coordinate
+            # system.  With align_corners=False, the normalized coordinate
+            # of a source pixel centre is 2*(u+.5)/full_size-1.  The strided
+            # feature map shares that canvas extent, so normalize against
+            # `image_size` rather than first dividing by stride and adding
+            # another half-pixel shift to the feature-map size.
+            grid = self._grid_from_image_pixels(grid_uv, self.image_size)
             sampled = self._sample_map(feat, grid, cam_mask).view(b, hd, n_views, mc, dk)
             agg = (sampled * cam_mask.view(b, hd, n_views, mc, 1).to(dtype)).sum(dim=2) / denom
             keyed = _head_linear(self.key_img, agg).view(b, hd, qc, k, n_h, dk)
@@ -714,10 +714,9 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         # predicted-depth descriptor: projected depth vs expected depth / entropy
         if ctx['depth_stats'] is not None:
             stats = ctx['depth_stats']                                  # (B*N,2,hd,wd)
-            # The predicted-depth map is also downsampled; convert from
-            # full-image coordinates before applying the half-pixel rule.
-            depth_uv = (grid_uv / float(self.depth_downsample) - 0.5)
-            gd = self._grid_from_image_pixels(depth_uv, stats.shape[-2:])
+            # The predicted-depth map is downsampled onto the same augmented
+            # image canvas; use the same full-canvas pixel-centre grid.
+            gd = self._grid_from_image_pixels(grid_uv, self.image_size)
             # the same depth map serves every head: tile it into the (B,Hd,N)
             # order of ``cam_mask``/``grid_uv`` instead of reordering the grid
             stats_h = (stats.view(b, n_views, *stats.shape[1:])

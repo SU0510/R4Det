@@ -394,6 +394,27 @@ def test_direction_decode_round_trips_yaw_and_bin(monkeypatch,yaw,direction_bin)
     assert math.sin(actual)==pytest.approx(math.sin(expected),abs=2e-5)
 
 
+def test_anchor3d_without_direction_classifier_preserves_full_yaw(monkeypatch):
+    head = make_head(
+        use_direction_classifier=False, use_iou_branch=False)
+
+    def nms(boxes, bev, scores, thr, maxnum, cfg, direction):
+        return (boxes, scores[:, 0],
+                torch.zeros(len(boxes), dtype=torch.long), direction)
+
+    monkeypatch.setattr(head_module, 'box3d_multiclass_nms', nms)
+    yaw = 2.5
+    anchor = torch.tensor([[0., 0., 0., 2., 4., 2., yaw]])
+    cls_score = torch.zeros(2, 1, 1)
+    bbox_pred = torch.zeros(7, 1, 1)
+    boxes, _, _ = head.get_bboxes_single(
+        [cls_score], [bbox_pred], [None], [anchor],
+        dict(box_type_3d=LiDARInstance3DBoxes))
+    actual = float(boxes.tensor[0, 6])
+    assert math.cos(actual) == pytest.approx(math.cos(yaw), abs=2e-5)
+    assert math.sin(actual) == pytest.approx(math.sin(yaw), abs=2e-5)
+
+
 def test_iou_loss_rejects_side_channel_from_another_forward():
     head=make_head(iou_target_type='aligned_iou3d')
     outputs=head([torch.randn(1,4,1,2)])
@@ -416,6 +437,7 @@ def test_shape_aware_direction_decode_uses_training_offset(monkeypatch):
         nms_pre=-1, score_thr=0., max_num=10,
         use_rotate_nms=True, nms_thr=.1)
     head.use_sigmoid_cls = True
+    head.use_direction_classifier = True
     head.num_classes = 1
     head.box_code_size = 7
     head.dir_offset = 0.
@@ -434,6 +456,41 @@ def test_shape_aware_direction_decode_uses_training_offset(monkeypatch):
     dir_pred = torch.tensor([[10., 0.]])
     boxes, _, _ = head.get_bboxes_single(
         [cls_score], [bbox_pred], [dir_pred], [anchor],
+        dict(box_type_3d=LiDARInstance3DBoxes))
+    actual = float(boxes.tensor[0, 6])
+    assert math.cos(actual) == pytest.approx(math.cos(yaw), abs=2e-5)
+    assert math.sin(actual) == pytest.approx(math.sin(yaw), abs=2e-5)
+
+
+def test_shape_aware_no_direction_classifier_preserves_full_yaw(monkeypatch):
+    from mmdet3d.models.dense_heads import shape_aware_head as shape_module
+    from mmdet3d.models.dense_heads.shape_aware_head import ShapeAwareHead
+    from mmdet3d.core.bbox.coders import DeltaXYZWLHRBBoxCoder
+
+    head = ShapeAwareHead.__new__(ShapeAwareHead)
+    torch.nn.Module.__init__(head)
+    head.test_cfg = ConfigDict(
+        nms_pre=-1, score_thr=0., max_num=10,
+        use_rotate_nms=True, nms_thr=.1)
+    head.use_sigmoid_cls = True
+    head.use_direction_classifier = False
+    head.num_classes = 1
+    head.box_code_size = 7
+    head.dir_offset = 0.
+    head.dir_limit_offset = 1.
+    head.bbox_coder = DeltaXYZWLHRBBoxCoder()
+
+    def nms(boxes, bev, scores, score_thr, max_num, cfg, direction):
+        return (boxes, scores[:, 0],
+                torch.zeros(len(boxes), dtype=torch.long), direction)
+
+    monkeypatch.setattr(shape_module, 'box3d_multiclass_nms', nms)
+    yaw = 2.5
+    anchor = torch.tensor([[0., 0., 0., 2., 4., 2., yaw]])
+    authored = torch.zeros(1, 7)
+    cls_score = torch.zeros(1, 1)
+    boxes, _, _ = head.get_bboxes_single(
+        [cls_score], [authored], [None], [anchor],
         dict(box_type_3d=LiDARInstance3DBoxes))
     actual = float(boxes.tensor[0, 6])
     assert math.cos(actual) == pytest.approx(math.cos(yaw), abs=2e-5)

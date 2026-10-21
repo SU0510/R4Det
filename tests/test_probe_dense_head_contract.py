@@ -1,6 +1,9 @@
 """CPU tests for dense-head eligibility calculations, not AP tests."""
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 
@@ -66,6 +69,54 @@ def test_large_anchor_can_fail_minimum_even_with_perfect_centre():
 
 
 def test_swapping_xy_and_quarter_turn_preserves_nearest_footprint():
+    # This is an equivalence only.  The legacy-convention probe shows the
+    # source sizes already follow GT tensor order, so swapping is not a fix.
     original = probe.nearest_bev_wh(np.asarray([1.84, 4.56]), np.pi / 2)
-    corrected = probe.nearest_bev_wh(np.asarray([4.56, 1.84]), 0.)
-    np.testing.assert_allclose(original, corrected)
+    swapped = probe.nearest_bev_wh(np.asarray([4.56, 1.84]), 0.)
+    np.testing.assert_allclose(original, swapped)
+
+
+def test_probe_uses_training_old_box_convention():
+    """The probe must match TJ4DDataset.get_ann_info in a fresh process."""
+    root = Path(__file__).resolve().parents[1]
+    probe_path = root / 'tools' / 'probe_dense_head_contract.py'
+    script = f"""
+import numpy as np
+import runpy
+
+probe = runpy.run_path({str(probe_path)!r}, run_name='probe_contract')
+import training_old_version
+assert training_old_version.get_old_version() is True
+from mmdet3d.core.bbox.structures import box_3d_mode
+assert box_3d_mode.TRAINING_OLD_VERSION is True
+from mmdet3d.core.bbox import Box3DMode
+from mmdet3d.datasets.TJ4D_dataset import TJ4DDataset
+
+rect = np.eye(4, dtype=np.float32)
+transform = np.eye(4, dtype=np.float32)
+annos = dict(
+    name=np.array(['Car']),
+    location=np.array([[10., 0., 30.]], dtype=np.float32),
+    dimensions=np.array([[4., 2., 1.5]], dtype=np.float32),
+    rotation_y=np.array([0.3], dtype=np.float32),
+    bbox=np.array([[0., 0., 10., 10.]], dtype=np.float32),
+)
+info = dict(calib=dict(R0_rect=rect, Tr_velo_to_cam=transform), annos=annos)
+dataset = TJ4DDataset.__new__(TJ4DDataset)
+dataset.data_infos = [info]
+dataset.box_mode_3d = Box3DMode.LIDAR
+dataset.CLASSES = ['Car']
+dataset_gt = dataset.get_ann_info(0)['gt_bboxes_3d'].tensor.numpy()
+camera_boxes = np.concatenate(
+    [annos['location'], annos['dimensions'], annos['rotation_y'][:, None]],
+    axis=1)
+probe_gt = probe['camera_boxes_to_lidar'](camera_boxes, rect, transform)
+np.testing.assert_allclose(probe_gt, dataset_gt, rtol=0, atol=1e-6)
+np.testing.assert_allclose(dataset_gt[0, 3:6], [1.5, 4., 2.], atol=1e-6)
+"""
+    env = os.environ.copy()
+    env['PYTHONPATH'] = os.pathsep.join(
+        [str(root), env.get('PYTHONPATH', '')]).rstrip(os.pathsep)
+    subprocess.run(
+        [sys.executable, '-c', script], cwd=root, env=env,
+        check=True, capture_output=True, text=True)

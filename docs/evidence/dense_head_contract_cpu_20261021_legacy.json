@@ -1,0 +1,427 @@
+{
+  "source": "/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source",
+  "config": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py",
+  "config_sha256": "3412f57f8a6b22815ce629b9e40096aefb260b6e2b682ad1e0dc84c4e4abbdf1",
+  "legacy_box3d": true,
+  "box_convention": "training_old_version",
+  "source_sha256": {
+    "training_old_version.py": "344926c251ebbb45decc01708d14373d7a6a8a97153563e2ed43454bdc04d980",
+    "mmdet3d/core/bbox/structures/box_3d_mode.py": "49e7e784e9d832183414febd4bd467716a2510d070943eb732c0690ada891b67",
+    "mmdet3d/models/dense_heads/anchor3d_head.py": "9a6dafff2458505150c0c5f98c83d56b8740cc30f74e2837af439bde9585626b",
+    "mmdet3d/models/dense_heads/train_mixins.py": "536fbf2364818a33c5a62122e8508aef11386047449cecbce3826eb879faa88d",
+    "mmdet3d/core/anchor/anchor_3d_generator.py": "ff0eb47a9b48584c8ba5d315291e8323ab6264cb2ec11830671b38cd0425d672",
+    "mmdet3d/models/detectors/R4Det.py": "d00f4895c81c226b7e363221338dc1c6909da57f72130672fcec24572e6fd3d3",
+    "mmdet3d/datasets/TJ4D_dataset.py": "0727a007c9c85fb4225aa4e6729594d49ec93f6c9e22326090d2355b9c8310a0"
+  },
+  "annotation_file": "data/TJ4D/TJ4D_infos_train.pkl",
+  "annotation_sha256": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
+  "train_frames": 5706,
+  "kept_gt_count": 23029,
+  "geometry_scope": "unaugmented train annotations, xy ObjectRangeFilter; no GT competition",
+  "head_shape_yx": [
+    248,
+    216
+  ],
+  "anchor_xy_endpoints": [
+    [
+      0.0,
+      70.4000015258789
+    ],
+    [
+      -40.0,
+      40.0
+    ]
+  ],
+  "expected_xy_endpoints": [
+    [
+      0.16,
+      68.96000000000001
+    ],
+    [
+      -39.52,
+      39.51999999999999
+    ]
+  ],
+  "max_abs_grid_error_xy": [
+    1.4400015258788983,
+    0.4800000000000111
+  ],
+  "anchor_assignment_eligibility": {
+    "Pedestrian": {
+      "parameterization": {
+        "source_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.3358986467123032,
+            0.43829600512981415,
+            0.5520391821861267
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.021868560835719114,
+              0.06852869689464569
+            ],
+            [
+              0.10473154485225677,
+              0.1875487118959427
+            ],
+            [
+              0.2263190895318985,
+              0.398299902677536
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 4,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.01790936104953289,
+            0.8046110570430756,
+            0.9995930194854736
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        },
+        "swap_xy_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.33593920469284055,
+            0.4383573532104492,
+            0.5520694434642792
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.07281336188316345,
+              0.021212881244719033
+            ],
+            [
+              0.19943003356456757,
+              0.08761857450008392
+            ],
+            [
+              0.4097115099430084,
+              0.24729470908641815
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 14,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.027730204164981842,
+            0.5958423614501953,
+            0.9998535513877869
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        }
+      },
+      "gt_count": 3242,
+      "min_pos_iou": 0.2,
+      "shape_upper_below_min": 0,
+      "grid_max_below_min": 0,
+      "grid_max_quantiles": [
+        0.3639286187278679,
+        0.4994533873779809,
+        0.554181385433795,
+        0.6326708125563512,
+        0.7159863403844655,
+        0.7811094566644813,
+        0.9308845298703732
+      ],
+      "dimensions_quantiles": [
+        [
+          0.5077885389328003,
+          0.513703727722168,
+          1.4303242087364196
+        ],
+        [
+          0.6273180544376373,
+          0.6554544568061829,
+          1.6878935098648071
+        ],
+        [
+          0.8328093886375427,
+          0.8186787366867065,
+          1.8592759370803833
+        ]
+      ]
+    },
+    "Cyclist": {
+      "parameterization": {
+        "source_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.3332673817873001,
+            0.4570646733045578,
+            0.5708751440048218
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.03122720494866371,
+              0.01594020053744316
+            ],
+            [
+              0.11831610649824142,
+              0.06392829865217209
+            ],
+            [
+              0.29977911710739136,
+              0.19794653356075287
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 2,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.8731840133666992,
+            0.9963332414627075,
+            0.9998064637184143
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        },
+        "swap_xy_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.33346551954746245,
+            0.4573286175727844,
+            0.5712283790111542
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.6038761138916016,
+              0.6894214510917663
+            ],
+            [
+              0.8506681323051453,
+              0.8303738832473755
+            ],
+            [
+              1.0691514015197754,
+              0.9576246380805971
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 5077,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.018876103684306145,
+            0.08546824753284454,
+            0.48725047707557706
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        }
+      },
+      "gt_count": 5125,
+      "min_pos_iou": 0.2,
+      "shape_upper_below_min": 0,
+      "grid_max_below_min": 0,
+      "grid_max_quantiles": [
+        0.3162814915558164,
+        0.5857658754769733,
+        0.638484788360128,
+        0.7026742856911838,
+        0.7639285407713649,
+        0.8196366097822078,
+        0.9844069116346579
+      ],
+      "dimensions_quantiles": [
+        [
+          0.6076405048370361,
+          1.554198980331421,
+          1.472096848487854
+        ],
+        [
+          0.756019115447998,
+          1.7894575595855713,
+          1.591180443763733
+        ],
+        [
+          0.9676386713981628,
+          2.032290124893189,
+          1.7612893104553227
+        ]
+      ]
+    },
+    "Car": {
+      "parameterization": {
+        "source_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.377792152762413,
+            0.4796832948923111,
+            0.6248384714126587
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.00907172355800867,
+              0.008542503230273724
+            ],
+            [
+              0.046327514573931694,
+              0.05655818432569504
+            ],
+            [
+              0.13393276929855347,
+              0.12293310612440127
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 0,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.9378660321235657,
+            0.9986251592636108,
+            0.9999024271965027
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        },
+        "swap_xy_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.37813307940959934,
+            0.47960905730724335,
+            0.6246210336685181
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.8205544948577881,
+              0.8153243064880371
+            ],
+            [
+              0.9125639796257019,
+              0.8990145325660706
+            ],
+            [
+              1.0284431695938112,
+              1.0124717950820923
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 11030,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.014765365980565548,
+            0.05213510990142822,
+            0.3465573489665985
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        }
+      },
+      "gt_count": 11030,
+      "min_pos_iou": 0.35,
+      "shape_upper_below_min": 0,
+      "grid_max_below_min": 0,
+      "grid_max_quantiles": [
+        0.42268936662014733,
+        0.7708638970661676,
+        0.8039640884474628,
+        0.8395904768897349,
+        0.8824822487474838,
+        0.9159694352320757,
+        0.9822299052928183
+      ],
+      "dimensions_quantiles": [
+        [
+          1.6304881215095521,
+          4.158231735229492,
+          1.481623888015747
+        ],
+        [
+          1.830810308456421,
+          4.521212100982666,
+          1.6332659721374512
+        ],
+        [
+          2.0072550773620605,
+          5.064408779144287,
+          1.9281940460205078
+        ]
+      ]
+    },
+    "Truck": {
+      "parameterization": {
+        "source_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.38043527901172636,
+            0.5716415643692017,
+            0.7770349979400635
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              0.021572351455688477,
+              0.02716250531375409
+            ],
+            [
+              0.10959729552268982,
+              0.29342329502105713
+            ],
+            [
+              0.1999417394399643,
+              0.5715051889419556
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 99,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.9951979517936707,
+            0.9991448521614075,
+            0.9998935580253601
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        },
+        "swap_xy_sizes": {
+          "first128_exact_anchor_iou_quantiles": [
+            0.3805379092693329,
+            0.5723231136798859,
+            0.7766165673732758
+          ],
+          "absolute_log_xy_quantiles": [
+            [
+              1.2527188062667847,
+              0.9493263363838196
+            ],
+            [
+              1.3924517631530762,
+              1.3261512517929077
+            ],
+            [
+              1.5422449111938477,
+              1.963443636894226
+            ]
+          ],
+          "max_abs_log_xy_over_point7": 3632,
+          "abs_sin_yaw_gradient_at_zero_quantiles": [
+            0.014137945137917995,
+            0.04055098816752434,
+            0.09709040075540543
+          ],
+          "note": "best-overlap eligible template, no GT competition; gradient proxy assumes zero yaw residual prediction"
+        }
+      },
+      "gt_count": 3632,
+      "min_pos_iou": 0.35,
+      "shape_upper_below_min": 92,
+      "grid_max_below_min": 92,
+      "grid_max_quantiles": [
+        0.14126235927571718,
+        0.4649264983419739,
+        0.561943665737387,
+        0.6616062302075424,
+        0.8604313751202637,
+        0.8946620942139252,
+        0.9850219821089229
+      ],
+      "dimensions_quantiles": [
+        [
+          2.301568031311035,
+          6.873355865478516,
+          2.2967123985290527
+        ],
+        [
+          2.673487424850464,
+          10.018940925598145,
+          3.70955228805542
+        ],
+        [
+          3.0744216442108154,
+          18.949352264404297,
+          4.278343200683594
+        ]
+      ]
+    }
+  },
+  "quality_counterexample": {
+    "legacy_target": 1.0,
+    "exact_containment_iou": 0.125,
+    "assigned_positive_focal_target": 1.0
+  },
+  "nearest_iou_parity": "passed for first <=128 GT of each class/slot/rotation",
+  "limitations": [
+    "No AP measurement; no source forward; no gradient training.",
+    "Parameterization quantiles include all GT, even ineligible ones; not empirical training-label counts.",
+    "Exact anchor-IoU examples use only first <=128 GT per class, not a full-set estimate.",
+    "Below-min is guaranteed ineligible only at unaugmented geometry under this class-slot assignment.",
+    "Above-min does not imply assignment: GT competition may remove candidates.",
+    "No proof that anchor drift or eligibility alone causes observed raw errors.",
+    "Training augmentation can change shape eligibility.",
+    "Size-swap comparison proves encoding differences, not AP causality; no change to source config."
+  ]
+}

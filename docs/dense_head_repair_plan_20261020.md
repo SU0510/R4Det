@@ -6,13 +6,15 @@
 
 ## 本次独立证据，不用历史结论替代源码
 
-运行工具 `tools/probe_dense_head_contract.py`；报告 `/data/lurui/work_dirs/dense_head_contract_cpu_20261020/report.json`。冻结 source `/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source`；config 为 GPMSF armA dense BPTT1 source 的落盘配置。配置、训练标注和五个源码文件 SHA 均在报告中。未修改 source，未占用 GPU，未训练。
+运行工具 `tools/probe_dense_head_contract.py`；**修正后**报告 `/data/lurui/work_dirs/dense_head_contract_cpu_20261020/report_legacy.json`（仓库副本 `docs/evidence/dense_head_contract_cpu_20261021_legacy.json`）。冻结 source `/data/lurui/work_dirs/pre_nms_safe_parallel_20261019/source`；config 为 GPMSF armA dense BPTT1 source 的落盘配置。配置、训练标注和七个源码文件 SHA 均在报告中。未修改 source，未占用 GPU，未训练。
+
+> 2026-10-21 更正：初版报告没有在导入 box structure 前启用 `training_old_version.use_old_version()`，因此用了新 Box3DMode 分支，GT 的 local x/y 被对调。下文的尺寸顺序、residual 和梯度数字均以修正后的 legacy 报告为准；初版报告只保留为错误证据链。
 
 1. source 的 legacy quality 为 `exp(-xy_error / gt_xy_diagonal)`，不看预测尺寸、z、yaw；中心和 bottom-z 相同、三维尺寸全翻倍，target=1 而真实包含关系 IoU=0.125。所有类别都受此缺陷影响；小类较宽松评测不等于机制正确。
 2. source 分类为二值 FocalLoss，分配为正的框都使用类别目标1，不对 decoded 几何质量负责。legacy source 推理不使用 quality，不能把其当前低分现象归因于 legacy quality 参与排序。
-3. `get_ann_info` 实际转换后，GT 前两维为局部 x/y size。Car 中位数 `[4.5212,1.8308]`；Truck `[10.0189,2.6735]`。source size `[1.84,4.56]` / `[2.66,10.76]`，而不是对应顺序。两种 rotation 允许物理近似等价框，因此这不是不能表达长车，而是参数化/分配与回归坐标不一致。
-4. 全部未增强 train：5706帧、23029个 xy 范围内四类 GT。为每个 GT 选本类模板的 nearest-BEV 最大 overlap（不考虑 GT 竞争），编码再 decode 通过。Car 原参数化 abs(log xy residual) 中位数 `[0.8990,0.9126]`，交换模板 xy 后 `[0.0566,0.0463]`；Truck `[1.3262,1.3925]` 对 `[0.2934,0.1096]`。这是训练目标困难度证据，不是 learned error 或 AP 因果证明。
-5. 同一选择下，正弦 yaw 残差在预测 residual=0 附近的梯度因子 `abs(cos(target_residual))` 中位数：Car `0.0529` 对 `0.9986`，Truck `0.0413` 对 `0.9992`。只描述零预测附近，不描述现有收敛 checkpoint 梯度。前128个/类独立 float64 几何显示两参数化 anchor 的实际 IoU 分布近似相同；nearest-BEV overlap 全集相同。近似来自 rotation=1.57 而非精确 pi/2。
+3. 在真实训练 legacy 约定下，GT 前两维为局部 x/y size：Cyc 中位数 `[0.7560,1.7895]`、Car `[1.8308,4.5212]`、Truck `[2.6735,10.0189]`。source sizes `[0.78,1.77]` / `[1.84,4.56]` / `[2.66,10.76]` 已经与 GT tensor 顺序一致；Ped 的 `[0.60,0.80]` 也接近 GT `[0.6273,0.6555]`。因此 Car/Truck/Cyc 不存在需要交换 local xy 的 source 参数化错误。
+4. 全部未增强 train：5706帧、23029个 xy 范围内四类 GT。为每个 GT 选本类模板的 nearest-BEV 最大 overlap（不考虑 GT 竞争），编码再 decode 通过。legacy 下 source abs(log xy residual) 中位数为 Cyc `[0.1183,0.0639]`、Car `[0.0463,0.0566]`、Truck `[0.1096,0.2934]`；交换 xy 后恶化到 `[0.8507,0.8304]`、`[0.9126,0.8990]`、`[1.3925,1.3262]`。相对误差超过 0.7 的 GT 数也从 Cyc/Car/Truck `2/0/99` 增至 `5077/11030/3632`。这是训练目标困难度证据，不是 learned error 或 AP 因果证明。
+5. 同一选择下，正弦 yaw 残差在预测 residual=0 附近的梯度因子 `abs(cos(target_residual))` 中位数：legacy source 为 Ped/Cyc/Car/Truck `0.8046/0.9963/0.9986/0.9991`，交换 xy 后为 `0.5958/0.0855/0.0521/0.0406`。只描述零预测附近，不描述现有收敛 checkpoint 梯度。前128个/类独立 float64 几何显示 source 与交换参数的 exact anchor-IoU 中位数近似相同（Car `0.4797` 对 `0.4796`），因为 rotation=1.57 可交换长宽；不能拿近似 IoU 抵消 residual/地理轴已明显错位的事实。Truck 仍有 92/3632 GT 在中心最优时低于 `min_pos_iou=.35`，该结论不受本次 box 约定修正影响。
 6. source 最终 head 特征 `[C,248,216]` 是 `[C,y,x]`，不能因中间 RSSM 使用 `[x,y]` 就误用 `x_major=True`。head 原 anchors endpoint x0..70.4、y-40..40；实际 feature cell center x0.16..68.96、y-39.52..39.52，最大偏移 `[1.44,0.48]m`。偏移不是已证明的系统预测残差，网络可部分补偿；必须训练验证，不能直接替换旧 checkpoint 的 decode grid。
 7. 未增强 train Truck 92/3632（2.53%）即使中心最优也低于 min_pos_iou=.35；其他类0。不是大部分 Truck 都无正样本资格；不应先开展动态分配/anchor 模板搜索。大于阈值不等于实际分配，仍受 GT 竞争影响；增强也会改变结果。
 8. 已有 cache 一个实际 record 的 `observation.bev` 是 `[256,248,216] float16`，支持不用重跑 RSSM 的 head 训练；现有544帧只是筛选子集，不足以替代完整 train 正式训练。
@@ -22,7 +24,7 @@
 ### G：修复 raw head 的参数化与几何监督
 
 - 冻结 backbone/fusion/RSSM；只训练 head，使用 head 输入 BEV 缓存，不使用 post-NMS 筛选样本。训练和验证都对完整 dense anchors 解码。
-- 将 Cyc/Car/Truck anchor size 写成实际 box tensor 的局部 x/y 维顺序；Ped 先不改。保留两方向、slot数量、类映射，不增模板。dataset 不按 anchor 修改 GT。
+- 保留 source 的 Cyc/Car/Truck anchor sizes；legacy 探针证明它们已经是实际 box tensor 的局部 x/y 顺序。Ped 也不改。保留两方向、slot数量、类映射，不增模板。dataset 不按 anchor 修改 GT。不要使用已作废的 `TJ4D-R4Det_dense_head_g_geomfix_20261020.py` 尺寸交换配置；新配置为 `TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
 - anchor 使用原 feature 的 `[y,x]` 布局、真实 extent、cell centers；不要使用中间 RSSM `[x,y]` 布局。旧模型原输出保留，改动在新 head 中训练。
 - 回归保留 encoded SmoothL1（提供不相交框的梯度），增加 decoded rotated 3D IoU loss 提供尺度/高度/yaw联合几何目标。质量 target 必须 detach，而几何 loss 不得 detach。
 - decoded box 是 bottom-z；微分 3D IoU kernel 若要求 center-z，先 `z_center=z_bottom+h/2`，不得直接复用现有 wrapper 当正确。先用解析包含关系、不同高度/旋转框和有限差分验证梯度。不能把 no_grad quality helper 当回归 loss。
