@@ -125,6 +125,15 @@
 
 ## 方法探索
 
+### Dense-head corrected G matched 实验（静态审查已关闭，待执行）
+
+- [ ] **以 `e95971c0166af95b9f94a03c587c59d432af3bde` 为 C0/G 共同源码基点跑 matched 对照**（训练记录 §141.5）。
+  - 关闭边界：当前配置下，已发现的数据流与几何契约问题完成静态实现及定向回归闭环，具备进入实验阶段的条件。该结论**不证明** corrected G 提高 AP、短期 head-only 训练足以适应新 anchor 网格，或修复后模型可直接与旧源码历史结果比较；这些只由 matched 实验回答。
+  - 固定项：C0/G 必须共用同一 checkpoint、同一 producer、同一评估范围、同一数据顺序和同一训练预算；不得在不同源码快照或不同 eval contract 下拼接结论。
+  - 启动检查：corrected G 的 runtime smoke 用于实验启动前确认接线/运行事实，不属于静态审查未完成项，也不能替代 matched AP 对照。
+  - 交付：C0/G 完整逐 epoch 曲线、实际窗口均值及样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
+
+
 ### 结构级候选池（2026-10-13 核验；训练记录 §89/§90）
 
 > 完整结构、hypothesis、风险与消融：`docs/rssm_architecture_options_20261013.md`。

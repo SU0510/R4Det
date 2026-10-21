@@ -27504,3 +27504,18 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 
 - 当前配置下，GP-MSF native FPN 与 predicted-depth 的坐标契约已完成源码、实际路径和回归测试闭环；corrected G 的 legacy 非轴对齐 IoU 数值/梯度门禁已通过。
 - 下一步按既定计划进入固定同一源码快照的 matched C0/G 实验，不再扩大静态审查范围。
+
+
+### 141.5 静态审查关闭边界与 matched C0/G 执行契约
+
+- **共同源码基点**：`e95971c0166af95b9f94a03c587c59d432af3bde`。后续 C0/G 固定使用该 commit 的代码与评估实现；本节之后的纯文档更新不改变该实验源码基点。
+- **关闭边界**：当前配置下，已发现的数据流与几何契约问题完成静态实现及定向回归闭环，具备进入实验阶段的条件。
+- 该结论**不等于**已经证明：
+  - corrected G 会提高 AP；
+  - 短期 head-only 训练足以让 head 适应新的 anchor 网格；
+  - 修复后的模型性能可以直接与旧源码下的历史结果比较。
+- 上述三项只由后续 matched 实验回答，不再作为继续静态审查的理由。
+- **matched 固定项**：C0/G 必须共用同一份 checkpoint、同一 producer、同一评估范围、同一数据顺序和同一训练预算。若任一条件变化，必须在对应 run 节记录偏离，且不得把结果解释为 corrected-G 的单变量 AP 因果。
+- **runtime smoke 边界**：corrected G 的 runtime smoke 属于实验启动检查，用于确认加载、冻结、前向/反向和评估接线；它不影响本轮静态审查关闭，也不能替代正式 matched AP 对照。
+- **独立复核记录**：用户侧在 `e95971c0166af95b9f94a03c587c59d432af3bde` 上确认工作树干净、提交差异的 `git diff --check` 通过；`157/157` 运行结果引用 §141.2 的报告，用户未再次独立复跑。该独立复核未修改文件，也未新增 commit。
+- **交付要求**：C0/G 完成后必须按统一口径记录完整逐 epoch 曲线、实际窗口均值与样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
