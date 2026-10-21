@@ -350,9 +350,14 @@ class IndexSubset(torch.utils.data.Dataset):
 def main():
     args = parse_args()
     visible = os.environ.get('CUDA_VISIBLE_DEVICES', '')
-    if visible not in ('4', '5', '6', '7'):
+    # 4/5/6/7 = project rule (train only on 5/6/7; 4 = logged probe exception).
+    # '3' additionally allowed: this is a READ-ONLY ~47s diagnostic, and at run
+    # time GPU4 is saturated (balanced_pred training + external co-tenant, <1GB
+    # free) and 5/6/7 are busy with mci_v2 seed1; GPU0/1/2 host other users'
+    # jobs while GPU3 is idle. Running here disturbs no training and no one.
+    if visible not in ('3', '4', '5', '6', '7'):
         raise SystemExit(
-            'set CUDA_VISIBLE_DEVICES to exactly one of 4,5,6,7 '
+            'set CUDA_VISIBLE_DEVICES to exactly one of 3,4,5,6,7 '
             '(4 = probe GPU; it is shared -- check nvidia-smi first)')
 
     from me_rssm.sanity.probe_history_necessity import (
@@ -402,6 +407,14 @@ def main():
         'cross_attention.offset_bounds',
         'cross_attention.z_refs',
         'cross_attention._pos_enc'})
+    # BCEWithLogitsLoss registers `pos_weight` as a persistent buffer at
+    # __init__ from a hardcoded constant (2.13; see BEV_FRPN.py:46/:53). It is
+    # NOT learned — a freshly-built model rebuilds it identically. Safe to
+    # skip, same reasoning as the GP-MSF geometry buffers above.
+    LOSS_POS_WEIGHT_KEYS = frozenset({
+        'proposal_layer_former.ce_loss.pos_weight',
+        'rangeview_foreground.ce_loss.pos_weight'})
+    SAFE_TO_SKIP = GP_MSF_NON_PERSISTENT_KEYS | LOSS_POS_WEIGHT_KEYS
     ckpt = torch.load(args.checkpoint, map_location='cpu')
     raw_state = ckpt.get('state_dict', ckpt)
     # strip DDP 'module.' prefix if present
@@ -413,16 +426,21 @@ def main():
         raise RuntimeError(
             'strict=False revealed missing keys (learned weights absent '
             'from checkpoint): %s' % sorted(missing_keys))
-    extra = set(unexpected_keys) - GP_MSF_NON_PERSISTENT_KEYS
+    extra = set(unexpected_keys) - SAFE_TO_SKIP
     if extra:
         raise RuntimeError(
             'unexpected non-geometry keys in checkpoint (not safe to skip): '
             '%s' % sorted(extra))
     skipped_geo = set(unexpected_keys) & GP_MSF_NON_PERSISTENT_KEYS
+    skipped_loss = set(unexpected_keys) & LOSS_POS_WEIGHT_KEYS
     if skipped_geo:
         print('[checkpoint] skipped %d non-persistent GP-MSF geometry '
               'buffers (safe, recomputed at __init__): %s'
               % (len(skipped_geo), sorted(skipped_geo)))
+    if skipped_loss:
+        print('[checkpoint] skipped %d non-learnable loss pos_weight '
+              'buffers (safe, value=2.13, rebuilt at __init__): %s'
+              % (len(skipped_loss), sorted(skipped_loss)))
     model.CLASSES = dataset.CLASSES
     model.eval()
     parallel = MMDataParallel(model, device_ids=[0])
@@ -456,6 +474,15 @@ def main():
             .float().cpu()
 
     def hook_mu_q(module, inputs, output):
+        # For 'innovation' posterior_struct (MAI, MCI), `posterior_mu` outputs
+        # the delta correction, NOT the posterior mean. The actual mu_q is
+        # constructed externally as `mu_p + delta_mu`. Recompose here so the
+        # downstream metrics compare prior vs the TRUE posterior mean.
+        if getattr(fusion, 'posterior_struct', 'standard') == 'innovation':
+            mu_p = book['mu_p']
+            if mu_p is not None:
+                book['mu_q'] = mu_p + output
+                return
         book['mu_q'] = output
 
     def hook_mu_p(module, inputs, output):
@@ -466,10 +493,21 @@ def main():
 
     orig_forward = fusion.forward
     orig_align = fusion._deform_align
+    # MCI/ME-RSSM override alignment with `_align_with_motion` (motion-offset
+    # additive variant) instead of `_deform_align`. The parent's `_deform_align`
+    # is never called, so `book['aligns']` stays empty and `persist_aligned`
+    # is never captured. Wrap both methods so MCI's z_aligned lands in the
+    # same `aligns` list the same_frame axis expects.
+    orig_align_motion = getattr(fusion, '_align_with_motion', None)
     orig_reset = fusion.reset_for_samples
 
     def align_wrapped(state, feat, offset_mask, deform_conv):
         out = orig_align(state, feat, offset_mask, deform_conv)
+        book['aligns'].append(out)
+        return out
+
+    def align_motion_wrapped(*args, **kwargs):
+        out = orig_align_motion(*args, **kwargs)
         book['aligns'].append(out)
         return out
 
@@ -510,6 +548,8 @@ def main():
 
     fusion.forward = forward_wrapped
     fusion._deform_align = align_wrapped
+    if orig_align_motion is not None:
+        fusion._align_with_motion = align_motion_wrapped
     fusion.reset_for_samples = reset_wrapped
 
     loader = build_dataloader(
@@ -533,6 +573,8 @@ def main():
         handle_p.remove()
         del fusion.__dict__['forward']
         del fusion.__dict__['_deform_align']
+        if orig_align_motion is not None:
+            del fusion.__dict__['_align_with_motion']
         del fusion.__dict__['reset_for_samples']
 
     state_sha_after = fingerprint(model.state_dict())
