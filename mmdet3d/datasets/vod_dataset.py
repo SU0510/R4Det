@@ -397,11 +397,6 @@ class VoDDataset(Custom3DDataset):
         """
 
 
-        num_samples_to_print = min(1, len(outputs))
-        for i, sample_output in enumerate(outputs[:num_samples_to_print]):
-            pts_bbox_data = sample_output['pts_bbox']
-            boxes = pts_bbox_data['boxes_3d']
-            boxes_tensor = boxes.tensor
         if pklfile_prefix is None:
             tmp_dir = tempfile.TemporaryDirectory()
             pklfile_prefix = osp.join(tmp_dir.name, 'results')
@@ -619,10 +614,11 @@ class VoDDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
-            if not pklfile_prefix.endswith(('.pkl', '.pickle')):
-                out = f'{pklfile_prefix}.pkl'
-            mmcv.dump(det_annos, out)
-            print(f'Result is saved to {out}.')
+            pklfile_path = (
+                pklfile_prefix if pklfile_prefix.endswith(('.pkl', '.pickle'))
+                else f'{pklfile_prefix}.pkl')
+            mmcv.dump(det_annos, pklfile_path)
+            print(f'Result is saved to {pklfile_path}.')
 
         return det_annos
 
@@ -705,14 +701,9 @@ class VoDDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
-            # save file in pkl format
-            #pklfile_path = (
-            #    pklfile_prefix[:-4] if pklfile_prefix.endswith(
-            #        ('.pkl', '.pickle')) else pklfile_prefix)
-            if not pklfile_prefix.endswith(('.pkl', '.pickle')):
-                pklfile_path = f'{pklfile_prefix}.pkl'
-            else:
-                pklfile_path = pklfile_prefix
+            pklfile_path = (
+                pklfile_prefix if pklfile_prefix.endswith(('.pkl', '.pickle'))
+                else f'{pklfile_prefix}.pkl')
             mmcv.dump(det_annos, pklfile_path)
 
         if submission_prefix is not None:
@@ -725,7 +716,7 @@ class VoDDataset(Custom3DDataset):
                 with open(cur_det_file, 'w') as f:
                     bbox = anno['bbox']
                     loc = anno['location']
-                    dims = anno['dimensions'][::-1]  # lhw -> hwl
+                    dims = anno['dimensions']  # 2D detections are already hwl
                     for idx in range(len(bbox)):
                         print(
                             '{} -1 -1 {:4f} {:4f} {:4f} {:4f} {:4f} {:4f} '
@@ -786,8 +777,9 @@ class VoDDataset(Custom3DDataset):
         scores = box_dict['scores_3d']
         labels = box_dict['labels_3d']
         sample_idx = info['image']['image_idx']
-        # TODO: remove the hack of yaw
-        box_preds.tensor[:, -1] = box_preds.tensor[:, -1] - np.pi
+        # Predictions already contain the direction-classifier result. Keep
+        # the full heading and only normalize it; subtracting pi here mirrors
+        # an obsolete half-heading decode and exports every box backwards.
         box_preds.limit_yaw(offset=0.5, period=np.pi * 2)
 
         if len(box_preds) == 0:

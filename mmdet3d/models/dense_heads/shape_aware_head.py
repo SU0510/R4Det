@@ -209,7 +209,8 @@ class ShapeAwareHead(Anchor3DHead):
                 box_code_size=self.box_code_size,
                 in_channels=self.in_channels,
                 shared_conv_channels=task['shared_conv_channels'],
-                shared_conv_strides=task['shared_conv_strides'])
+                shared_conv_strides=task['shared_conv_strides'],
+                use_direction_classifier=self.use_direction_classifier)
             self.heads.append(build_head(branch))
             cls_ptr += task['num_class']
 
@@ -360,11 +361,14 @@ class ShapeAwareHead(Anchor3DHead):
             num_total_pos + num_total_neg if self.sampling else num_total_pos)
 
         # num_total_samples = None
+        dir_cls_inputs = (
+            dir_cls_preds if dir_cls_preds is not None
+            else [None] * len(cls_scores))
         losses_cls, losses_bbox, losses_dir = multi_apply(
             self.loss_single,
             cls_scores,
             bbox_preds,
-            dir_cls_preds,
+            dir_cls_inputs,
             labels_list,
             label_weights_list,
             bbox_targets_list,
@@ -399,7 +403,8 @@ class ShapeAwareHead(Anchor3DHead):
             list[tuple]: Prediction resultes of batches.
         """
         assert len(cls_scores) == len(bbox_preds)
-        assert len(cls_scores) == len(dir_cls_preds)
+        assert (dir_cls_preds is None
+                or len(cls_scores) == len(dir_cls_preds))
         num_levels = len(cls_scores)
         assert num_levels == 1, 'Only support single level inference.'
         device = cls_scores[0].device
@@ -416,9 +421,10 @@ class ShapeAwareHead(Anchor3DHead):
             bbox_pred_list = [
                 bbox_preds[i][img_id].detach() for i in range(num_levels)
             ]
-            dir_cls_pred_list = [
-                dir_cls_preds[i][img_id].detach() for i in range(num_levels)
-            ]
+            dir_cls_pred_list = (
+                [dir_cls_preds[i][img_id].detach()
+                 for i in range(num_levels)]
+                if dir_cls_preds is not None else [None] * num_levels)
 
             input_meta = input_metas[img_id]
             proposals = self.get_bboxes_single(cls_score_list, bbox_pred_list,
@@ -464,8 +470,14 @@ class ShapeAwareHead(Anchor3DHead):
         for cls_score, bbox_pred, dir_cls_pred, anchors in zip(
                 cls_scores, bbox_preds, dir_cls_preds, mlvl_anchors):
             assert cls_score.size()[-2] == bbox_pred.size()[-2]
-            assert cls_score.size()[-2] == dir_cls_pred.size()[-2]
-            dir_cls_score = torch.max(dir_cls_pred, dim=-1)[1]
+            if dir_cls_pred is not None:
+                assert cls_score.size()[-2] == dir_cls_pred.size()[-2]
+                dir_cls_score = torch.max(dir_cls_pred, dim=-1)[1]
+            else:
+                # Without a direction classifier, decode every box with the
+                # zero direction bin rather than dereferencing None.
+                dir_cls_score = bbox_pred.new_zeros(
+                    bbox_pred.shape[0], dtype=torch.long)
 
             if self.use_sigmoid_cls:
                 scores = cls_score.sigmoid()
@@ -506,8 +518,11 @@ class ShapeAwareHead(Anchor3DHead):
                                        cfg, mlvl_dir_scores)
         bboxes, scores, labels, dir_scores = results
         if bboxes.shape[0] > 0:
+            # get_direction_target always splits the full heading at
+            # dir_offset, independently of dir_limit_offset.  Decoding must
+            # use the same zero offset or the two direction bins are swapped.
             dir_rot = limit_period(bboxes[..., 6] - self.dir_offset,
-                                   self.dir_limit_offset, np.pi)
+                                   0, np.pi)
             bboxes[..., 6] = (
                 dir_rot + self.dir_offset +
                 np.pi * dir_scores.to(bboxes.dtype))

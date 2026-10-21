@@ -25,32 +25,34 @@ class CreateDepthFromRaDAR:
         img_metas['lidar2img'] = img_metas['lidar2img'] @ np.linalg.inv(img_metas['lidar_aug_matrix'])
         lidar2img = img_metas['lidar2img']
 
-        radar_depth = np.zeros((H, W))
+        radar_depth = np.full((H, W), np.inf, dtype=np.float32)
         radar_point = results['points'].tensor.numpy()[:, :3]
 
         # Apply the lidar to image transformation
         pts_hom = np.concatenate((radar_point, np.ones((radar_point.shape[0], 1))), axis=1)  # Convert to homogeneous coordinates
         img_pts = np.matmul(lidar2img, pts_hom.T).T  # Apply transformation
-        np.save('lidar2img.npy', lidar2img)
-        np.save('pts_hom.npy', pts_hom)
         depth = img_pts[:, 2]
 
-        img_pts[:, :2] = img_pts[:, :2] / img_pts[:, 2:3]  # Convert back to Cartesian coordinates
-        pts_hom_T = np.ascontiguousarray(pts_hom.T)
+        valid_depth = (np.isfinite(depth) & (depth > self.filter_min)
+                       & (depth < self.filter_max))
+        with np.errstate(divide='ignore', invalid='ignore'):
+            uv = img_pts[:, :2] / depth[:, None]
 
+        # Filter points that are within the image boundaries. Compute
+        # validity before division so invalid points cannot create NaN/inf
+        # coordinates that later get cast to indices.
+        valid_mask = valid_depth & np.isfinite(uv).all(axis=1)
+        valid_mask &= ((uv[:, 0] >= 0) & (uv[:, 0] < W)
+                       & (uv[:, 1] >= 0) & (uv[:, 1] < H))
+        uv = uv[valid_mask]
+        depth_values = depth[valid_mask]
+        x_indices = np.floor(uv[:, 0]).astype(int)
+        y_indices = np.floor(uv[:, 1]).astype(int)
 
-        # Filter points that are within the image boundaries
-        valid_mask = (img_pts[:, 0] >= 0) & (img_pts[:, 0] < W) & (img_pts[:, 1] >= 0) & (img_pts[:, 1] < H)
-        valid_mask = valid_mask & (img_pts[:, 2]>self.filter_min) & (img_pts[:, 2]<self.filter_max)
-        if np.sum(~valid_mask) > 0:
-            filtered_out_depths = img_pts[~valid_mask, 2]
-        img_pts = img_pts[valid_mask]
-        # Extract the depth values and update the depth image
-        depth_values = img_pts[:, 2]
-        x_indices = np.floor(img_pts[:, 0]).astype(int)
-        y_indices = np.floor(img_pts[:, 1]).astype(int)
-
-        radar_depth[y_indices, x_indices] = depth_values
+        # A radar return is a surface sample: when several returns fall in the
+        # same pixel, retain the nearest one deterministically.
+        np.minimum.at(radar_depth, (y_indices, x_indices), depth_values)
+        radar_depth[~np.isfinite(radar_depth)] = 0.0
         results['radar_depth'] = radar_depth
 
         #exit(0)

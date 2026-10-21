@@ -357,6 +357,22 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
                   (yi >= -0.5 - eps) & (yi <= h - 0.5 + eps))
         return torch.stack([grid_x, grid_y], dim=-1), inside
 
+    @staticmethod
+    def _grid_from_image_pixels(uv, size_hw):
+        """OpenCV pixel coordinates -> grid for ``align_corners=False``.
+
+        Pixel ``i`` has its centre at coordinate ``i`` and occupies
+        ``[i, i + 1)``; ``grid_sample`` places pixel centres at
+        ``2 * (i + 0.5) / size - 1``.  Omitting the half-pixel term samples
+        the boundary between adjacent pixels and bilinearly contaminates an
+        otherwise exact projection.
+        """
+        h, w = int(size_hw[0]), int(size_hw[1])
+        return torch.stack([
+            2.0 * (uv[..., 0] + 0.5) / float(w) - 1.0,
+            2.0 * (uv[..., 1] + 0.5) / float(h) - 1.0,
+        ], dim=-1)
+
     # ------------------------------------------------------------------
     # shared geometry helpers (the dense chunk path and the active-cell
     # selection must see *bit-identical* masks, so both call these)
@@ -670,13 +686,15 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         lv_val, lv_score = [], []
         for s in range(self.image_num_levels):
             feat = ctx['img_src'][s]                     # (B*Hd*N,dk,h,w)
-            stride = self.image_level_strides[s]
-            # u normalises by the feature width, v by the *height* (480x640
-            # levels are not square, so a single divisor would skew every read)
-            grid = torch.stack([
-                2.0 * grid_uv[..., 0] / float(stride * feat.shape[-1]) - 1.0,
-                2.0 * grid_uv[..., 1] / float(stride * feat.shape[-2]) - 1.0,
-            ], dim=-1)
+            # `grid_uv` is in the full image's pixel-index coordinate system,
+            # while `feat` is a stride-s feature map.  Convert a full-image
+            # coordinate to the feature-map coordinate before applying the
+            # align_corners=False half-pixel rule; passing the full-resolution
+            # uv directly with a 60x80/120x160 map clamps almost every sample
+            # to the right/bottom border.
+            feat_uv = (grid_uv / float(self.image_level_strides[s])
+                       - 0.5)
+            grid = self._grid_from_image_pixels(feat_uv, feat.shape[-2:])
             sampled = self._sample_map(feat, grid, cam_mask).view(b, hd, n_views, mc, dk)
             agg = (sampled * cam_mask.view(b, hd, n_views, mc, 1).to(dtype)).sum(dim=2) / denom
             keyed = _head_linear(self.key_img, agg).view(b, hd, qc, k, n_h, dk)
@@ -696,9 +714,10 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         # predicted-depth descriptor: projected depth vs expected depth / entropy
         if ctx['depth_stats'] is not None:
             stats = ctx['depth_stats']                                  # (B*N,2,hd,wd)
-            gu = 2.0 * grid_uv[..., 0] / (stats.shape[-1] * self.depth_downsample) - 1.0
-            gv = 2.0 * grid_uv[..., 1] / (stats.shape[-2] * self.depth_downsample) - 1.0
-            gd = torch.stack([gu, gv], dim=-1)
+            # The predicted-depth map is also downsampled; convert from
+            # full-image coordinates before applying the half-pixel rule.
+            depth_uv = (grid_uv / float(self.depth_downsample) - 0.5)
+            gd = self._grid_from_image_pixels(depth_uv, stats.shape[-2:])
             # the same depth map serves every head: tile it into the (B,Hd,N)
             # order of ``cam_mask``/``grid_uv`` instead of reordering the grid
             stats_h = (stats.view(b, n_views, *stats.shape[1:])

@@ -5,6 +5,7 @@ from mmdet.core.bbox.builder import BBOX_ASSIGNERS
 
 @BBOX_ASSIGNERS.register_module()
 class SemanticGuidedAssigner(MaxIoUAssigner):
+    supports_bev_semantic_mask = True
     """
     根据MaxIoU和来自2D proposal的BEV语义掩码，为Anchor分配GT。
     """
@@ -30,7 +31,10 @@ class SemanticGuidedAssigner(MaxIoUAssigner):
             return assign_result
 
 
-        anchor_centers = bboxes.gravity_center[:, :2].to(bev_semantic_mask.device)  # xy
+        if isinstance(bboxes, torch.Tensor):
+            anchor_centers = bboxes[:, :2].to(bev_semantic_mask.device)  # xy
+        else:
+            anchor_centers = bboxes.gravity_center[:, :2].to(bev_semantic_mask.device)  # xy
 
         # LiDAR坐标转换为BEV坐标
         pc_range = self.point_cloud_range.to(anchor_centers.device)
@@ -39,13 +43,20 @@ class SemanticGuidedAssigner(MaxIoUAssigner):
         scale_x = grid_size[0] / (pc_range[3] - pc_range[0])
         scale_y = grid_size[1] / (pc_range[4] - pc_range[1])
 
-        grid_x = ((anchor_centers[:, 0] - pc_range[0]) * scale_x).long()
-        grid_y = ((anchor_centers[:, 1] - pc_range[1]) * scale_y).long()
-        grid_x = torch.clamp(grid_x, 0, grid_size[0] - 1)
-        grid_y = torch.clamp(grid_y, 0, grid_size[1] - 1)
+        inside_x = ((anchor_centers[:, 0] >= pc_range[0]) &
+                    (anchor_centers[:, 0] < pc_range[3]))
+        inside_y = ((anchor_centers[:, 1] >= pc_range[1]) &
+                    (anchor_centers[:, 1] < pc_range[4]))
+        grid_x = torch.clamp(
+            torch.floor((anchor_centers[:, 0] - pc_range[0]) * scale_x).long(),
+            0, grid_size[0] - 1)
+        grid_y = torch.clamp(
+            torch.floor((anchor_centers[:, 1] - pc_range[1]) * scale_y).long(),
+            0, grid_size[1] - 1)
 
 
-        is_in_semantic_region = bev_semantic_mask[grid_y, grid_x] > 0.5
+        is_in_semantic_region = (inside_x & inside_y &
+                                 (bev_semantic_mask[grid_y, grid_x] > 0.5))
 
         assigned_gt_inds = assign_result.gt_inds
 
