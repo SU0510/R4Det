@@ -5,7 +5,7 @@
 > 移入时的原始记录与出处、不再作为待办；如与训练记录冲突，以 `docs/training_runs_full.md` 为准
 > （统一记录口径见该文件顶部）。
 
-## 训练启动前必查（硬性两条，2026-10-16 起）
+## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 
 任何新训练启动前必须同时满足下面两条；缺一条即视为**配方不合规**，结论不得与既有曲线直接混拼，偏离必须在 `docs/training_runs_full.md` 对应该 run 的节内显式标注。
 
@@ -21,6 +21,11 @@
    `mmdet3d/core/evaluation/kitti_utils/eval.py` 的 sha256 = `af4079a3beee…`（`@numba.jit(nopython=True)`
    已恢复，§104.28）；启动日志须出现 `USING EVAL TOOLS OF TJ4D DATASET`。依据：81/81 AP key 逐位相等、
    阈值翻转 0、argmax 0（§104.28）；`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 6.6–7.5 min。
+
+> **Dense-head C0/G 附加源码硬门（2026-10-21 起）**：唯一修复后源码新基点为
+> `e95971c0166af95b9f94a03c587c59d432af3bde`。C0/G 启动前必须确认实际训练源码与该 commit 的代码/评估实现一致；
+> 后续纯文档 commit 不改变该实验源码基点。C0/G 必须共用这一基点，并在 runtime receipt/run manifest 中记录
+> commit SHA（及可用的 tree SHA）。使用其他源码 commit 或让 C0/G 分属不同基点，均视为 matched 配方不合规。
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
