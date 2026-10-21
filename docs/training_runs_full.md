@@ -1675,6 +1675,55 @@ C 档三目录仍保留 10/4/4 个 `predictions.pkl`、`report.json` 与 feature
 
 ---
 
+#### 17.5.9 第六轮删除：首批完成 run 中间 epoch + B 档作废产物（2026-10-21，68 个路径，38.65 GiB）
+
+触发原因：用户指令「执行第一优先 + B 档」。删除前 `/data` 可用 63 GB（89%）；本轮只处理
+**已停止且证据已落盘**的中间权重与已判定作废的 B 档产物，不动在跑 run，也不动仍被引用的
+`resume_epoch4_bs4.pth`、box-query 派生缓存或论文图。仓库 `configs/ tools/ me_rssm/ tests/`
+中没有查到待删权重的直接路径引用。
+
+**第一优先：五个已停止 run 的中间 epoch（52 个文件，34.00 GiB）**
+
+| run | 运行口径摘要（Overall 3D moderate） | 保留 | 删除 epoch | 释放 |
+|---|---|---|---|---:|
+| `gpmsf_formal24e_dense_bptt1_seed1` | 区间均值 ep12–16 = **40.3346**（n=5）；全轮峰值 = **42.6811@ep17**；best saved = **42.6811@ep17** | ep17（best saved）、ep23（last） | 1–16, 18–22（21 个） | 13.75 GiB |
+| `mci_pred_24e_seed0` | 区间均值 ep12–16 = **40.4694**（n=5）；全轮峰值 = **42.0882@ep15**（无对应权重）；best saved = **41.6185@ep16** | ep8（§136 待补 probe 固定）、ep16（best saved）、ep24（last） | 2, 4, 6, 10, 12, 14, 18, 20, 22（9 个） | 5.95 GiB |
+| `balanced_pred_12e_screen_seed0` | fixed ep12–16 不完整，实际只有 **ep12 n=1 / 42.0326**；全轮峰值 = **42.9290@ep8**；best saved = **42.9290@ep8** | ep8（best saved）、ep12（last） | 1–7, 9–11（10 个） | 6.50 GiB |
+| `balanced_pred_v2_12e_screen_seed0` | fixed ep12–16 不完整，实际只有 **ep12 n=1 / 39.7817**；全轮峰值 = **40.1773@ep9**；best saved = **40.1773@ep9** | ep9（best saved）、ep12（last） | 1–8, 10, 11（10 个） | 6.50 GiB |
+| `head_iou3d_short_20261018` | 实际区间 ep1–4 = **40.1177**（n=4）；全轮峰值 = **40.9426@ep3**；best saved = **40.9426@ep3** | ep3（best saved）、ep4（last） | 1, 2（2 个） | 1.31 GiB |
+
+**B 档：已作废或已被替代的权重 / dump（9 个权重，4.64 GiB）**
+
+| 对象 | 处理依据 | 删除 | 保留 |
+|---|---|---:|---|
+| `gpmsf_ep1_probes` 三个 `epoch_1.pth` | §104.19 三个单变量探针均 VOID，且 §104.20 已定位并为 entrypoint 致因 | 3 个 / 1.97 GiB | `train.log`、`probe_summary.json`、`probes_summary.json` |
+| GP-MSF S0 `gpmsf_450iter/iter_450.pth`、`baseline_450iter/iter_450.pth` | 450-iter wiring 结果已记录，权重可由历史入口重生成 | 2 个 / 1.30 GiB | 训练日志、`phase.json`、`gpmsf_wiring_stats.json` |
+| `lowdim_z_future_consistent_..._INVALID_loss_wiring_bug/epoch_2.pth` | 已标记 INVALID，loss wiring 错误 | 1 个 / 0.54 GiB | 原始失败日志 |
+| `ped_highres_geometry_probe_crop9_3e_seed0/{train,val}_crop9.pt` | 一次性探针输入 dump；结论已写入 `probe_result.json` | 2 个 / 0.20 GiB | `probe_result.json` |
+| `fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/epoch_1.pth` | 已被 §104.20 正式 legacy 入口重启取代，无后续续训依赖 | 1 个 / 0.66 GiB | 日志、runtime receipt、CPU startup audit |
+
+B 档同步删除 7 个仅指向上述已删权重的 `latest.pth` 符号链接，避免留下悬挂链接。
+
+合计 **68 个路径 = 61 个权重文件 + 7 个符号链接，41,497,891,075 bytes / 38.65 GiB**。
+删除前 manifest（大小、mtime_ns、nlink、类型、路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261021_first_plus_B.txt`。删除采用 manifest 显式
+路径 + Python `os.remove`，未用通配删除；删除前 `fuser` 检查 61 个权重均无进程持有，
+候选文件 nlink 均为 1。
+
+删除后复验全部通过：
+
+- 五个 run 的 epoch 集合分别只剩 `{17,23}`、`{8,16,24}`、`{8,12}`、`{9,12}`、`{3,4}`；
+- `latest.pth` 分别正常指向 ep23、ep24、ep12、ep12、ep4；
+- 六个 B 档目录残留 `.pth/.pt` 权重均为 **0**，日志与 JSON 证据仍在；
+- 全仓库 `latest.pth` 悬挂 **0** 个；
+- `/data` 可用 **63 GB → 102 GB（89% → 82%）**；
+- 正在运行的 `fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0` 与
+  `dense_head_e95971c_c0_4e_20261021` 未受影响。
+
+未动：`resume_epoch4_bs4.pth`（仍被脚本引用）、box-query 25.16 GiB 派生缓存、
+9 个早期分支权重（约 10.4 GiB）及全仓库 `figures/`（约 4.94 GiB）。
+`gpmsf_ep1_probes/watch_status.sh` 仍为只读日志 watcher，不持有权重，本轮未处理。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
