@@ -1,11 +1,11 @@
 # Corrected anchor-grid companion for the balanced-pred v2 screen.
 #
-# The already-trained v2 arm used 70.4 m / 40.0 m anchor endpoints while the
-# actual BEV tensor is 216 x 248 cells over 69.12 m / 39.68 m. That legacy
-# generator places centers from 70.4 / 216 = 0.32593 m spacing (and similarly
-# on y), so anchors drift from feature cells by up to ~1.44 m. Keep the v2
-# config immutable as an experiment record; use this derived config for any
-# future run that needs a grid-aligned head.
+# The already-trained v2 arm used 70.4 m / 80.0 m anchor endpoints while the
+# actual BEV tensor is 216 x 248 cells over 69.12 m / 79.36 m. That legacy
+# generator places the 216 x endpoints from 70.4 / 215 = 0.32744 m spacing
+# (and analogously on y), so anchors drift from feature cells by up to ~1.44 m.
+# Keep the v2 config immutable as an experiment record; use this derived config
+# for any future run that needs a grid-aligned head.
 _base_ = './TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2.py'
 
 # Exact model extent. AlignedAnchor3DRangeGenerator places centers at cell
@@ -20,6 +20,9 @@ _base_ = './TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_p
 # prediction filter historically used [0, -40, -3, 70.4, 40, 0]; changing it
 # to the model extent changes which predicted centres enter AP.  Keep that
 # filter fixed so a future C0/aligned comparison isolates the anchor grid.
+# Corrected G and its C0 must also run from the same post-fix source snapshot,
+# including producer, fusion, head, loss, and evaluation code; a frozen producer
+# does not guarantee equivalence across different source revisions.
 model_extent = [0, -39.68, -4, 69.12, 39.68, 2]
 
 model = dict(

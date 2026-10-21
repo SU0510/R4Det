@@ -1986,20 +1986,62 @@ def test_igdr_has_no_instance_mixture_without_any_roi_support():
     assert not torch.equal(partial_out[0, :, 2, 1], rc_bev[0, :, 2, 1])
 
 
-def test_gp_msf_image_grid_samples_the_projected_pixel_centre():
-    from mmdet3d.models.fusion_layers.geometry_multiscale_fusion import (
-        GeometryPairedMultiScaleFusion)
+def test_gp_msf_native_fpn_lattice_origin_matches_actual_backbone():
+    """The configured ResNet50+FPN puts level-cell zero at image pixel zero.
 
-    feat = torch.tensor([[[[0.0, 1.0, 2.0, 3.0]]]])
-    uv = torch.tensor([[[2.0, 0.0]]])
-    grid = GeometryPairedMultiScaleFusion._grid_from_image_pixels(
-        uv, feat.shape[-2:])
-    sampled = GeometryPairedMultiScaleFusion._sample_map(
-        feat, grid, torch.ones((1, 1), dtype=torch.bool))
-    assert sampled.item() == pytest.approx(2.0)
+    A delta-kernel backbone/FPN makes the lattice observable without relying
+    on random weights: an impulse at image pixel (16, 16) must land at P2/P3/P4
+    cells (4, 4)/(2, 2)/(1, 1), i.e. origin 0 and strides 4/8/16.
+    """
+    from mmdet.models.backbones import ResNet
+    from mmdet.models.necks import FPN
+
+    backbone = ResNet(
+        depth=50,
+        num_stages=4,
+        out_indices=(0, 1, 2, 3),
+        norm_cfg=dict(type='BN', requires_grad=False),
+        norm_eval=True,
+        style='caffe')
+    backbone.eval()
+    neck = FPN(
+        in_channels=[256, 512, 1024, 2048],
+        out_channels=8,
+        norm_cfg=dict(type='BN', requires_grad=False),
+        num_outs=5)
+    neck.eval()
+
+    with torch.no_grad():
+        for module in list(backbone.modules()) + list(neck.modules()):
+            if isinstance(module, nn.Conv2d):
+                module.weight.zero_()
+                kh, kw = module.kernel_size
+                module.weight[:, :, kh // 2, kw // 2] = (
+                    1.0 / module.in_channels)
+                if module.bias is not None:
+                    module.bias.zero_()
+            elif isinstance(module, nn.BatchNorm2d):
+                module.running_mean.zero_()
+                module.running_var.fill_(1.0)
+                module.weight.fill_(1.0)
+                module.bias.zero_()
+
+    image = torch.zeros((1, 3, 64, 64))
+    image[0, :, 16, 16] = 1.0
+    with torch.no_grad():
+        features = neck(backbone(image))[:3]
+
+    assert [tuple(f.shape[-2:]) for f in features] == [
+        (16, 16), (8, 8), (4, 4)]
+
+    peaks = []
+    for feature in features:
+        index = int(feature.flatten(2).argmax())
+        peaks.append(divmod(index, feature.shape[-1]))
+    assert peaks == [(4, 4), (2, 2), (1, 1)]
 
 
-def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
+def test_gp_msf_native_image_sampling_uses_origin_and_stride():
     from mmdet3d.models.fusion_layers.geometry_multiscale_fusion import (
         GeometryPairedMultiScaleFusion)
 
@@ -2016,6 +2058,7 @@ def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
         radar_base_shape=(4, 4),
         image_num_levels=1,
         image_level_strides=(2,),
+        image_level_origins=((0.0, 0.0),),
         image_channels=1,
         image_size=(4, 8),
         depth_downsample=2,
@@ -2025,10 +2068,9 @@ def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
     )
     fusion.eval()
 
-    # At stride 2, the centre of source pixels [2, 3] is source coordinate
-    # 2.5 and maps exactly to feature-map cell (row=0, col=1).  The old
-    # u/stride-.5 formula maps 2.5 to feature coordinate .75 and contaminates
-    # the read with the adjacent cell.
+    # A native stride-2 lattice has cell centres at full-image pixel
+    # coordinates 0, 2, 4, 6.  Resize-style ``u + 0.5`` semantics would put
+    # u=2 between cells and contaminate the read.
     feat = torch.zeros((1, 1, 2, 4))
     feat[0, 0, 0, 1] = 1.0
     lidar2img = torch.eye(4)
@@ -2049,18 +2091,110 @@ def test_gp_msf_image_sampling_converts_full_image_uv_to_feature_stride():
     )
     q_ift = torch.zeros(1, 1, 1, 1)
 
-    exact_addr = torch.tensor([[[[[2.5, 0.5]]]]])
+    exact_addr = torch.tensor([[[[[2.0, 0.0]]]]])
     exact, ok, _, _ = fusion._image_terms(ctx, exact_addr, q_ift)
     assert ok.all()
     assert torch.allclose(exact, torch.ones_like(exact))
 
-    # A source coordinate 0.5 px to the right is bilinearly between feature
-    # cells 1 and 2.  This value is 0.75 only with the source-canvas
-    # normalization; the old no-op formula returns 1.0.
-    shifted_addr = torch.tensor([[[[[3.0, 0.5]]]]])
-    shifted, ok, _, _ = fusion._image_terms(ctx, shifted_addr, q_ift)
+    # One source pixel to the right is half a native feature cell.
+    midpoint_addr = torch.tensor([[[[[3.0, 0.0]]]]])
+    midpoint, ok, _, _ = fusion._image_terms(ctx, midpoint_addr, q_ift)
     assert ok.all()
-    assert torch.allclose(shifted, torch.full_like(shifted, 0.75))
+    assert torch.allclose(midpoint, torch.full_like(midpoint, 0.5))
+
+    # A quarter-cell offset must interpolate as 0.75, not snap/extrapolate.
+    quarter_addr = torch.tensor([[[[[2.5, 0.0]]]]])
+    quarter, ok, _, _ = fusion._image_terms(ctx, quarter_addr, q_ift)
+    assert ok.all()
+    assert torch.allclose(quarter, torch.full_like(quarter, 0.75))
+
+
+def test_gp_msf_predicted_depth_sampling_matches_lss_frustum():
+    from mmdet3d.models.fusion_layers.geometry_multiscale_fusion import (
+        GeometryPairedMultiScaleFusion)
+    from mmdet3d.models.img2bev.forward_projection.ViewTransformerLSS import (
+        ViewTransformerLSS)
+
+    image_size = (4, 8)
+    fusion = GeometryPairedMultiScaleFusion(
+        img_channels=1,
+        rad_channels=1,
+        out_channels=1,
+        embed_dim=1,
+        num_heads=1,
+        num_offsets=2,
+        height_refs=(1.0,),
+        radar_level_channels=(1,),
+        radar_level_steps=(1.0,),
+        radar_base_shape=(4, 4),
+        image_num_levels=1,
+        image_level_strides=(2,),
+        image_level_origins=((0.0, 0.0),),
+        image_channels=1,
+        image_size=image_size,
+        depth_downsample=2,
+        bev_shape=(1, 1),
+        query_chunk=0,
+        grad_checkpoint=False,
+    ).eval()
+
+    lss = ViewTransformerLSS(
+        grid_config=dict(
+            xbound=[0.0, 1.0, 1.0],
+            ybound=[0.0, 1.0, 1.0],
+            zbound=[0.0, 1.0, 1.0],
+            dbound=[1.0, 2.0, 1.0]),
+        data_config=dict(final_dim=image_size),
+        downsample=2)
+    frustum = lss.create_frustum()
+    frustum_x = frustum[0, 0, :, 0]
+    assert torch.allclose(frustum_x, torch.linspace(0.0, 7.0, 4))
+
+    # Predicted depth stores the expected metric depth in channel 0.  Select
+    # that channel as the descriptor so f_depth directly exposes the sampled
+    # depth-map value.
+    class _SelectExpectedDepth(nn.Module):
+        def forward(self, value):
+            return value[..., 1:2]
+
+    fusion.depth_score = _SelectExpectedDepth()
+    depth_stats = torch.zeros((1, 2, 2, 4))
+    depth_stats[:, 0] = (
+        torch.arange(2.0).view(2, 1) * 10.0 +
+        torch.arange(4.0).view(1, 4))
+
+    addr = torch.stack([
+        frustum_x,
+        torch.zeros_like(frustum_x),
+    ], dim=-1).view(1, 1, 4, 1, 2)
+    ctx = dict(
+        b=1,
+        num_views=1,
+        device=torch.device('cpu'),
+        dtype=torch.float32,
+        img_src=[torch.zeros((1, 1, 2, 4))],
+        lidar2img=torch.eye(4).view(1, 1, 4, 4),
+        post_rots=torch.eye(2).view(1, 1, 2, 2),
+        inv_post_rot=torch.eye(2).view(1, 1, 2, 2),
+        post_trans=torch.zeros(1, 1, 2),
+        new_hw=torch.tensor([[[4.0, 8.0]]]),
+        z_scale=torch.ones(1, 1),
+        z_shift=torch.zeros(1, 1),
+        depth_stats=depth_stats,
+    )
+    _, ok, _, depth_score = fusion._image_terms(
+        ctx, addr, torch.zeros((1, 1, 4, 1)))
+    assert ok.all()
+    assert torch.allclose(
+        depth_score.reshape(-1), torch.arange(4.0) / 50.0)
+
+    # Also pin an off-lattice query on both axes.  Under LSS's
+    # endpoint-inclusive frustum this is depth cell (x=1.5, y=0.5), yielding
+    # 6.5 here, not resize-style (u/stride, v/stride) = (1.75, 0.75).
+    probe_addr = torch.tensor([[[[[3.5, 1.5]]]]])
+    _, _, _, probe_score = fusion._image_terms(
+        ctx, probe_addr, torch.zeros((1, 1, 1, 1)))
+    assert probe_score.item() == pytest.approx(6.5 / 50.0)
 
 
 def test_igdr_pixel_mapping_uses_depth_cells_and_augmented_rays():

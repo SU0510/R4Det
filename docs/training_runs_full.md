@@ -27474,3 +27474,33 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - 固定窗口 ep12–16 区间均值：**N/A，n=0**；本节为 CPU 探针，没有训练 epoch。
 - 全轮已记录 val 峰值：**N/A，无 val epoch**；best saved：**N/A，无本节权重**。
 - 本节唯一运行指标是 5706 帧/23029 GT 的契约复算与误差统计，不得与正式训练 AP 混排。
+
+
+## 141. GP-MSF native lattice + corrected-G IoU geometry gate（2026-10-21，CPU/GPU5 定向验证）
+
+### 141.1 范围与修复
+
+- 本节是 §140 的后续源码/测试门禁，不训练、不跑 val、不修改冻结 producer；GPU 仅用 5 号卡执行 MMCV CUDA IoU 单测，未使用 GPU0–3。
+- GP-MSF 不再把整图 resize 的半像素约定套给 native P2/P3/P4。`GeometryPairedMultiScaleFusion` 新增显式 `image_level_origins`，按 `(u-origin)/stride` 映射 native feature index；当前 ResNet50-caffe 配置的原点为 `(0,0)`，P2/P3/P4 stride 为 4/8/16。
+- predicted-depth 分支单独使用 `ViewTransformerLSS.create_frustum()` 的 `linspace(0, image_size-1, depth_size)` 约定，再转换为 `grid_sample(align_corners=False)` 网格；不再假设它与 native FPN 共享原点或 stride。
+- corrected G 新增非轴对齐 3D IoU 门禁：非正方形框、不同非零 yaw、x/y 偏移、不同高度，与独立 float64 凸多边形裁剪参考对拍，并检查非退化点有限且非零梯度。
+- aligned 配置顶部注释修正为 y 总跨度 79.36 m、含端点旧间距 70.4/215；同时写明 C0/G 必须使用同一份修复后源码快照与评估代码。
+
+### 141.2 门禁结果
+
+- `tests/test_dataflow_contracts.py`：**111/111 passed**（CPU）。
+- 其中实际 `ResNet50 + FPN` 的 delta-kernel 冲激测试把输入 `(16,16)` 定位到 P2/P3/P4 `(4,4)/(2,2)/(1,1)`，验证 native origin=0、stride=4/8/16；predicted-depth 测试与真实 `ViewTransformerLSS.create_frustum()` 的两轴坐标对拍。
+- `tests/test_dense_head_geomfix.py`：GPU5 **7/7 passed**；非轴对齐样例的参考 IoU 为 `0.2191121195639838`（loss `0.7808878804360162`），数值与梯度检查通过。
+- `py_compile` 与 `git diff --check` 通过。
+- §140 四文件组合在 GPU5 上复跑为 **157/157 passed**（新增两项门禁后由原 155 项增至 157），覆盖 probe legacy 契约、dense-head 几何与 anchor quality 回归。
+
+### 141.3 统一指标摘要
+
+- ep12–16 区间均值：**N/A，n=0，无训练/正式 val**。
+- 全轮已记录 val 峰值：**N/A，无 epoch**；best saved：**N/A，无本节权重**。
+- 本节只有定向单测门禁，没有逐 epoch AP 曲线或性能排名；不得与训练结果混排。
+
+### 141.4 决策与下一步
+
+- 当前配置下，GP-MSF native FPN 与 predicted-depth 的坐标契约已完成源码、实际路径和回归测试闭环；corrected G 的 legacy 非轴对齐 IoU 数值/梯度门禁已通过。
+- 下一步按既定计划进入固定同一源码快照的 matched C0/G 实验，不再扩大静态审查范围。

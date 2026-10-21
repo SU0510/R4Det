@@ -193,6 +193,13 @@ h = P_cam @ cam
 - 与现有 `cam_aware` / `final_lidar2img` 的真实 pipeline 一致性必须实测，不能只凭变量名认定等价。
 - 无效投影必须先映射到安全 grid 并清零 value；仅 mask logits 但让 NaN 留在 value 中，仍会出现 `0*NaN`，null 本身不能修复它。
 - native image feature 的坐标按真实 stride/origin 映射，不用所有层统一 `u/8`；新 sampler 固定一种 align_corners 约定并测中心点。
+- 当前配置的 ResNet50-caffe P2/P3/P4 原点为 `(0,0)`，stride 为 4/8/16；native 映射是
+  `x_f=(u-origin_x)/stride`，再按 `align_corners=False` 转 grid。实际 backbone/FPN 的 delta-kernel
+  冲激门禁验证了 `(16,16)` 输入落到 `(4,4)/(2,2)/(1,1)`。
+- predicted-depth 不是 native FPN lattice。`ViewTransformerLSS.create_frustum()` 用
+  `linspace(0, image_size-1, depth_size)`（等价 `align_corners=True`），因此 depth 单元索引是
+  `x_d=u*(W_d-1)/(W-1)`；再换算到 `align_corners=False` 的 grid。该分支与 LSS frustum 单独对拍，
+  不能复用 native stride/origin。
 
 CPU 本次只证明“真实训练标定 + 合成可逆 augmentation”的分步/复合数学一致性，1,280 点最大误差 4.55e−13 pixels；不等于真实数据 pipeline 已过接线门。
 

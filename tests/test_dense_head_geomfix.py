@@ -1,5 +1,6 @@
 """Contracts for the 2026-10-20 dense-head geometry repair package G."""
 from pathlib import Path
+import math
 import sys
 
 import pytest
@@ -23,6 +24,82 @@ from mmdet3d.models.losses.rotated_iou_loss import RotatedIoU3DLoss
 C0_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py'
 G_CONFIG = ROOT / (
     'configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py')
+
+
+def _box_bev_vertices(box):
+    """MMCV clockwise-yaw rectangle vertices in float64."""
+    x, y = float(box[0]), float(box[1])
+    width, length = float(box[3]), float(box[4])
+    angle = float(box[6])
+    cos, sin = math.cos(angle), math.sin(angle)
+    local = torch.tensor([
+        [-width / 2.0, length / 2.0],
+        [-width / 2.0, -length / 2.0],
+        [width / 2.0, -length / 2.0],
+        [width / 2.0, length / 2.0],
+    ], dtype=torch.float64)
+    rotation = torch.tensor(
+        [[cos, -sin], [sin, cos]], dtype=torch.float64)
+    return (local @ rotation.T +
+            torch.tensor([x, y], dtype=torch.float64)).numpy()
+
+
+def _clip_convex_polygon(subject, clipper):
+    """Sutherland-Hodgman clipping for counter-clockwise polygons."""
+    def cross(a, b):
+        return a[0] * b[1] - a[1] * b[0]
+
+    def line_intersection(p, r, q, s):
+        t = cross(q - p, s) / cross(r, s)
+        return p + t * r
+
+    output = list(subject)
+    for i, edge_start in enumerate(clipper):
+        edge_end = clipper[(i + 1) % len(clipper)]
+        edge = edge_end - edge_start
+        inp, output = output, []
+        if not inp:
+            break
+        previous = inp[-1]
+        previous_inside = cross(edge, previous - edge_start) >= 0.0
+        for current in inp:
+            current_inside = cross(edge, current - edge_start) >= 0.0
+            if current_inside:
+                if not previous_inside:
+                    output.append(line_intersection(
+                        previous, current - previous, edge_start, edge))
+                output.append(current)
+            elif previous_inside:
+                output.append(line_intersection(
+                    previous, current - previous, edge_start, edge))
+            previous, previous_inside = current, current_inside
+    return output
+
+
+def _polygon_area(polygon):
+    if len(polygon) < 3:
+        return 0.0
+    twice_area = 0.0
+    for i, point in enumerate(polygon):
+        next_point = polygon[(i + 1) % len(polygon)]
+        twice_area += point[0] * next_point[1] - next_point[0] * point[1]
+    return abs(twice_area) * 0.5
+
+
+def _reference_bottom_rotated_iou_3d(pred, target):
+    """Independent float64 reference for bottom-origin 3D rotated IoU."""
+    pred_vertices = _box_bev_vertices(pred)
+    target_vertices = _box_bev_vertices(target)
+    intersection_area = _polygon_area(
+        _clip_convex_polygon(pred_vertices, target_vertices))
+    intersection_height = max(
+        0.0,
+        min(float(pred[2] + pred[5]), float(target[2] + target[5])) -
+        max(float(pred[2]), float(target[2])))
+    intersection = intersection_area * intersection_height
+    pred_volume = float(pred[3] * pred[4] * pred[5])
+    target_volume = float(target[3] * target[4] * target[5])
+    return intersection / (pred_volume + target_volume - intersection)
 
 
 def test_g_config_keeps_legacy_local_xy_order_and_uses_real_head_grid():
@@ -144,6 +221,31 @@ def test_bottom_iou_matches_center_contract_and_has_geometry_gradient():
             pred_short_center, target_tall_center,
             reduction_override='none')
     assert left.item() == pytest.approx(right.item(), abs=2e-5)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason='MMCV 3D IoU needs CUDA')
+def test_non_axis_aligned_iou_matches_independent_3d_geometry():
+    pred_np = torch.tensor(
+        [[2.0, -1.0, 0.4, 4.6, 2.1, 1.7, 0.37]],
+        dtype=torch.float64)
+    target_np = torch.tensor(
+        [[3.1, 0.8, 0.0, 3.2, 5.4, 2.3, -0.56]],
+        dtype=torch.float64)
+    expected_iou = _reference_bottom_rotated_iou_3d(pred_np[0], target_np[0])
+
+    device = torch.device('cuda')
+    pred = pred_np.float().to(device).requires_grad_(True)
+    target = target_np.float().to(device)
+    loss = RotatedIoU3DLoss(
+        box_origin='bottom', loss_weight=1.0)(
+            pred, target, reduction_override='none')
+    assert loss.item() == pytest.approx(1.0 - expected_iou, abs=2e-5)
+
+    loss.sum().backward()
+    assert pred.grad is not None
+    assert torch.isfinite(pred.grad).all()
+    assert pred.grad.norm().item() > 1e-6
+    assert torch.count_nonzero(pred.grad).item() >= 4
 
 
 def _make_geom_head():

@@ -66,6 +66,11 @@ DEFAULT_RADAR_ORIGIN = (0.08, -39.60)
 DEFAULT_RADAR_BASE_CELL = 0.16
 DEFAULT_RADAR_BASE_SHAPE = (496, 432)      # (y, x) of the 0.16 m scatter canvas
 DEFAULT_IMG_LEVEL_STRIDES = (4, 8, 16)     # P2/P3/P4 of the 480x640 canvas
+# Image-pixel coordinate of each native feature level's cell-0 centre.  The
+# configured ResNet50 uses caffe-style stride-two 1x1 convs, and both its 7x7
+# stem (s2/p3) and 3x3 maxpool (s2/p1) put cell-0 at input pixel 0.  FPN's
+# nearest upsample and 3x3/p1 output conv preserve that lattice.
+DEFAULT_IMG_LEVEL_ORIGINS = ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0))
 # initial per-head (b_parallel, b_tangent) proposals, metres
 DEFAULT_OFFSET_BOUNDS = (
     (0.64, 0.32),
@@ -129,6 +134,8 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         support_kernel (int): local echo support window (odd, default 5).
         image_num_levels (int): native image levels read (P2/P3/P4).
         image_level_strides (tuple): their strides in pixels.
+        image_level_origins (tuple): image-pixel coordinate of each level's
+            cell-0 centre, ``(x, y)`` per level.
         image_channels (int): image FPN channels.
         image_size (tuple): (H, W) of the network input canvas.
         depth_downsample (int): stride of the predicted depth map.
@@ -170,6 +177,7 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
                  support_kernel=5,
                  image_num_levels=3,
                  image_level_strides=DEFAULT_IMG_LEVEL_STRIDES,
+                 image_level_origins=DEFAULT_IMG_LEVEL_ORIGINS,
                  image_channels=256,
                  image_size=(480, 640),
                  depth_downsample=8,
@@ -222,7 +230,10 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
 
         self.image_num_levels = int(image_num_levels)
         self.image_level_strides = tuple(int(s) for s in image_level_strides)
+        self.image_level_origins = tuple(
+            (float(o[0]), float(o[1])) for o in image_level_origins)
         assert len(self.image_level_strides) == self.image_num_levels
+        assert len(self.image_level_origins) == self.image_num_levels
         self.image_channels = int(image_channels)
         self.image_size = (int(image_size[0]), int(image_size[1]))
         self.depth_downsample = int(depth_downsample)
@@ -358,22 +369,55 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         return torch.stack([grid_x, grid_y], dim=-1), inside
 
     @staticmethod
-    def _grid_from_image_pixels(uv, size_hw):
-        """OpenCV pixel coordinates -> grid for ``align_corners=False``.
+    def _grid_from_cell_indices(xy, size_hw):
+        """Continuous source-map cell indices -> ``grid_sample`` coordinates.
 
-        Pixel ``i`` has its centre at coordinate ``i`` and occupies
-        ``[i, i + 1)``; ``grid_sample`` places pixel centres at
-        ``2 * (i + 0.5) / size - 1``.  ``size_hw`` is the *source canvas*
-        those coordinates index.  For a strided feature map, pass the full
-        image size: the same normalized coordinate maps to the corresponding
-        feature cell, while passing the feature-map size would introduce a
-        second half-pixel shift.
+        ``grid_sample(..., align_corners=False)`` places cell ``i`` at
+        ``2 * (i + 0.5) / size - 1``.  ``xy`` is indexed in that source map's
+        own cell units; callers are responsible for converting image pixels
+        to those units with the correct origin/stride contract.
         """
         h, w = int(size_hw[0]), int(size_hw[1])
         return torch.stack([
-            2.0 * (uv[..., 0] + 0.5) / float(w) - 1.0,
-            2.0 * (uv[..., 1] + 0.5) / float(h) - 1.0,
+            2.0 * (xy[..., 0] + 0.5) / float(w) - 1.0,
+            2.0 * (xy[..., 1] + 0.5) / float(h) - 1.0,
         ], dim=-1)
+
+    @classmethod
+    def _grid_from_native_feature_pixels(cls, uv, size_hw, stride, origin):
+        """Full-image pixels -> a native CNN/FPN feature sampling grid.
+
+        Native feature cell ``j`` has its nominal centre at image coordinate
+        ``origin + j * stride`` in the OpenCV pixel-centre convention.  The
+        origin is architecture-owned, not inferred from the feature-map size.
+        """
+        if stride <= 0:
+            raise ValueError('native image stride must be positive')
+        xy = torch.stack([
+            (uv[..., 0] - float(origin[0])) / float(stride),
+            (uv[..., 1] - float(origin[1])) / float(stride),
+        ], dim=-1)
+        return cls._grid_from_cell_indices(xy, size_hw)
+
+    @classmethod
+    def _grid_from_depth_pixels(cls, uv, image_size, depth_size_hw):
+        """Full-image pixels -> predicted-depth sampling grid.
+
+        ``ViewTransformerLSS.create_frustum`` places depth cell ``j`` at
+        ``linspace(0, image_size - 1, depth_size)[j]`` (an
+        ``align_corners=True`` lattice).  Convert those full-image pixel
+        coordinates to depth-map cell indices, then to the
+        ``align_corners=False`` grid used by ``_sample_map``.
+        """
+        image_h, image_w = int(image_size[0]), int(image_size[1])
+        depth_h, depth_w = int(depth_size_hw[0]), int(depth_size_hw[1])
+        x_scale = (depth_w - 1) / float(max(image_w - 1, 1))
+        y_scale = (depth_h - 1) / float(max(image_h - 1, 1))
+        xy = torch.stack([
+            uv[..., 0] * x_scale,
+            uv[..., 1] * y_scale,
+        ], dim=-1)
+        return cls._grid_from_cell_indices(xy, (depth_h, depth_w))
 
     # ------------------------------------------------------------------
     # shared geometry helpers (the dense chunk path and the active-cell
@@ -688,13 +732,12 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         lv_val, lv_score = [], []
         for s in range(self.image_num_levels):
             feat = ctx['img_src'][s]                     # (B*Hd*N,dk,h,w)
-            # `grid_uv` is in the full image's pixel-centre coordinate
-            # system.  With align_corners=False, the normalized coordinate
-            # of a source pixel centre is 2*(u+.5)/full_size-1.  The strided
-            # feature map shares that canvas extent, so normalize against
-            # `image_size` rather than first dividing by stride and adding
-            # another half-pixel shift to the feature-map size.
-            grid = self._grid_from_image_pixels(grid_uv, self.image_size)
+            # `grid_uv` is in full-image pixel-centre coordinates.  P2/P3/P4
+            # are native CNN/FPN lattices, whose cell-0 origin is not the
+            # resize-style half-pixel lattice of the image canvas.
+            grid = self._grid_from_native_feature_pixels(
+                grid_uv, feat.shape[-2:], self.image_level_strides[s],
+                self.image_level_origins[s])
             sampled = self._sample_map(feat, grid, cam_mask).view(b, hd, n_views, mc, dk)
             agg = (sampled * cam_mask.view(b, hd, n_views, mc, 1).to(dtype)).sum(dim=2) / denom
             keyed = _head_linear(self.key_img, agg).view(b, hd, qc, k, n_h, dk)
@@ -714,9 +757,17 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
         # predicted-depth descriptor: projected depth vs expected depth / entropy
         if ctx['depth_stats'] is not None:
             stats = ctx['depth_stats']                                  # (B*N,2,hd,wd)
-            # The predicted-depth map is downsampled onto the same augmented
-            # image canvas; use the same full-canvas pixel-centre grid.
-            gd = self._grid_from_image_pixels(grid_uv, self.image_size)
+            expected_depth_hw = (
+                self.image_size[0] // self.depth_downsample,
+                self.image_size[1] // self.depth_downsample)
+            assert tuple(stats.shape[-2:]) == expected_depth_hw, (
+                f'predicted-depth map has shape {tuple(stats.shape[-2:])}, '
+                f'expected {expected_depth_hw} for downsample '
+                f'{self.depth_downsample}')
+            # The predicted-depth map is not a native FPN lattice.  LSS
+            # constructs its frustum with align_corners=True coordinates.
+            gd = self._grid_from_depth_pixels(
+                grid_uv, self.image_size, stats.shape[-2:])
             # the same depth map serves every head: tile it into the (B,Hd,N)
             # order of ``cam_mask``/``grid_uv`` instead of reordering the grid
             stats_h = (stats.view(b, n_views, *stats.shape[1:])
