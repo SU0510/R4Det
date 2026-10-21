@@ -1,476 +1,99 @@
-<?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
-  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1296pt" height="707.04pt" viewBox="0 0 1296 707.04" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <metadata>
-  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-   <cc:Work>
-    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-10-19T18:16:11.559120</dc:date>
-    <dc:format>image/svg+xml</dc:format>
-    <dc:creator>
-     <cc:Agent>
-      <dc:title>Matplotlib v3.5.3, https://matplotlib.org/</dc:title>
-     </cc:Agent>
-    </dc:creator>
-   </cc:Work>
-  </rdf:RDF>
- </metadata>
- <defs>
-  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="figure_1">
-  <g id="patch_1">
-   <path d="M 0 707.04 
-L 1296 707.04 
-L 1296 0 
-L 0 0 
-z
-" style="fill: #ffffff"/>
-  </g>
-  <g id="axes_1">
-   <g id="patch_2">
-    <path d="M 41.236364 683.410909 
-L 583.2 683.410909 
-Q 600.872727 683.410909 600.872727 665.738182 
-L 600.872727 500.792727 
-Q 600.872727 483.12 583.2 483.12 
-L 41.236364 483.12 
-Q 23.563636 483.12 23.563636 500.792727 
-L 23.563636 665.738182 
-Q 23.563636 683.410909 41.236364 683.410909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #fcfcfc; stroke-dasharray: 4,3; stroke-dashoffset: 0; stroke: #9aa4b2; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_3">
-    <path d="M 653.890909 683.410909 
-L 1254.763636 683.410909 
-Q 1272.436364 683.410909 1272.436364 665.738182 
-L 1272.436364 500.792727 
-Q 1272.436364 483.12 1254.763636 483.12 
-L 653.890909 483.12 
-Q 636.218182 483.12 636.218182 500.792727 
-L 636.218182 665.738182 
-Q 636.218182 683.410909 653.890909 683.410909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #fff8f7; stroke-dasharray: 4,3; stroke-dashoffset: 0; stroke: #d64545; stroke-linejoin: miter"/>
-   </g>
-   <g id="text_1">
-    <text style="fill: #5f6368; font: 700 10px 'Noto Sans CJK SC'; text-anchor: start" x="32.4" y="499.936051" transform="rotate(-0, 32.4, 499.936051)">Protocol（复现口径）</text>
-   </g>
-   <g id="text_2">
-    <text style="fill: #5f6368; font: 700 10px 'Noto Sans CJK SC'; text-anchor: start" x="645.054545" y="499.936051" transform="rotate(-0, 645.054545, 499.936051)">结论边界（必须一起讲）</text>
-   </g>
-   <g id="text_3">
-    <text style="fill: #1a1a1a; font: 700 17px 'Noto Sans CJK SC'; text-anchor: middle" x="648" y="26.382273" transform="rotate(-0, 648, 26.382273)">Complementary readout：冻结的类互补后处理</text>
-   </g>
-   <g id="text_4">
-    <text style="fill: #5f6368; font: 10px 'Noto Sans CJK SC'; text-anchor: middle" x="648" y="48.553324" transform="rotate(-0, 648, 48.553324)">不改 backbone、不重跑 NMS；Car 用图像几何头，Truck 用 source-only 质量头，Ped/Cyc 原样保留</text>
-   </g>
-   <g id="patch_4">
-    <path d="M 30.632727 165.010909 
-L 263.912727 165.010909 
-Q 270.981818 165.010909 270.981818 157.941818 
-L 270.981818 101.389091 
-Q 270.981818 94.32 263.912727 94.32 
-L 30.632727 94.32 
-Q 23.563636 94.32 23.563636 101.389091 
-L 23.563636 157.941818 
-Q 23.563636 165.010909 30.632727 165.010909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #f1f3f5; stroke: #7a7a7a; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_5">
-    <path d="M 301.614545 165.010909 
-L 475.985455 165.010909 
-Q 483.054545 165.010909 483.054545 157.941818 
-L 483.054545 101.389091 
-Q 483.054545 94.32 475.985455 94.32 
-L 301.614545 94.32 
-Q 294.545455 94.32 294.545455 101.389091 
-L 294.545455 157.941818 
-Q 294.545455 165.010909 301.614545 165.010909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #dce9f7; stroke: #3d7cc9; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_6">
-    <path d="M 301.614545 294.610909 
-L 475.985455 294.610909 
-Q 483.054545 294.610909 483.054545 287.541818 
-L 483.054545 230.989091 
-Q 483.054545 223.92 475.985455 223.92 
-L 301.614545 223.92 
-Q 294.545455 223.92 294.545455 230.989091 
-L 294.545455 287.541818 
-Q 294.545455 294.610909 301.614545 294.610909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #ffe3d3; stroke: #e8722c; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_7">
-    <path d="M 301.614545 424.210909 
-L 475.985455 424.210909 
-Q 483.054545 424.210909 483.054545 417.141818 
-L 483.054545 360.589091 
-Q 483.054545 353.52 475.985455 353.52 
-L 301.614545 353.52 
-Q 294.545455 353.52 294.545455 360.589091 
-L 294.545455 417.141818 
-Q 294.545455 424.210909 301.614545 424.210909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #f1f3f5; stroke: #9aa4b2; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_8">
-    <path d="M 526.647273 170.901818 
-L 792.916364 170.901818 
-Q 801.163636 170.901818 801.163636 162.654545 
-L 801.163636 96.676364 
-Q 801.163636 88.429091 792.916364 88.429091 
-L 526.647273 88.429091 
-Q 518.4 88.429091 518.4 96.676364 
-L 518.4 162.654545 
-Q 518.4 170.901818 526.647273 170.901818 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #dce9f7; stroke: #3d7cc9; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_9">
-    <path d="M 843.578182 165.010909 
-L 1029.730909 165.010909 
-Q 1036.8 165.010909 1036.8 157.941818 
-L 1036.8 101.389091 
-Q 1036.8 94.32 1029.730909 94.32 
-L 843.578182 94.32 
-Q 836.509091 94.32 836.509091 101.389091 
-L 836.509091 157.941818 
-Q 836.509091 165.010909 843.578182 165.010909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #dce9f7; stroke: #3d7cc9; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_10">
-    <path d="M 526.647273 300.501818 
-L 792.916364 300.501818 
-Q 801.163636 300.501818 801.163636 292.254545 
-L 801.163636 226.276364 
-Q 801.163636 218.029091 792.916364 218.029091 
-L 526.647273 218.029091 
-Q 518.4 218.029091 518.4 226.276364 
-L 518.4 292.254545 
-Q 518.4 300.501818 526.647273 300.501818 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #ffe3d3; stroke: #e8722c; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_11">
-    <path d="M 844.756364 300.501818 
-L 1028.552727 300.501818 
-Q 1036.8 300.501818 1036.8 292.254545 
-L 1036.8 226.276364 
-Q 1036.8 218.029091 1028.552727 218.029091 
-L 844.756364 218.029091 
-Q 836.509091 218.029091 836.509091 226.276364 
-L 836.509091 292.254545 
-Q 836.509091 300.501818 844.756364 300.501818 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #ffe3d3; stroke: #e8722c; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_12">
-    <path d="M 525.469091 424.210909 
-L 794.094545 424.210909 
-Q 801.163636 424.210909 801.163636 417.141818 
-L 801.163636 360.589091 
-Q 801.163636 353.52 794.094545 353.52 
-L 525.469091 353.52 
-Q 518.4 353.52 518.4 360.589091 
-L 518.4 417.141818 
-Q 518.4 424.210909 525.469091 424.210909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #f8f9fa; stroke: #9aa4b2; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_13">
-    <path d="M 843.578182 424.210909 
-L 1029.730909 424.210909 
-Q 1036.8 424.210909 1036.8 417.141818 
-L 1036.8 360.589091 
-Q 1036.8 353.52 1029.730909 353.52 
-L 843.578182 353.52 
-Q 836.509091 353.52 836.509091 360.589091 
-L 836.509091 417.141818 
-Q 836.509091 424.210909 843.578182 424.210909 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #f8f9fa; stroke: #9aa4b2; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_14">
-    <path d="M 1113.381818 353.52 
-L 1254.763636 353.52 
-Q 1272.436364 353.52 1272.436364 335.847273 
-L 1272.436364 194.465455 
-Q 1272.436364 176.792727 1254.763636 176.792727 
-L 1113.381818 176.792727 
-Q 1095.709091 176.792727 1095.709091 194.465455 
-L 1095.709091 335.847273 
-Q 1095.709091 353.52 1113.381818 353.52 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #ffffff; stroke: #546e7a; stroke-width: 1.6; stroke-linejoin: miter"/>
-   </g>
-   <g id="line2d_1">
-    <path d="M 270.981818 129.665455 
-L 282.763636 129.665455 
-L 282.763636 388.865455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_2">
-    <path d="M 1036.8 129.665455 
-L 1119.272727 129.665455 
-L 1119.272727 176.792727 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_3">
-    <path d="M 1036.8 388.865455 
-L 1119.272727 388.865455 
-L 1119.272727 353.52 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #9aa4b2; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_5">
-    <text style="fill: #1a1a1a; font: 700 7.6px 'Noto Sans CJK SC'; text-anchor: middle" x="147.272727" y="113.501099" transform="rotate(-0, 147.272727, 113.501099)">Source detections</text>
-   </g>
-   <g id="text_6">
-    <text style="fill: #5f6368; font: 6px 'Noto Sans CJK SC'" transform="translate(109.889446 141.915699)">arm A D_ep16 · post-NMS</text>
-    <text style="fill: #5f6368; font: 6px 'Noto Sans CJK SC'" transform="translate(101.831165 149.092824)">boxes / scores / labels（frozen）</text>
-   </g>
-   <g id="text_7">
-    <text style="fill: #1a1a1a; font: 700 8.2px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="119.331263" transform="rotate(-0, 388.8, 119.331263)">Car</text>
-   </g>
-   <g id="text_8">
-    <text style="fill: #5f6368; font: 6.2px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="147.681676" transform="rotate(-0, 388.8, 147.681676)">label = 2</text>
-   </g>
-   <g id="text_9">
-    <text style="fill: #1a1a1a; font: 700 8.2px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="248.931263" transform="rotate(-0, 388.8, 248.931263)">Truck</text>
-   </g>
-   <g id="text_10">
-    <text style="fill: #5f6368; font: 6.2px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="277.281676" transform="rotate(-0, 388.8, 277.281676)">label = 3</text>
-   </g>
-   <g id="text_11">
-    <text style="fill: #1a1a1a; font: 700 7.8px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="378.410403" transform="rotate(-0, 388.8, 378.410403)">Ped / Cyc</text>
-   </g>
-   <g id="text_12">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'; text-anchor: middle" x="388.8" y="406.768301" transform="rotate(-0, 388.8, 406.768301)">protected classes</text>
-   </g>
-   <g id="patch_15">
-    <path d="M 284.262251 129.665455 
-Q 288.654455 129.665455 291.593213 129.665455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-    <path d="M 287.993213 127.865455 
-L 291.593213 129.665455 
-L 287.993213 131.465455 
-L 287.993213 127.865455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #7a7a7a; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="patch_16">
-    <path d="M 284.262251 259.265455 
-Q 288.654455 259.265455 291.593213 259.265455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-    <path d="M 287.993213 257.465455 
-L 291.593213 259.265455 
-L 287.993213 261.065455 
-L 287.993213 257.465455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #7a7a7a; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="patch_17">
-    <path d="M 284.262251 388.865455 
-Q 288.654455 388.865455 291.593213 388.865455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-    <path d="M 287.993213 387.065455 
-L 291.593213 388.865455 
-L 287.993213 390.665455 
-L 287.993213 387.065455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #7a7a7a; stroke: #7a7a7a; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="patch_18">
-    <path d="M 484.551722 129.665455 
-Q 500.725927 129.665455 515.334884 129.665455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 511.734884 127.865455 
-L 515.334884 129.665455 
-L 511.734884 131.465455 
-L 511.734884 127.865455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #3d7cc9; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_13">
-    <text style="fill: #1a1a1a; font: 700 7.2px 'Noto Sans CJK SC'; text-anchor: middle" x="659.781818" y="106.921636" transform="rotate(-0, 659.781818, 106.921636)">Image geometry reader</text>
-   </g>
-   <g id="text_14">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(606.656537 141.809518)">image-only BoxQueryReader（frozen）</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(622.171537 149.168993)">有界几何修正；xy / yaw 不变</text>
-   </g>
-   <g id="patch_19">
-    <path d="M 802.660813 129.665455 
-Q 818.835018 129.665455 833.443975 129.665455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 829.843975 127.865455 
-L 833.443975 129.665455 
-L 829.843975 131.465455 
-L 829.843975 127.865455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #3d7cc9; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_15">
-    <text style="fill: #1a1a1a; font: 700 7.4px 'Noto Sans CJK SC'; text-anchor: middle" x="936.654545" y="117.684257" transform="rotate(-0, 936.654545, 117.684257)">Car boxes</text>
-   </g>
-   <g id="text_16">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(913.338092 144.050782)">geometry refined</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(912.111483 151.040507)">scores unchanged</text>
-   </g>
-   <g id="patch_20">
-    <path d="M 484.551722 259.265455 
-Q 500.725927 259.265455 515.334884 259.265455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 511.734884 257.465455 
-L 515.334884 259.265455 
-L 511.734884 261.065455 
-L 511.734884 257.465455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #e8722c; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_17">
-    <text style="fill: #1a1a1a; font: 700 7px 'Noto Sans CJK SC'; text-anchor: middle" x="659.781818" y="236.577699" transform="rotate(-0, 659.781818, 236.577699)">Source-only quality head</text>
-   </g>
-   <g id="text_18">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(620.585599 271.433987)">HypothesisVerifier（frozen）</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(612.351865 278.652087)">原始框证据 → q = σ(original 3D-IoU)</text>
-   </g>
-   <g id="patch_21">
-    <path d="M 802.660813 259.265455 
-Q 818.835018 259.265455 833.443975 259.265455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 829.843975 257.465455 
-L 833.443975 259.265455 
-L 829.843975 261.065455 
-L 829.843975 257.465455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #e8722c; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_19">
-    <text style="fill: #1a1a1a; font: 700 7px 'Noto Sans CJK SC'; text-anchor: middle" x="936.654545" y="246.747864" transform="rotate(-0, 936.654545, 246.747864)">score ← √(s · σ(q))</text>
-   </g>
-   <g id="text_20">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'; text-anchor: middle" x="936.654545" y="279.817401" transform="rotate(-0, 936.654545, 279.817401)">box / xy / yaw unchanged</text>
-   </g>
-   <g id="patch_22">
-    <path d="M 484.551722 388.865455 
-Q 500.725927 388.865455 515.446687 388.865455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #9aa4b2; stroke-width: 1.3; stroke-linecap: round"/>
-    <path d="M 511.846687 387.065455 
-L 515.446687 388.865455 
-L 511.846687 390.665455 
-L 511.846687 387.065455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #9aa4b2; stroke: #9aa4b2; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="text_21">
-    <text style="fill: #1a1a1a; font: 700 7.4px 'Noto Sans CJK SC'; text-anchor: middle" x="659.781818" y="378.312528" transform="rotate(-0, 659.781818, 378.312528)">Identity</text>
-   </g>
-   <g id="text_22">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'; text-anchor: middle" x="659.781818" y="406.707582" transform="rotate(-0, 659.781818, 406.707582)">boxes / scores bitwise unchanged</text>
-   </g>
-   <g id="patch_23">
-    <path d="M 802.660813 388.865455 
-Q 818.835018 388.865455 833.555778 388.865455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #9aa4b2; stroke-width: 1.3; stroke-linecap: round"/>
-    <path d="M 829.955778 387.065455 
-L 833.555778 388.865455 
-L 829.955778 390.665455 
-L 829.955778 387.065455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #9aa4b2; stroke: #9aa4b2; stroke-width: 1.3; stroke-linecap: round"/>
-   </g>
-   <g id="text_23">
-    <text style="fill: #1a1a1a; font: 700 7.4px 'Noto Sans CJK SC'; text-anchor: middle" x="936.654545" y="378.294028" transform="rotate(-0, 936.654545, 378.294028)">Ped / Cyc</text>
-   </g>
-   <g id="text_24">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'; text-anchor: middle" x="936.654545" y="407.414491" transform="rotate(-0, 936.654545, 407.414491)">unchanged</text>
-   </g>
-   <g id="text_25">
-    <text style="fill: #1a1a1a; font: 700 7.4px 'Noto Sans CJK SC'; text-anchor: middle" x="1184.072727" y="207.122591" transform="rotate(-0, 1184.072727, 207.122591)">Per-class merge</text>
-   </g>
-   <g id="text_26">
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(1160.872727 277.547999)">只覆盖被路由的类</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(1157.429884 284.416286)">→ official KITTI eval</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(1154.056821 291.306324)">labels / slot order 不变</text>
-    <text style="fill: #5f6368; font: 5.8px 'Noto Sans CJK SC'" transform="translate(1159.584946 298.467149)">NMS / topK 不重跑</text>
-   </g>
-   <g id="patch_24">
-    <path d="M 1119.272727 166.509524 
-Q 1119.272727 170.901727 1119.272727 173.728683 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 1121.072727 170.128683 
-L 1119.272727 173.728683 
-L 1117.472727 170.128683 
-L 1121.072727 170.128683 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #3d7cc9; stroke: #3d7cc9; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="patch_25">
-    <path d="M 1038.299334 259.265455 
-Q 1066.252602 259.265455 1092.640622 259.265455 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 1089.040622 257.465455 
-L 1092.640622 259.265455 
-L 1089.040622 261.065455 
-L 1089.040622 257.465455 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #e8722c; stroke: #e8722c; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="patch_26">
-    <path d="M 1119.272727 363.803203 
-Q 1119.272727 359.411 1119.272727 356.584045 
-" clip-path="url(#pdc300644d7)" style="fill: none; stroke: #9aa4b2; stroke-width: 1.4; stroke-linecap: round"/>
-    <path d="M 1117.472727 360.184045 
-L 1119.272727 356.584045 
-L 1121.072727 360.184045 
-L 1117.472727 360.184045 
-z
-" clip-path="url(#pdc300644d7)" style="fill: #9aa4b2; stroke: #9aa4b2; stroke-width: 1.4; stroke-linecap: round"/>
-   </g>
-   <g id="text_27">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="35.345455" y="523.321409" transform="rotate(-0, 35.345455, 523.321409)">source: arm A D_ep16；两个 reader 均冻结 eval() + no_grad()。</text>
-   </g>
-   <g id="text_28">
-    <text style="fill: #5f6368; font: 6px 'Noto Sans CJK SC'; text-anchor: start" x="35.345455" y="555.628722" transform="rotate(-0, 35.345455, 555.628722)">image: 16×432 frame-step；quality: 16×48185 draws（189 steps/ep）。</text>
-   </g>
-   <g id="text_29">
-    <text style="fill: #5f6368; font: 6px 'Noto Sans CJK SC'; text-anchor: start" x="35.345455" y="587.848722" transform="rotate(-0, 35.345455, 587.848722)">Car: geometry mode + original scores；Truck: original box + q；Ped/Cyc: bitwise unchanged。</text>
-   </g>
-   <g id="text_30">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="35.345455" y="620.514909" transform="rotate(-0, 35.345455, 620.514909)">按类 merge → official KITTI eval；不重跑 NMS/topK，deployment 不读 GT。</text>
-   </g>
-   <g id="text_31">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="35.345455" y="652.824909" transform="rotate(-0, 35.345455, 652.824909)">reader 的 GT 只用于训练；部署时只用 source 预测、图像/BEV/雷达证据。</text>
-   </g>
-   <g id="text_32">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="648" y="523.224909" transform="rotate(-0, 648, 523.224909)">Post-hoc 类互补组合；不是独立验证，也不是联合训练增益。</text>
-   </g>
-   <g id="text_33">
-    <text style="fill: #b05a00; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="648" y="555.624909" transform="rotate(-0, 648, 555.624909)">窗口 43.268 vs arm A source 42.129（+1.139）；未过 +2 正式效应门。</text>
-   </g>
-   <g id="text_34">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="648" y="588.178909" transform="rotate(-0, 648, 588.178909)">保护条件：Ped/Cyc 逐位不变；Car/Truck 的窗口 Δ 均 ≥ 0。</text>
-   </g>
-   <g id="text_35">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="648" y="620.424909" transform="rotate(-0, 648, 620.424909)">不能记作新的 RSSM 学术贡献；只作为 readout 层的补充证据。</text>
-   </g>
-   <g id="text_36">
-    <text style="fill: #5f6368; font: 6.4px 'Noto Sans CJK SC'; text-anchor: start" x="648" y="652.831409" transform="rotate(-0, 648, 652.831409)">若要进主线，需要独立 seed / held-out 数据确认，并重跑正式效应门。</text>
-   </g>
-   <g id="text_37">
-    <text style="fill: #5f6368; font: 6.6px 'Noto Sans CJK SC'; text-anchor: start" x="23.563636" y="467.31796" transform="rotate(-0, 23.563636, 467.31796)">互补点：Car 几何头在 Car 上更强，Truck 质量头在 Truck 上更强；按类取各自最强信号，避免跨类干扰。</text>
-   </g>
-  </g>
- </g>
- <defs>
-  <clipPath id="pdc300644d7">
-   <rect x="0" y="0.065455" width="1296" height="706.909091"/>
-  </clipPath>
- </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="930" viewBox="0 0 1800 930">
+<rect width="1800" height="930" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<text x="900" y="46" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Complementary Readout: Frozen Post-NMS Class Routing</text>
+<text x="900" y="74" font-family="Noto Sans CJK SC" font-size="16" font-weight="normal" fill="#666666" text-anchor="middle">post-hoc diagnostic on arm A D_ep16 · no NMS / topK rerun · official KITTI evaluation</text>
+<rect x="60" y="150" width="320" height="560" rx="18" fill="#FAFAFA" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="220" y="184" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Source arm A (D_ep16)</text>
+<text x="220" y="208" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">42.129 Overall 3D moderate</text>
+<text x="220" y="226" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5 · frozen detections</text>
+<rect x="80" y="246" width="280" height="86" rx="10" fill="#FFFFFF" stroke="#BDBDBD" stroke-width="2"/>
+<text x="220" y="270" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle">KITTI-format detections</text>
+<text x="220" y="290" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Ped · Cyc · Car · Truck</text>
+<text x="220" y="310" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">boxes + original scores</text>
+<text x="220" y="350" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">no re-scoring before routing</text>
+<rect x="80" y="370" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.2"/>
+<text x="116" y="385" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#9E9E9E" text-anchor="middle">Ped</text>
+<text x="116" y="399" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.25</text>
+<text x="170" y="392" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#9E9E9E" text-anchor="start">unchanged</text>
+<rect x="80" y="430" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.2"/>
+<text x="116" y="445" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#9E9E9E" text-anchor="middle">Cyc</text>
+<text x="116" y="459" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.25</text>
+<text x="170" y="452" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#9E9E9E" text-anchor="start">unchanged</text>
+<rect x="80" y="490" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#4CAF50" stroke-width="2.2"/>
+<text x="116" y="505" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#4CAF50" text-anchor="middle">Car</text>
+<text x="116" y="519" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5</text>
+<text x="170" y="512" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#4CAF50" text-anchor="start">→ image reader</text>
+<rect x="80" y="550" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#E8722C" stroke-width="2.2"/>
+<text x="116" y="565" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#E8722C" text-anchor="middle">Truck</text>
+<text x="116" y="579" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5</text>
+<text x="170" y="572" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#E8722C" text-anchor="start">→ reader + IoU</text>
+<text x="220" y="650" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">routing is per class; scores are not changed here</text>
+<text x="220" y="668" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">no NMS, no topK, no score re-calibration</text>
+<rect x="470" y="160" width="470" height="210" rx="16" fill="#F4FBF7" stroke="#4CAF50" stroke-width="2.5"/>
+<text x="705" y="192" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1B5E20" text-anchor="middle">Car · BoxQueryReader</text>
+<text x="705" y="214" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">image-only geometry refinement</text>
+<text x="492" y="244" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· geometry refined · original score kept</text>
+<text x="492" y="267" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· query image features inside the box</text>
+<text x="492" y="290" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· predict geometry offsets only</text>
+<text x="492" y="313" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS or topK rerun</text>
+<rect x="492" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="548" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">box + s_src</text>
+<rect x="620" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="676" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">image reader</text>
+<rect x="748" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="804" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">refined box</text>
+<polyline points="606.0,345.0 614.0,345.0" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="734.0,345.0 742.0,345.0" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="470" y="400" width="470" height="210" rx="16" fill="#FFF8E8" stroke="#E8722C" stroke-width="2.5"/>
+<text x="705" y="432" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#8A4B08" text-anchor="middle">Truck · reader + predicted IoU</text>
+<text x="705" y="454" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">geometry kept; confidence calibrated</text>
+<text x="492" y="484" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· original box retained (no geometry change)</text>
+<text x="492" y="507" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· reader predicts original 3D-IoU</text>
+<text x="492" y="530" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· score = sqrt(s_src · σ(pred 3D-IoU))</text>
+<text x="492" y="553" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS or topK rerun</text>
+<rect x="492" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="548" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">box + s_src</text>
+<rect x="620" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="676" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">pred IoU</text>
+<rect x="748" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="804" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">re-score</text>
+<polyline points="606.0,585.0 614.0,585.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="734.0,585.0 742.0,585.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="470" y="640" width="470" height="120" rx="16" fill="#F5F5F5" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="705" y="672" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#555555" text-anchor="middle">Pedestrian / Cyclist · unchanged</text>
+<text x="705" y="696" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="middle">source boxes and scores pass through;</text>
+<text x="705" y="716" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="middle">only the post-hoc class merge is applied.</text>
+<rect x="1060" y="300" width="300" height="250" rx="16" fill="#F7FFFD" stroke="#4CAF50" stroke-width="2.5"/>
+<text x="1210" y="336" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1B5E20" text-anchor="middle">Post-hoc class merge</text>
+<text x="1082" y="368" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· merge per class</text>
+<text x="1082" y="391" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· keep routed scores</text>
+<text x="1082" y="414" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· official KITTI eval</text>
+<text x="1082" y="437" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS / topK rerun</text>
+<text x="1210" y="494" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#4CAF50" text-anchor="middle">+1.139</text>
+<text x="1210" y="518" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">42.129 → 43.268</text>
+<rect x="1440" y="300" width="300" height="250" rx="16" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="1590" y="336" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Gate check</text>
+<text x="1590" y="378" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#D64545" text-anchor="middle">BELOW +2.0</text>
+<text x="1590" y="402" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">pre-registered promotion gate</text>
+<text x="1590" y="438" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#E8722C" text-anchor="middle">diagnostic, not mainline</text>
+<text x="1590" y="462" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">post-hoc readout only</text>
+<text x="1590" y="486" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">no detector retraining</text>
+<text x="1590" y="510" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#D64545" text-anchor="middle">+1.139 &lt; +2.0</text>
+<polyline points="384.0,260.0 464.0,260.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="384.0,520.0 464.0,520.0" fill="none" stroke="#E8722C" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="384.0,700.0 464.0,700.0" fill="none" stroke="#9E9E9E" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGray)"/>
+<polyline points="944.0,265.0 1000.0,265.0 1000.0,380.0 1054.0,380.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="944.0,505.0 1000.0,505.0 1000.0,460.0 1054.0,460.0" fill="none" stroke="#E8722C" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="944.0,700.0 1000.0,700.0 1000.0,500.0 1054.0,500.0" fill="none" stroke="#9E9E9E" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#arrGray)"/>
+<polyline points="1364.0,425.0 1434.0,425.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="60" y="790" width="820" height="82" rx="12" fill="#FCFCFC" stroke="#999999" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="80" y="816" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Protocol</text>
+<text x="80" y="840" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="start">frozen D_ep16 detections → per-class routing → post-hoc merge → official KITTI eval</text>
+<text x="80" y="860" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">no NMS / topK rerun; no score re-calibration except the Truck IoU term</text>
+<rect x="920" y="790" width="820" height="82" rx="12" fill="#FFF5F5" stroke="#D64545" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="940" y="816" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#D64545" text-anchor="middle">Interpretation</text>
+<text x="940" y="840" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="start">+1.139 is below the +2.0 gate, so this readout is a diagnostic, not a promotion.</text>
+<text x="940" y="860" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">It shows where the headroom is, not that the detector has improved.</text>
+<text x="900" y="908" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">green = image reader · orange = predicted-IoU re-score · gray = unchanged</text>
 </svg>

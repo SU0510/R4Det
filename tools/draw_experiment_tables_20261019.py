@@ -16,6 +16,7 @@ import glob
 import json
 import os
 import statistics
+import sys
 import warnings
 
 import matplotlib
@@ -42,6 +43,8 @@ def fs(x):
 HDR_BG, HDR_FG = "#2f5597", "white"
 BAND_BG = "#4a6fa5"
 OURS_BG, ALT_BG, DELTA_BG, REF_BG = "#eef5ff", "#f7f9fc", "#fff4e6", "#f2f4f7"
+MEAN_BG, MEAN_FG = "#e8f0fa", "#1f4e8c"
+PEAK_BG, PEAK_FG = "#fdf1e0", "#9a5b00"
 EDGE, TXT, DIM, HL, NEG = "#b8c4d6", "#1f2430", "#6b7280", "#b05a00", "#b3261e"
 
 CLASSES = ["Car", "Pedestrian", "Cyclist", "Truck", "Overall"]
@@ -120,12 +123,13 @@ BASE_WIN_EARLY_MEAN = mean_vec(BASE_WIN_EARLY)
 
 
 def experiment_spec(name, run_dir, *, window=(12, 16), window_label=None,
-                    subtitle="", notes=(), primary="window"):
+                    subtitle="", notes=(), primary="window", title_name=None):
     rows = load_val_rows(run_dir)
     w = window_vec(rows, *window)
     p, pe = peak_vec(rows)
     return {
         "name": name,
+        "title_name": title_name or name,
         "window": w,
         "peak": p,
         "peak_ep": pe,
@@ -198,8 +202,8 @@ def wide_header(ax, y_top, boxes):
 
 
 def data_row(ax, y_top, name, vals, *, bg=None, fg=TXT, bold=False,
-             delta=False, size=10.0, boxes=None, label_size=9.5):
-    h = ROWH["data"]
+             delta=False, size=10.0, boxes=None, label_size=9.5, h=None):
+    h = ROWH["data"] if h is None else h
     y0, y1 = y_top - h, y_top
     cell(ax, COLX[0], COLX[1], y0, y1, name, boxes=boxes, bg=bg, fg=fg,
          bold=bold, size=label_size, align="left")
@@ -293,7 +297,7 @@ def delta_vec(a, b):
 
 
 def render_training(spec, fname, title, subtitle, *, early=False,
-                    notes=(), summary_note=""):
+                    notes=(), summary_note="", compact=False):
     warnings.filterwarnings("error", message=".*[Gg]lyph.*")
     fig = plt.figure(figsize=(15.6, 9.4), dpi=200)
     fig.patch.set_facecolor("white")
@@ -323,54 +327,91 @@ def render_training(spec, fname, title, subtitle, *, early=False,
     exp_v = spec["window"]
     d0 = delta_vec(base_v, exp_v)
     dref = delta_vec(base_ref, exp_v)
-    assert_vectors(fname, base_v, exp_v, base_ref)
+    peak_d = delta_vec(BASE_PEAK[0], spec["peak"])
+    assert_vectors(fname, base_v, exp_v, base_ref, BASE_PEAK[0], spec["peak"])
 
-    loose.append(ax.text(0.0, 0.912,
-                         f"表 1　窗口均值（{spec['window_label']}）",
-                         ha="left", va="bottom", fontsize=fs(11.0),
-                         fontweight="bold", color=TXT))
+    if compact:
+        # Single five-row table: baseline, window mean, mean delta,
+        # peak, peak delta. Rows 2/3 and 4/5 share one tint each.
+        row_h = 0.074
+        loose.append(ax.text(0.0, 0.912, "表 1　窗口均值与全轮峰值",
+                             ha="left", va="bottom", fontsize=fs(11.0),
+                             fontweight="bold", color=TXT))
+        y = wide_header(ax, 0.900, boxes)
+        y = data_row(ax, y, f"基线 seed0\n（{base_ep_text} 窗口均值）", base_v,
+                     h=row_h, boxes=boxes)
+        y = data_row(ax, y, f"{spec['name']}\n（窗口均值）", exp_v,
+                     bg=MEAN_BG, bold=True, h=row_h, boxes=boxes)
+        y = data_row(ax, y, "Δ 均值 − 基线均值", d0,
+                     bg=MEAN_BG, fg=MEAN_FG, bold=True, delta=True,
+                     h=row_h, boxes=boxes)
+        y = data_row(ax, y, f"{spec['name']}\n（全轮峰值）", spec["peak"],
+                     bg=PEAK_BG, bold=True, h=row_h, boxes=boxes)
+        y = data_row(ax, y, "Δ 峰值 − 基线峰值", peak_d,
+                     bg=PEAK_BG, fg=PEAK_FG, bold=True, delta=True,
+                     h=row_h, boxes=boxes)
+    else:
+        loose.append(ax.text(0.0, 0.912,
+                             f"表 1　窗口均值（{spec['window_label']}）",
+                             ha="left", va="bottom", fontsize=fs(11.0),
+                             fontweight="bold", color=TXT))
 
-    y = wide_header(ax, 0.900, boxes)
-    y = data_row(ax, y, f"主线 seed0（{base_ep_text}）", base_v, boxes=boxes)
-    y = data_row(ax, y, spec["name"], exp_v, bg=OURS_BG, bold=True, boxes=boxes)
-    y = data_row(ax, y, "Δ（实验 − 主线 seed0）", d0,
-                 bg=DELTA_BG, fg=HL, bold=True, delta=True, boxes=boxes)
-    y = data_row(ax, y, ref_text, base_ref, bg=REF_BG, fg=DIM, boxes=boxes)
-    y = data_row(ax, y, "Δ（实验 − 三 seed 均值）", dref,
-                 bg=DELTA_BG, fg=HL, bold=True, delta=True, boxes=boxes)
+        y = wide_header(ax, 0.900, boxes)
+        y = data_row(ax, y, f"主线 seed0（{base_ep_text}）", base_v, boxes=boxes)
+        y = data_row(ax, y, spec["name"], exp_v, bg=OURS_BG, bold=True, boxes=boxes)
+        y = data_row(ax, y, "Δ（实验 − 主线 seed0）", d0,
+                     bg=DELTA_BG, fg=HL, bold=True, delta=True, boxes=boxes)
+        y = data_row(ax, y, ref_text, base_ref, bg=REF_BG, fg=DIM, boxes=boxes)
+        y = data_row(ax, y, "Δ（实验 − 三 seed 均值）", dref,
+                     bg=DELTA_BG, fg=HL, bold=True, delta=True, boxes=boxes)
 
-    # compact Overall summary
-    sy = 0.395
-    loose.append(ax.text(0.0, sy + 0.012, "表 2　Overall 3D moderate 汇总",
-                         ha="left", va="bottom", fontsize=fs(11.0),
-                         fontweight="bold", color=TXT))
-    win_ref = base_ref[4]
-    peak_ref = BASE_PEAK_MEAN[4]
-    summary_rows = [
-        (f"窗口 {spec['window_label']}", [base_v[4], exp_v[4], d0[4], win_ref, dref[4]],
-         [False, False, True, False, True], ""),
-        ("全轮峰值", [BASE_PEAK[0][4], spec["peak"][4],
-                    round(round(spec["peak"][4], 2) - round(BASE_PEAK[0][4], 2), 2),
-                    peak_ref,
-                    round(round(spec["peak"][4], 2) - round(peak_ref, 2), 2)],
-         [False, False, True, False, True], ""),
-    ]
-    summary_table(
-        ax, 0.0, sy,
-        ["口径", "主线 seed0", "实验", "Δ vs seed0", "三 seed 参考", "Δ vs 三 seed"],
-        summary_rows, [0.240, 0.130, 0.130, 0.130, 0.140, 0.135], boxes,
-    )
+    if not compact:
+        # compact tables drop 表2: its Overall window/peak numbers are
+        # already the Overall column of the five-row table above.
+        sy = 0.395
+        loose.append(ax.text(0.0, sy + 0.012, "表 2　Overall 3D moderate 汇总",
+                             ha="left", va="bottom", fontsize=fs(11.0),
+                             fontweight="bold", color=TXT))
+        win_ref = base_ref[4]
+        peak_ref = BASE_PEAK_MEAN[4]
+        summary_rows = [
+            (f"窗口 {spec['window_label']}", [base_v[4], exp_v[4], d0[4], win_ref, dref[4]],
+             [False, False, True, False, True], ""),
+            ("全轮峰值", [BASE_PEAK[0][4], spec["peak"][4], peak_d[4],
+                        peak_ref,
+                        round(round(spec["peak"][4], 2) - round(peak_ref, 2), 2)],
+             [False, False, True, False, True], ""),
+        ]
+        summary_table(
+            ax, 0.0, sy,
+            ["口径", "主线 seed0", "实验", "Δ vs seed0", "三 seed 参考", "Δ vs 三 seed"],
+            summary_rows, [0.240, 0.130, 0.130, 0.130, 0.140, 0.135], boxes,
+        )
 
-    note_y = 0.175
-    note_lines = [
-        "口径：Overall 3D = (Ped@0.25 + Cyc@0.25 + Car@0.5 + Truck@0.5)/4；仓库内 strict 指 IoU 0.5。"
-        " 窗口为五轮均值；峰值为全轮 Overall 3D 最大的 epoch。",
-        f"主线三 seed：窗口 {BASE_WIN_MEAN[4]:.2f} ± {statistics.stdev([v[4] for v in BASE_WIN]):.2f}；"
-        f"峰值均值 {BASE_PEAK_MEAN[4]:.2f} ± {statistics.stdev([v[4] for v in BASE_PEAK]):.2f}。"
-        " 三 seed 参考行是跨 seed 均值，不是配对差值；单 seed 结果不构成显著性。"
-        " Δ 由显示值相减，可能有 0.01 的舍入差。",
-        *notes,
-    ]
+    if compact:
+        win_std = statistics.stdev([v[4] for v in (BASE_WIN_EARLY if early else BASE_WIN)])
+        peak_std = statistics.stdev([v[4] for v in BASE_PEAK])
+        note_y = 0.230
+        note_lines = [
+            "口径：Overall 3D = (Ped@0.25 + Cyc@0.25 + Car@0.5 + Truck@0.5)/4；仓库内 strict 指 IoU 0.5。"
+            " 窗口为五轮均值；峰值为全轮 Overall 3D 最大的 epoch。",
+            f"基线 = 主线 seed0：窗口均值 {base_v[4]:.2f}、全轮峰值 {BASE_PEAK[0][4]:.2f}。"
+            f"主线三 seed：窗口 {base_ref[4]:.2f} ± {win_std:.2f}、"
+            f"峰值均值 {BASE_PEAK_MEAN[4]:.2f} ± {peak_std:.2f}。"
+            " 单 seed 结果不构成显著性；Δ 由显示值相减，可能有 0.01 的舍入差。",
+            *notes,
+        ]
+    else:
+        note_y = 0.175
+        note_lines = [
+            "口径：Overall 3D = (Ped@0.25 + Cyc@0.25 + Car@0.5 + Truck@0.5)/4；仓库内 strict 指 IoU 0.5。"
+            " 窗口为五轮均值；峰值为全轮 Overall 3D 最大的 epoch。",
+            f"主线三 seed：窗口 {BASE_WIN_MEAN[4]:.2f} ± {statistics.stdev([v[4] for v in BASE_WIN]):.2f}；"
+            f"峰值均值 {BASE_PEAK_MEAN[4]:.2f} ± {statistics.stdev([v[4] for v in BASE_PEAK]):.2f}。"
+            " 三 seed 参考行是跨 seed 均值，不是配对差值；单 seed 结果不构成显著性。"
+            " Δ 由显示值相减，可能有 0.01 的舍入差。",
+            *notes,
+        ]
     for k, txt in enumerate(note_lines):
         loose.append(ax.text(0.0, note_y - 0.032 * k, txt, ha="left", va="top",
                              fontsize=fs(8.4), color=DIM))
@@ -481,7 +522,8 @@ def render_readout(fname):
 
 # ---------------------------------------------------------------- specs
 
-def main():
+def main(argv=()):
+    args = list(argv)
     specs = [
         (experiment_spec(
             "GP-MSF + BPTT0",
@@ -520,16 +562,32 @@ def main():
                 "峰值与机制探针 best 同在 ep8；窗口 42.08，Ped 仍是弱项。",
             ],
         ), "fig13_table_balanced_v1_vs_main"),
+        (experiment_spec(
+            "MCI-Pred",
+            "/data/lurui/work_dirs/mci_pred_24e_seed0",
+            title_name="MCI-Pred（BalancedPredictive v2 + MCI）",
+            subtitle="24e seed0；MCI-v2 + 下一帧预测头（pred_weight=3.0）+ KL 恒满 + LR warmup；相对 MCI-v2 为组合臂",
+            notes=[
+                "相对主线 seed0：窗口 +1.19、峰值 +1.70；相对 MCI-v2：窗口 +1.09"
+                "（Ped loose +5.51、Car strict −2.53），峰值 −0.86（MCI-v2 42.94 @ep7）。",
+                "峰值 @ep15 为奇数 epoch、无落盘权重，只作诊断；本 run 是结构 + KL 相位 + LR warmup 的组合臂，"
+                "且 G2 机制探针未执行 ⇒ 机制结论 UNRESOLVED，不能写 PASS。",
+            ],
+        ), "fig21_table_mci_pred_vs_main"),
     ]
     for spec, fname in specs:
+        if args and fname not in args:
+            continue
         # balanced v1 uses early window; others use ep12-16
         early = spec["window_label"].startswith("ep8")
-        title = f"{spec['name']} vs 主线（TJ4D val, AP40 / %）"
+        compact = fname.startswith(("fig11_", "fig13_", "fig21_"))
+        title = f"{spec['title_name']} vs 主线（TJ4D val, AP40 / %）"
         render_training(spec, fname, title, spec["subtitle"],
-                        early=early, notes=spec["notes"])
-    render_readout("fig14_table_readout_vs_armA")
+                        early=early, notes=spec["notes"], compact=compact)
+    if not args:
+        render_readout("fig14_table_readout_vs_armA")
     print("done")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

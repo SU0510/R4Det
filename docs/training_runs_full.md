@@ -27279,7 +27279,8 @@ cal固定为112帧/4,488个Truck proposal/30个可修复正例/113个原TP/1,390
 - AP上，ep12–16 窗口均值相对 MCI-v2 seed0 提高 **+1.0908**，主要由 Ped loose **+5.5067** 贡献；Car strict 下降 **−2.5272**，需要类别级归因后再判断是否值得推广。
 - 全轮峰值低于 MCI-v2 `42.9447 @ep7`，但 MCI-Pred 的峰值出现在更晚的 ep15；最终 ep24 已回落到 `39.0195`，后五轮均值 `39.4592`，没有维持成熟窗口水平。
 - **下一步**：先对已有 `epoch_8.pth` / `epoch_16.pth` 运行同一 §107 G2 probe；若机制门通过，再补 seed 和类别误差归因。未通过时不要直接扩 seed 或把 Ped loose 的单类提升当作通用预测机制收益。
-- 证据：24轮val日志、偶数epoch权重、三rank completed receipt、watchdog日志均在该work dir；GPU5/6/7已于2026-10-20 01:52 UTC释放。
+- 证据：24轮val日志、偶数epoch权重、三rank completed receipt、watchdog日志均在该work dir；GPU5/6/7已于2026-10-20 01:52 UTC释放。表格式对比见 `assets/progress_20261019/fig21_table_mci_pred_vs_main.{png,pdf,svg}`（五行版式：基线 / 窗口均值 / Δ / 峰值 / Δ）。
+
 ## 137. Stage-A Car/Truck 类条件候选审计：Car-argmax/Truck-second 仅 22/1203，类别切换 oracle 上限 +0.0526 Overall，停止进入 class-aware reader（2026-10-20，GPU4只读）
 
 ### 137.1 任务性质、配置与唯一变量
