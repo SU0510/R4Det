@@ -32,7 +32,14 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-22 07:15 UTC 实时快照）
+## 进行中（2026-10-22 13:59 UTC 实时快照）
+
+- **GPU4：dense-head low-lr matched G（运行中）**：source commit `0d334ba`，实验代码包含
+  `a502959`；配置
+  `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_lowlr_matched_20261022.py`。PID `654925`，
+  workdir `/data/lurui/work_dirs/dense_head_lowlr_g_2e_20261022`，receipt 为 running / anomaly off。
+  ep1 iter100 已见 `loss=1.44077`、`loss_bbox3d=0.40782`、`grad_norm=17.90585`，均有限且
+  decoded IoU loss 已接通。预登记见 `docs/dense_head_lowlr_g_prereg_20261022.md`。
 
 - **GPU5/6/7：GP-MSF BPTT1 seed1 24e（运行中）**：2026-10-20 02:58 UTC 启动，work_dir
   `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`，config
@@ -153,9 +160,11 @@
     Cyc strict `+0.7262`、Ped loose `+5.9630`；全部高于预登记 retention floor。
   - fresh source Overall `30.2537` 与 historical `42.1124` 差异很大；gate 只使用同协议 fresh source，
     C0 的绝对增益不得与 historical 三卡结果混比。
-- [ ] **同一低学习率 schedule 重跑 matched G（C0 gate 已通过，待启动）**：`lr=2e-5 × 2e`、
-  `cumulative_iters=6`，与 §144 C0 共用源码/source checkpoint/数据/评估；只有 G 结果通过预登记后才进入 Q，
-  不得沿用当前 4e G 的产物进入 Q。
+- [ ] **同一低学习率 schedule 重跑 matched G（2026-10-22 13:59 UTC 已启动，运行中）**：
+  `lr=2e-5 × 2e`、`cumulative_iters=6`，与 §144 C0 共用源码/source checkpoint/数据/评估；GPU4 PID
+  `654925`，workdir `/data/lurui/work_dirs/dense_head_lowlr_g_2e_20261022`。预登记见
+  `docs/dense_head_lowlr_g_prereg_20261022.md`；只有 G 结果通过预登记后才进入 longer-G/Q，不得沿用当前
+  4e G 的产物进入 Q。
 
 
 ### 结构级候选池（2026-10-13 核验；训练记录 §89/§90）
