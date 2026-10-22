@@ -43,8 +43,8 @@ not a performance conclusion.
 5. Validation covers all `2040` frames and emits complete 3D/BEV and per-class
    KITTI AP keys.
 6. Record the ep1 AP against the pre-fix ep1 context: Overall `21.5326`, Car
-   strict `29.5182`, Truck strict `17.3079`, Cyc loose `3.8246`, Ped loose
-   `18.7822`. Differences are linkage diagnostics, not a performance claim.
+   strict `29.5182`, Truck strict `17.3079`, Cyc strict `3.8246`
+   (Cyc loose `20.5221`), Ped loose `18.7822`. Differences are linkage diagnostics, not a performance claim.
 
 If all criteria pass, start the final-source matched 24e BPTT0/BPTT1 pair with
 the same source, seed, data and budget. The only experimental variable in that
