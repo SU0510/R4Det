@@ -27708,3 +27708,134 @@ fresh source 使用同源码、同单卡协议重测；historical source 仅作�
 - 在 `lr=2e-5 × 2e`、`cumulative_iters=6` 下，C0 head-only 更新没有把 fresh source 解推离预登记保留带；两轮均较 fresh source 上升，且 ep2 在 Overall 和四个 gate 类别上均为本 run 全轮峰值。
 - 该结果只证明 retention gate 通过，不证明 G 的几何修复有效，也不证明 2e 已收敛。
 - 下一步按预登记启动**同一源码、同一 source checkpoint、同一 lr/epoch/cumulative_iters**的 matched G；C0/G 差值是唯一研究变量归因依据。Q fitting、N3 三卡 post-fix 重跑和长训 seed 扩展仍须在 G 结果后分别决策，不能并行混入本对照。
+
+
+## 145. N3 no2d/noIGDR BPTT1 24e @ 507aa96：pre-fix exploratory（2026-10-22，GPU5/6/7）
+
+### 145.1 范围、源码边界与运行事实
+
+- **定位**：这是旧源码 `507aa96a51cf1a447b5d780826dc5a592cc98fea` 上的完整 N3、BPTT1、24e 探索运行。它至少缺 `459f3f2` 与 `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`，因此**只能作为 pre-fix exploratory**，不得进入最终 matched BPTT0/BPTT1 消融表。
+- **work_dir**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_2x4_24e_seed0`。
+- **配置**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt1.py`，config SHA256 `c4e70b291cb03632ac017247be9e977aa08c602f9e5c2a607b72da28acf5e36b`；work-dir 快照 SHA256 `ecd89531971f997e372aad3396aa172ce3402e4053deb28079b709eaf4e0f253`。
+- **固定训练项**：N3（`seq_len=3`）、`rssm_bptt_steps=1`、no2d/noIGDR、DDP3、每 rank batch 2 + gradient accumulation 2、24e cosine、seed 0、deterministic、`detect_anomaly_effective=false`；source/load_from 为 `checkpoints/pretrained_tj4d.pth`，SHA256 `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`。
+- **运行事实**：GPU5/6/7；三个 rank receipt 分别于 `2026-10-22T02:42:08Z` 启动、`2026-10-22T17:20:35Z` 完成，均为 `status=completed / exit_code=0 / detect_anomaly_effective=false`。无 OOM、Traceback、CUDA error 或非有限指标；`latest.pth -> epoch_24.pth`。
+- **验证范围**：每个 val epoch 为 `170 × batch 4 × 3 ranks = 2040` 帧；24 个 epoch 均有 val 记录。每个 val record 有 81 个 KITTI AP key（另有 `mode/epoch/iter/lr` 四个非 AP 字段），全部有限。
+- **原始证据**：`docs/evidence/n3_postfix_bptt1_gate_20261022.json` 保存 24 个完整原始 val record、runtime receipts、日志/配置与关键 checkpoint 哈希。
+
+### 145.2 完整逐 epoch 曲线
+
+| epoch | Overall 3D | BEV | Car strict | Truck strict | Cyc loose | Cyc strict | Ped loose |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 21.5326 | 28.1642 | 29.5182 | 17.3079 | 20.5221 | 3.8246 | 18.7822 |
+| 2 | 35.0536 | 41.8241 | 51.2416 | 28.6521 | 38.3166 | 18.0400 | 22.0042 |
+| 3 | 36.8204 | 43.3339 | 51.3529 | 29.9995 | 37.6726 | 22.2288 | 28.2563 |
+| 4 | 36.1861 | 42.9119 | 51.4822 | 21.7891 | 42.5576 | 19.6923 | 28.9154 |
+| 5 | 38.3645 | 45.0586 | 51.4928 | 31.1172 | 42.8887 | 25.2970 | 27.9595 |
+| 6 | **41.5240** | **48.3140** | **58.6383** | 32.6739 | **47.6331** | 19.8935 | 27.1507 |
+| 7 | 39.9220 | 46.2126 | 56.0275 | 30.7862 | 42.5138 | 20.3602 | **30.3606** |
+| 8 | 37.1661 | 44.8247 | 50.7489 | 26.0392 | 45.8307 | 23.2206 | 26.0457 |
+| 9 | 38.8285 | 46.4381 | 55.0706 | 30.2877 | 45.0192 | 20.6986 | 24.9364 |
+| 10 | 38.2518 | 44.9344 | 55.7956 | 31.6948 | 37.4535 | 22.6128 | 28.0635 |
+| 11 | 36.8665 | 44.3623 | 47.2517 | 31.8008 | 39.7157 | 23.6173 | 28.6977 |
+| 12 | 39.2354 | 47.1948 | 54.1852 | 33.4768 | 46.0240 | 22.8555 | 23.2557 |
+| 13 | 37.5775 | 45.0644 | 56.1565 | 32.3949 | 38.3603 | 19.6445 | 23.3981 |
+| 14 | 38.6180 | 46.1992 | 56.0261 | 30.7709 | 40.9147 | 18.7863 | 26.7601 |
+| 15 | 37.6847 | 45.0334 | 54.2174 | 31.9997 | 39.1766 | 21.7186 | 25.3452 |
+| 16 | 37.7704 | 45.1857 | 53.8445 | 31.7376 | 39.8064 | 22.3090 | 25.6933 |
+| 17 | 36.8576 | 43.5233 | 54.6378 | 29.1745 | 36.5215 | 21.3562 | 27.0968 |
+| 18 | 38.4510 | 46.1034 | 54.5241 | 31.8940 | 41.5345 | 22.4676 | 25.8514 |
+| 19 | 38.5604 | 44.9465 | 54.4057 | 33.7260 | 40.5006 | 21.7959 | 25.6092 |
+| 20 | 37.5849 | 44.0949 | 55.7626 | **33.7862** | 38.0921 | 21.7577 | 22.6987 |
+| 21 | 38.1288 | 44.3158 | 55.3775 | 31.3550 | 39.1709 | 21.9643 | 26.6116 |
+| 22 | 38.2814 | 44.7425 | 57.1871 | 32.7063 | 39.4208 | 22.4670 | 23.8114 |
+| 23 | 36.6779 | 43.9376 | 54.8389 | 30.7408 | 37.5956 | 21.5979 | 23.5362 |
+| 24 | 37.3769 | 43.8890 | 54.9579 | 31.1417 | 38.0243 | 21.7232 | 25.3835 |
+
+### 145.3 区间均值、全轮峰值与 best saved
+
+- **区间均值（fixed window ep12–16，实际跨度 12–16，`n=5`）**：Overall `38.1772`；BEV `45.7355`；Car strict `54.8859`；Truck strict `32.0760`；Cyc loose `40.8564`；Cyc strict `21.0628`；Ped loose `24.8905`。
+- **全轮峰值（所有有 val 的 epoch）**：Overall `41.5240 @ ep6`；BEV `48.3140 @ ep6`；Car strict `58.6383 @ ep6`；Truck strict `33.7862 @ ep20`；Cyc loose `47.6331 @ ep6`；Cyc strict `25.2970 @ ep5`；Ped loose `30.3606 @ ep7`。
+- **best saved（仅 checkpoint 可用性）**：Overall / BEV / Car strict / Cyc loose 均为 `41.5240 / 48.3140 / 58.6383 / 47.6331 @ ep6`；Truck strict `33.7862 @ ep20`。Cyc strict 全轮峰值在未落盘的 ep5，best saved 为 `23.2206 @ ep8`；Ped loose 全轮峰值在未落盘的 ep7，best saved 为 `28.9154 @ ep4`。
+- **末轮**：Overall `37.3769 @ ep24`；BEV `43.8890 @ ep24`。
+
+ep12–16 窗口逐类别、逐平面等权均值：
+
+| class | 2D strict | 2D loose | BEV strict | BEV loose | 3D strict | 3D loose |
+|---|---:|---:|---:|---:|---:|---:|
+| Car | 63.9931 | 75.4799 | 70.5222 | 77.1425 | 54.8859 | 76.4546 |
+| Truck | 36.7393 | 48.7920 | 42.1209 | 54.2203 | 32.0760 | 53.5214 |
+| Cyclist | 40.2968 | 47.5769 | 26.9199 | 42.8890 | 21.0628 | 40.8564 |
+| Pedestrian | 39.4128 | 42.5019 | 0.4368 | 27.4098 | 0.1584 | 24.8905 |
+| Overall | 47.7028 | — | 45.7355 | — | 38.1772 | — |
+
+### 145.4 诊断、结论与排除声明
+
+- 曲线在 ep6 出现全轮峰值，随后没有稳定抬升：ep12–16 均值 `38.1772` 比峰值低 `3.3468`，ep24 又降到 `37.3769`。这说明该 pre-fix run 的主要现象是早期高点后平台/回落，不是稳定收敛到更高平台。
+- ep1 的 Overall `21.5326` 由 Car strict `29.5182`、Truck strict `17.3079`、Ped loose `18.7822`、Cyc loose `20.5221` 等权构成；Cyc strict `3.8246` 只是逐类别 strict 读数，不属于 Overall 的 Cyclist 构成项，不能混用。
+- 由于源码缺少 `459f3f2`/`a502959`，本节**不作数据流修复效果归因**，也不与 post-fix gate 或后续 matched pair 拼成单变量性能结论。它只提供同配方 pre-fix 的历史参照和后续必要的运行事实对照。
+- **正式排除**：任何最终 BPTT0 vs BPTT1 表、论文主结果或机制归因不得引用本节数值作为最终臂；只能标注为 `pre-fix exploratory (507aa96)`。
+
+## 146. N3 no2d/noIGDR BPTT1 post-fix 1e 门控（2026-10-22，GPU5/6/7）
+
+### 146.1 门控目的、源码与运行事实
+
+- **目的**：在最终实验代码基点上验证训练数据流、BPTT1 反向路径、优化器参数更新、RSSM validity/mask 契约以及 2040 帧评估链路已经真正接通。**这不是 1e 性能排名，也不以 ep1 AP 决定机制优劣。**
+- **源码边界**：最终实验基点 `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`；实际运行 commit `b403963099c1f092c95182bc72bbdde9c85e83f1`，tree `a6ae2f0bce276ddda119e01865105180d72e7d44`。已核验 `a502959` 是 `b403963` 的祖先；后者只增加本实验配置/文档，不改变最终修复代码。
+- **配置**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_postfix_bptt1_1e_gate_20261022.py`，SHA256 `768470dea85dbf5625ea057f0140ef9475561949900f7e5c5a30ffaac79334c5`；work-dir 快照 SHA256 `eaa3184ddb6e2cc46314c9437551a7651498805e4ae461e06a86fdf9650dad50`。
+- **固定项**：N3、BPTT1、no2d/noIGDR、DDP3、每 rank batch 2 + gradient accumulation 2、seed 0、deterministic、anomaly off、source/load_from `checkpoints/pretrained_tj4d.pth`（SHA256 `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`）。相对旧 24e，计划内变化是源码修复 + `max_epochs=1` + `checkpoint_interval=1`；因此本 run 只作 linkage gate，不作源码修复的 AP 因果估计。
+- **work_dir**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_1e_seed0_20261022`。
+- **运行事实**：GPU5/6/7；三个 rank receipt 于 `2026-10-22T17:26:58Z` 启动、`2026-10-22T18:04:07Z` 完成，均为 `status=completed / exit_code=0 / detect_anomaly_effective=false`。无 OOM、Traceback、CUDA error 或非有限指标；`latest.pth -> epoch_1.pth`，checkpoint SHA256 `f348d6c0e89b39135a28b437c5f5da47276225827a30b4f767a9f734c60cf3a3`，metadata epoch 1。
+- **验证范围**：2040 帧；81 个 KITTI AP key 全部有限。日志 JSON SHA256 `9a5381fd98c484348fc72f8366110c6deb1901a61870628bf6c7cab622c26b14`，train log SHA256 `56396cf1f41cfa538539d49642c1a1e183d797f248a15091d843b6f565ee3927`。
+- **非实验目录**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_1e_seed0_20261022_failed_no_python_20261022` 是 PATH 缺 python 的启动失败快照，未进入训练；不是实验记录。
+
+### 146.2 前 200 step、参数更新与 RSSM mask 契约
+
+| step | loss | grad_norm |
+|---:|---:|---:|
+| 50 | 5.2194 | 12.2982 |
+| 100 | 3.6647 | 14.7895 |
+| 150 | 3.0784 | 20.2840 |
+| 200 | 2.9041 | 23.3752 |
+
+- 前 200 step 的 loss 与 grad norm 均有限；step 200 仍见 `loss_rssm_recon=0.2129`，说明 RSSM history/reconstruction 支路实际参与训练，不是只加载模型后跳过 RSSM。
+- **参数更新证明**：CPU 上对 source checkpoint 与 `epoch_1.pth` 逐 tensor 比较，1067 个同形状 tensor 中 **775 个变化**、292 个相等，变化比例 `72.6336%`；6 个同名 shape mismatch、348 个仅 source 名称、54 个仅 gate 名称。source checkpoint 没有被“原样保存”冒充训练结果。
+- **RSSM validity/mask 契约测试**：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ... pytest -q tests/test_dataflow_contracts.py -k 'rssm_forward_kwargs_preserve_sample_validity_on_every_frame or masked_rssm_history_losses_ignore_invalid_placeholders'` 为 **2 passed, 114 deselected**。覆盖每帧 sample validity 传递，以及 masked RSSM history loss 忽略 invalid placeholder。
+- **验收判据**：三个 receipt 全 completed、exit 0、anomaly off；1 个完整 train epoch + 2040 帧 val；81 个 AP key 有限；无 OOM/Traceback/非有限/CUDA error；checkpoint metadata=1 且 775 个同形状 tensor 变化；RSSM mask 契约通过。以上全部满足，**post-fix 1e linkage gate PASS**。
+
+### 146.3 Gate ep1 曲线与逐类别拆解
+
+| epoch | Overall 3D | BEV | Car strict | Truck strict | Cyc loose | Cyc strict | Ped loose |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 24.2744 | 32.1367 | 33.9188 | 18.4317 | 27.1350 | 5.0601 | 17.6119 |
+
+ep1 逐类别 moderate 拆解（2D/BEV/3D，strict/loose）：
+
+| class | 2D strict | 2D loose | BEV strict | BEV loose | 3D strict | 3D loose |
+|---|---:|---:|---:|---:|---:|---:|
+| Car | 46.6436 | 58.1748 | 49.9432 | 56.7256 | 33.9188 | 55.3357 |
+| Truck | 29.1324 | 38.7342 | 30.2458 | 42.4448 | 18.4317 | 41.9127 |
+| Cyclist | 18.2208 | 30.9395 | 13.1495 | 30.2363 | 5.0601 | 27.1350 |
+| Pedestrian | 19.4295 | 21.2289 | 1.9127 | 18.1217 | 0.4043 | 17.6119 |
+| Overall | 31.9861 | — | 32.1367 | — | 24.2744 | — |
+
+### 146.4 统一摘要与 pre-fix/post-fix ep1 对照
+
+- **区间均值（实际跨度 ep1–1，样本数 `n=1`；不是完整五轮 fixed window）**：Overall `24.2744`；BEV `32.1367`；Car strict `33.9188`；Truck strict `18.4317`；Cyc loose `27.1350`；Cyc strict `5.0601`；Ped loose `17.6119`。
+- **全轮峰值（ep1）**：Overall `24.2744 @ ep1`；BEV `32.1367 @ ep1`；Car strict `33.9188 @ ep1`；Truck strict `18.4317 @ ep1`；Cyc loose `27.1350 @ ep1`；Cyc strict `5.0601 @ ep1`；Ped loose `17.6119 @ ep1`。
+- **best saved**：`epoch_1.pth`；Overall `24.2744 @ ep1`。该数值只说明对应 checkpoint 存在且可加载，不参与性能排名。
+
+| metric | pre-fix ep1 (`507aa96`) | post-fix ep1 (`a502959`/`b403963`) | Δ post − pre |
+|---|---:|---:|---:|
+| Overall 3D moderate | 21.5326 | 24.2744 | **+2.7418** |
+| BEV moderate | 28.1642 | 32.1367 | **+3.9725** |
+| Car 3D strict | 29.5182 | 33.9188 | +4.4006 |
+| Truck 3D strict | 17.3079 | 18.4317 | +1.1238 |
+| Cyclist 3D loose | 20.5221 | 27.1350 | +6.6129 |
+| Cyclist 3D strict | 3.8246 | 5.0601 | +1.2355 |
+| Pedestrian 3D loose | 18.7822 | 17.6119 | −1.1703 |
+
+### 146.5 结论与下一步
+
+- **结论**：post-fix 1e 门控 **PASS**。修复后的最终代码能够完成三 rank 训练、实际更新参数、执行 RSSM history/mask 契约并跑满 2040 帧评估；ep1 指标有限，且与 pre-fix ep1 明显不同。
+- **不作过度解释**：ep1 的 Overall `+2.7418`、Cyc loose `+6.6129`、Ped loose `−1.1703` 只证明链路差异已经反映到输出，**不能**据此宣称数据流修复带来最终 AP 提升或下降；1e 尚未形成稳定平台，也没有 matched BPTT0 同窗对照。
+- **后续动作**：gate 通过后已在 2026-10-22T18:09:49Z 启动最终源码下的 matched 24e BPTT0/BPTT1 pair（GPU5/6/7、seed 0、同 source checkpoint、同数据/预算/评估，唯一变量 `rssm_bptt_steps`）。旧 24e 结果仍只作 pre-fix exploratory；最终因果结论只由 matched pair 的 ep12–16 等权均值、全轮峰值+epoch、best saved 与完整逐类别曲线给出。

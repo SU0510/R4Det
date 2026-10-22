@@ -44,13 +44,20 @@
   `grad_norm=19.29561`，均有限且 decoded IoU loss 已接通。预登记见
   `docs/dense_head_lowlr_g_prereg_20261022.md`。
 
-- **GPU5/6/7：GP-MSF BPTT1 seed1 24e（运行中）**：2026-10-20 02:58 UTC 启动，work_dir
-  `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`，config
-  `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`；
-  seed1、N4、bs2×GA2、24e、deterministic、anomaly off、numba-jit eval。截至 03:57 UTC，
-  ep1 `1700/1902`，最近步约 `2.03–2.11 s/iter`，日志 ETA 约 `1 day 00:18:08`（含后续 val），
-  loss `1.4943`、grad_norm `13.5701`，无 NaN/Inf/OOM/Traceback。该 run 尚无 val，
-  ep12–16 区间均值 n=0；seed2 未启动。
+- **GPU5/6/7：最终源码 N3 post-fix matched 24e pair（运行中）**：2026-10-22T18:09:49Z 启动
+  BPTT0 臂，work_dir
+  `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`；
+  source commit `b403963`（含 `a502959`）、seed 0、N3/no2d/noIGDR、DDP3、bs2×GA2、24e、
+  deterministic、anomaly off。三 rank 起始 receipt 均为 running，前 200 step loss/grad 有限；
+  BPTT1 臂预留 work_dir
+  `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022`，
+  由 detached transition supervisor 在 BPTT0 完成并通过 24e/receipt/val 校验后自动启动。
+  两臂共用 source checkpoint、数据、预算和评估，唯一变量 `rssm_bptt_steps=0/1`。结果见训练记录
+  §145–146；pre-fix 24e `507aa96` 已明确排除出最终消融表。
+- **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
+  的 `latest.pth` 指向 `epoch_23.pth`，train log 尾部的 `SignalException` 记录 `signal 15`；runtime
+  receipts 仍保留 running 文本，但对应进程已不存活。因此不能继续把该 run 写成“运行中”，也不能把
+  GPU5/6/7 当前占用误归给它。
 
 ### GP-MSF 与机制验证未完成事项
 
