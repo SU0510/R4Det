@@ -34,11 +34,6 @@
 
 ## 进行中（2026-10-22 07:15 UTC 实时快照）
 
-- **GPU4：dense-head C0 low-lr calibration（运行中）**：source `a502959`，配置
-  `configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py`；PID `189372`，workdir
-  `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022`。ep1 iter50 已见 `loss=0.80532`、
-  `grad_norm=9.03177`，均为有限值；receipt 为 running / anomaly off。G 继续阻塞。
-
 - **GPU5/6/7：GP-MSF BPTT1 seed1 24e（运行中）**：2026-10-20 02:58 UTC 启动，work_dir
   `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`，config
   `me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`；
@@ -146,16 +141,21 @@
   - 固定项：C0/G 必须共用同一 checkpoint、同一 producer、同一评估范围、同一数据顺序和同一训练预算；不得在不同源码快照或不同 eval contract 下拼接结论。
   - 启动检查：corrected G 的 runtime smoke 用于实验启动前确认接线/运行事实，不属于静态审查未完成项，也不能替代 matched AP 对照。
   - 交付：C0/G 完整逐 epoch 曲线、实际窗口均值及样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
-- [ ] **C0 低学习率 schedule calibration（2026-10-22 07:15 UTC 已启动，运行中）**：预登记见
+- [x] **C0 低学习率 schedule calibration（2026-10-22 完成，PASS）**：预登记见
   `docs/dense_head_lowlr_c0_prereg_20261022.md`；配置为
   `configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py`，只改 `lr=2e-5`、`max_epochs=2`
-  并保留 `cumulative_iters=6`、source checkpoint、dense-head-only 与全部数据和几何契约。GPU4 PID `189372`；
-  workdir `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022`；log
-  `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022/train.log`。同源码 fresh source `epoch_16` 基线为
-  Overall 3D moderate `30.2537`、Car strict `29.5534`、Truck strict `22.7225`、Cyc strict `21.8435`、
-  Ped loose `25.5088`；historical source 参考值仅作上下文，不参与 gate。每 epoch 2040 帧，预计约 3–4 小时；
-  完成后按预登记门限判定并补 `training_runs_full.md`。
-- [ ] **同一低学习率 schedule 重跑 matched G（被 C0 保性能门阻塞）**：只有 C0 calibration 通过后才启动；不得沿用当前 4e G 的产物进入 Q。
+  并保留 `cumulative_iters=6`、source checkpoint、dense-head-only 与全部数据和几何契约。GPU4 运行
+  `2026-10-22T07:15:13Z → 10:53:02Z`，PID `189372`，receipt 为 completed / exit_code=0 / anomaly off。
+  完整结果与证据见训练记录 §144 和 `docs/evidence/dense_head_c0_lowlr_2e_20261022.json`。
+  - Overall 区间均值 `37.0969`（实际跨度 ep1–2，`n=2`）/全轮峰值 `37.3278 @ ep2`；best saved
+    `epoch_2.pth`，Overall `37.3278 @ ep2`。
+  - 相对同源码 fresh source：Overall `+7.0741`、Car strict `+11.5121`、Truck strict `+7.0851`、
+    Cyc strict `+0.7262`、Ped loose `+5.9630`；全部高于预登记 retention floor。
+  - fresh source Overall `30.2537` 与 historical `42.1124` 差异很大；gate 只使用同协议 fresh source，
+    C0 的绝对增益不得与 historical 三卡结果混比。
+- [ ] **同一低学习率 schedule 重跑 matched G（C0 gate 已通过，待启动）**：`lr=2e-5 × 2e`、
+  `cumulative_iters=6`，与 §144 C0 共用源码/source checkpoint/数据/评估；只有 G 结果通过预登记后才进入 Q，
+  不得沿用当前 4e G 的产物进入 Q。
 
 
 ### 结构级候选池（2026-10-13 核验；训练记录 §89/§90）

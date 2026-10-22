@@ -27647,3 +27647,64 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - 修复后的 ep4 复核变化很小：C0 Overall `+0.0325`，G Overall `−0.0057`；G 相对 C0 仍为约 `−2.01` Overall，Car/Ped 的主要退化仍在。**剩余数据流/评估修复不推翻 §142 的负结果，matched G 在当前高温 schedule 下继续否决。**
 - 回放差值来自 `459f3f2` 的整体数据流/评估修复集合，不能拆成某个单项修复的 AP 归因；同时由于只回放 ep4，不能把差值外推成四轮曲线逐点都会同幅变化。
 - 下一步不变：先做更低学习率/更短更新的 C0 schedule calibration，启动前预登记预算及“基本保持 source”的验收阈值；只有 C0 通过保性能门后，才用同一 schedule 重跑 matched G。Q fitting 继续暂停，不基于该 4e G 启动。
+
+
+## 144. Dense-head low-lr C0 2e calibration：fresh-source retention gate 全部通过，允许启动同 schedule matched G（2026-10-22，GPU4 单卡）
+
+### 144.1 范围、配置与运行事实
+
+- **任务性质**：执行 `docs/dense_head_lowlr_c0_prereg_20261022.md` 预登记的 C0 schedule calibration，只回答低学习率/短预算下 head-only 更新能否保留 fresh source 解；不是 24e 收敛结论，也不能把 C0 绝对 AP 直接当作论文最终增益。
+- **实验源码**：启动 commit `0035b4bc956cc5619ce008f11a4c48dcf00ba0f5`，tree `288939e6d00756af1ddeb3d21c1560ddca9f336e`；其代码后代包含最终 RSSM/current-frame fix `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`。该 run 只训练 dense head，冻结 backbone/fusion/RSSM producer。
+- **配置**：`configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py`，config SHA256 `5d02fcba2cd3db0cdd8961b3b3ae9eed3065057741a0b01c8d210ab831c44eae`。相对 C0 control 只改 `lr=2e-5` 与 `max_epochs=2`；保留 `cumulative_iters=6`、source checkpoint、anchor/assignment/encoded SmoothL1、数据与评估契约。
+- **source checkpoint**：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`，SHA256 `45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1`。
+- **运行事实**：GPU4 单卡，PID `189372`，`2026-10-22T07:15:13Z → 10:53:02Z`；runtime receipt 为 `status=completed / exit_code=0 / detect_anomaly_effective=false`。日志无 missing trainable head weight、NaN/Inf、CUDA error、OOM 或 Traceback。ep1/ep2 val 均为 `510` iter × batch 4 = `2040` 帧。
+- **checkpoint 可用性**：`epoch_1.pth` SHA256 `cb25641a0b226d7d22af1eaa5a33d94ac92c3fe5378bde3765ba18730f192c33`；best saved `epoch_2.pth` SHA256 `90e2fb4bfe8ca90864b718dcb8d38fdcb4b95d55a1d9bf44e3a5f43ef4c1089c`。按同一 config 构建完整模型后，checkpoint 覆盖全部模型参数；仅忽略 source/checkpoint 中 3 个非训练 legacy cross-attention buffer（`offset_bounds/z_refs/_pos_enc`），无 missed trainable head weight。
+
+### 144.2 完整逐 epoch 曲线
+
+| epoch | Overall 3D mod | Car 3D mod strict | Truck 3D mod strict | Cyc 3D mod strict | Ped 3D mod loose |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 36.8660 | 40.8797 | 29.6234 | 21.9930 | 30.5668 |
+| 2 | **37.3278** | **41.0655** | **29.8076** | **22.5697** | **31.4718** |
+| ep2 − ep1 | +0.4618 | +0.1858 | +0.1842 | +0.5767 | +0.9050 |
+
+ep2 逐类别 moderate 拆解（同表同时保留 strict/loose 与 2D/BEV/3D）：
+
+| class | 2D strict | 2D loose | BEV strict | BEV loose | 3D strict | 3D loose |
+|---|---:|---:|---:|---:|---:|---:|
+| Car | 52.6858 | 64.5715 | 55.8638 | 65.6570 | 41.0655 | 64.3786 |
+| Truck | 30.5219 | 45.3696 | 39.0022 | 51.0234 | 29.8076 | 48.6247 |
+| Cyclist | 42.4907 | 50.6087 | 33.9405 | 47.6766 | 22.5697 | 46.9661 |
+| Pedestrian | 38.3042 | 42.4107 | 0.6769 | 33.6125 | 0.0828 | 31.4718 |
+| Overall | 44.0568 | — | 44.0388 | — | **37.3278** | — |
+
+完整 81 个 AP key、逐 epoch 原始 val JSON、source/fresh 指标与 checkpoint SHA 均保存在 `docs/evidence/dense_head_c0_lowlr_2e_20261022.json`。
+
+### 144.3 区间均值、全轮峰值与 best saved
+
+- **实际跨度**：ep1–2 共 2 个 val epoch，样本数 `n=2`；区间均值为两轮等权平均，不是五轮 fixed window。
+- **区间均值（n=2）**：Overall `37.0969`；Car strict `40.9726`；Truck strict `29.7155`；Cyc strict `22.2813`；Ped loose `31.0193`。
+- **全轮峰值**：Overall `37.3278 @ ep2`；Car strict `41.0655 @ ep2`；Truck strict `29.8076 @ ep2`；Cyc strict `22.5697 @ ep2`；Ped loose `31.4718 @ ep2`。
+- **best saved**：`epoch_2.pth`，Overall `37.3278 @ ep2`。该 best saved 仅用于 checkpoint 可用性，不替代全轮峰值口径。
+
+### 144.4 fresh source retention gate
+
+fresh source 使用同源码、同单卡协议重测；historical source 仅作上下文，未参与 gate：
+
+| 指标 | historical source（仅上下文） | fresh source | C0 best saved | C0 − fresh source | retention floor | 结果 |
+|---|---:|---:|---:|---:|---:|---|
+| Overall 3D moderate | 42.1124 | 30.2537 | 37.3278 | +7.0741 | 29.9537 | PASS |
+| Car 3D mod strict | 52.1764 | 29.5534 | 41.0655 | +11.5121 | 28.5534 | PASS |
+| Truck 3D mod strict | 32.1398 | 22.7225 | 29.8076 | +7.0851 | 21.7225 | PASS |
+| Cyclist 3D mod strict | 26.5527 | 21.8435 | 22.5697 | +0.7262 | 20.8435 | PASS |
+| Pedestrian 3D mod loose | 32.2541 | 25.5088 | 31.4718 | +5.9630 | 24.5088 | PASS |
+
+- fresh source 预测文件 SHA256：`6c3ffdddd2481330653dbe9dfc27df0184ef662ce1ebc057e0ec413bb55564cb`。
+- 预登记 6 项条件全部满足：Overall 未跌破 `−0.30`，四个类别未跌破 `−1.00`，两轮均完成 2040 帧验证，receipt 正常，无 NaN/CUDA/OOM，best checkpoint 存在且参数可加载。**C0 calibration PASS。**
+- fresh source Overall 与 historical `42.1124` 相差约 `−11.8587`，说明当前单卡 fresh 评估协议与历史完整三卡口径存在显著不可混比差异；本节的 gate 只使用同协议 fresh source，不能把 C0 的 `+7.0741` 解释为对 historical source 的论文增益。该口径差异需在引用绝对 AP 前单独归因。
+
+### 144.5 结论与下一步
+
+- 在 `lr=2e-5 × 2e`、`cumulative_iters=6` 下，C0 head-only 更新没有把 fresh source 解推离预登记保留带；两轮均较 fresh source 上升，且 ep2 在 Overall 和四个 gate 类别上均为本 run 全轮峰值。
+- 该结果只证明 retention gate 通过，不证明 G 的几何修复有效，也不证明 2e 已收敛。
+- 下一步按预登记启动**同一源码、同一 source checkpoint、同一 lr/epoch/cumulative_iters**的 matched G；C0/G 差值是唯一研究变量归因依据。Q fitting、N3 三卡 post-fix 重跑和长训 seed 扩展仍须在 G 结果后分别决策，不能并行混入本对照。
