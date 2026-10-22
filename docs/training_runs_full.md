@@ -27839,3 +27839,67 @@ ep1 逐类别 moderate 拆解（2D/BEV/3D，strict/loose）：
 - **结论**：post-fix 1e 门控 **PASS**。修复后的最终代码能够完成三 rank 训练、实际更新参数、执行 RSSM history/mask 契约并跑满 2040 帧评估；ep1 指标有限，且与 pre-fix ep1 明显不同。
 - **不作过度解释**：ep1 的 Overall `+2.7418`、Cyc loose `+6.6129`、Ped loose `−1.1703` 只证明链路差异已经反映到输出，**不能**据此宣称数据流修复带来最终 AP 提升或下降；1e 尚未形成稳定平台，也没有 matched BPTT0 同窗对照。
 - **后续动作**：gate 通过后已在 2026-10-22T18:09:49Z 启动最终源码下的 matched 24e BPTT0/BPTT1 pair（GPU5/6/7、seed 0、同 source checkpoint、同数据/预算/评估，唯一变量 `rssm_bptt_steps`）。旧 24e 结果仍只作 pre-fix exploratory；最终因果结论只由 matched pair 的 ep12–16 等权均值、全轮峰值+epoch、best saved 与完整逐类别曲线给出。
+
+
+## 147. Dense-head low-lr matched G 2e：G−C0 Overall −4.2793，geometry gate FAIL（2026-10-22，GPU4 单卡）
+
+### 147.1 范围、唯一变量与运行事实
+
+- **任务性质**：执行低学习率 C0 calibration 之后的 matched G 两轮正式短训；回答 G 能否在保留 C0 schedule 的条件下改善 dense-head 3D 几何，进入更长 matched run 或 Q fitting。它不是收敛结论。
+- **共同源码/实验基点**：实际运行 source commit `c811eb48f2bfd9da8f4f54a1969d07326e75fbc9`，tree `67568e551c9b9c03f07b3aa83a4de5ee0ee6b0c2`，包含实验代码基点 `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`；C0 使用同一 `0035b4bc956cc5619ce008f11a4c48dcf00ba0f5` tree 中的低学习率 schedule，二者仅保留预登记的 G 研究变量差异。
+- **唯一研究变量（package）**：① anchor generator 改为 `AlignedAnchor3DRangeGenerator`，采样真实 `[C,y,x] = 216×248` feature grid，范围对齐为 x 总跨度 `69.12 m`、y 总跨度 `79.36 m`、`x_major=False`；② 在保留 encoded SmoothL1 的同时加入 `RotatedIoU3DLoss`，`box_origin='bottom'`、`loss_weight=1.0`。除这两个研究变量外，C0/G 的优化 schedule、source checkpoint、freeze、assignment 入口、数据和评估契约保持一致。
+- **固定项**：source checkpoint `/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`（SHA256 `45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1`）、dense-head-only producer freeze、同数据/增强/assignment、seed 0、deterministic、anomaly off、单 GPU4、`lr=2e-5`、`max_epochs=2`、`cumulative_iters=6`。
+- **配置**：`configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_lowlr_matched_20261022.py`，SHA256 `bdca13302abd46538605eea9a56e44c2180a0d8d6826e7ca6b13f4b19f060712`；work-dir 快照 SHA256 `9f4be32391f728b99723afd553ba9edd020a6268a3f339ecd0176126950bb1e7`。
+- **work_dir**：`/data/lurui/work_dirs/dense_head_lowlr_g_2e_20261022_restart1`。首次 PTY 启动曾在 ep1 `3600/5706` 被终端中断且无 checkpoint；本段只引用 restart1 的完整两次 val。
+- **运行事实**：GPU4，PID `740977`，`2026-10-22T15:03:17Z → 18:47:21Z`；runtime receipt 为 `completed / exit_code=0 / detect_anomaly_effective=false`。无 missing trainable head weight、NaN/Inf、CUDA error、OOM 或 Traceback；两轮均为 `510 iter × batch 4 = 2040` 帧 val，81 个 KITTI AP key 全部有限。
+- **checkpoint 可用性**：`epoch_1.pth` SHA256 `195d06eed89d4fbb0cb697af875601c76bc52500a2733fa412f51da576d0cb64`；best saved `epoch_2.pth` SHA256 `a0dd85b1c524fad9ceb476dc2679bfe93364d720ef31f62a8bac23ec203d0b76`，metadata epoch 2。按记录 config 重建模型并 `load_state_dict`：missing **0**、unexpected **3**（仅 legacy non-trainable `cross_attention.offset_bounds/z_refs/_pos_enc` buffers）。
+- **原始证据**：`docs/evidence/dense_head_lowlr_g_2e_20261022.json` 保存两轮完整原始 val、receipt、loss 诊断、checkpoint/log/config 哈希、C0 对照与 gate 判定。
+
+### 147.2 完整逐 epoch 曲线
+
+| epoch | Overall 2D | Overall BEV | Overall 3D | Car 3D strict | Truck 3D strict | Cyc 3D strict | Cyc 3D loose | Ped 3D loose |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 42.5452 | 39.2542 | 32.4339 | 34.1028 | 30.3270 | 18.3608 | 43.8697 | 21.4362 |
+| 2 | **42.8588** | **40.2275** | **33.2014** | **34.6864** | **30.8572** | **19.1896** | **44.9615** | **22.3004** |
+| ep2 − ep1 | +0.3136 | +0.9733 | +0.7675 | +0.5836 | +0.5302 | +0.8288 | +1.0918 | +0.8642 |
+
+ep1–2 逐类别、逐平面等权均值：
+
+| class | 2D strict | 2D loose | BEV strict | BEV loose | 3D strict | 3D loose |
+|---|---:|---:|---:|---:|---:|---:|
+| Car | 50.2330 | 62.3446 | 49.1421 | 63.2715 | 34.3946 | 61.9181 |
+| Truck | 30.7995 | 45.9047 | 39.9235 | 51.4419 | 30.5921 | 48.7303 |
+| Cyclist | 42.2940 | 49.4577 | 28.7244 | 46.0213 | 18.7752 | 44.4156 |
+| Pedestrian | 36.8168 | 40.3179 | 0.2112 | 23.8765 | 0.1080 | 21.8683 |
+| Overall | 42.7020 | — | 39.7409 | — | 32.8177 | — |
+
+### 147.3 区间均值、全轮峰值、best saved 与 C0 对照
+
+- **区间均值（实际跨度 ep1–2，样本数 `n=2`；不是默认五轮窗口）**：Overall 3D `32.8177`；BEV `39.7409`；2D `42.7020`；Car strict `34.3946`；Truck strict `30.5921`；Cyc strict `18.7752`；Cyc loose `44.4156`；Ped loose `21.8683`。
+- **全轮峰值（所有有 val 的 epoch）**：Overall `33.2014 @ ep2`；BEV `40.2275 @ ep2`；2D `42.8588 @ ep2`；Car strict `34.6864 @ ep2`；Truck strict `30.8572 @ ep2`；Cyc strict `19.1896 @ ep2`；Cyc loose `44.9615 @ ep2`；Ped loose `22.3004 @ ep2`。
+- **best saved**：`epoch_2.pth`；Overall `33.2014 @ ep2`。last 同为 `33.2014 @ ep2`。best saved 仅用于 checkpoint 可用性，不替代区间均值。
+
+| metric | C0 ep1–2 mean (`n=2`) | G ep1–2 mean (`n=2`) | G − C0 |
+|---|---:|---:|---:|
+| Overall 3D moderate | 37.0969 | 32.8177 | **−4.2793** |
+| Overall BEV moderate | 43.8457 | 39.7409 | −4.1049 |
+| Overall 2D moderate | 43.8914 | 42.7020 | −1.1894 |
+| Car 3D strict | 40.9726 | 34.3946 | **−6.5780** |
+| Truck 3D strict | 29.7155 | 30.5921 | +0.8766 |
+| Cyclist 3D strict | 22.2813 | 18.7752 | **−3.5062** |
+| Cyclist 3D loose | 46.6801 | 44.4156 | −2.2645 |
+| Pedestrian 3D loose | 31.0193 | 21.8683 | **−9.1510** |
+
+### 147.4 机制诊断
+
+- decoded 3D IoU loss **实际接通且数值有限**：ep1 step 50 `loss_bbox3d=0.4467`，到 step 5600 约 `0.3026`；ep2 的 logged `loss_bbox3d=0.2832–0.3330`、grad norm `9.4003–12.3363`。因此这不是“loss 未生效”或梯度断开。
+- 层级差异清楚：2D Overall 仅 `−1.1894`，BEV 降到 `−4.1049`，3D 降到 `−4.2793`；变化主要发生在空域/深度几何。Car `−6.5780`、Cyc strict `−3.5062`、Ped loose `−9.1510` 的退化为 gate fail 的主因，Truck 的 `+0.8766` 不足以抵消。
+- 两轮都从 ep1 上升到 ep2，说明 short-G 自身仍在学习；但平台仍远低于 C0，不能把“ep2>ep1”解释成有希望追上。2e 的局部上升不能覆盖约 4.28 点的 Overall matched 缺口。
+- 该 package 同时改变 anchor assignment/网格和 decoded IoU 目标；当前证据只能判定 package 不合格，不能把全部退化拆给某一个组件。机制上最可疑的是：新 anchor/decoded overlap 目标在 2e 内没有完成读出契约迁移，尤其破坏了 Car/Cyc/Ped 的 3D 中心/尺寸可辨识性；这需要后续独立 on/off 诊断，不得在本 run 事后拆参或热调 loss weight。
+
+### 147.5 预登记 gate 结论与下一步
+
+- **runtime gate：PASS**。两轮 val、receipt、无异常、best checkpoint 可加载。
+- **geometry candidate gate：FAIL**。Overall `−4.2793`，远低于允许的 `−0.30`；Car/Cyc/Ped 均跌破 `−1.00` 类别下限。Truck strict `+0.8766` 达到其 `+0.50` efficacy 条件，但 gate 要求 safety 全通过且至少一项 efficacy；前三项 safety 已失败，因此整体仍为 FAIL。
+- **决定**：拒绝当前 short-G 配置作为更长 matched G 或 Q-fitting 底座。不得用“Truck +0.8766”或 ep2 回升选择性宣称有效。
+- **后续**：若要继续 dense-head 几何路线，应先做机制级拆因（anchor-only vs IoU-only、按类别 3D center/size/yaw 误差与 assignment 迁移），并重新预登记；不得直接扩大 epoch、调 loss weight 或进入 Q。N3 BPTT matched pair 继续独立执行。
