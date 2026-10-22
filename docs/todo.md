@@ -22,14 +22,22 @@
    已恢复，§104.28）；启动日志须出现 `USING EVAL TOOLS OF TJ4D DATASET`。依据：81/81 AP key 逐位相等、
    阈值翻转 0、argmax 0（§104.28）；`kitti_eval` **481.3 s → 16.56 s warm（29.1×）**，每 epoch 省 6.6–7.5 min。
 
-> **Dense-head C0/G 附加源码硬门（2026-10-21 起）**：唯一修复后源码新基点为
-> `e95971c0166af95b9f94a03c587c59d432af3bde`。C0/G 启动前必须确认实际训练源码与该 commit 的代码/评估实现一致；
-> 后续纯文档 commit 不改变该实验源码基点。C0/G 必须共用这一基点，并在 runtime receipt/run manifest 中记录
-> commit SHA（及可用的 tree SHA）。使用其他源码 commit 或让 C0/G 分属不同基点，均视为 matched 配方不合规。
+> **Dense-head C0/G 附加源码硬门（2026-10-22 更新）**：数据流全面修复后的当前实验源码基点为
+> `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`（tree `817ce3d3351aacc5dd7a73531ea174bdacf9dd63`）。
+> 低学习率 C0 及其后续 matched G 必须共用这一基点；旧 `e95971c0166af95b9f94a03c587c59d432af3bde`
+> 仅适用于已完成的 4e matched 历史对照，不能与新 calibration 拼接。启动前必须确认实际训练源码与该 commit
+> 的代码/评估实现一致；后续纯文档 commit 不改变实验源码基点。C0/G 必须共用基点，并在 runtime receipt/run
+> manifest 中记录 commit SHA（及可用的 tree SHA）。使用其他源码 commit 或让 C0/G 分属不同基点，均视为
+> matched 配方不合规。
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-20 03:57 UTC 实时快照）
+## 进行中（2026-10-22 07:15 UTC 实时快照）
+
+- **GPU4：dense-head C0 low-lr calibration（运行中）**：source `a502959`，配置
+  `configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py`；PID `189372`，workdir
+  `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022`。ep1 iter50 已见 `loss=0.80532`、
+  `grad_norm=9.03177`，均为有限值；receipt 为 running / anomaly off。G 继续阻塞。
 
 - **GPU5/6/7：GP-MSF BPTT1 seed1 24e（运行中）**：2026-10-20 02:58 UTC 启动，work_dir
   `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`，config
@@ -138,7 +146,15 @@
   - 固定项：C0/G 必须共用同一 checkpoint、同一 producer、同一评估范围、同一数据顺序和同一训练预算；不得在不同源码快照或不同 eval contract 下拼接结论。
   - 启动检查：corrected G 的 runtime smoke 用于实验启动前确认接线/运行事实，不属于静态审查未完成项，也不能替代 matched AP 对照。
   - 交付：C0/G 完整逐 epoch 曲线、实际窗口均值及样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
-- [ ] **C0 低学习率 schedule calibration（下一步，未启动）**：先预登记更小学习率/更短更新预算及“基本保持 source”的验收阈值；必须证明 head-only 更新不把成熟 source head 推离有效解。
+- [ ] **C0 低学习率 schedule calibration（2026-10-22 07:15 UTC 已启动，运行中）**：预登记见
+  `docs/dense_head_lowlr_c0_prereg_20261022.md`；配置为
+  `configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py`，只改 `lr=2e-5`、`max_epochs=2`
+  并保留 `cumulative_iters=6`、source checkpoint、dense-head-only 与全部数据和几何契约。GPU4 PID `189372`；
+  workdir `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022`；log
+  `/data/lurui/work_dirs/dense_head_lowlr_c0_2e_20261022/train.log`。同源码 fresh source `epoch_16` 基线为
+  Overall 3D moderate `30.2537`、Car strict `29.5534`、Truck strict `22.7225`、Cyc strict `21.8435`、
+  Ped loose `25.5088`；historical source 参考值仅作上下文，不参与 gate。每 epoch 2040 帧，预计约 3–4 小时；
+  完成后按预登记门限判定并补 `training_runs_full.md`。
 - [ ] **同一低学习率 schedule 重跑 matched G（被 C0 保性能门阻塞）**：只有 C0 calibration 通过后才启动；不得沿用当前 4e G 的产物进入 Q。
 
 
