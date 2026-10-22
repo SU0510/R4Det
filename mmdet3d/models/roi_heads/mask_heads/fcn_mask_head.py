@@ -168,6 +168,17 @@ class FCNMaskHead(BaseModule):
         if mask_pred.size(0) == 0:
             loss_mask = mask_pred.sum()
         else:
+            # VLSAM keeps per-GT alignment by storing an all-zero mask when a
+            # GT has no usable mask.  In instance-mask training a positive ROI
+            # assigned to that GT must be ignored, not supervised as an empty
+            # object.  The same rule safely handles crops with no mask overlap.
+            valid_masks = mask_targets.flatten(1).sum(dim=1) > 0
+            if not valid_masks.all():
+                if not valid_masks.any():
+                    return dict(loss_mask=mask_pred.sum() * 0)
+                mask_pred = mask_pred[valid_masks]
+                mask_targets = mask_targets[valid_masks]
+                labels = labels[valid_masks]
             if self.class_agnostic:
                 loss_mask = self.loss_mask(mask_pred, mask_targets,
                                            torch.zeros_like(labels))

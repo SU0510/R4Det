@@ -2359,8 +2359,9 @@ class R4Det(MVXFasterRCNN):
                                   with_curr_frame_supervision=True):
         _validate_optional_meta_keys(
             batch_img_metas,
-            ('gt_depths', 'depth_comple', 'radar_depth', 'segmentation',
-             'bbox_Mask', 'lidar_aug_matrix', 'bda_rot'))
+            ('gt_bboxes_3d', 'gt_labels_3d', 'gt_depths', 'depth_comple',
+             'radar_depth', 'segmentation', 'bbox_Mask', 'lidar_aug_matrix',
+             'bda_rot'))
         if self.training:
             # all important informations
             batch_size = len(batch_img_metas)

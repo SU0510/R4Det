@@ -492,6 +492,31 @@ def test_vod_vlsam_unmatched_gt_gets_zero_mask_without_side_effect(
     assert out['vlsam_match_debug']['matched_indices'].tolist() == [-1]
 
 
+def test_fcn_mask_loss_ignores_unmatched_zero_masks():
+    from mmdet3d.models.roi_heads.mask_heads.fcn_mask_head import FCNMaskHead
+
+    head = FCNMaskHead(
+        num_classes=2, num_convs=0, in_channels=2, conv_out_channels=2,
+        roi_feat_size=2).eval()
+    torch.manual_seed(0)
+    mask_pred = torch.randn(2, 2, 2, 2)
+    mask_targets = torch.zeros(2, 2, 2)
+    mask_targets[0, 0, 0] = 1.0
+    labels = torch.tensor([0, 0])
+
+    filtered = head.loss(mask_pred, mask_targets, labels)['loss_mask']
+    valid_only = head.loss(
+        mask_pred[:1], mask_targets[:1], labels[:1])['loss_mask']
+    assert torch.allclose(filtered, valid_only, atol=0, rtol=0)
+
+    differentiable = mask_pred.clone().requires_grad_(True)
+    ignored = head.loss(
+        differentiable, torch.zeros_like(mask_targets), labels)['loss_mask']
+    assert float(ignored) == 0.0
+    ignored.backward()
+    assert torch.equal(differentiable.grad, torch.zeros_like(mask_pred))
+
+
 def test_vod_vlsam_empty_gt_keeps_single_mask_field():
     from mmdet3d.datasets.pipelines.loading_custom import LoadVLSAMAnnotationsvod
 
@@ -504,6 +529,26 @@ def test_vod_vlsam_empty_gt_keeps_single_mask_field():
     loader = LoadVLSAMAnnotationsvod(save_vis=False)
     loader(out)
     assert out['mask_fields'] == ['gt_masks']
+
+
+def test_invalid_3d_labels_filter_python_list_fields_aligned():
+    from mmdet3d.datasets.pipelines.loading import LoadAnnotations3D
+
+    loader = LoadAnnotations3D(
+        with_bbox_3d=True, with_label_3d=True, with_attr_label=True)
+    boxes = torch.arange(21, dtype=torch.float32).view(3, 7)
+    results = {
+        'ann_info': {
+            'gt_bboxes_3d': boxes,
+            'gt_labels_3d': np.array([0, -1, 1], dtype=np.int64),
+            'attr_labels': ['keep-0', 'drop', 'keep-1'],
+        },
+        'bbox3d_fields': [],
+    }
+    out = loader(results)
+    assert out['gt_labels_3d'].tolist() == [0, 1]
+    assert out['gt_bboxes_3d'].tolist() == boxes[[0, 2]].tolist()
+    assert out['attr_labels'] == ['keep-0', 'keep-1']
 
 
 def test_igdr_always_treats_roi_values_as_logits():
@@ -996,6 +1041,18 @@ def test_preprocessing_rejects_partially_present_optional_metadata():
     with pytest.raises(KeyError, match='gt_depths'):
         model.preprocessing_information(
             [dict(gt_depths=np.zeros((2, 2), dtype=np.float32)), dict()],
+            torch.device('cpu'))
+
+
+def test_preprocessing_rejects_partially_present_eval_gt():
+    r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
+    model = r4det_module.R4Det.__new__(r4det_module.R4Det)
+    model.training = False
+    boxes = LiDARInstance3DBoxes(torch.zeros((0, 7)))
+    labels = torch.empty((0,), dtype=torch.long)
+    with pytest.raises(KeyError, match='gt_bboxes_3d'):
+        model.preprocessing_information(
+            [dict(gt_bboxes_3d=boxes, gt_labels_3d=labels), dict()],
             torch.device('cpu'))
 
 
@@ -1637,6 +1694,25 @@ def test_image_aug_uses_actual_integer_resize_scale():
         atol=1e-6)
 
 
+def test_post_rot_hw_scale_handles_anisotropic_resize_with_rotation():
+    from mmdet3d.models.fusion_layers.geometry_multiscale_fusion import (
+        _post_rot_hw_scale)
+
+    scale_x, scale_y = 0.6, 0.25
+    angle = math.pi / 2
+    resize = torch.diag(torch.tensor([scale_x, scale_y]))
+    rotation = torch.tensor([
+        [math.cos(angle), -math.sin(angle)],
+        [math.sin(angle), math.cos(angle)],
+    ])
+    post_rot = torch.eye(3)
+    post_rot[:2, :2] = rotation @ resize
+
+    hw_scale = _post_rot_hw_scale(post_rot.view(1, 1, 3, 3))
+    assert torch.allclose(
+        hw_scale.view(2), torch.tensor([scale_y, scale_x]), atol=1e-6)
+
+
 
 def test_invalid_3d_labels_filter_every_aligned_2d_field():
     from mmdet3d.datasets.pipelines.loading import LoadAnnotations3D
@@ -1761,8 +1837,12 @@ def test_shape_aware_loss_accepts_no_direction_classifier(monkeypatch):
         [torch.tensor([0])],
         [{'box_type_3d': LiDARInstance3DBoxes}],
     )
+    from mmdet.models.detectors.base import BaseDetector
+
     assert captured['dir_inputs'] == [None]
-    assert set(losses) == {'loss_cls', 'loss_bbox', 'loss_dir'}
+    assert set(losses) == {'loss_cls', 'loss_bbox'}
+    total, _ = BaseDetector._parse_losses(None, losses)
+    assert torch.isfinite(total)
 
 
 def test_lss_frustum_cache_separates_train_eval_and_dtype():

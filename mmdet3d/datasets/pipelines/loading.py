@@ -1191,7 +1191,12 @@ class LoadAnnotations3D(LoadAnnotations):
                     'centers2d', 'depths')
                 for field in aligned_fields:
                     if field in results and results[field] is not None:
-                        results[field] = results[field][valid_indices]
+                        values = results[field]
+                        if isinstance(values, (list, tuple)):
+                            results[field] = type(values)(
+                                values[int(index)] for index in valid_indices)
+                        else:
+                            results[field] = values[valid_indices]
         return results
 
     def __repr__(self):

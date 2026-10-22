@@ -376,8 +376,14 @@ class ShapeAwareHead(Anchor3DHead):
             dir_targets_list,
             dir_weights_list,
             num_total_samples=num_total_samples)
-        return dict(
-            loss_cls=losses_cls, loss_bbox=losses_bbox, loss_dir=losses_dir)
+        loss_dict = dict(loss_cls=losses_cls, loss_bbox=losses_bbox)
+        if any(loss is not None for loss in losses_dir):
+            if any(loss is None for loss in losses_dir):
+                raise RuntimeError(
+                    'direction loss is only partially available across '
+                    'feature levels')
+            loss_dict['loss_dir'] = losses_dir
+        return loss_dict
 
     def get_bboxes(self,
                    cls_scores,

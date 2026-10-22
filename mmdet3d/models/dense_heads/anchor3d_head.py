@@ -864,8 +864,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             pos_iou_pred = iou_pred_flat[pos_inds]
             loss_iou = F.l1_loss(pos_iou_pred, iou_target, reduction='none')
             loss_iou = loss_iou.mean()
-        elif iou_pred is not None and self.iou_target_type == 'aligned_iou3d':
-            # Empty/no-positive batches stay differentiable; no invented targets.
+        elif iou_pred is not None:
+            # Empty/no-positive batches stay differentiable.  Keep this level's
+            # IoU loss present so DDP sees the same loss keys on every rank.
             loss_iou = iou_pred.sum() * 0
         if iou_pred is not None and self.iou_target_type == 'aligned_iou3d':
             supervised = num_pos > 0

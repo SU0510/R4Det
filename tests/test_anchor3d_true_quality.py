@@ -72,7 +72,9 @@ def test_real_batch_loss_handles_empty_partial_and_all_ignored_gt():
         cls_scores, bbox_preds, dir_preds,
         [empty_box, empty_box], [empty_label, empty_label], metas)
     parse(losses)
-    assert 'loss_iou' not in losses
+    assert 'loss_iou' in losses
+    assert len(losses['loss_iou']) == 1
+    assert float(losses['loss_iou'][0]) == 0.0
 
     one_box = LiDARInstance3DBoxes(torch.tensor([
         [0.0, 0.0, 0.0, 2.0, 4.0, 2.0, 0.0],
@@ -133,49 +135,16 @@ def test_real_loss_without_direction_is_parseable_with_no_positives(monkeypatch)
     assert {'loss_cls', 'loss_bbox', 'loss'} <= set(log_vars)
 
 
-def test_partial_legacy_iou_levels_are_filtered_for_mmdet_parser(monkeypatch):
-    from mmdet.models.detectors.base import BaseDetector
-
+def test_legacy_centerness_no_positive_keeps_differentiable_iou_loss():
     head = make_head(iou_target_type='legacy_centerness')
-    head.anchor_generator = type('_TwoLevelAnchors', (), {'num_levels': 2})()
-    monkeypatch.setattr(
-        head, 'get_anchors',
-        lambda featmap_sizes, input_metas, device: [[
-            torch.zeros((4, 7), device=device),
-            torch.zeros((4, 7), device=device),
-        ]])
-    monkeypatch.setattr(
-        head, 'anchor_target_3d',
-        lambda *args, **kwargs: (
-            [torch.zeros((4,), dtype=torch.long),
-             torch.zeros((4,), dtype=torch.long)],
-            [torch.ones((4,)), torch.ones((4,))],
-            [torch.zeros((4, 7)), torch.zeros((4, 7))],
-            [torch.zeros((4, 7)), torch.zeros((4, 7))],
-            [torch.zeros((4,), dtype=torch.long),
-             torch.zeros((4,), dtype=torch.long)],
-            [torch.zeros((4,)), torch.zeros((4,))],
-            1, 0))
-    level = iter((0, 1))
+    inputs = loss_inputs(head, empty=True)
+    _, _, _, loss_iou, _ = head.loss_single(**inputs)
 
-    def fake_loss_single(cls_score, bbox_pred, *args, **kwargs):
-        index = next(level)
-        iou_loss = (cls_score.sum() * 0 + 0.5 if index == 0 else None)
-        return cls_score.sum() * 0, bbox_pred.sum() * 0, None, iou_loss, None
-
-    monkeypatch.setattr(head, 'loss_single', fake_loss_single)
-    feats = [torch.randn(1, 4, 1, 2), torch.randn(1, 4, 1, 2)]
-    cls_scores, bbox_preds, dir_preds = head(feats)
-    boxes = LiDARInstance3DBoxes(torch.empty((0, 7)))
-    losses = head.loss(
-        cls_scores, bbox_preds, dir_preds, [boxes],
-        [torch.empty((0,), dtype=torch.long)],
-        [dict(box_type_3d=LiDARInstance3DBoxes)])
-
-    assert 'loss_dir' not in losses
-    assert len(losses['loss_iou']) == 1
-    total, _ = BaseDetector._parse_losses(None, losses)
-    assert torch.isfinite(total)
+    assert loss_iou is not None
+    assert float(loss_iou) == 0.0
+    loss_iou.backward()
+    assert inputs['iou_pred'].grad is not None
+    assert torch.count_nonzero(inputs['iou_pred'].grad) == 0
 
 
 def test_true_target_sees_height_size_and_yaw():

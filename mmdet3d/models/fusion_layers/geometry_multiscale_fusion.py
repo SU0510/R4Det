@@ -71,6 +71,15 @@ DEFAULT_IMG_LEVEL_STRIDES = (4, 8, 16)     # P2/P3/P4 of the 480x640 canvas
 # stem (s2/p3) and 3x3 maxpool (s2/p1) put cell-0 at input pixel 0.  FPN's
 # nearest upsample and 3x3/p1 output conv preserve that lattice.
 DEFAULT_IMG_LEVEL_ORIGINS = ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0))
+
+
+def _post_rot_hw_scale(post_rots):
+    """Return per-view ``(scale_y, scale_x)`` from a post-rotation matrix."""
+    linear = post_rots[..., :2, :2]
+    scale_xy = linear.pow(2).sum(dim=-2).sqrt()
+    return scale_xy.flip(-1)
+
+
 # initial per-head (b_parallel, b_tangent) proposals, metres
 DEFAULT_OFFSET_BOUNDS = (
     (0.64, 0.32),
@@ -663,10 +672,13 @@ class GeometryPairedMultiScaleFusion(ConcatConvFusion):
 
         post_rots = geo['post_rots'].to(device=device, dtype=dtype)
         post_trans = geo['post_trans'].to(device=device, dtype=dtype)
-        resize = torch.det(post_rots).abs().sqrt()                    # (B,N)
+        # Rotation mixes columns, so determinant is not a per-axis resize.
+        # Column norms recover the actual x/y scale even for anisotropic PIL
+        # resizing; flip to the (H, W) order used below.
+        hw_scale = _post_rot_hw_scale(post_rots)                     # (B,N)=(H,W)
         ori_hw = torch.tensor([[float(o[0]), float(o[1])] for o in geo['ori_shape']],
                               device=device, dtype=dtype)
-        new_hw = (ori_hw.view(b, 1, 2) * resize.unsqueeze(-1)).floor()  # (B,N)=(H,W)
+        new_hw = (ori_hw.view(b, 1, 2) * hw_scale).floor()            # (B,N)=(H,W)
 
         depth_stats = None
         depth = geo.get('depth', None)
