@@ -948,6 +948,26 @@ def test_balanced_predictive_diagnostics_use_only_valid_samples():
 
 
 
+def test_rssm_forward_kwargs_preserve_sample_validity_on_every_frame():
+    r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
+    valid = torch.tensor([True, False])
+    points = [torch.zeros((1, 4))]
+    fusion = SimpleNamespace(accepts_sample_valid=True)
+
+    kwargs = r4det_module._rssm_forward_kwargs(points, valid, fusion)
+    assert kwargs['sample_valid'] is valid
+
+    # Legacy fusions keep their old call signature.
+    assert r4det_module._rssm_forward_kwargs(
+        points, valid, SimpleNamespace()) == {}
+
+    # The two optional contracts compose rather than overwrite each other.
+    fusion = SimpleNamespace(
+        accepts_sample_valid=True, accepts_obs_valid=True)
+    kwargs = r4det_module._rssm_forward_kwargs(points, valid, fusion)
+    assert kwargs == {'obs_points': points, 'sample_valid': valid}
+
+
 def test_masked_rssm_history_losses_ignore_invalid_placeholders():
     r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
     prediction = torch.tensor([

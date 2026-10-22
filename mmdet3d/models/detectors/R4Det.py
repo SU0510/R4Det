@@ -34,6 +34,23 @@ from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
 
 
+def _rssm_forward_kwargs(points, is_valid_mask, fusion):
+    """Build optional RSSM arguments without hiding sample validity.
+
+    Both folded-history and current-frame forwards operate on the same
+    per-sample validity contract.  In particular, the current frame can be
+    invalid when its most recent history frame is unusable even though the
+    current observation itself is present.
+    """
+    kwargs = {}
+    if getattr(fusion, 'accepts_obs_valid', False):
+        kwargs['obs_points'] = points
+    if (is_valid_mask is not None
+            and getattr(fusion, 'accepts_sample_valid', False)):
+        kwargs['sample_valid'] = is_valid_mask
+    return kwargs
+
+
 def _masked_sample_mean(values, valid_mask):
     """Average per-sample values over valid samples only."""
     if values.ndim != 1 or values.shape[0] != valid_mask.numel():
@@ -1263,15 +1280,11 @@ class R4Det(MVXFasterRCNN):
             # C1 arm (prereg docs/rssm_c_validity_update_prereg_20261012.md):
             # arms that declare ``accepts_obs_valid`` receive the *input* point
             # cloud of this frame and build their own GT-free validity mask.
-            # Every other fusion keeps the exact old call signature.
-            rssm_fusion_kwargs = {}
-            if getattr(self.temporal_fusion, 'accepts_obs_valid', False):
-                rssm_fusion_kwargs['obs_points'] = points
-            if (feat_or_dict == 0 and is_valid_mask is not None
-                    and getattr(
-                        self.temporal_fusion, 'accepts_sample_valid',
-                        False)):
-                rssm_fusion_kwargs['sample_valid'] = is_valid_mask
+            # The same sample-validity contract applies to every history and
+            # current-frame RSSM forward; changing output features after an
+            # unmasked loss would exclude the sample only partially.
+            rssm_fusion_kwargs = _rssm_forward_kwargs(
+                points, is_valid_mask, self.temporal_fusion)
             # A2-R hook: the ``anchor_slot`` readout arm broadcasts each class
             # logit over every anchor slot, so the fusion needs the detection
             # head's own ``num_anchors``. Bind it BEFORE any fusion forward --
