@@ -22,6 +22,8 @@ from mmdet3d.models.detectors.R4Det import R4Det
 from mmdet3d.models.losses.rotated_iou_loss import RotatedIoU3DLoss
 
 C0_CONFIG = ROOT / 'configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py'
+LOWLR_C0_CONFIG = ROOT / (
+    'configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py')
 G_CONFIG = ROOT / (
     'configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py')
 
@@ -147,6 +149,18 @@ def test_c0_keeps_source_parameterization_and_matches_g_budget():
     assert c0.runner.max_epochs == g.runner.max_epochs == 4
     assert c0.optimizer == g.optimizer
     assert c0.load_from == g.load_from
+
+
+def test_lowlr_c0_changes_only_the_preregistered_schedule():
+    c0 = Config.fromfile(str(C0_CONFIG))
+    lowlr = Config.fromfile(str(LOWLR_C0_CONFIG))
+    assert lowlr.model == c0.model
+    assert lowlr.lr == pytest.approx(2e-5)
+    assert lowlr.runner.max_epochs == 2
+    assert lowlr.optimizer.lr == pytest.approx(2e-5)
+    assert lowlr.optimizer_config.cumulative_iters == 6
+    assert lowlr.lr_config.policy == c0.lr_config.policy
+    assert lowlr.load_from == c0.load_from
 
 
 def test_bottom_origin_is_converted_without_detaching(monkeypatch):
