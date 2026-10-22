@@ -34,12 +34,15 @@
 
 ## 进行中（2026-10-22 18:57 UTC 实时快照）
 
-- **GPU4：dense-head low-lr matched G 已完成并 FAIL**：restart1 于
+- **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
   2040 帧且 81 项 AP 有限。ep1–2 均值 Overall `32.8177` vs C0 `37.0969`（G−C0 `−4.2793`），
   Car `−6.5780`、Cyc strict `−3.5062`、Ped loose `−9.1510`；仅 Truck `+0.8766`。预登记 geometry
-  gate 明确 FAIL，拒绝 longer-G/Q。详见训练记录 §147 与
-  `docs/evidence/dense_head_lowlr_g_2e_20261022.json`。
+  gate 明确 FAIL，拒绝 longer-G/Q。随后 GPU4 完成旧 pre-fix BPTT1 `epoch_20/epoch_24` 的最终代码
+  2040 帧评估回放：Overall 分别 `37.5802` / `37.3646`，相对旧训练内记录仅 `−0.0047` / `−0.0123`，
+  未反转两点排序；这是辅助评估审计，不覆盖训练数据流/RSSM mask。GPU4 现已空闲。详见 §147–148、
+  `docs/evidence/dense_head_lowlr_g_2e_20261022.json` 和
+  `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
 
 - **GPU5/6/7：最终源码 N3 post-fix matched 24e pair（运行中）**：2026-10-22T18:09:49Z 启动
   BPTT0 臂，work_dir
@@ -1576,3 +1579,4 @@
 - [x] head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/corrected-G matched配置、真实checkpoint加载与head-only冻结已验证；旧G 100-step anomaly-off smoke只保留为historical接线证据，不代表corrected G。corrected G配置为 `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
 - [x] corrected-G 100-step runtime smoke与matched C0/G 4e正式训练已完成：实际GPU4执行（GPU5/6/7被长训占用），按§140修正后的变量记录；4e G在当前高温schedule下否决，禁止引用旧G尺寸交换结论。详见训练记录§139–140、§142–143。
 - [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动；前置C0/G低学习率schedule gate未通过，当前4e G不得作为Q底座（§142–143）。
+- [x] **旧 pre-fix N3 BPTT1 ep20/ep24 最终代码评估回放（2026-10-22，§148）**：固定旧 `507aa96` checkpoint，在 GPU4 用最终 `b403963`（含 `a502959`）评估链各跑 2040 帧；ep20 Overall `37.5849 → 37.5802`（`−0.0047`），ep24 `37.3769 → 37.3646`（`−0.0123`），81 项 AP 差异均小且未反转两点排序。该审计不覆盖训练增强/RSSM mask，不进入最终消融；证据 `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。

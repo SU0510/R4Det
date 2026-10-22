@@ -27903,3 +27903,43 @@ ep1–2 逐类别、逐平面等权均值：
 - **geometry candidate gate：FAIL**。Overall `−4.2793`，远低于允许的 `−0.30`；Car/Cyc/Ped 均跌破 `−1.00` 类别下限。Truck strict `+0.8766` 达到其 `+0.50` efficacy 条件，但 gate 要求 safety 全通过且至少一项 efficacy；前三项 safety 已失败，因此整体仍为 FAIL。
 - **决定**：拒绝当前 short-G 配置作为更长 matched G 或 Q-fitting 底座。不得用“Truck +0.8766”或 ep2 回升选择性宣称有效。
 - **后续**：若要继续 dense-head 几何路线，应先做机制级拆因（anchor-only vs IoU-only、按类别 3D center/size/yaw 误差与 assignment 迁移），并重新预登记；不得直接扩大 epoch、调 loss weight 或进入 Q。N3 BPTT matched pair 继续独立执行。
+
+
+## 148. 旧 pre-fix N3 BPTT1 ep20/ep24 最终代码评估回放：Overall 仅 −0.0047/−0.0123（2026-10-22，GPU4 辅助审计）
+
+### 148.1 任务性质、源码边界与运行事实
+
+- **任务性质**：对旧 pre-fix N3 BPTT1 已保存的 `epoch_20.pth` / `epoch_24.pth` 做最终代码下的 2040 帧推理+评估回放；不更新参数、不产生训练曲线，也不修改 checkpoint。它用于固定旧训练权重，检查“旧权重经最终代码评估链重放”是否会实质性改写旧 AP 记录。
+- **旧 run 边界**：source commit `507aa96a51cf1a447b5d780826dc5a592cc98fea`；work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_2x4_24e_seed0`；config SHA256 `c4e70b291cb03632ac017247be9e977aa08c602f9e5c2a607b72da28acf5e36b`。该 run 仍只分类为 **pre-fix exploratory**，不进入最终消融表。
+- **回放源码边界**：冻结快照 `/data/lurui/source/r4det_b403963_20261022`，commit `b403963099c1f092c95182bc72bbdde9c85e83f1`、tree `a6ae2f0bce276ddda119e01865105180d72e7d44`，包含最终实验基点 `a502959`。`TJ4D-eval.py` SHA256 `af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152`（numba-jit 版）；post-fix `TJ4D-kitti_dataset.py` SHA256 `a1b1b47fc2808c64605691d9c6ad558ea15453ab269a3d37b9f1f0574de71c3d`，pre-fix 对应文件 SHA256 `74c8a120ecfb6736e196c0ce1c073defc114d62478d8a05c9c8f782e7bafd731`。`459f3f2` 在该转换链中移除了无条件 `yaw -= pi`，并修正结果文件路径处理。
+- **运行事实**：GPU4、单进程 `test_vod.py --launcher none --eval bbox`，每 checkpoint 2040 帧；`2026-10-22T18:54:04Z → 19:07:51Z`。ep20 为 `18:54:04Z → 19:00:56Z`，ep24 为 `19:00:57Z → 19:07:50Z`；两个 checkpoint 均 `rc=0`。日志均出现 `USING EVAL TOOLS OF TJ4D DATASET`；81/81 AP 有限；无 Traceback、OOM、RuntimeError 或 AssertionError。
+- **checkpoint 身份**：ep20 SHA256 `712f7ff0690f48488aba0060d81292d4ca86fa541296df59ebee56ffd616da98`；ep24 SHA256 `63b1b8cec400e4cb3d1d458818abbaa2c06ace9a032d2ee583e906e75ad16da8`。预测 pickle、日志和 checkpoint 哈希清单保存在 work_dir `n3_prefix_bptt1_postfix_eval_ep20_ep24_20261022/artifact_sha256.txt`。
+- **严格解释边界**：这是“固定旧权重后的最终代码推理+评估”端到端回放，**不是**只对同一份旧预测 pickle 替换 evaluator 的逐位等价实验；预测也会经 `b403963` 推理代码重新生成。因此差异可用于衡量最终评估链对旧 checkpoint AP 的实际影响，但不覆盖训练期数据增强或 RSSM current-frame mask。
+- **记录口径**：本任务是评估审计，不是训练 run；区间均值、全轮峰值和 best saved 均**不适用**。以下只比较明确指定的 ep20、ep24 两个保存 checkpoint 单点，不作跨 epoch 性能排名。
+
+### 148.2 checkpoint 单点逐类别对照
+
+| metric | ep20 旧训练内 val | ep20 最终代码回放 | Δ replay−old | ep24 旧训练内 val | ep24 最终代码回放 | Δ replay−old |
+|---|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 37.5849 | 37.5802 | −0.0047 | 37.3769 | 37.3646 | −0.0123 |
+| Overall BEV moderate | 44.0949 | 44.1070 | +0.0121 | 43.8890 | 43.9035 | +0.0145 |
+| Overall 2D moderate | 47.3082 | 47.3095 | +0.0013 | 47.1321 | 47.1353 | +0.0032 |
+| Car 3D strict | 55.7626 | 55.7412 | −0.0214 | 54.9579 | 54.9303 | −0.0276 |
+| Truck 3D strict | 33.7862 | 33.7532 | −0.0330 | 31.1417 | 31.0841 | −0.0576 |
+| Cyclist 3D strict | 21.7577 | 21.7536 | −0.0041 | 21.7232 | 21.8580 | +0.1348 |
+| Cyclist 3D loose | 38.0921 | 38.0574 | −0.0347 | 38.0243 | 38.0076 | −0.0167 |
+| Pedestrian 3D loose | 22.6987 | 22.7690 | +0.0703 | 25.3835 | 25.4366 | +0.0531 |
+
+### 148.3 完整 81 项 AP 差异与诊断
+
+- **ep20**：81 项 AP 的 mean absolute delta `0.0324`、RMS delta `0.0460`；范围 `−0.1002`（Truck 3D easy strict）至 `+0.1544`（Cyclist BEV easy strict）。81/81 项绝对差 ≤ `0.20`，其中 76 项 ≤ `0.10`、67 项 ≤ `0.05`。
+- **ep24**：81 项 AP 的 mean absolute delta `0.0231`、RMS delta `0.0345`；范围 `−0.1138`（Cyclist 2D easy strict）至 `+0.1348`（Cyclist 3D moderate strict）。81/81 项绝对差 ≤ `0.15`，其中 79 项 ≤ `0.10`、68 项 ≤ `0.05`。
+- 回放并非逐位相同（两个 checkpoint 的 81 项均未在 4 位小数上全部相等），说明最终推理/评估链确实改变了少量预测或转换结果；但所有差异都停留在小量级，且主指标 Overall 3D moderate 的差异小于 `0.013`。
+- 旧记录中 `ep20 37.5849 > ep24 37.3769`；最终代码回放仍为 `ep20 37.5802 > ep24 37.3646`。本次回放没有把旧 run 的晚段排序反转，也没有改变“ep20 到 ep24 下降约 0.2”这一轨迹判断。
+- 这些逐类别差异是固定旧 checkpoint 后推理+评估链的混合差异，不能归因给训练期数据增强或 RSSM mask；尤其 Cyc strict 的 `+0.1348 @ ep24` 只是小量级单点，不构成机制增益证据。
+
+### 148.4 结论与下一步
+
+- **结论**：最终代码评估回放对旧 pre-fix BPTT1 的影响很小：Overall 3D moderate ep20 `−0.0047`、ep24 `−0.0123`。因此旧 24e 的低水平/晚段回落不能主要归因于本次评估侧修复；但这也**不能**证明训练数据流和 RSSM mask 修复无影响。
+- **与 1e 门控的关系**：post-fix 1e 训练门控的 Overall 相对 pre-fix ep1 为 `+2.7418`，远大于本次评估链在两个旧 checkpoint 上造成的 Overall 差异；后者只覆盖固定权重回放，前者覆盖训练数据流。两者不能互相替代。
+- **后续**：最终因果结论仍只由同源码、同 seed、同数据/预算、唯一变量为 BPTT0/BPTT1 的 matched 24e pair 给出；旧 `507aa96` 24e 与本次回放均不得进入最终消融表。完整 81 项旧/回放值、逐项 delta、checkpoint/日志/pickle 哈希和失败扫描见 `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
