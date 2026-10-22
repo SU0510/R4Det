@@ -26,6 +26,8 @@ LOWLR_C0_CONFIG = ROOT / (
     'configs/r4det/TJ4D-R4Det_dense_head_c0_lowlr_calibration_20261022.py')
 G_CONFIG = ROOT / (
     'configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py')
+LOWLR_G_CONFIG = ROOT / (
+    'configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_lowlr_matched_20261022.py')
 
 
 def _box_bev_vertices(box):
@@ -161,6 +163,34 @@ def test_lowlr_c0_changes_only_the_preregistered_schedule():
     assert lowlr.optimizer_config.cumulative_iters == 6
     assert lowlr.lr_config.policy == c0.lr_config.policy
     assert lowlr.load_from == c0.load_from
+
+
+def test_lowlr_g_matches_c0_budget_and_changes_only_the_g_package():
+    c0 = Config.fromfile(str(LOWLR_C0_CONFIG))
+    g = Config.fromfile(str(LOWLR_G_CONFIG))
+    old_g = Config.fromfile(str(G_CONFIG))
+
+    assert g.lr == c0.lr
+    assert g.runner == c0.runner
+    assert g.optimizer == c0.optimizer
+    assert g.optimizer_config == c0.optimizer_config
+    assert g.lr_config == c0.lr_config
+    assert g.load_from == c0.load_from
+    assert g.data.train == c0.data.train
+    assert g.data.val == c0.data.val
+    assert g.evaluation == c0.evaluation
+
+    assert g.model.dense_head_only is True
+    assert (g.model.pts_bbox_head.anchor_generator ==
+            old_g.model.pts_bbox_head.anchor_generator)
+    assert (g.model.pts_bbox_head.loss_bbox3d ==
+            old_g.model.pts_bbox_head.loss_bbox3d)
+    assert g.model.pts_bbox_head.anchor_generator.type == (
+        'AlignedAnchor3DRangeGenerator')
+    assert g.model.pts_bbox_head.anchor_generator.x_major is False
+    assert g.model.pts_bbox_head.loss_bbox3d.type == (
+        'RotatedIoU3DLoss')
+    assert g.model.pts_bbox_head.loss_bbox3d.box_origin == 'bottom'
 
 
 def test_bottom_origin_is_converted_without_detaching(monkeypatch):
