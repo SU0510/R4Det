@@ -130,13 +130,16 @@
 
 ## 方法探索
 
-### Dense-head corrected G matched 实验（静态审查已关闭，待执行）
+### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
-- [ ] **以 `e95971c0166af95b9f94a03c587c59d432af3bde` 为 C0/G 共同源码基点跑 matched 对照**（训练记录 §141.5）。
+- [x] **以 `e95971c0166af95b9f94a03c587c59d432af3bde` 为 C0/G 共同源码基点跑 matched 对照**（训练记录 §141.5；运行结果 §142；post-fix 回放审计 §143）。
+  - 结果：C0 ep1–4 Overall 区间均值 `37.7000`（实际跨度 4 epoch，`n=4`）/全轮峰值 `37.9860 @ ep4`；G `35.7207`（`n=4`）/`36.0140 @ ep4`；G−C0 区间均值 `−1.9792`。`459f3f2` post-fix ep4 回放 G−C0 Overall `−2.0102`，未推翻负结果。
   - 关闭边界：当前配置下，已发现的数据流与几何契约问题完成静态实现及定向回归闭环，具备进入实验阶段的条件。该结论**不证明** corrected G 提高 AP、短期 head-only 训练足以适应新 anchor 网格，或修复后模型可直接与旧源码历史结果比较；这些只由 matched 实验回答。
   - 固定项：C0/G 必须共用同一 checkpoint、同一 producer、同一评估范围、同一数据顺序和同一训练预算；不得在不同源码快照或不同 eval contract 下拼接结论。
   - 启动检查：corrected G 的 runtime smoke 用于实验启动前确认接线/运行事实，不属于静态审查未完成项，也不能替代 matched AP 对照。
   - 交付：C0/G 完整逐 epoch 曲线、实际窗口均值及样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
+- [ ] **C0 低学习率 schedule calibration（下一步，未启动）**：先预登记更小学习率/更短更新预算及“基本保持 source”的验收阈值；必须证明 head-only 更新不把成熟 source head 推离有效解。
+- [ ] **同一低学习率 schedule 重跑 matched G（被 C0 保性能门阻塞）**：只有 C0 calibration 通过后才启动；不得沿用当前 4e G 的产物进入 Q。
 
 
 ### 结构级候选池（2026-10-13 核验；训练记录 §89/§90）
@@ -1537,5 +1540,5 @@
 - [x] 固定三问题修复方案 `docs/dense_head_repair_plan_20261020.md`：原始dense框G、真实quality Q、pre-topK/NMS一致评分。不再自动执行§137的post-NMS联合几何补丁。
 - [x] **corrected legacy probe（2026-10-21，CPU）**：fresh process与`TJ4DDataset.get_ann_info()`逐元素对齐；5706帧/23029 GT复算。报告 `docs/evidence/dense_head_contract_cpu_20261021_legacy.json`。结论：source Cyc/Car/Truck sizes已对齐legacy GT；旧G尺寸交换作废。
 - [x] head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/corrected-G matched配置、真实checkpoint加载与head-only冻结已验证；旧G 100-step anomaly-off smoke只保留为historical接线证据，不代表corrected G。corrected G配置为 `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
-- [ ] corrected-G 100-step runtime smoke与matched C0/G 4e正式训练未启动：需优先使用GPU5/6/7；完成后按§140修正后的变量重新记录，禁止引用旧G尺寸交换结论。详见训练记录§139–140。
-- [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动，不能标完成或宣称提升。
+- [x] corrected-G 100-step runtime smoke与matched C0/G 4e正式训练已完成：实际GPU4执行（GPU5/6/7被长训占用），按§140修正后的变量记录；4e G在当前高温schedule下否决，禁止引用旧G尺寸交换结论。详见训练记录§139–140、§142–143。
+- [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动；前置C0/G低学习率schedule gate未通过，当前4e G不得作为Q底座（§142–143）。

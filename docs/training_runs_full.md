@@ -27568,3 +27568,82 @@ Truck score 与阶段可达的逐 GT 计数（“reachable”表示该 GT 至少
 - **runtime smoke 边界**：corrected G 的 runtime smoke 属于实验启动检查，用于确认加载、冻结、前向/反向和评估接线；它不影响本轮静态审查关闭，也不能替代正式 matched AP 对照。
 - **独立复核记录**：用户侧在 `e95971c0166af95b9f94a03c587c59d432af3bde` 上确认工作树干净、提交差异的 `git diff --check` 通过；`157/157` 运行结果引用 §141.2 的报告，用户未再次独立复跑。该独立复核未修改文件，也未新增 commit。
 - **交付要求**：C0/G 完成后必须按统一口径记录完整逐 epoch 曲线、实际窗口均值与样本数、全轮峰值+epoch、best saved、逐类别 AP、runtime receipt，以及唯一变量和源码/config SHA。
+
+
+## 142. Dense-head matched C0/G 4e 正式短训：高温 head-only 更新使两条曲线都显著低于初始化 source，G 相对 C0 Overall −1.9792（2026-10-21～22，GPU4 单卡）
+
+### 142.1 范围、唯一变量与运行协议
+
+- **任务性质**：执行 §141.5 预登记的 matched C0/G 4e head-only 正式短训；本节只回答“同一冻结 producer 与同一短预算下，corrected-G package 相对 C0 的方向”，不把 4e 结果冒充 24e 收敛结论。
+- **共同源码基点**：`e95971c0166af95b9f94a03c587c59d432af3bde`；C0/G 使用同一隔离 snapshot、同一 source checkpoint、同一 producer、同一数据顺序、同一评估范围、seed 0、deterministic、anomaly off。
+- **source**：`/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth`。source ep16 val：Overall 3D moderate `42.1124`、Car strict `52.1764`、Truck strict `32.1398`、Cyc strict `26.5527`、Ped loose `32.2541`。
+- **C0**：`configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py`，保持 source anchor 参数化、旧网格与 encoded SmoothL1。
+- **G**：`configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`，只在 C0 上改变 repair package：真实 head `[C,y,x]=[C,248,216]` 的 cell centers `x=0.16..68.96, y=-39.52..39.52`，并增加 bottom-z 转 center-z 的 differentiable rotated-3D IoU loss（`loss_weight=1.0`）。legacy 尺寸顺序保持不变。
+- **共同训练预算**：4 epochs、AdamW lr `1.5e-4`、betas `(0.95,0.99)`、weight decay `0.01`、grad clip `35`、`GradientCumulativeOptimizerHook cumulative_iters=6`、CosineAnnealing 4e、seed 0、单卡 GPU4。脚本中的 `cumulative_iters=6` 是实际运行值。
+- **运行事实**：C0 `2026-10-21T11:02:23Z → 18:18:13Z`；G `18:18:15Z → 2026-10-22T01:24:14Z`。两份 runtime receipt 均 `status=completed, exit_code=0, detect_anomaly_effective=false`；约 `1.0 s/iter`，显存约 `3.3→6.1 GiB`，无 OOM/CUDA error/Traceback。source checkpoint 加载为 head 无 missing，unexpected 5 个不参与参数的旧字段。
+- **证据**：曲线汇总 `docs/evidence/dense_head_c0g_4e_e95971c_20261022.json`；原始日志 `/data/lurui/work_dirs/dense_head_e95971c_c0_4e_20261021/20261021_110234.log{,.json}` 与 `/data/lurui/work_dirs/dense_head_e95971c_g_legacy_4e_20261021/20261021_181826.log{,.json}`。
+
+### 142.2 完整逐 epoch 曲线与统一口径
+
+| run | ep | Overall 3D moderate | Car 3D mod strict | Truck 3D mod strict | Cyc 3D mod strict | Ped 3D mod loose |
+|---|---:|---:|---:|---:|---:|---:|
+| C0 | 1 | 37.6199 | 41.9951 | 29.9544 | 23.5485 | 30.7559 |
+| C0 | 2 | 37.4141 | 40.3976 | 29.8830 | 20.2324 | 31.7824 |
+| C0 | 3 | 37.7798 | 42.8962 | 28.3201 | 24.6053 | 31.7163 |
+| C0 | 4 | 37.9860 | 42.4391 | 30.3800 | 24.8251 | 31.0066 |
+| G | 1 | 35.4335 | 37.0146 | 31.5233 | 23.2494 | 24.9788 |
+| G | 2 | 35.6537 | 36.2216 | 31.9913 | 22.4640 | 26.1826 |
+| G | 3 | 35.7817 | 37.1313 | 30.6429 | 24.6686 | 27.0451 |
+| G | 4 | 36.0140 | 37.6445 | 31.6148 | 25.5384 | 26.5621 |
+
+- **固定窗口**：本节窗口为 ep1–4，实际跨度 4 个 epoch、`n=4`，属于不完整窗口；统一口径必须写实际样本数，不能写成 ep12–16。
+- **C0 区间均值（ep1–4，n=4）**：Overall `37.7000`、Car strict `41.9320`、Truck strict `29.6344`、Cyc strict `23.3028`、Ped loose `31.3153`。
+- **G 区间均值（ep1–4，n=4）**：Overall `35.7207`、Car strict `37.0030`、Truck strict `31.4431`、Cyc strict `23.9801`、Ped loose `26.1922`。
+- **G − C0 区间均值**：Overall **−1.9792**、Car **−4.9290**、Truck **+1.8087**、Cyc **+0.6773**、Ped **−5.1231**。
+- **C0 全轮峰值**：Overall `37.9860 @ ep4`；best saved `37.9860 @ ep4`（仅有 ep1–4 权重）。
+- **G 全轮峰值**：Overall `36.0140 @ ep4`；best saved `36.0140 @ ep4`（仅有 ep1–4 权重）。
+
+### 142.3 训练动力学与归因
+
+- C0 的 epoch 均值 `loss_cls` `0.10337→0.09713`、`loss_bbox` `0.21108→0.19172`、`loss_iou` `0.02667→0.02545`，训练目标持续下降；但 val Overall 从 source `42.1124` 降到 ep1 `37.6199`，4e 均值仅 `37.7000`。这说明该 4e head-only 高学习率更新把原本已成熟的 source head 推离了有效解，不能把“训练 loss 下降”解释为检测收益。
+- G 的 `loss_bbox3d` `0.31483→0.29561`、`loss_bbox` `0.22875→0.20499`、`loss_cls` `0.17449→0.13503` 同向下降，grad norm 约 `12.12→10.30`；但 val Overall 仅从 `35.4335` 升到 `36.0140`，仍低于 C0 每个 epoch，且相对 C0 的 Overall 差距没有收敛到可接受范围。
+- G 的类别方向性与 raw 几何修复假设部分一致：Truck strict 相对 C0 均值 `+1.8087`、Cyc `+0.6773`；但 Car `−4.9290`、Ped loose `−5.1231` 的反向代价远大于收益，不能据此宣称 repair package 已成立。
+- source、C0、G 的 Overall 关系是 `42.1124 → 37.7000 (C0 均值) / 35.7207 (G 均值)`。因此这组短训首先暴露的是 **head-only schedule 不保性能**，其次才是 matched C0/G 相对差；不能用 G 的绝对值下降单独归因于 anchor grid 或 IoU loss。
+- **结论**：corrected-G 在当前 `lr=1.5e-4, 4e, cumulative_iters=6` 预算下 **不通过**；G 的 Truck/Cyc 局部收益不足以抵消 Car/Ped/Overall 的退化。C0 自身也未保持 source 水平，故该 4e 产物不能作为后续 Q 学习的固定几何底座。
+- **对最早计划的修正**：原计划“C0/G 训完即在同一 G 上拟合 Q”**暂缓**。下一步必须先做一个更小学习率的 C0 schedule calibration，证明 head-only 更新能保持 source AP，再以同一 schedule 重跑 matched G；在此之前不启动 Q、不扩大 seed、不把 4e G 送入 post-NMS 或更长训练。
+
+
+## 143. Post-fix C0/G ep4 回放审计：数据流/评估修复未推翻 matched 结论，G 仍 Overall −2.0102（2026-10-22，GPU4）
+
+### 143.1 审计范围与运行事实
+
+- **任务性质**：`459f3f2` 合入剩余数据流/评估修复后，用 §142 已训练完成的 C0/G **epoch 4 权重**做 post-fix 评估回放，判断旧 matched 结论是否被评估实现变化推翻。本节不是新训练，也不是完整 ep1–4 曲线复跑；不新增区间均值或全轮峰值，训练曲线与统一口径仍以 §142.2 为准。
+- **源码基点**：`459f3f20cb8a2787ee2ccae554298d54502a33c9`，tree `002d9e92cfd7dfe3953c62cc0517998a62cc281d`；隔离 snapshot `/data/lurui/source/r4det_459f3f2_20261022`。回放脚本 `/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/run_eval.sh`，输入 SHA 清单见同目录 `input_sha256.txt`（文件 SHA256 `e8e4733d693b409108efa1b0c5a260e28a5ec1b72b6581542da976b3f6feaced`）。
+- **固定输入**：C0 checkpoint `/data/lurui/work_dirs/dense_head_e95971c_c0_4e_20261021/epoch_4.pth`（SHA256 `6e62e2eb…b6193`），G checkpoint `/data/lurui/work_dirs/dense_head_e95971c_g_legacy_4e_20261021/epoch_4.pth`（SHA256 `030c90a0…9de9`）；均评估 2040 帧，配置分别为 `TJ4D-R4Det_dense_head_c0_control_20261020.py` 与 `TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
+- **运行事实**：GPU4 单卡、`CUDA_VISIBLE_DEVICES=4`、`tools/test_vod.py --eval bbox --gpu-id 0 --launcher none`。C0 `2026-10-22T03:21:41Z → 03:38:16Z`、G `03:38:16Z → 03:54:49Z`，两次 `exit_code=0`，约 `2.1 task/s`，无 OOM/CUDA error/Traceback。
+- **审计边界**：C0/G 权重仍来自 `e95971c` 训练；本回放只隔离 `e95971c→459f3f2` 的评估/数据流实现差异，不能把回放差值解释为训练修复的 AP 因果。只回放 ep4，不声称已在 post-fix 口径重算 ep1–3。
+
+### 143.2 ep4 单点复核与 G−C0
+
+| run | 指标 | 原训练 val（`e95971c`） | post-fix 回放（`459f3f2`） | 回放 − 原值 |
+|---|---|---:|---:|---:|
+| C0 | Overall 3D moderate | 37.9860 | **38.0185** | +0.0325 |
+| C0 | Car 3D mod strict | 42.4391 | 42.4775 | +0.0384 |
+| C0 | Truck 3D mod strict | 30.3800 | 30.4106 | +0.0306 |
+| C0 | Cyc 3D mod strict | 24.8251 | 24.8075 | −0.0176 |
+| C0 | Ped 3D mod loose | 31.0066 | 31.0177 | +0.0111 |
+| G | Overall 3D moderate | 36.0140 | **36.0083** | −0.0057 |
+| G | Car 3D mod strict | 37.6445 | 37.5660 | −0.0785 |
+| G | Truck 3D mod strict | 31.6148 | 31.6491 | +0.0343 |
+| G | Cyc 3D mod strict | 25.5384 | 25.5615 | +0.0231 |
+| G | Ped 3D mod loose | 26.5621 | 26.5633 | +0.0012 |
+
+- **G − C0（ep4 单点）**：原训练 val Overall `−1.9720`，post-fix 回放 `−2.0102`；Car `−4.7946 → −4.9115`，Truck `+1.2348 → +1.2385`，Cyc `+0.7133 → +0.7540`，Ped loose `−4.4445 → −4.4544`。
+- **口径说明**：§142.2 的原全轮峰值仍是 `C0 37.9860 @ ep4`、`G 36.0140 @ ep4`，因为 ep1–3 未在新源码下重放；本节的 `38.0185`、`36.0083` 只是 post-fix ep4 单点复核值，不冒充新的全轮峰值或区间均值。best saved 的 checkpoint 可用性结论不变。
+- **原始证据**：post-fix 日志与预测文件哈希已写入 `docs/evidence/dense_head_c0g_4e_e95971c_20261022.json` 的 `postfix_replay_459f3f2`；日志分别 SHA256 `d38d67a8…572c`、`13191826…265d`，预测分别 `1a17a670…45c`、`9b924397…6c2`。
+
+### 143.3 结论与下一步
+
+- 修复后的 ep4 复核变化很小：C0 Overall `+0.0325`，G Overall `−0.0057`；G 相对 C0 仍为约 `−2.01` Overall，Car/Ped 的主要退化仍在。**剩余数据流/评估修复不推翻 §142 的负结果，matched G 在当前高温 schedule 下继续否决。**
+- 回放差值来自 `459f3f2` 的整体数据流/评估修复集合，不能拆成某个单项修复的 AP 归因；同时由于只回放 ep4，不能把差值外推成四轮曲线逐点都会同幅变化。
+- 下一步不变：先做更低学习率/更短更新的 C0 schedule calibration，启动前预登记预算及“基本保持 source”的验收阈值；只有 C0 通过保性能门后，才用同一 schedule 重跑 matched G。Q fitting 继续暂停，不基于该 4e G 启动。

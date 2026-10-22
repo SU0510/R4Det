@@ -1,0 +1,212 @@
+{
+  "G_minus_C0": {
+    "car_3d_moderate_strict": -4.929000000000002,
+    "cyclist_3d_moderate_strict": 0.6772750000000016,
+    "overall_3d_moderate": -1.9792249999999996,
+    "pedestrian_3d_moderate_loose": -5.123149999999999,
+    "truck_3d_moderate_strict": 1.8087000000000018
+  },
+  "experiment": "dense-head matched C0 vs corrected G, 4 epochs",
+  "initial_source_epoch16": {
+    "car_3d_moderate_strict": 52.1764,
+    "cyclist_3d_moderate_strict": 26.5527,
+    "epoch": 16,
+    "overall_3d_moderate": 42.1124,
+    "pedestrian_3d_moderate_loose": 32.2541,
+    "truck_3d_moderate_strict": 32.1398
+  },
+  "postfix_replay_459f3f2": {
+    "G_minus_C0_epoch4": {
+      "original_training_val": {
+        "car_3d_moderate_strict": -4.7946,
+        "cyclist_3d_moderate_strict": 0.7133,
+        "overall_3d_moderate": -1.972,
+        "pedestrian_3d_moderate_loose": -4.4445,
+        "truck_3d_moderate_strict": 1.2348
+      },
+      "postfix_replay": {
+        "car_3d_moderate_strict": -4.9115,
+        "cyclist_3d_moderate_strict": 0.754,
+        "overall_3d_moderate": -2.0102,
+        "pedestrian_3d_moderate_loose": -4.4544,
+        "truck_3d_moderate_strict": 1.2385
+      }
+    },
+    "checkpoint_epoch": 4,
+    "eval_frames_per_run": 2040,
+    "gpu": "GPU4 via CUDA_VISIBLE_DEVICES=4",
+    "input_sha256_file": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/input_sha256.txt",
+    "input_sha256_file_sha256": "e8e4733d693b409108efa1b0c5a260e28a5ec1b72b6581542da976b3f6feaced",
+    "interpretation": "The post-fix replay changes epoch-4 Overall by +0.0325 for C0 and -0.0057 for G. G remains about 2.01 Overall points below C0 and still loses heavily on Car and Pedestrian. The replay preserves the negative matched-G decision and the pause on Q fitting.",
+    "launcher": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/run_eval.sh",
+    "purpose": "Determine whether the dataflow/eval fixes through 459f3f2 materially change the matched C0/G decision before paying for retraining.",
+    "runs": {
+      "C0": {
+        "checkpoint": "/data/lurui/work_dirs/dense_head_e95971c_c0_4e_20261021/epoch_4.pth",
+        "checkpoint_sha256": "6e62e2eba4b1203b4dd7cb2ee1e63ad1b1cc3a65a77c1c5886960497ec7b6193",
+        "eval_log": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/c0_eval.log",
+        "eval_log_sha256": "d38d67a89571cd2d2789507bf08381c09b11a727afa0d853fb86e6cddd8d572c",
+        "exit_code": 0,
+        "finished_utc": "2026-10-22T03:38:16+00:00",
+        "metrics": {
+          "car_3d_moderate_strict": 42.4775,
+          "cyclist_3d_moderate_strict": 24.8075,
+          "overall_3d_moderate": 38.0185,
+          "pedestrian_3d_moderate_loose": 31.0177,
+          "truck_3d_moderate_strict": 30.4106
+        },
+        "prediction": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/c0_pts_bbox.pkl",
+        "prediction_sha256": "1a17a670dd0af6fdbf2a583ff7ca61eecb84ef022312371716d0f0a99498c45c",
+        "replay_minus_original_training_val": {
+          "car_3d_moderate_strict": 0.0384,
+          "cyclist_3d_moderate_strict": -0.0176,
+          "overall_3d_moderate": 0.0325,
+          "pedestrian_3d_moderate_loose": 0.0111,
+          "truck_3d_moderate_strict": 0.0306
+        },
+        "started_utc": "2026-10-22T03:21:41+00:00"
+      },
+      "G": {
+        "checkpoint": "/data/lurui/work_dirs/dense_head_e95971c_g_legacy_4e_20261021/epoch_4.pth",
+        "checkpoint_sha256": "030c90a09f20dbb849c058242f3e1fade2aac4c270abe7b23d22d350a5b59de9",
+        "eval_log": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/g_eval.log",
+        "eval_log_sha256": "13191826b5cd87eea2733cdeee3a9adb1ea02c1018c379089f979359716b265d",
+        "exit_code": 0,
+        "finished_utc": "2026-10-22T03:54:49+00:00",
+        "metrics": {
+          "car_3d_moderate_strict": 37.566,
+          "cyclist_3d_moderate_strict": 25.5615,
+          "overall_3d_moderate": 36.0083,
+          "pedestrian_3d_moderate_loose": 26.5633,
+          "truck_3d_moderate_strict": 31.6491
+        },
+        "prediction": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022/g_pts_bbox.pkl",
+        "prediction_sha256": "9b924397b2be993c04a76214ca58c142a0c1045459574a906b28ec39cdd916c2",
+        "replay_minus_original_training_val": {
+          "car_3d_moderate_strict": -0.0785,
+          "cyclist_3d_moderate_strict": 0.0231,
+          "overall_3d_moderate": -0.0057,
+          "pedestrian_3d_moderate_loose": 0.0012,
+          "truck_3d_moderate_strict": 0.0343
+        },
+        "started_utc": "2026-10-22T03:38:16+00:00"
+      }
+    },
+    "scope": "Post-fix eval replay of the epoch-4 C0 and G checkpoints; epoch-4 checkpoints only, not a replay of the full ep1-4 curves.",
+    "snapshot": "/data/lurui/source/r4det_459f3f2_20261022",
+    "source_commit": "459f3f20cb8a2787ee2ccae554298d54502a33c9",
+    "source_tree": "002d9e92cfd7dfe3953c62cc0517998a62cc281d",
+    "work_dir": "/data/lurui/work_dirs/dense_head_postfix_eval_459f3f2_20261022"
+  },
+  "runs": {
+    "C0": {
+      "all_epoch_peak": {
+        "epoch": 4,
+        "value": 37.986
+      },
+      "best_saved": {
+        "epoch": 4,
+        "value": 37.986
+      },
+      "curve": [
+        {
+          "car_3d_moderate_strict": 41.9951,
+          "cyclist_3d_moderate_strict": 23.5485,
+          "epoch": 1,
+          "overall_3d_moderate": 37.6199,
+          "pedestrian_3d_moderate_loose": 30.7559,
+          "truck_3d_moderate_strict": 29.9544
+        },
+        {
+          "car_3d_moderate_strict": 40.3976,
+          "cyclist_3d_moderate_strict": 20.2324,
+          "epoch": 2,
+          "overall_3d_moderate": 37.4141,
+          "pedestrian_3d_moderate_loose": 31.7824,
+          "truck_3d_moderate_strict": 29.883
+        },
+        {
+          "car_3d_moderate_strict": 42.8962,
+          "cyclist_3d_moderate_strict": 24.6053,
+          "epoch": 3,
+          "overall_3d_moderate": 37.7798,
+          "pedestrian_3d_moderate_loose": 31.7163,
+          "truck_3d_moderate_strict": 28.3201
+        },
+        {
+          "car_3d_moderate_strict": 42.4391,
+          "cyclist_3d_moderate_strict": 24.8251,
+          "epoch": 4,
+          "overall_3d_moderate": 37.986,
+          "pedestrian_3d_moderate_loose": 31.0066,
+          "truck_3d_moderate_strict": 30.38
+        }
+      ],
+      "log_json": "/data/lurui/work_dirs/dense_head_e95971c_c0_4e_20261021/20261021_110234.log.json",
+      "log_json_sha256": "5d8fe80876302a7a6d0d8c938b3839d953f5853f4df1723d1bfd3622b27d6d84",
+      "window_mean": {
+        "car_3d_moderate_strict": 41.932,
+        "cyclist_3d_moderate_strict": 23.302825,
+        "overall_3d_moderate": 37.69995,
+        "pedestrian_3d_moderate_loose": 31.3153,
+        "truck_3d_moderate_strict": 29.634375
+      },
+      "window_mean_n": 4
+    },
+    "G": {
+      "all_epoch_peak": {
+        "epoch": 4,
+        "value": 36.014
+      },
+      "best_saved": {
+        "epoch": 4,
+        "value": 36.014
+      },
+      "curve": [
+        {
+          "car_3d_moderate_strict": 37.0146,
+          "cyclist_3d_moderate_strict": 23.2494,
+          "epoch": 1,
+          "overall_3d_moderate": 35.4335,
+          "pedestrian_3d_moderate_loose": 24.9788,
+          "truck_3d_moderate_strict": 31.5233
+        },
+        {
+          "car_3d_moderate_strict": 36.2216,
+          "cyclist_3d_moderate_strict": 22.464,
+          "epoch": 2,
+          "overall_3d_moderate": 35.6537,
+          "pedestrian_3d_moderate_loose": 26.1826,
+          "truck_3d_moderate_strict": 31.9913
+        },
+        {
+          "car_3d_moderate_strict": 37.1313,
+          "cyclist_3d_moderate_strict": 24.6686,
+          "epoch": 3,
+          "overall_3d_moderate": 35.7817,
+          "pedestrian_3d_moderate_loose": 27.0451,
+          "truck_3d_moderate_strict": 30.6429
+        },
+        {
+          "car_3d_moderate_strict": 37.6445,
+          "cyclist_3d_moderate_strict": 25.5384,
+          "epoch": 4,
+          "overall_3d_moderate": 36.014,
+          "pedestrian_3d_moderate_loose": 26.5621,
+          "truck_3d_moderate_strict": 31.6148
+        }
+      ],
+      "log_json": "/data/lurui/work_dirs/dense_head_e95971c_g_legacy_4e_20261021/20261021_181826.log.json",
+      "log_json_sha256": "6df491aa141b7c565852bd2ec4e4bba97526b1a5bc112870ff5d8c3fa3d0a1e1",
+      "window_mean": {
+        "car_3d_moderate_strict": 37.003,
+        "cyclist_3d_moderate_strict": 23.9801,
+        "overall_3d_moderate": 35.720725,
+        "pedestrian_3d_moderate_loose": 26.19215,
+        "truck_3d_moderate_strict": 31.443075
+      },
+      "window_mean_n": 4
+    }
+  },
+  "source_commit": "e95971c0166af95b9f94a03c587c59d432af3bde"
+}
