@@ -64,13 +64,17 @@
   仍明确排除出最终消融表。BPTT0 相对 `e6e147a` pre run 的 `+2.5345` 数据流影响、最终评估回放
   与证据仍见 §150、`docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、
   `docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
-- **GPU5/6/7：最终源码 N2 BPTT1 24e 对照（预登记，2026-10-23）**：§151 已显示 N3 BPTT1
+- **GPU5/6/7：最终源码 N2 BPTT1 24e 对照（运行中，2026-10-23T23:27:28Z 启动）**：§151 已显示 N3 BPTT1
   相对 N3 BPTT0 为 `−0.3191`；本 run 检验缩短时序窗口能否减轻 BPTT 的历史信用分配副作用。
   从同一 `checkpoints/pretrained_tj4d.pth` 续训，保持 post-fix 源码、`hidden_dim=128`、
   `rssm_bptt_steps=1`、seed 0、DDP3、每 rank batch 2 + gradient accumulation 2、24e 和同一评估；
   **唯一模型变量为 `seq_len=3 → 2`**，并同步 train/val/test 的 `seq_len`。配置
   `configs/r4det/TJ4D-R4Det_fgfull_N2_2x4_24e_pretrained_v2_head_no2d_igdr_bptt1.py`；
-  计划 work_dir `/data/lurui/work_dirs/fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023`。
+  work_dir `/data/lurui/work_dirs/fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023`；
+  干净 source snapshot `/data/lurui/source/r4det_4316a2c_20261023`，source commit
+  `4316a2c8571c7fd10a582399177d3265df58a055`，launcher PID `3007358`，端口 `52405`。step 200
+  预检 PASS：loss `2.8839`、grad `24.8677`、RSSM recon `0.1990`、mask CE/DC `0.0422/0.4591`，
+  三 rank 均 running/anomaly off，无 Traceback/OOM/NaN。
   统一报告 ep12–16 等权均值、全轮峰值、best saved、逐类别与 81 项 AP；历史 pre-fix
   `rssm_N2_2x4_24e_pretrained_v2_head_bptt`（hdim64）只作 exploratory，不是本 run 的 matched 对照。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
