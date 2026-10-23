@@ -32,7 +32,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 进行中（2026-10-22 18:57 UTC 实时快照）
+## 近期运行状态（2026-10-23 UTC 更新）
 
 - **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
@@ -44,23 +44,26 @@
   `docs/evidence/dense_head_lowlr_g_2e_20261022.json` 和
   `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
 
-- **GPU5/6/7：最终源码 N3 post-fix matched 24e pair（BPTT0 已完成；BPTT1 运行中）**：
+- **GPU5/6/7：最终源码 N3 post-fix matched 24e pair 已完成（BPTT0/BPTT1；GPU5/6/7 当前空闲）**：
   BPTT0 work_dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`
-  已在 `2026-10-22T18:09:49Z → 2026-10-23T08:13:14Z` 完成 24e；3 rank receipt 均为
-  `completed / exit 0 / anomaly off`，24×81 AP 全部有限。ep12–16 Overall 3D moderate 均值
-  `38.5453`，全轮峰值 `42.1409 @ ep9`，best saved `41.3900 @ ep18`。相对 `e6e147a`
-  pre run（该 pre 已含最早两次修复）的区间均值差为 `+2.5345`；Truck strict `+3.3371`、
-  Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。最终代码在 GPU4 直接回放 pre checkpoint
-  ep12/14/16 的 Overall 仅 `+0.0086/+0.0064/+0.0751`，三格均值 `+0.0300`，评估侧已排除；
-  详见 §150 与
-  `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、
-  `docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
-  BPTT1 work_dir
+  在 `2026-10-22T18:09:49Z → 2026-10-23T08:13:14Z` 完成 24e；BPTT1 work_dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022`
-  已由 transition supervisor 自动启动，截至 2026-10-23 14:30 UTC 已完成 ep1–9 val，正在 ep10；
-  必须等完整 24e、receipt 和 81 项 AP 校验后才能形成最终 pair 结论。两臂共用 source checkpoint、
-  数据、预算和评估，唯一变量 `rssm_bptt_steps=0/1`；pre-fix 24e `507aa96` 已明确排除出最终消融表。
+  在 `2026-10-23T08:25:44Z → 2026-10-23T23:10:20Z` 完成 24e。两臂的 3 rank receipt 均为
+  `completed / exit 0 / anomaly off`，24×81 AP 全部有限，无 OOM/Traceback/NaN。两臂共用 source
+  checkpoint、数据、预算和评估，唯一配方变量 `rssm_bptt_steps=0/1`；ep2 参数更新证明两臂均有
+  775/1067 个同形张量更新，RSSM mask 契约测试为 `2 passed, 114 deselected`。
+  **最终 pair 结论：BPTT1 未改善 BPTT0。** ep12–16 Overall 3D moderate 等权均值
+  `38.5453 → 38.2262`（`−0.3191`），全轮峰值 `42.1409 @ ep9 → 39.4481 @ ep6`，best saved
+  `41.3900 @ ep18 → 39.4481 @ ep6`；BEV `45.9856 → 45.6536`、2D `47.2293 → 46.8882`。
+  类别上 Truck strict `+5.0531`，但 Cyclist loose `−4.0973`、Ped loose `−1.5995`、
+  Car strict `−0.6327`；24 个 3D 点中 14 个低于 BPTT0。BPTT1 首次 transition 因干净 worktree
+  未带入 `.gitignore` 的 `data/TJ4D` 与 `checkpoints/pretrained_tj4d.pth` 而在启动校验处中止，
+  仅补齐两个已验证符号链接后从同一 checkpoint 重跑，未改源码、配置或训练配方；BPTT1 训练期间未再中断。
+  详见 §151 与 `docs/evidence/n3_postfix_matched24e_20261022.json`；旧 pre-fix 24e `507aa96`
+  仍明确排除出最终消融表。BPTT0 相对 `e6e147a` pre run 的 `+2.5345` 数据流影响、最终评估回放
+  与证据仍见 §150、`docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、
+  `docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
   的 `latest.pth` 指向 `epoch_23.pth`，train log 尾部的 `SignalException` 记录 `signal 15`；runtime
   receipts 仍保留 running 文本，但对应进程已不存活。因此不能继续把该 run 写成“运行中”，也不能把
@@ -76,7 +79,7 @@
   posterior-now 与 prediction 检查后再裁决。
 - [ ] **论文层面对基线结论须 ≥3 seed（未完成）**：预登记端点见 §108.7；主判据为 Overall
   ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
-  BPTT0 seed1 已按用户要求在 ep3 中止；BPTT1 seed1 正在 GPU5/6/7 运行，seed2 仍待 GPU 窗口，见「训练补充 #1」。
+  BPTT0 seed1 已按用户要求在 ep3 中止；BPTT1 seed1 已非运行态（停在 `epoch_23.pth`，日志记录 `signal 15`），未形成完整 24e receipt；seed2 仍未开始，见「训练补充 #1」。
 - [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
   对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
   产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
@@ -96,7 +99,7 @@
 
 ## 训练补充
 
-1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**seed1 运行中；seed2 未开始，待 GPU 5/6/7 空闲窗口**）。**预算只够一次时先跑 seed1**（用户 2026-10-17 预登记，§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
+1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**seed1 已非运行态，停在 `epoch_23.pth`/`signal 15`，需先核验续跑或重跑；seed2 未开始，GPU 5/6/7 当前空闲**）。**预算只够一次时先跑 seed1**（用户 2026-10-17 预登记，§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
    - 起因：GP-MSF 目前**只有 seed0 两格**（BPTT0 + BPTT1）。对 `no2d_igdr` 三 seed 基线（ep12-16 均值 40.4400 ± 1.3475）的同 seed Δ 虽为正（BPTT1 +1.9518 / BPTT0 +1.3293），但相对三 seed 均值的净增益只有 +0.7927 / +0.1701，**落在单 seed 噪声内**；论文层面「GP-MSF 有效」必须 ≥3 seed。
    - 口径要求：同 config（BPTT1 格）、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一三口径（区间均值 ep12-16 n=5 + 全轮峰值 值@ep + best saved），并给逐类别（尤其 2D moderate 弱项）与 GP-MSF 机制 probe。
 2. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。

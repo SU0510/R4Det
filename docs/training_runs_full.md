@@ -28171,5 +28171,133 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 
 - **直接结论**：后续修复包相对于 `e6e147a` 基线的影响不小且方向为正。BPTT0 Overall 3D moderate ep12–16 均值提高 `+2.5345 AP`，ep20–24 仍保持约 `+2.66 AP`；最终代码直接回放 pre checkpoint 只改变三格均值 `+0.0300`。收益主要是 Truck/Cyclist，Car/Ped 有局部回退，不能写成全面改善。
 - **不能外推成完整修复因果量**：`e6e147a` 已含 `e6e2e13`、`2b34c98`，因此“最早未修复代码是否比最终代码更好/更差”仍未测；只有新增同配方 full-prefix baseline 才能回答完整六次修复合计效应。
-- **当前状态**：post-fix BPTT1 matched 24e 仍在 GPU5/6/7 运行；其完成后才能回答 BPTT0/BPTT1 两臂在最终数据流下是否仍保持原排序及交互幅度。不得在 BPTT1 完成前把本节 BPTT0 差值当作最终主线对比。
-- **下一步**：等待 BPTT1 完整 24e、receipt 与 81 项 AP 校验后，按同一 ep12–16/全轮峰值/best saved 口径形成 post-fix pair。若论文需要“完整六次修复 vs 完全未修复”的严格因果量，再另立同配方 full-prefix baseline；当前已有证据不支持为了解释本节差值而重跑全部旧预训练。
+- **后续状态**：post-fix BPTT1 matched 24e 已于 `2026-10-23T23:10:20Z` 完成；两臂最终的 ep12–16、全轮峰值、best saved、逐类别和训练诊断见 §151。BPTT1 在最终代码下未超过 BPTT0，因此不能把本节 BPTT0 的 `+2.5345` 外推为 BPTT1 也会获益。
+- **下一步**：若论文需要“完整六次修复 vs 完全未修复”的严格因果量，再另立同配方 full-prefix baseline；当前已有证据不支持为了解释本节差值而重跑全部旧预训练。
+
+## 151. N3 final-source matched 24e BPTT0/BPTT1：Overall −0.3191，Truck +5.0531 / Cyc loose −4.0973，BPTT1 未改善（2026-10-23，GPU5/6/7）
+
+### 151.1 问题、源码边界与匹配运行事实
+
+- **问题**：在最终源码与最终评估链路上，`rssm_bptt_steps=0` 与 `rssm_bptt_steps=1` 的 24e matched 对照是否支持 BPTT1；旧 `507aa96` 的 pre-fix 结果只作为 exploratory，不进入本节最终表。
+- **唯一变量**：N3/no2d/noIGDR，3-rank DDP，GPU5/6/7，seed 0，deterministic，anomaly off，每 rank batch 2 + gradient accumulation 2，source/load_from 同一 checkpoint；两臂仅将 `rssm_bptt_steps` 从 0 改为 1。
+- **源码边界**：最终实验基点 `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`；实际运行 commit `b403963099c1f092c95182bc72bbdde9c85e83f1`，tree `a6ae2f0bce276ddda119e01865105180d72e7d44`。BPTT0 从 `/home/lurui/workspace/R4Det` 启动，但其 work-dir runtime source 哈希与 `b403963` 一致，后续仓库差异仅为文档/其他实验；BPTT1 从干净快照 `/data/lurui/source/r4det_b403963_20261022` 启动。
+- **BPTT0 work_dir**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`；`2026-10-22T18:09:49Z → 2026-10-23T08:13:14Z`，完成 24 个 val epoch，三 rank receipt 均 `completed / exit 0 / anomaly off`，24×81 项 AP 全部有限。
+- **BPTT1 work_dir**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022`；`2026-10-23T08:25:44Z → 2026-10-23T23:10:20Z`，完成 24 个 val epoch，三 rank receipt 均 `completed / exit 0 / anomaly off`，24×81 项 AP 全部有限。BPTT0 完成后的 supervisor 首次在 hash 检查处中止，原因是干净 worktree 未带入 `.gitignore` 的 `data/TJ4D` 与 `checkpoints/pretrained_tj4d.pth`；随后只补齐这两个运行资产的符号链接并校验 source checkpoint SHA256，未改源码、配置或训练配方，BPTT1 从同一 checkpoint 重新启动，训练过程中未再中断。
+- **配置匹配**：BPTT0 快照 SHA256 `0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330`；BPTT1 快照 SHA256 `c4e70b291cb03632ac017247be9e977aa08c602f9e5c2a607b72da28acf5e36b`。两臂 diff 的 recipe 变化只有 `rssm_bptt_steps=0 → 1`；`work_dir`、`figures_path`、`project_name`、`_cfg_dir`、`_repo_root`、`_p`、`_base` 为路径/来源元数据差异。
+- **共享输入**：source checkpoint SHA256 `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`；每臂验证均为 2040 帧。BPTT1 checkpoint `epoch_24.pth` SHA256 `b4b60b3d1d65fdf178b48ba5886676ea431d647d9851191a2167ce234b05a10c`；BPTT0 对应值 `b7fdfae2f14db8f910a637be2211a081c8fb0898fa1a772761fea6b786628fed`。
+- **证据**：`docs/evidence/n3_postfix_matched24e_20261022.json`；可复跑工具 `tools/build_n3_postfix_matched24e_evidence.py`。日志与 receipt 的运行事实已由独立 BPTT1 completion validator 复核，supervisor 最终记录为 `COMPLETED_ARM_RECOVERY`，不是旧 pre-fix run。
+
+### 151.2 前 200 step、参数更新与 RSSM mask 契约
+
+| 诊断（step 200） | BPTT0 | BPTT1 |
+|---|---:|---:|
+| loss | 2.8947 | 2.9413 |
+| grad_norm | 23.9730 | 23.6560 |
+| loss_rssm_recon | 0.2129 | 0.2215 |
+| stat_kl_raw_mean | 16.2328 | 15.5134 |
+| stat_kl_effective_mean | 16.7211 | 5.4678 |
+| stat_prior_std | 0.2004 | 10.7740 |
+| stat_posterior_std | 0.1735 | 0.1856 |
+| bev_mask_ce_loss_former | 0.0407 | 0.0425 |
+| bev_mask_dc_loss_former | 0.4394 | 0.4530 |
+
+- 前 200 step 的 loss、grad norm 和 mask 相关损失均有限；BPTT1 的三份 rank receipt 在 step 200 时均为 running，最终均为 completed/exit 0/anomaly off，无 OOM、Traceback、RuntimeError 或非有限梯度。
+- **参数更新证明**：两臂均对 source checkpoint 与 `epoch_2.pth` 逐 tensor 比较；1067 个同形状 tensor 中均有 **775 个变化**、292 个相等，变化比例 `72.6336%`，checkpoint metadata epoch 均为 2。训练不是原样加载 source checkpoint。
+- **RSSM validity/mask 契约**：在 `b403963` 源码快照执行 `tests/test_dataflow_contracts.py` 的两个目标测试，结果 **2 passed, 114 deselected**；覆盖逐帧 sample validity 传递，以及 masked RSSM history loss 忽略 invalid placeholder。测试日志 SHA256 `61474a203f456046632f26d03db3c890c15f12fcd11d38b8b07f8a3ecc85472e`。
+
+### 151.3 统一摘要：区间均值、全轮峰值与 best saved
+
+- **区间均值（ep12–16，实际跨度 5 个 epoch，`n=5`，逐轮等权）**：Overall 3D moderate `38.5453 → 38.2262`，**Δ BPTT1−BPTT0 `−0.3191`**；Overall BEV `45.9856 → 45.6536`（`−0.3319`）；Overall 2D `47.2293 → 46.8882`（`−0.3411`）。
+- **全轮峰值（所有 24 个 val epoch，取最高单点，与权重是否保存无关）**：Overall 3D `42.1409 @ ep9 → 39.4481 @ ep6`；BEV `49.0178 @ ep9 → 46.8961 @ ep7`；2D `49.8405 @ ep9 → 48.2602 @ ep9`。
+- **best saved（只在偶数 checkpoint 中比较，仅表示 checkpoint 可用性）**：Overall 3D `41.3900 @ ep18 → 39.4481 @ ep6`；BEV `47.5694 @ ep6 → 46.7954 @ ep14`；2D `49.2273 @ ep6 → 47.9991 @ ep18`。
+- **末段补充**：Overall 3D 的 ep20–24 均值 `38.0017 → 37.5544`（`−0.4473`），说明 BPTT1 的回退并非只由 ep12–16 窗口或一个峰值点造成。
+
+| metric | BPTT0 ep12–16 mean | BPTT1 ep12–16 mean | Δ BPTT1−BPTT0 | BPTT0 all peak | BPTT1 all peak | BPTT0 best saved | BPTT1 best saved |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 38.2262 | **−0.3191** | 42.1409 @ ep9 | 39.4481 @ ep6 | 41.3900 @ ep18 | 39.4481 @ ep6 |
+| Overall BEV moderate | 45.9856 | 45.6536 | −0.3319 | 49.0178 @ ep9 | 46.8961 @ ep7 | 47.5694 @ ep6 | 46.7954 @ ep14 |
+| Overall 2D moderate | 47.2293 | 46.8882 | −0.3411 | 49.8405 @ ep9 | 48.2602 @ ep9 | 49.2273 @ ep6 | 47.9991 @ ep18 |
+| Car 3D moderate strict | 52.6313 | 51.9987 | −0.6327 | 58.7045 @ ep9 | 55.2610 @ ep6 | 58.1162 @ ep6 | 55.2610 @ ep6 |
+| Truck 3D moderate strict | 27.1600 | 32.2131 | **+5.0531** | 32.7928 @ ep20 | 33.7876 @ ep16 | 32.7928 @ ep20 | 33.7876 @ ep16 |
+| Cyclist 3D moderate strict | 23.3379 | 24.1563 | +0.8184 | 27.1198 @ ep9 | 26.9939 @ ep11 | 25.6893 @ ep22 | 26.9903 @ ep18 |
+| Cyclist 3D moderate loose | 47.4391 | 43.3417 | **−4.0973** | 54.7042 @ ep5 | 48.6074 @ ep9 | 51.8003 @ ep6 | 46.3993 @ ep18 |
+| Pedestrian 3D moderate strict | 0.1850 | 0.1542 | −0.0308 | 0.6338 @ ep12 | 2.5684 @ ep10 | 0.6338 @ ep12 | 2.5684 @ ep10 |
+| Pedestrian 3D moderate loose | 26.9508 | 25.3514 | −1.5995 | 31.0712 @ ep7 | 27.9636 @ ep7 | 29.8229 @ ep8 | 27.6968 @ ep4 |
+
+### 151.4 完整逐 epoch 曲线
+
+| epoch | 3D BPTT0 | 3D BPTT1 | Δ 3D | BEV BPTT0 | BEV BPTT1 | 2D BPTT0 | 2D BPTT1 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.2464 | 21.8566 | +1.6102 | 27.7101 | 29.8449 | 26.7903 | 29.4719 |
+| 2 | 31.5590 | 33.7383 | +2.1793 | 38.9086 | 41.0860 | 38.0958 | 40.5950 |
+| 3 | 34.5431 | 34.9462 | +0.4031 | 41.1151 | 40.8354 | 39.6345 | 38.8366 |
+| 4 | 30.1713 | 34.1388 | +3.9675 | 36.7080 | 40.2990 | 37.4009 | 39.7353 |
+| 5 | 39.8250 | 35.6979 | −4.1271 | 47.1508 | 43.8970 | 49.1824 | 44.2858 |
+| 6 | 40.2301 | 39.4481 | −0.7820 | 47.5694 | 46.0780 | 49.2273 | 46.0355 |
+| 7 | 38.6983 | 38.4185 | −0.2798 | 45.7184 | 46.8961 | 45.2547 | 45.8672 |
+| 8 | 36.7229 | 38.7907 | +2.0678 | 43.2792 | 45.2503 | 45.7081 | 47.2145 |
+| 9 | 42.1409 | 38.5031 | −3.6378 | 49.0178 | 46.8858 | 49.8405 | 48.2602 |
+| 10 | 34.4050 | 38.0435 | +3.6385 | 41.0016 | 46.0364 | 42.7619 | 45.8089 |
+| 11 | 36.3896 | 37.7779 | +1.3883 | 43.6678 | 45.1465 | 45.6885 | 47.8214 |
+| 12 | 37.6926 | 36.8190 | −0.8736 | 44.7194 | 45.3692 | 44.5565 | 46.6360 |
+| 13 | 39.7747 | 38.0477 | −1.7270 | 47.6207 | 45.2436 | 47.9176 | 46.8848 |
+| 14 | 37.8114 | 39.3524 | +1.5410 | 45.5156 | 46.7954 | 46.9757 | 46.9137 |
+| 15 | 38.6112 | 38.2776 | −0.3336 | 45.9079 | 45.5625 | 47.7342 | 46.8183 |
+| 16 | 38.8367 | 38.6345 | −0.2022 | 46.1643 | 45.2975 | 48.9624 | 47.1880 |
+| 17 | 40.3418 | 36.0008 | −4.3410 | 46.4142 | 42.8730 | 47.7871 | 43.8009 |
+| 18 | 41.3900 | 39.2121 | −2.1779 | 47.4347 | 46.4695 | 48.9326 | 47.9991 |
+| 19 | 38.8350 | 37.8934 | −0.9416 | 44.9077 | 45.2729 | 46.9505 | 47.5440 |
+| 20 | 38.6305 | 37.2365 | −1.3940 | 43.9077 | 44.3476 | 46.5750 | 47.0185 |
+| 21 | 38.0167 | 38.2368 | +0.2201 | 44.3183 | 44.9430 | 47.1100 | 47.2629 |
+| 22 | 38.1065 | 38.1171 | +0.0106 | 44.2990 | 44.6853 | 47.2804 | 47.1934 |
+| 23 | 37.4593 | 36.6162 | −0.8431 | 43.4768 | 43.6372 | 46.7502 | 47.0002 |
+| 24 | 37.7956 | 37.5655 | −0.2301 | 43.7908 | 44.2326 | 46.5719 | 46.8164 |
+
+- BPTT1 在 ep1–4 领先，但 ep5 起出现方向反转；24 个点中 14 个低于、10 个高于 BPTT0（按总体 3D 逐点比较），且后半段没有恢复成稳定正增益。
+
+### 151.5 逐类别分解与 81 项 AP 扩散
+
+| 3D moderate 指标 | BPTT0 mean | BPTT1 mean | Δ |
+|---|---:|---:|---:|
+| Car strict | 52.6313 | 51.9987 | −0.6327 |
+| Car loose | 73.3394 | 76.3984 | +3.0590 |
+| Truck strict | 27.1600 | 32.2131 | +5.0531 |
+| Truck loose | 52.6352 | 51.5899 | −1.0453 |
+| Cyclist strict | 23.3379 | 24.1563 | +0.8184 |
+| Cyclist loose | 47.4391 | 43.3417 | −4.0973 |
+| Pedestrian strict | 0.1850 | 0.1542 | −0.0308 |
+| Pedestrian loose | 26.9508 | 25.3514 | −1.5995 |
+
+- **Truck 是唯一显著正贡献主类**：Truck moderate strict 的 2D 为 `−0.6686`、BEV 为 `+4.1381`、3D 为 `+5.0531`；提升主要体现在 BEV/3D 几何命中，而不是 2D 检测。
+- **Cyclist 是最大负贡献主类**：Cyclist moderate loose 的 2D 为 `−3.0475`、BEV 为 `−3.9755`、3D 为 `−4.0973`；同时 strict 3D `+0.8184`，说明并非所有 Cyclist 子口径都下降。
+- **Car/Ped 也不是全面改善**：Car 的 2D/BEV strict 为 `+2.7376/+1.2367`，但 3D strict `−0.6327`，3D loose `+3.0590`；Pedestrian BEV loose `−2.7270`、3D loose `−1.5995`。因此 Overall 的小幅下降来自类别与几何口径交叉抵消，不是单一检测头崩塌。
+- **81 项 AP 的 ep12–16 差值扩散**：平均绝对差 `2.0698`、RMSE `2.6599`；仅 18/81 项绝对差 ≤0.50、32/81 项 ≤1.00。最大正差 `Truck_3D_easy_strict +5.5769`，最大负差 `Cyclist_BEV_easy_strict −5.8526`，说明这是一个真实的类别/几何重排，而非少数浮点抖动。
+
+### 151.6 训练动力学与解释边界
+
+| ep12–16 训练诊断均值 | BPTT0 | BPTT1 |
+|---|---:|---:|
+| loss | 1.5769 | 1.5313 |
+| grad_norm | 4.5448 | 4.5078 |
+| loss_rssm_kl | 1.0006 | 1.0005 |
+| loss_rssm_recon | 0.00366 | 0.00330 |
+| stat_kl_raw_mean | 0.5442 | 0.5866 |
+| stat_kl_effective_mean | 1.0006 | 0.4719 |
+| stat_clamped_ratio | 0.9984 | 0.9984 |
+| stat_mu_diff_sq | 0.00762 | 0.00832 |
+| stat_posterior_std | 0.1105 | 0.1772 |
+| stat_prior_std | 0.2731 | 0.7672 |
+| bev_mask_ce_loss_former | 0.01508 | 0.01490 |
+| bev_mask_dc_loss_former | 0.17860 | 0.17664 |
+
+- **链路与优化均正常，但目标值和 AP 排序不一致**：BPTT1 的训练 loss 略低 `−0.0456`，grad norm 也接近（`−0.0370`），却未提高 fixed-window AP；这不是“训练没接通”，而是优化目标与实际评估之间的错配/过拟合风险。
+- **KL 与潜变量统计发生明显偏移**：BPTT1 的 effective KL 均值 `0.4719`，BPTT0 为 `1.0006`；同时 prior std `0.7672 vs 0.2731`、posterior std `0.1772 vs 0.1105`、raw KL `0.5866 vs 0.5442`。这些是相关诊断，不能单独归因为某一个因果机制。
+- **mask 与 RSSM 支路确实参与训练**：两臂 step 200 的 `loss_rssm_recon` 与两项 bev mask loss 均非零且有限，BPTT1 的 mask 契约测试通过；因此本轮不能把结果解释成 mask 或 RSSM 分支被跳过。
+- **失败扫描**：两臂 24 个 val epoch 的 81 项 AP 全部有限；train log 的 OOM/Traceback/RuntimeError/AssertionError/NaN/Infinity 扫描为 0；三 rank receipt 均为 completed/exit 0/anomaly off。这里的“PASS”只表示运行与数据契约通过，不表示性能超过 BPTT0。
+
+### 151.7 结论与下一步
+
+- **直接结论**：在最终源码、同数据、同 seed、同预算和同评估下，BPTT1 没有改善主结论。Overall 3D moderate ep12–16 等权均值从 `38.5453` 降至 `38.2262`（`−0.3191`），全轮峰值从 `42.1409 @ ep9` 降至 `39.4481 @ ep6`，best saved 也从 `41.3900 @ ep18` 降至 `39.4481 @ ep6`。BEV/2D 同样小幅下降。
+- **机制层归因的边界**：本轮结果支持“BPTT1 在最终数据流下改变了 Truck/Cyclist 的 BEV/3D 几何命中分布，并伴随 prior/posterior 与 effective-KL 偏移”；但只有 seed 0，且没有逐 commit、逐模块的干预实验，不能把 +5.05 Truck 或 −4.10 Cyclist 的幅度归给单个 BPTT 机制。
+- **旧结果处理**：旧 `507aa96` BPTT1 24e 仍标记为 `pre-fix exploratory`，不得与本节的 BPTT0/BPTT1 matched pair 拼表；本节的 main evidence 才是最终源码下的可比较结果。
+- **下一步**：不把 BPTT1 提升为当前主线；若仍要研究 BPTT1，应优先补 matched seed1/2 和针对 Truck/Cyclist 的机制探针（例如时序潜变量、BEV/3D 几何命中与轨道稳定性），而不是在未解释的类别重排上直接扩大超参搜索。BPTT0 保留为当前 matched baseline。
