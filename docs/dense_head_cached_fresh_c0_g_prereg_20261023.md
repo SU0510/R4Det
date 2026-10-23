@@ -119,3 +119,25 @@ G is eligible for longer matched work only if, relative to fresh C0:
 If G fails, stop before Q and preserve the negative result.  If G passes, Q is
 fitted on frozen G boxes with quality off/on evaluated on the same boxes.  The
 earlier source-head low-lr G result is explicitly excluded from this gate.
+
+## Outcome (2026-10-23)
+
+The formal cache and matched four-epoch screen completed on GPU4.  Both
+corrected premises were satisfied: training read the persistent 5706-frame BEV
+cache without a producer forward, and C0/G began from the same fresh head digest
+without loading source-head parameters.
+
+- C0 Overall 3D moderate ep1-4 mean (n=4): `36.2900`; full-run peak:
+  `37.0195 @ ep4`; best saved: `37.0195 @ ep4`.
+- G Overall 3D moderate ep1-4 mean (n=4): `34.5201`; full-run peak:
+  `35.4333 @ ep4`; best saved: `35.4333 @ ep4`.
+- Mean delta G-C0: `-1.7699 AP`.  Car strict changed by `-4.0134` and
+  Pedestrian loose by `-4.6075`; Truck strict improved `+1.4909`.
+- The screening rule failed: the main-gain condition and protected-class
+  condition both failed.  All 8 x 81 AP values were finite and no runtime,
+  assignment, grid, bottom-z, or dataflow-hash contract failed.
+
+Per the preregistered stopping rule, no Q run is started from this G head.  The
+complete curves, gate, and 81-metric evidence are recorded in
+`docs/training_runs_full.md` section 149 and
+`docs/evidence/dense_head_cached_fresh_c0_g_4e_20261023.json`.

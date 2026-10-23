@@ -27943,3 +27943,96 @@ ep1–2 逐类别、逐平面等权均值：
 - **结论**：最终代码评估回放对旧 pre-fix BPTT1 的影响很小：Overall 3D moderate ep20 `−0.0047`、ep24 `−0.0123`。因此旧 24e 的低水平/晚段回落不能主要归因于本次评估侧修复；但这也**不能**证明训练数据流和 RSSM mask 修复无影响。
 - **与 1e 门控的关系**：post-fix 1e 训练门控的 Overall 相对 pre-fix ep1 为 `+2.7418`，远大于本次评估链在两个旧 checkpoint 上造成的 Overall 差异；后者只覆盖固定权重回放，前者覆盖训练数据流。两者不能互相替代。
 - **后续**：最终因果结论仍只由同源码、同 seed、同数据/预算、唯一变量为 BPTT0/BPTT1 的 matched 24e pair 给出；旧 `507aa96` 24e 与本次回放均不得进入最终消融表。完整 81 项旧/回放值、逐项 delta、checkpoint/日志/pickle 哈希和失败扫描见 `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
+
+## 149. Persistent-cache fresh-head matched C0/G 4e screen（2026-10-23，GPU4）
+
+### 149.1 目的、纠偏前提与唯一变量
+
+- **本节替代而不是延伸此前的 GPU4 C0/G 诊断。** 此前两臂是在线冻结 producer 前向，并从 source `epoch_16.pth` 的成熟 head 权重继续低学习率训练；它回答的是 source-head continuation，不是本方案预登记的 fresh-head/cache 问题。本节同时纠正这两个偏离：
+  1. 训练只读持久化 BEV cache，训练循环内没有 producer 前向；
+  2. C0/G head 均从同一全新初始化开始，训练期间不加载任何 `pts_bbox_head.*` source 权重；source checkpoint 仅用于训练后把已训练 head 合入完整模型做官方评估。
+- **数据流基点**：审计修复基点 `a502959a6b1169b0428ec7c4a7e20e139d49bd5c`。正式 cache/训练前，`git diff --exit-code a502959..HEAD -- mmdet3d` 返回 0；repair commits `e6e2e13`、`2b34c98`、`ec2d07e`、`e95971c`、`459f3f2`、`a502959` 涉及的 24 个 `mmdet3d/` 文件逐一计算 SHA256，formal cache manifest 与 training protocol 的 24/24 hash 完全一致。cache 从干净源码导出（`source_git_dirty=false`），正式训练对 dirty cache 和 hash drift 均为 fail closed。当前复核重跑 `tests/test_dense_head_cache.py`、`test_dataflow_contracts.py`、`test_dense_head_geomfix.py`、`test_anchor3d_true_quality.py`、`test_box_query_screen.py`、`test_probe_dense_head_contract.py` 为 **181 passed**，无失败。
+- **配置**：C0 `configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py`，SHA256 `e2d2ba3bf0012ae88923a8377bfc73726e7f12675e6b9591dcf898dadaa0f588`；G `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`，SHA256 `fbcb31297418a7e1add89064400941f6172205a90d1a8d870eade308dd182e0c`。
+- **唯一训练变量**：G 启用对齐实际 `[C,y,x]` head cell centers 的 anchor generator，并在 encoded SmoothL1 之外加入明确 bottom-z→center-z 转换的可微 decoded rotated-3D IoU loss。槽位数、两方向、类别映射、assignment、奇异值/模板与 C0 保持一致；corrected legacy probe 已证明当前数据流下 Cyc/Car/Truck 模板 xy 本身与 GT 对齐，因此本轮不交换模板。
+- **预登记与原始证据**：`docs/dense_head_cached_fresh_c0_g_prereg_20261023.md`；完整 81 项 × 8 次评估、逐 epoch 曲线、gate、文件及 checkpoint hash 见 `docs/evidence/dense_head_cached_fresh_c0_g_4e_20261023.json`。
+
+### 149.2 cache、初始化与运行事实
+
+- **formal train cache**：`/data/lurui/work_dirs/dense_head_cache_fresh_full_robust_20261023`；5706/5706 帧、索引 `0..5705` 连续、`full_dataset=true`，总计 `57,992,790,790 bytes`（约 54.0 GiB），cache 内 post-pipeline augmented GT 共 23,134 个。该数与 CPU 标注探针的 23,029 不同，原因已在预登记中限定为 cache 保存的是单次可复现增强视图并经过当前 pipeline 范围过滤；完成检查中没有出现 cached GT 数大于 raw annotation GT 的帧。
+- **cache 保真**：per-channel robust uint8 + sparse float32；BEV reconstruction mean abs error `0.003318`、RMSE `0.004130`、max abs error `0.024915`。32 帧 source-head replay 的 class top-1 mean/min `0.996246/0.994512`，direction top-1 mean/min `0.998119/0.997311`，输出 max abs error `0.047346`。cache manifest content SHA256 `e9647a7e142dd9a383b7255ded07a46114a6578863d446afc99d99a0212f446a`。
+- **fresh initialization**：C0/G 初始 head parameter digest 均为 `36f32b6d2cce4493fc345f608b619614d10d77573afa57f41bf95c40819a664d`；source head digest 为 `c671715b493dad6b583d540bc2e679c21ce2dcf8daa85542d72bc1d71fbd9216`，证明两臂没有从 source head 起步并且两臂逐位同初值。
+- **训练**：implementation commit `d0c9472b96f8b94bfb19f617a9dc9e908d6f0296`，tree `6d817fe81cb03abe4feac634b04919cd7b54309f`；GPU4；2026-10-23T05:32:29Z→05:53:54Z。5706 samples/epoch，AdamW lr `1.5e-4`、betas `(0.95,0.99)`、weight decay `0.01`、accumulate 4，ep1–4 共 4 个匹配 epoch；两臂共享样本顺序和 optimizer update。`no_producer_forward=true`、`no_source_head_weights=true`、`same_head_initialisation=true` 均由 `run_protocol.json` 记录。
+- **评估**：8 个 merged checkpoint（C0/G 各 ep1–4）均在 GPU4 用同一 `tools/test_vod.py --launcher none --eval bbox` 跑完整 2040 帧，共 16,320 次 frame evaluation；评估 artifact 时间范围约 2026-10-23T06:12:41Z→08:19:19Z。8×81 个 AP 全部有限，日志中 `Traceback/RuntimeError/AssertionError/CUDA error/out of memory` 命中均为 0。checkpoint 合并只替换 `pts_bbox_head.*`，loader 报告的少量 source-only buffer 为既有非训练 buffer，不参与 head 参数加载。
+
+### 149.3 训练动力学
+
+| epoch | C0 total | G total | C0 bbox | G bbox | C0 cls | G cls | G bbox3d | C0 grad mean/max | G grad mean/max |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.774605 | 1.197284 | 0.324079 | 0.342396 | 0.358893 | 0.394925 | 0.366284 | 9.9288 / 272.3855 | 18.7774 / 273.5153 |
+| 2 | 0.348587 | 0.733483 | 0.213554 | 0.228894 | 0.098936 | 0.145539 | 0.320180 | 8.0892 / 23.1401 | 18.1694 / 74.8296 |
+| 3 | 0.327651 | 0.693150 | 0.198539 | 0.212761 | 0.095503 | 0.137140 | 0.307167 | 7.5351 / 15.1900 | 17.6672 / 558.7565 |
+| 4 | 0.318270 | 0.674696 | 0.190771 | 0.204563 | 0.094787 | 0.135224 | 0.299767 | 7.1877 / 16.9365 | 16.4968 / 49.9452 |
+
+- C0/G total 不能直接横向比较，因为 G 多一项 `loss_bbox3d`；应比较 shared cls/bbox/iou/dir 与各自的辅助项。G 的 `loss_bbox3d` 从 `0.366284` 降到 `0.299767`，说明新增可微几何项确实在优化，而不是无梯度常量。
+- 两臂 loss 和梯度均保持有限；G 在 ep3 出现一次 pre-clip max grad norm `558.7565`，但后续回落且 checkpoint/评估均无非有限值。该现象只记为短训动力学，不当作 AP 因果证据。
+
+### 149.4 完整逐 epoch AP 曲线
+
+**C0（fresh initialized, no producer forward）**
+
+| metric | ep1 | ep2 | ep3 | ep4 | mean ep1–4 (n=4) | peak |
+|---|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 34.5782 | 36.5906 | 36.9717 | 37.0195 | 36.2900 | 37.0195 @ ep4 |
+| Overall BEV moderate | 42.4682 | 43.7305 | 44.2652 | 44.5453 | 43.7523 | 44.5453 @ ep4 |
+| Overall 2D moderate | 44.4308 | 44.3463 | 44.5967 | 44.6953 | 44.5173 | 44.6953 @ ep4 |
+| Car 3D moderate strict | 37.1610 | 42.4743 | 41.5861 | 41.7462 | 40.7419 | 42.4743 @ ep2 |
+| Truck 3D moderate strict | 26.8519 | 25.0987 | 28.3939 | 28.7520 | 27.2741 | 28.7520 @ ep4 |
+| Cyclist 3D moderate strict | 15.2500 | 23.2604 | 22.5884 | 23.0513 | 21.0375 | 23.2604 @ ep2 |
+| Cyclist 3D moderate loose | 45.9932 | 47.3827 | 47.3758 | 47.4238 | 47.0439 | 47.4238 @ ep4 |
+| Pedestrian 3D moderate loose | 28.3066 | 31.4066 | 30.5311 | 30.1558 | 30.1000 | 31.4066 @ ep2 |
+
+**G（geometry package）**
+
+| metric | ep1 | ep2 | ep3 | ep4 | mean ep1–4 (n=4) | peak |
+|---|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 33.3412 | 34.1776 | 35.1282 | 35.4333 | 34.5201 | 35.4333 @ ep4 |
+| Overall BEV moderate | 40.4556 | 41.8824 | 42.3167 | 42.3587 | 41.7533 | 42.3587 @ ep4 |
+| Overall 2D moderate | 42.6653 | 42.5329 | 42.8679 | 43.1029 | 42.7923 | 43.1029 @ ep4 |
+| Car 3D moderate strict | 35.1233 | 37.7617 | 36.7743 | 37.2547 | 36.7285 | 37.7617 @ ep2 |
+| Truck 3D moderate strict | 27.7391 | 26.5227 | 30.1754 | 30.6229 | 28.7650 | 30.6229 @ ep4 |
+| Cyclist 3D moderate strict | 17.0346 | 24.9465 | 22.5729 | 23.5076 | 22.0154 | 24.9465 @ ep2 |
+| Cyclist 3D moderate loose | 47.2487 | 46.7276 | 47.0999 | 47.3007 | 47.0942 | 47.3007 @ ep4 |
+| Pedestrian 3D moderate loose | 23.2535 | 25.6981 | 26.4634 | 26.5549 | 25.4925 | 26.5549 @ ep4 |
+
+### 149.5 区间均值、全轮峰值、best saved 与类间拆解
+
+- 实际跨度 ep1–4，样本数 `n=4`；这是预登记的短训 screen 窗口，不是默认 ep12–16 五轮窗口。
+- 4 个 epoch 的 checkpoint 全部存在，因此本节各指标的 **best saved 与全轮峰值相同**；best saved 仅表示磁盘 checkpoint 可用，不另行参与排名。
+
+| metric | C0 mean ep1–4 (n=4) | C0 peak | G mean ep1–4 (n=4) | G peak | Δ mean G−C0 |
+|---|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 36.2900 | 37.0195 @ ep4 | 34.5201 | 35.4333 @ ep4 | -1.7699 |
+| Overall BEV moderate | 43.7523 | 44.5453 @ ep4 | 41.7533 | 42.3587 @ ep4 | -1.9990 |
+| Overall 2D moderate | 44.5173 | 44.6953 @ ep4 | 42.7923 | 43.1029 @ ep4 | -1.7250 |
+| Car 3D moderate strict | 40.7419 | 42.4743 @ ep2 | 36.7285 | 37.7617 @ ep2 | -4.0134 |
+| Truck 3D moderate strict | 27.2741 | 28.7520 @ ep4 | 28.7650 | 30.6229 @ ep4 | +1.4909 |
+| Cyclist 3D moderate strict | 21.0375 | 23.2604 @ ep2 | 22.0154 | 24.9465 @ ep2 | +0.9779 |
+| Cyclist 3D moderate loose | 47.0439 | 47.4238 @ ep4 | 47.0942 | 47.3007 @ ep4 | +0.0504 |
+| Pedestrian 3D moderate loose | 30.1000 | 31.4066 @ ep2 | 25.4925 | 26.5549 @ ep4 | -4.6075 |
+
+- 81 项 AP 的 G−C0 区间均值差：mean absolute `1.9032`、RMSE `2.5530`；最大正差为 Truck 3D moderate strict `+1.4909`，最大负差为 Car BEV easy strict `−5.4547`。因此不是“所有指标一起小幅下降”，而是 Truck/Cyclist 局部改善与 Car/Pedestrian 明显回退并存。
+
+### 149.6 预登记 gate 与机制读数
+
+- **主 gate FAIL**：G Overall 3D moderate ep1–4 均值 `34.5201`，相对 C0 `36.2900` 为 **−1.7699 AP**，远低于要求的 `≥ +0.20 AP`。
+- **防拆东墙 gate FAIL**：Car strict `−4.0134`、Pedestrian loose `−4.6075`，均超过允许的 `0.50 AP` 损失；Truck strict `+1.4909`、Cyclist strict `+0.9779` 的局部收益不足以抵消主指标和 protected class 回退。
+- **契约 gate PASS**：8 次评估的 81/81 AP 全部有限；无 NaN/非有限、assignment/grid/bottom-z runtime error、OOM、Traceback 或 CUDA error。cache 24/24 数据流 hash 与 audit base 一致。
+- **解释边界**：C0 在 4e fresh-head 下 Overall 均值 `36.2900`，仍显著低于同评估协议 source reference `42.1288`（约 `−5.84 AP`），说明本轮首先暴露了“fresh head + 4e + 单 cache view”的严重欠拟合。它能判定当前预算下 G 不满足进入 Q 的门槛，但不能外推成“G 在任何长训预算下都无效”。
+- **Q 决策**：按预登记规则，G FAIL 后 **不启动 Q**；不得把未充分恢复的 G head 当作 quality 分支底座，也不得用此前 source-head low-lr continuation 的结果替代本节结论。
+
+### 149.7 结论与下一步
+
+- 两个先前偏离已在正式运行中纠正：本轮是 persistent full-train BEV cache + 两臂完全相同 fresh head，不存在训练内 producer 前向或 source head 热启动。
+- 数据流修复基线完整：`mmdet3d/` 相对 `a502959` 无差异，24 个 repair 文件 hash 全部匹配，cache 为 clean/full/contiguous，正式训练和 8 次官方评估均无契约错误。
+- G 包在 Truck 和 Cyclist 的局部几何/严格 AP 上有正向信号，但 Car/Pedestrian 回退导致 Overall/BEV/2D 全面下降；当前 4e fresh-head screen **FAIL，停止 Q**。保留负结果，不将短训欠拟合包装成机制结论。
+- 若后续仍要验证 G 的长程价值，必须先另行预登记一个能让 fresh C0 恢复到 source 可比平台的长预算 matched run；不得直接把当前 4e 预算延长后与 source-head continuation 混拼。模板交换仍应禁止用于当前 legacy-convention 数据流。
