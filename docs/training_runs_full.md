@@ -28036,3 +28036,11 @@ ep1–2 逐类别、逐平面等权均值：
 - 数据流修复基线完整：`mmdet3d/` 相对 `a502959` 无差异，24 个 repair 文件 hash 全部匹配，cache 为 clean/full/contiguous，正式训练和 8 次官方评估均无契约错误。
 - G 包在 Truck 和 Cyclist 的局部几何/严格 AP 上有正向信号，但 Car/Pedestrian 回退导致 Overall/BEV/2D 全面下降；当前 4e fresh-head screen **FAIL，停止 Q**。保留负结果，不将短训欠拟合包装成机制结论。
 - 若后续仍要验证 G 的长程价值，必须先另行预登记一个能让 fresh C0 恢复到 source 可比平台的长预算 matched run；不得直接把当前 4e 预算延长后与 source-head continuation 混拼。模板交换仍应禁止用于当前 legacy-convention 数据流。
+
+### 149.8 缓存回收记录
+
+- **时间与前提**：`2026-10-23T09:09:51Z`，8 个官方评估 checkpoint 均已落盘且 `test_vod.py` 无运行进程；在 §149.6 已判定 G FAIL、按预登记规则停止 Q 后执行回收。
+- **回收对象与操作**：仅删除正式 cache 目录 `/data/lurui/work_dirs/dense_head_cache_fresh_full_robust_20261023/` 下的 5706 个 `*.npz` 特征文件；未删除训练 workdir、merged checkpoints、评估日志/pickle/JSON 或仓库证据。
+- **保留内容**：保留 `manifest.json`（4,450,595 bytes）、`index.jsonl`（3,468,541 bytes）和 `provenance.json`（60,255 bytes），用于保留 cache 来源、帧索引、量化统计与文件 hash 证据。
+- **空间结果**：cache 目录由 `55 GiB` 降至 `7.8 MiB`；`/data` 可用空间由约 `19 GiB` 增至 `73 GiB`，使用率由 `97%` 降至 `87%`。
+- **可复现性边界**：剩余 metadata 不能替代特征本身；若未来另行预登记 fresh-head 长预算实验，必须重新从 clean audited dataflow 导出正式 cache，不能从当前目录直接续训。本节回收不改变 §149.1–149.7 的任何训练或 AP 结论。
