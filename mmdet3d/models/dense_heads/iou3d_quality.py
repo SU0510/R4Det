@@ -49,6 +49,22 @@ def fuse_iou3d_scores(scores, quality, foreground_classes, selected_classes=None
     return result
 
 
+def fuse_iou3d_scores_per_class(scores, quality, selected_classes=None):
+    """Apply each anchor's class-specific quality to matching class scores."""
+    if scores.ndim != 2 or quality.shape != scores.shape:
+        raise ValueError('per-class quality must match the score matrix')
+    if not torch.isfinite(quality).all() or ((quality < 0) | (quality > 1)).any():
+        raise ValueError('quality must be finite probabilities')
+    indices = list(range(scores.shape[1])) if selected_classes is None else list(selected_classes)
+    if (not indices or len(set(indices)) != len(indices) or
+            any(not isinstance(c, int) or not 0 <= c < scores.shape[1]
+                for c in indices)):
+        raise ValueError('invalid quality-fusion class IDs')
+    result = scores.clone()
+    result[:, indices] = (scores[:, indices] * quality[:, indices]).sqrt()
+    return result
+
+
 @torch.no_grad()
 def max_bottom_iou3d(prediction, target, chunk_size=128):
     """Max geometric overlap to valid annotated GT, including recovered negatives.

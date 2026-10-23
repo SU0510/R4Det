@@ -13,7 +13,8 @@ training_old_version.use_old_version()
 from mmcv import ConfigDict
 from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
 import mmdet3d.models.dense_heads.anchor3d_head as head_module
-from mmdet3d.models.dense_heads.iou3d_quality import aligned_bottom_iou3d, fuse_iou3d_scores
+from mmdet3d.models.dense_heads.iou3d_quality import (
+    aligned_bottom_iou3d, fuse_iou3d_scores, fuse_iou3d_scores_per_class)
 from mmdet3d.core.bbox import LiDARInstance3DBoxes
 
 
@@ -279,6 +280,29 @@ def test_stale_side_channel_rejected():
     head([torch.randn(1,4,1,2)])
     with pytest.raises(RuntimeError,match='side-channel'):
         head.get_bboxes(*first,[dict(box_type_3d=LiDARInstance3DBoxes)])
+
+
+def test_per_class_quality_shape_target_and_fusion():
+    head = make_head(
+        iou_target_type='aligned_iou3d', iou_per_class=True,
+        iou_negative_samples=0, iou_geometry_samples=0)
+    assert head.conv_iou.out_channels == head.num_anchors * head.num_classes
+
+    inputs = loss_inputs(
+        head,
+        quality=torch.full((1, 4, 1, 2), .5, requires_grad=True))
+    qloss = head.loss_single(**inputs)[3]
+    qloss.backward()
+    grad = inputs['iou_pred'].grad
+    # Only class 0 is assigned at the two positive anchors.
+    assert grad[0, 0, 0, 0] != 0 and grad[0, 2, 0, 1] != 0
+    assert grad[0, 1, 0, 0] == 0 and grad[0, 3, 0, 1] == 0
+
+    scores = torch.tensor([[.81, .04], [.25, .64]])
+    quality = torch.tensor([[1., .25], [.25, 1.]])
+    fused = fuse_iou3d_scores_per_class(scores, quality, [0])
+    assert torch.allclose(fused[:, 0], torch.tensor([.9, .25]))
+    assert torch.equal(fused[:, 1], scores[:, 1])
 
 
 def test_real_background_quality_and_ignored_anchors():

@@ -438,6 +438,7 @@ class R4Det(MVXFasterRCNN):
                  seq_len=2,
                  rssm_bptt_steps=1,
                  dense_head_only=False,
+                 quality_head_only=False,
                  ped_stage1=False,
                  ped_stage2_dim=False,
                  ped_stage2_delta=False,
@@ -515,7 +516,10 @@ class R4Det(MVXFasterRCNN):
         # Number of history timesteps folded into the training graph. None or
         # negative means "all available history frames".
         self.rssm_bptt_steps = rssm_bptt_steps
+        if dense_head_only and quality_head_only:
+            raise ValueError('dense_head_only and quality_head_only are exclusive')
         self.dense_head_only = dense_head_only
+        self.quality_head_only = quality_head_only
         self.ped_stage1 = ped_stage1
         self.ped_stage2_dim = ped_stage2_dim
         self.ped_stage2_delta = ped_stage2_delta
@@ -596,7 +600,9 @@ class R4Det(MVXFasterRCNN):
         if self.freeze_images: self.freeze_img_model()
         if self.freeze_radars: self.freeze_pts_model()
         self._frozen_eval_modules = []
-        if self.dense_head_only:
+        if self.quality_head_only:
+            self._freeze_for_quality_head_only()
+        elif self.dense_head_only:
             self._freeze_for_dense_head_only()
         elif self.ped_stage2_dim and self.ped_center_head is not None:
             self._freeze_for_ped_stage2_dim()
@@ -858,6 +864,33 @@ class R4Det(MVXFasterRCNN):
             self._frozen_eval_modules.append(module)
         for module in self._frozen_eval_modules:
             module.training = False
+
+    def _freeze_for_quality_head_only(self):
+        """Freeze every parameter except the dense quality convolution.
+
+        Quality screening must not alter boxes, labels, class scores, or any
+        producer feature. The only trainable parameter subtree is
+        ``pts_bbox_head.conv_iou``; all other modules stay in eval mode.
+        """
+        trainable_prefix = 'pts_bbox_head.conv_iou'
+        for name, param in self.named_parameters():
+            param.requires_grad = (
+                name == trainable_prefix or
+                name.startswith(trainable_prefix + '.'))
+
+        self._frozen_eval_modules = []
+        for name, module in self.named_modules():
+            if name in ('', 'pts_bbox_head'):
+                continue
+            if name == trainable_prefix or name.startswith(trainable_prefix + '.'):
+                continue
+            self._frozen_eval_modules.append(module)
+        for module in self._frozen_eval_modules:
+            module.training = False
+        quality_module = self
+        for part in trainable_prefix.split('.'):
+            quality_module = getattr(quality_module, part)
+        quality_module.training = True
 
     def _freeze_for_ped_stage1(self):
         """Stage-1 isolation freeze.

@@ -98,7 +98,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  ocgr_detach_features=True,
                  norm_cfg=dict(type='GN', num_groups=32),
                  iou_target_type='legacy_centerness',
+                 iou_per_class=False,
                  iou_negative_samples=0,
+                 iou_geometry_samples=0,
                  iou_score_fusion=False,
                  iou_score_classes=None,
                  **kwargs):
@@ -116,6 +118,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             raise ValueError('unknown iou_target_type')
         if iou_target_type != 'legacy_centerness' and not self.use_iou_branch:
             raise ValueError('aligned_iou3d requires use_iou_branch=True')
+        if not isinstance(iou_per_class, bool):
+            raise ValueError('iou_per_class must be boolean')
+        if iou_per_class and not self.use_iou_branch:
+            raise ValueError('per-class quality requires use_iou_branch=True')
         if iou_score_fusion and (not self.use_iou_branch or
                                  iou_target_type != 'aligned_iou3d'):
             raise ValueError('quality scoring requires aligned_iou3d supervision')
@@ -128,8 +134,16 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if (not isinstance(iou_negative_samples, int) or iou_negative_samples < 0
                 or (iou_negative_samples and iou_target_type != 'aligned_iou3d')):
             raise ValueError('iou_negative_samples requires aligned_iou3d and a nonnegative count')
+        if (not isinstance(iou_geometry_samples, int)
+                or iou_geometry_samples < 0
+                or (iou_geometry_samples and (iou_target_type != 'aligned_iou3d'
+                                              or not iou_per_class))):
+            raise ValueError('iou_geometry_samples requires per-class aligned_iou3d '
+                             'and a nonnegative count')
         self.iou_target_type = iou_target_type
+        self.iou_per_class = iou_per_class
         self.iou_negative_samples = iou_negative_samples
+        self.iou_geometry_samples = iou_geometry_samples
         self.iou_score_fusion = iou_score_fusion
         self.iou_score_classes = iou_score_classes
         if iou_target_type == 'aligned_iou3d':
@@ -398,7 +412,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             self.conv_dir_cls = nn.Conv2d(self.feat_channels,
                                           self.num_anchors * 2, 1)
         if self.use_iou_branch:
-            self.conv_iou = nn.Conv2d(self.feat_channels, self.num_anchors, 1)
+            quality_channels = self.num_anchors * (
+                self.num_classes if self.iou_per_class else 1)
+            self.conv_iou = nn.Conv2d(self.feat_channels, quality_channels, 1)
 
         # --- Truck-specific regression branches ---
         # Both branches only touch Truck anchor channels in the bbox output.
@@ -860,8 +876,13 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     diag = torch.sqrt(gt_dims[:, 0]**2 + gt_dims[:, 1]**2 + 1e-6)
                     dist = torch.sqrt(((pred_xy - gt_xy)**2).sum(dim=1))
                     iou_target = torch.exp(-dist / diag).clamp(0, 1)
-            iou_pred_flat = iou_pred.permute(0, 2, 3, 1).reshape(-1)
-            pos_iou_pred = iou_pred_flat[pos_inds]
+            iou_pred_flat = iou_pred.permute(0, 2, 3, 1)
+            if self.iou_per_class:
+                iou_pred_flat = iou_pred_flat.reshape(-1, self.num_classes)
+                pos_iou_pred = iou_pred_flat[pos_inds, labels[pos_inds]]
+            else:
+                iou_pred_flat = iou_pred_flat.reshape(-1)
+                pos_iou_pred = iou_pred_flat[pos_inds]
             loss_iou = F.l1_loss(pos_iou_pred, iou_target, reduction='none')
             loss_iou = loss_iou.mean()
         elif iou_pred is not None:
@@ -870,7 +891,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             loss_iou = iou_pred.sum() * 0
         if iou_pred is not None and self.iou_target_type == 'aligned_iou3d':
             supervised = num_pos > 0
-            if self.iou_negative_samples:
+            if self.iou_negative_samples or self.iou_geometry_samples:
                 negative_loss = self._iou3d_negative_loss(
                     iou_pred, bbox_pred, cls_score, labels, label_weights, anchors,
                     quality_gt_bboxes, quality_gt_labels)
@@ -892,6 +913,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         continues handling class/background identity under the old assignment.
         Ignored anchors (zero label weight) never enter quality supervision.
         """
+        if self.iou_per_class:
+            return self._iou3d_per_class_negative_loss(
+                iou_pred, bbox_pred, cls_score, labels, label_weights,
+                anchors, gt_boxes, gt_labels)
         from .iou3d_quality import max_bottom_iou3d
         batch = iou_pred.shape[0]
         if gt_boxes is None or gt_labels is None or len(gt_boxes) != batch or len(gt_labels) != batch:
@@ -920,6 +945,97 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             return None
         predicted = iou_pred.permute(0,2,3,1).reshape(-1)[torch.cat(indices)]
         return F.l1_loss(predicted, torch.cat(targets), reduction='mean')
+
+    def _iou3d_per_class_negative_loss(
+            self, iou_pred, bbox_pred, cls_score, labels, label_weights,
+            anchors, gt_boxes, gt_labels):
+        """Stratified background quality with same-class IoU targets.
+
+        ``iou_negative_samples`` selects the highest-scoring assigned-background
+        anchors per class. ``iou_geometry_samples`` deterministically samples a
+        wider background pool, computes each anchor's best same-class IoU, and
+        keeps the best geometry regardless of classification score. The two
+        groups are averaged separately so high-confidence false positives do
+        not dominate recovered low-score geometry.
+        """
+        from .iou3d_quality import max_bottom_iou3d
+        batch = iou_pred.shape[0]
+        if gt_boxes is None or gt_labels is None or len(gt_boxes) != batch or len(gt_labels) != batch:
+            raise ValueError('stratified quality needs per-image GT boxes/labels')
+        count = anchors.shape[0]
+        if len(labels) != batch * count:
+            raise ValueError('per-class quality anchor/batch layout mismatch')
+
+        quality = iou_pred.permute(0, 2, 3, 1).reshape(-1, self.num_classes)
+        high_losses, geometry_losses = [], []
+        with torch.no_grad():
+            for image in range(batch):
+                offset = image * count
+                local = ((labels[offset:offset+count] == self.num_classes) &
+                         (label_weights[offset:offset+count] > 0)).nonzero(
+                             as_tuple=False).flatten()
+                if not len(local):
+                    continue
+                gt = gt_boxes[image]
+                gt = gt.tensor if hasattr(gt, 'tensor') else gt
+                image_labels = gt_labels[image]
+                valid = ((image_labels >= 0) &
+                         (image_labels < self.num_classes))
+
+                geometry_local = None
+                geometry_targets = None
+                if self.iou_geometry_samples and len(local):
+                    pool_size = min(self.iou_geometry_samples, len(local))
+                    positions = torch.linspace(
+                        0, len(local) - 1, pool_size, device=local.device).round().long()
+                    geometry_local = local[positions.unique()]
+                    decoded = self.bbox_coder.decode(
+                        anchors[geometry_local],
+                        bbox_pred[offset + geometry_local].detach())
+                    geometry_targets = {}
+                    for class_id in range(self.num_classes):
+                        same_class = valid & (image_labels == class_id)
+                        same_gt = gt[same_class].to(decoded.device)
+                        geometry_targets[class_id] = max_bottom_iou3d(decoded, same_gt)
+
+                confidence = cls_score[offset + local].detach().sigmoid()
+                for class_id in range(self.num_classes):
+                    same_class = valid & (image_labels == class_id)
+                    same_gt = gt[same_class].to(anchors.device)
+
+                    if self.iou_negative_samples:
+                        take = min(self.iou_negative_samples, len(local))
+                        high_local = local[confidence[:, class_id].topk(take).indices]
+                        decoded = self.bbox_coder.decode(
+                            anchors[high_local],
+                            bbox_pred[offset + high_local].detach())
+                        target = max_bottom_iou3d(decoded, same_gt)
+                        high_losses.append((offset + high_local, class_id, target))
+
+                    if geometry_local is not None and len(geometry_local):
+                        target = geometry_targets[class_id]
+                        take = min(self.iou_negative_samples or len(target), len(target))
+                        selected = target.topk(take).indices
+                        geometry_losses.append((
+                            offset + geometry_local[selected], class_id,
+                            target[selected]))
+
+        def grouped_loss(groups):
+            if not groups:
+                return None
+            values = []
+            for indices, class_id, target in groups:
+                values.append(F.l1_loss(
+                    quality[indices, class_id], target, reduction='mean'))
+            return torch.stack(values).mean()
+
+        high_loss = grouped_loss(high_losses)
+        geometry_loss = grouped_loss(geometry_losses)
+        if high_loss is None:
+            return geometry_loss
+        if geometry_loss is None:
+            return high_loss
+        return (high_loss + geometry_loss) * .5
 
     @staticmethod
     def add_sin_difference(boxes1, boxes2):
@@ -1031,8 +1147,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         # without the auxiliary branch preserve the historical no-IoU path.
         if not self.use_iou_branch and iou_preds is None:
             iou_preds = [None] * len(cls_scores)
-        quality_kwargs = (dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
-                          if self.iou_target_type == 'aligned_iou3d' and self.iou_negative_samples else {})
+        quality_kwargs = (
+            dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
+            if (self.iou_target_type == 'aligned_iou3d'
+                and (self.iou_negative_samples or self.iou_geometry_samples))
+            else {})
         dir_cls_inputs = (
             dir_cls_preds if dir_cls_preds is not None
             else [None] * len(cls_scores))
@@ -1190,14 +1309,24 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 dir_cls_score = bbox_pred.new_zeros(
                     bbox_pred.shape[0], dtype=torch.long)
             if self.iou_score_fusion:
-                from .iou3d_quality import fuse_iou3d_scores
                 quality_map = iou_scores[level]
-                if (quality_map.ndim != 3 or quality_map.shape[0] != self.num_anchors
+                quality_channels = self.num_anchors * (
+                    self.num_classes if self.iou_per_class else 1)
+                if (quality_map.ndim != 3 or quality_map.shape[0] != quality_channels
                         or quality_map.shape[1:] != cls_scores[level].shape[1:]):
                     raise ValueError('quality map anchor/spatial layout mismatch')
-                quality = quality_map.permute(1, 2, 0).reshape(-1)
-                scores = fuse_iou3d_scores(scores, quality, self.num_classes,
-                                          self.iou_score_classes)
+                if self.iou_per_class:
+                    from .iou3d_quality import fuse_iou3d_scores_per_class
+                    quality = quality_map.permute(1, 2, 0).reshape(
+                        -1, self.num_classes)
+                    scores = fuse_iou3d_scores_per_class(
+                        scores, quality, self.iou_score_classes)
+                else:
+                    from .iou3d_quality import fuse_iou3d_scores
+                    quality = quality_map.permute(1, 2, 0).reshape(-1)
+                    scores = fuse_iou3d_scores(
+                        scores, quality, self.num_classes,
+                        self.iou_score_classes)
 
 
 
