@@ -51,11 +51,14 @@
   `completed / exit 0 / anomaly off`，24×81 AP 全部有限。ep12–16 Overall 3D moderate 均值
   `38.5453`，全轮峰值 `42.1409 @ ep9`，best saved `41.3900 @ ep18`。相对 `e6e147a`
   pre run（该 pre 已含最早两次修复）的区间均值差为 `+2.5345`；Truck strict `+3.3371`、
-  Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。详见 §150 与
-  `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`。
+  Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。最终代码在 GPU4 直接回放 pre checkpoint
+  ep12/14/16 的 Overall 仅 `+0.0086/+0.0064/+0.0751`，三格均值 `+0.0300`，评估侧已排除；
+  详见 §150 与
+  `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、
+  `docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
   BPTT1 work_dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022`
-  已由 transition supervisor 自动启动，截至 2026-10-23 09:30 UTC 已完成 ep1 val，正在 ep2；
+  已由 transition supervisor 自动启动，截至 2026-10-23 14:30 UTC 已完成 ep1–9 val，正在 ep10；
   必须等完整 24e、receipt 和 81 项 AP 校验后才能形成最终 pair 结论。两臂共用 source checkpoint、
   数据、预算和评估，唯一变量 `rssm_bptt_steps=0/1`；pre-fix 24e `507aa96` 已明确排除出最终消融表。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
@@ -1585,4 +1588,4 @@
 - [x] **persistent-cache fresh-head matched C0/G 4e screen已完成（2026-10-23，GPU4，§149）**：正式5706帧/约54 GiB cache，训练内无producer前向；C0/G同fresh head digest且不加载source head，source只用于评估合并。数据流以`a502959`为审计基点、24/24 repair hash一致。C0 Overall均值`36.2900`/峰值`37.0195 @ ep4`，G均值`34.5201`/峰值`35.4333 @ ep4`；Δmean`−1.7699`，Car strict`−4.0134`、Ped loose`−4.6075`，主门与防拆东墙门均FAIL。8×81 AP有限、无契约/运行错误。证据`docs/evidence/dense_head_cached_fresh_c0_g_4e_20261023.json`；gate FAIL且确认无后续Q后，5706个`.npz`已回收，仅保留manifest/index/provenance（§149.8）。
 - [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。**仍未启动且当前禁止启动**：historical low-lr continuation gate与corrected persistent-cache fresh-head 4e gate均未通过，当前没有合格G底座（§142–143、§149）。
 - [x] **旧 pre-fix N3 BPTT1 ep20/ep24 最终代码评估回放（2026-10-22，§148）**：固定旧 `507aa96` checkpoint，在 GPU4 用最终 `b403963`（含 `a502959`）评估链各跑 2040 帧；ep20 Overall `37.5849 → 37.5802`（`−0.0047`），ep24 `37.3769 → 37.3646`（`−0.0123`），81 项 AP 差异均小且未反转两点排序。该审计不覆盖训练增强/RSSM mask，不进入最终消融；证据 `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
-- [x] **matched N3 BPTT0 post-fix 24e 与数据流后续修复包 AP 影响（2026-10-23，§150）**：`b403963` post run 完成 24e/24×81 AP；ep12–16 Overall 均值 `38.5453`、全轮峰值 `42.1409 @ ep9`、best saved `41.3900 @ ep18`。相对源码 `e6e147a` pre run（已含最早两次修复）为 `+2.5345`；Truck strict `+3.3371`、Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。评估链回放仅 `−0.0047/−0.0123`，不能解释多 AP 差值；但本节只隔离 `ec2d07e/e95971c/459f3f2/a502959` 后续修复包，不等于完整六次修复因果量。证据 `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`。
+- [x] **matched N3 BPTT0 post-fix 24e 与数据流后续修复包 AP 影响（2026-10-23，§150）**：`b403963` post run 完成 24e/24×81 AP；ep12–16 Overall 均值 `38.5453`、全轮峰值 `42.1409 @ ep9`、best saved `41.3900 @ ep18`。相对源码 `e6e147a` pre run（已含最早两次修复）为 `+2.5345`；Truck strict `+3.3371`、Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。最终代码 `b403963` 直接回放 pre checkpoint ep12/14/16/20/24，Overall 差为 `+0.0086/+0.0064/+0.0751/+0.0425/+0.0222`，ep12–16 已落盘三格均值仅 `+0.0300`，评估侧不是多 AP 差值来源；但本节只隔离 `ec2d07e/e95971c/459f3f2/a502959` 后续修复包，不等于完整六次修复因果量。证据 `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、`docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。

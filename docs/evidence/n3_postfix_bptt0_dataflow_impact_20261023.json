@@ -4,28 +4,69 @@
     "answer": "The later dataflow repairs materially changed AP. The matched BPTT0 ep12-16 Overall 3D moderate mean moved from 36.0108 to 38.5453 (+2.5345). The gain is concentrated in Truck strict (+3.3371) and Cyclist loose (+7.0140), while Car strict is flat (+0.0101) and Pedestrian loose is slightly lower (-0.2234).",
     "caveats": [
       "The pre run e6e147a already includes e6e2e13 and 2b34c98; this comparison isolates only ec2d07e, e95971c, 459f3f2, and a502959.",
-      "The evaluator replay used BPTT1 checkpoints, not the BPTT0 checkpoints from this pair.",
+      "The direct BPTT0 evaluator replay covers saved even epochs 12/14/16/20/24; ep13 and ep15 were never saved.",
       "The post matched BPTT1 arm is still running, so the final BPTT0-vs-BPTT1 interaction estimate is not yet available.",
       "The delta is a package effect and cannot be assigned causally to one individual repair commit."
     ],
-    "evaluation_vs_training": "Separate evaluator replay moved old BPTT1 Overall by only -0.0047/-0.0123 at ep20/ep24, so the multi-AP BPTT0 delta cannot be explained mainly by evaluation code alone."
+    "evaluation_vs_training": "Direct final-code replay of the pre BPTT0 checkpoints at ep12/14/16 changed Overall by only +0.0086/+0.0064/+0.0751 and the three-epoch mean by +0.0300. The multi-AP BPTT0 delta therefore cannot be explained mainly by evaluation code."
   },
   "evaluation_side_context": {
-    "evidence_path": "docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json",
-    "overall_3d_moderate_ep20": {
-      "delta": -0.0047,
-      "post_eval": 37.5802,
-      "pre_eval": 37.5849
+    "direct_bptt0_replay": {
+      "epochs": {
+        "12": {
+          "delta": 0.008600000000001273,
+          "original": 34.2556,
+          "replay": 34.2642
+        },
+        "14": {
+          "delta": 0.006399999999999295,
+          "original": 37.571,
+          "replay": 37.5774
+        },
+        "16": {
+          "delta": 0.07510000000000616,
+          "original": 35.6018,
+          "replay": 35.6769
+        },
+        "20": {
+          "delta": 0.04250000000000398,
+          "original": 35.7097,
+          "replay": 35.7522
+        },
+        "24": {
+          "delta": 0.022200000000005105,
+          "original": 34.9751,
+          "replay": 34.9973
+        }
+      },
+      "evidence_path": "docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json",
+      "saved_even_subwindow_ep12_14_16": {
+        "caution": "ep13/ep15 were not saved, so this is not the full five-epoch comparison window",
+        "final_code_replay_pre_mean": 35.8395,
+        "original_post_mean_same_epochs": 38.113566666666664,
+        "original_pre_mean": 35.809466666666665,
+        "post_minus_replayed_pre": 2.2740666666666627,
+        "replay_minus_original_pre": 0.030033333333335577,
+        "sample_count": 3
+      },
+      "status": "available"
     },
-    "overall_3d_moderate_ep24": {
-      "delta": -0.0123,
-      "post_eval": 37.3646,
-      "pre_eval": 37.3769
-    },
-    "scope": "Independent final-evaluator replay of two old BPTT1 checkpoints; not a BPTT0 replay."
+    "prior_bptt1_replay": {
+      "evidence_path": "docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json",
+      "overall_3d_moderate_ep20": {
+        "delta": -0.0047,
+        "post_eval": 37.5802,
+        "pre_eval": 37.5849
+      },
+      "overall_3d_moderate_ep24": {
+        "delta": -0.0123,
+        "post_eval": 37.3646,
+        "pre_eval": 37.3769
+      }
+    }
   },
   "experiment": "matched N3 BPTT0 dataflow pre/post AP impact",
-  "generated_at_utc": "2026-10-23T09:32:40.168294+00:00",
+  "generated_at_utc": "2026-10-23T14:29:02.668198+00:00",
   "headline": {
     "car_3d_moderate_strict": {
       "delta_post_minus_pre": {

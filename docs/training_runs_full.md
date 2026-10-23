@@ -28145,12 +28145,31 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **Truck 是 2D/BEV/3D 同向改善**：moderate strict 的 2D `+3.0207`、BEV `+4.6183`、3D `+3.3371`，说明不是只改了一个微小的 3D 阈值命中。
 - **Cyclist 的 loose 增益跨模态且幅度最大**：moderate loose 的 2D `+7.7484`、BEV `+7.0972`、3D `+7.0140`；easy loose 的 2D/BEV/3D 为 `+8.4711/+7.7545/+7.7290`。
 - **Car/Ped 并非无损**：Car 3D strict 基本持平，但 2D moderate strict `−2.2258`、BEV moderate strict `−1.1249`；Ped 2D/BEV/3D moderate loose 为 `−0.7743/−0.2265/−0.2234`。因此是“Overall 明显上升、局部类别/模态回退”的包效应。
-- **评测侧不能解释多 AP 差异**：§148 在旧 BPTT1 `epoch_20/24` 上用最终评估链回放，Overall 仅 `−0.0047/−0.0123`，81 项平均绝对差 `0.0324/0.0231`。该回放不是 BPTT0 checkpoint 的逐点回放，但足以说明 `+2.53` 量级的训练后曲线差不可能主要由评估代码改动产生。
+- **评测侧已用 BPTT0 自身 checkpoint 直接排除**：最终代码 `b403963` 在 GPU4 对 pre BPTT0 已落盘的 ep12/14/16/20/24 各重跑 2040 帧；Overall 回放差为 `+0.0086/+0.0064/+0.0751/+0.0425/+0.0222`，五个 checkpoint 的 81 项平均绝对差仅 `0.0717/0.0266/0.0572/0.0360/0.0400`。ep12/14/16 三格均值 `35.8095 → 35.8395`（`+0.0300`）。因此评估链不是 `+2.53` 的主要来源，详见 §150.6。
 - **不能归因到单个 commit**：本轮四个 repair commits 同时覆盖 legacy geometry/eval contracts、GP-MSF/IoU geometry、剩余审计缺口和 RSSM 当前帧 sample-validity mask；现有证据只是后续修复包整体效应，不能声称某一个改动单独贡献多少 AP。
 - **旧 run 的表格身份**：pre-fix exploratory run（尤其 `507aa96` 的 BPTT1 24e）仍只能作历史探索，不得与最终 matched pair 混表。本节 pre `e6e147a` 也不是“完全未修复”基线。
 
-### 150.6 结论与下一步
+### 150.6 最终代码直接回放复核（2026-10-23，GPU4）
 
-- **直接结论**：数据流修复的影响不小。按当前最接近的 matched 证据，后续修复包使 BPTT0 Overall 3D moderate ep12–16 均值提高 `+2.5345 AP`，且 ep20–24 仍保持约 `+2.66 AP`；但收益主要是 Truck/Cyclist，Car/Ped 有局部回退，不能写成全面改善。
-- **当前状态**：post-fix BPTT1 matched 24e 已在 GPU5/6/7 启动并运行；其完成后才能回答 BPTT0/BPTT1 两臂在最终数据流下是否仍保持原排序及交互幅度。不得在 BPTT1 完成前把本节 BPTT0 差值当作最终主线对比。
+- **目的**：排掉“pre 曲线是旧评估代码、post 曲线是新评估代码”这一混杂。使用最终源码 `b403963` / tree `a6ae2f0bce276ddda119e01865105180d72e7d44`、同一 BPTT0 配置（SHA256 `0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330`），在空闲 GPU4 单进程回放 pre `e6e147a` 的原始 checkpoint。
+- **覆盖范围**：`checkpoint_interval=2`，只回放实际落盘的 ep12/14/16/20/24；每个 checkpoint 完整评估 2040 帧，5/5 进程 `rc=0`，81/81 AP 有限，无 Traceback/RuntimeError/AssertionError/OOM，且每份日志都有 numba-jit 标记。
+- **运行时间**：`2026-10-23T13:51:21Z → 14:24:53Z`；逐 epoch 回放日志、pickle、checkpoint hash 及输入 manifest 位于 `/data/lurui/work_dirs/n3_prefix_bptt0_postfix_eval_ep12_14_16_20_24_20261023`。
+
+| epoch | pre 原记录 Overall | 最终代码回放 | Δ replay−original | 81 项平均绝对差 |
+|---:|---:|---:|---:|---:|
+| 12 | 34.2556 | 34.2642 | +0.0086 | 0.0717 |
+| 14 | 37.5710 | 37.5774 | +0.0064 | 0.0266 |
+| 16 | 35.6018 | 35.6769 | +0.0751 | 0.0572 |
+| 20 | 35.7097 | 35.7522 | +0.0425 | 0.0360 |
+| 24 | 34.9751 | 34.9973 | +0.0222 | 0.0400 |
+
+- **窗口辅助核对（不是完整五轮）**：ep12/14/16 三个已落盘 epoch 的 pre 原记录均值 `35.8095`，最终代码回放均值 `35.8395`，评估侧仅 `+0.0300`；post 在相同三格均值 `38.1136`，相对回放 pre 为 `+2.2741`。完整 ep12–16 五轮主对照仍为 `+2.5345`（ep13/15 未落盘，无法逐点回放）。
+- **结论**：最终评估代码几乎复现 pre 原曲线，`+2.5 AP` 量级不能被解释为评估口径变化。该回放只支持“后续修复包相对于 `e6e147a` 提高”，仍不覆盖最早两次修复或完整六次修复序列。
+- **证据**：`docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`；可复跑工具 `tools/audit_n3_prefix_bptt0_eval_replay.py`。
+
+### 150.7 结论与下一步
+
+- **直接结论**：后续修复包相对于 `e6e147a` 基线的影响不小且方向为正。BPTT0 Overall 3D moderate ep12–16 均值提高 `+2.5345 AP`，ep20–24 仍保持约 `+2.66 AP`；最终代码直接回放 pre checkpoint 只改变三格均值 `+0.0300`。收益主要是 Truck/Cyclist，Car/Ped 有局部回退，不能写成全面改善。
+- **不能外推成完整修复因果量**：`e6e147a` 已含 `e6e2e13`、`2b34c98`，因此“最早未修复代码是否比最终代码更好/更差”仍未测；只有新增同配方 full-prefix baseline 才能回答完整六次修复合计效应。
+- **当前状态**：post-fix BPTT1 matched 24e 仍在 GPU5/6/7 运行；其完成后才能回答 BPTT0/BPTT1 两臂在最终数据流下是否仍保持原排序及交互幅度。不得在 BPTT1 完成前把本节 BPTT0 差值当作最终主线对比。
 - **下一步**：等待 BPTT1 完整 24e、receipt 与 81 项 AP 校验后，按同一 ep12–16/全轮峰值/best saved 口径形成 post-fix pair。若论文需要“完整六次修复 vs 完全未修复”的严格因果量，再另立同配方 full-prefix baseline；当前已有证据不支持为了解释本节差值而重跑全部旧预训练。

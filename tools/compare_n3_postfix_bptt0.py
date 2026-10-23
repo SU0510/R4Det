@@ -219,6 +219,13 @@ def build_evidence(pre_dir, post_dir, repo_root):
 
     manifest_path = post_dir / "run_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    direct_replay_evidence_path = (
+        repo_root /
+        "docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json")
+    direct_replay = None
+    if direct_replay_evidence_path.exists():
+        direct_replay = json.loads(
+            direct_replay_evidence_path.read_text(encoding="utf-8"))
     pre_config = pre_dir / CONFIG_NAME
     post_config = post_dir / CONFIG_NAME
     diff = config_diff(pre_config, post_config)
@@ -372,21 +379,35 @@ def build_evidence(pre_dir, post_dir, repo_root):
             } for epoch, record in sorted(post_records.items())},
         },
         "evaluation_side_context": {
-            "evidence_path":
-                "docs/evidence/"
-                "n3_prefix_bptt1_postfix_eval_replay_20261022.json",
-            "scope": (
-                "Independent final-evaluator replay of two old BPTT1 "
-                "checkpoints; not a BPTT0 replay."),
-            "overall_3d_moderate_ep20": {
-                "pre_eval": 37.5849,
-                "post_eval": 37.5802,
-                "delta": -0.0047,
+            "direct_bptt0_replay": {
+                "evidence_path":
+                    "docs/evidence/"
+                    "n3_prefix_bptt0_postfix_eval_replay_20261023.json",
+                "status": (
+                    "available" if direct_replay is not None else "missing"),
+                "epochs": (
+                    {epoch: direct_replay["epochs"][epoch][
+                        "overall_3d_moderate"]
+                     for epoch in ("12", "14", "16", "20", "24")}
+                    if direct_replay is not None else None),
+                "saved_even_subwindow_ep12_14_16": (
+                    direct_replay["saved_even_subwindow_ep12_14_16"]
+                    if direct_replay is not None else None),
             },
-            "overall_3d_moderate_ep24": {
-                "pre_eval": 37.3769,
-                "post_eval": 37.3646,
-                "delta": -0.0123,
+            "prior_bptt1_replay": {
+                "evidence_path":
+                    "docs/evidence/"
+                    "n3_prefix_bptt1_postfix_eval_replay_20261022.json",
+                "overall_3d_moderate_ep20": {
+                    "pre_eval": 37.5849,
+                    "post_eval": 37.5802,
+                    "delta": -0.0047,
+                },
+                "overall_3d_moderate_ep24": {
+                    "pre_eval": 37.3769,
+                    "post_eval": 37.3646,
+                    "delta": -0.0123,
+                },
             },
         },
         "conclusion": {
@@ -398,15 +419,17 @@ def build_evidence(pre_dir, post_dir, repo_root):
                 "Car strict is flat (+0.0101) and Pedestrian loose is "
                 "slightly lower (-0.2234)."),
             "evaluation_vs_training": (
-                "Separate evaluator replay moved old BPTT1 Overall by only "
-                "-0.0047/-0.0123 at ep20/ep24, so the multi-AP BPTT0 delta "
-                "cannot be explained mainly by evaluation code alone."),
+                "Direct final-code replay of the pre BPTT0 checkpoints at "
+                "ep12/14/16 changed Overall by only "
+                "+0.0086/+0.0064/+0.0751 and the three-epoch mean by "
+                "+0.0300. The multi-AP BPTT0 delta therefore cannot be "
+                "explained mainly by evaluation code."),
             "caveats": [
                 "The pre run e6e147a already includes e6e2e13 and 2b34c98; "
                 "this comparison isolates only ec2d07e, e95971c, 459f3f2, "
                 "and a502959.",
-                "The evaluator replay used BPTT1 checkpoints, not the BPTT0 "
-                "checkpoints from this pair.",
+                "The direct BPTT0 evaluator replay covers saved even epochs "
+                "12/14/16/20/24; ep13 and ep15 were never saved.",
                 "The post matched BPTT1 arm is still running, so the final "
                 "BPTT0-vs-BPTT1 interaction estimate is not yet available.",
                 "The delta is a package effect and cannot be assigned "
