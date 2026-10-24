@@ -29,6 +29,9 @@ def parameter_digest(module, prefix=None, invert=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gpu', type=int, default=4)
+    parser.add_argument(
+        '--config', type=Path,
+        default=ROOT / 'configs/r4det/TJ4D-R4Det_quality_head_qonly_2e_20261023.py')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if args.out.exists():
@@ -40,7 +43,6 @@ def main():
     training_old_version.use_old_version()
     import torch
     from mmcv import Config
-    from mmcv.runner import load_checkpoint
     from mmdet3d.core.bbox import LiDARInstance3DBoxes
     from mmdet3d.models.builder import build_head
 
@@ -48,14 +50,58 @@ def main():
         raise RuntimeError('CUDA is required')
     torch.cuda.set_device(args.gpu)
     device = torch.device('cuda', args.gpu)
-    config_path = ROOT / (
-        'configs/r4det/TJ4D-R4Det_quality_head_qonly_2e_20261023.py')
+    config_path = args.config.resolve()
     cfg = Config.fromfile(str(config_path))
     head_cfg = copy.deepcopy(dict(cfg.model.pts_bbox_head))
     head_cfg.update(train_cfg=cfg.model.train_cfg.pts,
                     test_cfg=cfg.model.test_cfg.pts)
     head = build_head(head_cfg).to(device)
-    load_checkpoint(head, cfg.load_from, map_location='cpu', strict=False)
+
+    # The N3 producer checkpoint contains the legacy 12-channel conv_iou.
+    # Q intentionally replaces it with a fresh 48-channel per-class branch,
+    # so only that subtree may differ after loading; every other head tensor
+    # must be bit-identical to the declared producer checkpoint. A bare head
+    # needs the model prefix stripped before loading; using load_checkpoint on
+    # the full-model state dict would silently load none of its head weights.
+    source_checkpoint = torch.load(cfg.load_from, map_location='cpu')
+    source_state = source_checkpoint.get('state_dict', source_checkpoint)
+    head_source_state = {
+        key[len('pts_bbox_head.'):]: value
+        for key, value in source_state.items()
+        if key.startswith('pts_bbox_head.') and
+        not key.startswith('pts_bbox_head.conv_iou.')}
+    head.load_state_dict(head_source_state, strict=False)
+    nonquality_common = []
+    nonquality_missing = []
+    nonquality_mismatch = []
+    for name, value in head.named_parameters():
+        if name.startswith('conv_iou.'):
+            continue
+        source_key = 'pts_bbox_head.' + name
+        if source_key not in source_state:
+            nonquality_missing.append(source_key)
+            continue
+        source_value = source_state[source_key]
+        if tuple(value.shape) != tuple(source_value.shape):
+            nonquality_mismatch.append(dict(
+                key=source_key, loaded=list(value.shape),
+                source=list(source_value.shape), reason='shape'))
+            continue
+        if not torch.equal(value.detach().cpu(), source_value.detach().cpu()):
+            nonquality_mismatch.append(dict(
+                key=source_key, reason='value'))
+            continue
+        nonquality_common.append(source_key)
+    if nonquality_missing or nonquality_mismatch:
+        raise RuntimeError(
+            'non-quality head initialization is not exact: '
+            f'missing={nonquality_missing}, mismatch={nonquality_mismatch}')
+
+    source_quality_shapes = {
+        key: list(source_state[key].shape)
+        for key in ('pts_bbox_head.conv_iou.weight',
+                    'pts_bbox_head.conv_iou.bias')
+        if key in source_state}
 
     cache = Path(
         '/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache')
@@ -103,6 +149,13 @@ def main():
 
     result = dict(
         status='passed', gpu=args.gpu, config=str(config_path),
+        source_checkpoint_epoch=int(source_checkpoint.get('meta', {}).get(
+            'epoch', -1)),
+        source_quality_shapes=source_quality_shapes,
+        nonquality_head_tensors_exact=len(nonquality_common),
+        nonquality_head_tensors=nonquality_common,
+        nonquality_head_missing=nonquality_missing,
+        nonquality_head_mismatch=nonquality_mismatch,
         config_sha256=hashlib.sha256(config_path.read_bytes()).hexdigest(),
         source_checkpoint=cfg.load_from,
         source_checkpoint_sha256=hashlib.sha256(
