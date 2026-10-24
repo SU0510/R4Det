@@ -28549,3 +28549,83 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **不升级为长程方法结论**：本轮是 corrected-dataflow、单 producer、单 seed、2e screen。PASS 只允许进入独立 seed 或 4e confirmation 的**另行预注册**，不能直接扩成长训、不能事后换 checkpoint/权重、也不能把 `+0.4549` 当成最终部署收益。
 - **当前主线边界**：N3/BPTT0 matched baseline 仍是 `41.3900 @ ep18` saved；Q-on ep2 `41.8449` 是同一 producer 的诊断性 ranking screen。是否纳入论文方法，取决于 confirmation 是否复现以及 GPU5/6/7 主线结果。
 - **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_20261024.json`（SHA256 `2582c5472dbc4de981e5d54b7e02d4e146b3f73c9fe23fb3e45c76ed534ef28b`）。Q 训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_2e_20261024`；评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024`。
+
+
+## 155. Q-only seed1 confirmation：Overall 3D moderate +0.4520，两 seed 均值 +0.4535，独立复现 PASS（2026-10-24，GPU4）
+
+### 155.1 问题、唯一变量与运行事实
+
+- **问题**：§154 的 Q-only matched screen 在 seed0 得到 Overall 3D moderate `+0.4549`。本轮只把训练 seed 从 0 改为 1，检验同一 producer、配置、预算和评估协议下结论能否独立复现；不是新的 loss、权重、类别、checkpoint 或长训搜索。
+- **唯一变量**：训练 `--seed 1`。producer 仍为 corrected-dataflow N3/BPTT0 `epoch_18.pth`（SHA256 `dcbbd876...1888129`），config SHA256 仍为 `d4a5feea...ecb5ed3`；唯一可训练参数仍为 `pts_bbox_head.conv_iou.weight/bias`，共 12,336 个。
+- **预注册**：`docs/quality_head_qonly_n3_bptt0_ep18_seed1_prereg_20261024.md`（SHA256 `179a39f2...5f47d`）；启动/评估源码提交 `f8bf7b5`。主终点固定为 ep2 Q-off→on，不按结果选轮。
+- **参数隔离**：seed1 Q ep2 与 producer ep18 的 `1,125/1,125` 个非 Q tensor 逐位一致，changed=0；`checkpoint_equivalence.json` 已落盘。首次加载出现 Q key `12→48` size mismatch 是 per-class quality 分支扩展的预期行为，Q-off 不执行该分支。
+- **训练运行**：GPU4 单卡，`2026-10-24T13:22:57Z → 15:42:02Z`，约 `8,344.4 s`，receipt `completed / exit 0 / anomaly off`；两轮 train/val 无 NaN/Inf、OOM、Traceback 或 AssertionError。`epoch_1.pth` SHA256 `7da23e78...54e66e`，`epoch_2.pth` SHA256 `250e15b4...98ec558`。
+- **正式评估**：同一 2040 帧、deterministic、`samples_per_gpu=4`、`workers_per_gpu=2`；Q-off/Q-on 串行完成于 `15:46:36Z → 15:59:32Z`。两份 result 各 `81/81` finite；Q-off result SHA256 `508a42af...a7b19c`，与 producer 复评完全相同。
+
+### 155.2 统一摘要与复现门控
+
+- **口径**：Q 训练仅 2 个 epoch；主终点是 ep2 单点配对（`n=1` per seed）。两 seed 的等权均值是预先规定的复现统计量（`n=2`），不是新的选轮。
+- **producer/Q-off parity**：seed1 Q-off 与固定 producer ep18 Q-off 的 `81/81` metrics 完全相同；逐帧比较 `2,040/2,040` 帧的 boxes/scores/labels 也完全一致，max box/score absolute delta 均为 `0.0`。因此 seed1 Q-on 差值不是重新训练 backbone 或评估链变化造成的。
+- **ep2 独立评估**：seed1 Q-on Overall 3D moderate/ BEV/2D 为 `41.8420/47.9305/49.0167`；Q-off 为 `41.3900/47.4347/48.9326`。
+
+| Overall moderate | seed0 Δ | seed1 Δ | 两 seed 等权均值 Δ |
+|---|---:|---:|---:|
+| 3D | +0.4549 | **+0.4520** | **+0.4535** |
+| BEV | +0.4262 | +0.4958 | +0.4610 |
+| 2D | +0.0894 | +0.0841 | +0.0868 |
+
+| 类别 3D moderate strict Δ | seed0 | seed1 | 两 seed 均值 |
+|---|---:|---:|---:|
+| Car | +0.6720 | +0.6045 | +0.6383 |
+| Truck | +1.4220 | +1.4736 | +1.4478 |
+| Pedestrian | +0.0013 | +0.0012 | +0.0013 |
+| Cyclist | −0.0317 | −0.0322 | −0.0320 |
+
+| 预注册复现条件 | seed1 结果 | 裁决 |
+|---|---:|---|
+| Overall 3D gain ≥ +0.20 | +0.4520 | PASS |
+| Car 或 Truck 3D strict gain ≥ +0.20 | Car +0.6045；Truck +1.4736 | PASS |
+| Ped/Cyc 3D strict 跌幅 ≤ 0.50 | +0.0012 / −0.0322 | PASS |
+| Overall 2D 跌幅 ≤ 0.50 | +0.0841 | PASS |
+| 81 项有限、Q-off parity、非 Q tensor 不变 | 全满足 | PASS |
+| 两 seed Overall 均为正、均值 ≥ +0.20 | +0.4549/+0.4520，均值 +0.4535 | PASS |
+| 每 seed 至少一个目标类为正 | Car/Truck 两 seed 均正 | PASS |
+
+- **复现裁决：PASS**。两 seed 的 Overall 3D 差值仅相差 `0.0029 AP`，说明这不是 seed0 的单点偶然；但仍不能把 2e 结果直接外推为长训或最终方法收益。
+
+### 155.3 两轮曲线、类别拆解与 81 项扩散
+
+| seed1 ep | Overall 3D | Overall BEV | Overall 2D | Car 3D | Truck 3D | Ped 3D | Cyc 3D |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 41.8405 | 47.9260 | 49.0509 | 54.3110 | 34.0692 | 0.1051 | 25.1566 |
+| 2 | 41.8420 | 47.9305 | 49.0167 | 54.3607 | 33.9626 | 0.1048 | 25.2040 |
+
+- Q-on 两轮 Overall 3D 均高于固定 Q-off `41.3900`；ep1 与 ep2 差异仅 `+0.0015`，没有出现先升后崩的曲线。ep2 的 `81/81` 训练内验证指标与独立正式评估精确一致。
+- seed1 `loss_iou` 的 epoch1/2 记录均值/末值分别为 `0.09847/0.09258`、`0.08715/0.08634`；grad norm 均值/max 为 `0.20663/0.67820`、`0.18778/0.21459`，均有限。
+
+| seed1 moderate strict off→on | Q-off | Q-on | Δ |
+|---|---:|---:|---:|
+| Car 3D | 53.7562 | 54.3607 | +0.6045 |
+| Car BEV | 68.9648 | 68.4641 | −0.5007 |
+| Car 2D | 62.2370 | 61.8882 | −0.3488 |
+| Truck 3D | 32.4890 | 33.9626 | +1.4736 |
+| Truck BEV | 38.0338 | 40.8173 | +2.7835 |
+| Truck 2D | 39.5645 | 40.5341 | +0.9696 |
+| Pedestrian 3D | 0.1036 | 0.1048 | +0.0012 |
+| Pedestrian BEV | 0.7235 | 0.7192 | −0.0043 |
+| Pedestrian 2D | 38.5946 | 38.4488 | −0.1458 |
+| Cyclist 3D | 25.2362 | 25.2040 | −0.0322 |
+| Cyclist BEV | 37.3446 | 37.2057 | −0.1389 |
+| Cyclist 2D | 44.8068 | 44.6606 | −0.1462 |
+
+- 每类 18 项差值的 seed1 min/max/mean/mean-abs：Car `−0.8040/+0.6045/−0.3553/0.5248`；Truck `−0.6267/+2.9229/+1.0672/1.1368`；Pedestrian `−0.1458/+0.0012/−0.0757/0.0760`；Cyclist `−0.2004/−0.0238/−0.1241/0.1241`。
+- Truck 仍是主增益来源，Car strict 3D 也稳定为正；但 Car BEV strict `−0.5007`、Car 2D `−0.3488` 和 loose 几何指标的下降在 seed1 仍然存在。**这是预注册 PASS，不是所有 81 项普遍提升，也不能把 Car 2D 下降隐藏在 Truck 增益之后。**
+- 完整 seed1 的 Q-off/Q-on/Δ 81 项见证据 JSON；两 seed 的类别方向和保护类结果一致，未出现某 seed 由单一异常类撑起 Overall 的反转。
+
+### 155.4 结论与下一步
+
+- **确认结论**：Q-only 在同一 corrected-dataflow producer 上完成独立 seed1；seed1 Overall 3D moderate `+0.4520`，两 seed 等权 `+0.4535`，Car/Truck 方向、保护类和 81 项有限性全部复现。预注册 confirmation = **PASS**。
+- **作用边界**：本轮只训练 Q 分支，框、类别分、producer 特征、RSSM 和 backbone 全部冻结；因此证据支持“decoded rotated-3D IoU quality 在 pre-topK/NMS 的同框重排有效”，不支持“quality 分支改善了 raw 框定位”或“端到端联合训练必然有效”。
+- **未完成项**：尚未做 4e 稳定性、长训或方法集成消融；尚未证明 Q 与主 RSSM/BPTT 变更的组合效应。2e screen 的 `+0.45` 只能作为已复现的候选机制信号。
+- **下一步建议**：先另行预注册 `4e Q-only stability`（固定 producer、固定 checkpoint 规则、同一评估门），确认收益是否随训练延长保持；通过后再讨论把 Q 接入完整训练/主线组合。不得直接把本轮结果升级为最终论文主结果，也不得在未预注册时改 Q 权重或扩 seed 搜索。
+- **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_seed1_20261024.json`（SHA256 `314146ba9ff7323a9568ceacaf10189af977abf5ebc76f02753314d63b8e56a7`）；训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_seed1_2e_20261024`，评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_seed1_eval_20261024`。
