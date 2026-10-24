@@ -28474,3 +28474,78 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **per-run 裁决**：`seed0 N2 BPTT1 vs N3 BPTT1` = **N2 FAIL**；不将 N2 升级为主线，不启动基于该单 seed 的 N2 超参或 seed 扩张。N3 BPTT0 仍是当前 matched baseline。
 - **后续可选**：若必须回答 `seq_len` 的严格因果问题，先在同一 `4316a2c`（或冻结当前 final source）重跑 N3 BPTT1 24e，再比较；不要把本轮“配置禁用 Q-only 漂移”伪装成同源码结果。若要研究 BPTT 信用分配，优先做同 checkpoint 的 RSSM history/validity 机制 probe，而不是继续扫 `seq_len`。
 - **证据**：`docs/evidence/n2_vs_n3_bptt1_postfix24e_20261024.json`；可复跑 `tools/build_n2_vs_n3_postfix_matched24e_evidence.py`。运行目录 `/data/lurui/work_dirs/fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023`。
+
+
+## 154. corrected-dataflow N3/BPTT0 Q-only matched screen：Overall 3D moderate +0.4549，Car +0.6720 / Truck +1.4220，预注册门控 PASS（2026-10-24，GPU4）
+
+### 154.1 问题、producer provenance 与唯一变量
+
+- **问题**：在最终数据流下完整训练出的 N3/BPTT0 producer 上，只训练 box-conditioned per-class rotated-3D-IoU quality 分支，Q-off→Q-on 是否仍能改善 Car/Truck 排序；这次不再用 legacy-trained source checkpoint 的新代码回放结果代替 matched producer 结论。
+- **producer**：`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth`，source commit `b403963`，最终数据流修复祖先 `a502959`，checkpoint SHA256 `dcbbd876...1888129`。选择规则在 Q 启动前固定为 best saved `41.3900 @ ep18`；全轮峰值 `42.1409 @ ep9` 无权重，不得替换。
+- **Q 配置与预注册**：`configs/r4det/TJ4D-R4Det_quality_head_qonly_n3_bptt0_ep18_2e_20261024.py`（SHA256 `d4a5feea...ecb5ed3`）；`docs/quality_head_qonly_n3_bptt0_ep18_prereg_20261024.md`。生效实现为 `6cf820e`，训练启动提交 `55a4466`。
+- **唯一可训练变量**：仅 `pts_bbox_head.conv_iou.weight/bias`，共 12,336 个参数；backbone、image/radar neck、depth/LSS、fusion、RSSM、分类、框回归和方向分支全部冻结并保持 eval。
+- **参数隔离**：Q ep2 与 producer ep18 的 1,125/1,125 个非 Q tensor **逐 tensor bit-identical**，改变数 0；只有 `conv_iou` 从 12 通道扩为 per-class 48 通道，并新增 `_iou3d_supervised_batches`。producer Q-off 加载时出现 `12→48` 的 Q-key size mismatch 是该扩展的预期结果，Q-off 不执行该分支。
+- **运行事实**：GPU4 单卡，`2026-10-24T09:07:42Z → 11:25:46Z`，约 `8,283.6 s`，exit 0；训练 loss/grad 全部有限，ep1/ep2 各 81 项验证 AP 全部有限。2040 帧三次串行正式评估完成于 `11:31:05Z → 11:50:31Z`。
+- **测试**：Q/dataflow/IoU/pre-NMS 定向套件重跑 **156 passed, 0 failed**；precheck 的 Q loss、梯度、冻结模块和部署路径均通过。
+
+### 154.2 统一摘要与预注册门控
+
+- **口径**：训练只有 2 个 Q epoch，不能虚构 ep12–16。主终点固定为 ep2 Q-off→on 的单点配对（`n=1`）；Q-on ep1–2 曲线仅作早期信号（`n=2`）。
+- **producer provenance check**：producer ep18 独立 2040 帧 Q-off Overall 3D moderate 精确复现训练验证 `41.3900`，差 `0.0000`，远低于预设 `0.25` 容差。
+- **同 checkpoint 语义 parity**：Q ep2 Q-off 与 producer Q-off 的 81/81 metrics 完全相同；逐帧比较 2,040 帧的 boxes/scores/labels 也 **2,040/2,040 完全一致**。因此后续差值只来自 Q-on 的候选重排。
+
+| Overall moderate | Q-off | Q-on | Δ Q-on−off | 门控 |
+|---|---:|---:|---:|---|
+| 3D | 41.3900 | 41.8449 | **+0.4549** | PASS（要求 ≥ +0.20） |
+| BEV | 47.4347 | 47.8609 | +0.4262 | 报告项 |
+| 2D | 48.9326 | 49.0220 | +0.0894 | PASS（不得低于 −0.50） |
+
+| 预注册条件 | 结果 | 裁决 |
+|---|---:|---|
+| Overall 3D moderate gain ≥ +0.20 | +0.4549 | PASS |
+| Car 或 Truck 3D moderate strict gain ≥ +0.20 | Car +0.6720；Truck +1.4220 | PASS |
+| Pedestrian 3D moderate strict 跌幅 ≤ 0.50 | +0.0013 | PASS |
+| Cyclist 3D moderate strict 跌幅 ≤ 0.50 | −0.0317 | PASS |
+| Overall 2D moderate 跌幅 ≤ 0.50 | +0.0894 | PASS |
+| Car 2D moderate strict guardrail | −0.1432 | 已报告，未触发“大跌幅”限制 |
+| 81 项有限、无非 Q 参数变化、无契约失败 | 全满足 | PASS |
+
+- **预注册裁决为 PASS**；但这不是“所有 81 项均提升”：Car BEV strict moderate `−0.5204`，Car 3D/BEV 的 loose 指标也多为下降。结论必须保留这种按 geometry threshold 的非均匀性。
+
+### 154.3 Q-on 两轮曲线与类别拆解
+
+| ep | Overall 3D | Overall BEV | Overall 2D | Car 3D | Truck 3D | Ped 3D | Cyc 3D |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 41.6663 | 47.7845 | 48.9613 | 54.2133 | 33.4676 | 0.1050 | 25.1574 |
+| 2 | 41.8449 | 47.8609 | 49.0220 | 54.4282 | 33.9110 | 0.1049 | 25.2045 |
+
+- ep2 独立正式评估与训练内 Q-on 验证的 81 项 **81/81 精确一致**，排除了训练/评估链实现差异。
+- Q-on 两轮 Overall 3D 曲线均高于 producer Q-off `41.3900`；ep2 endpoint 的门控已在预注册后固定，不用峰值或事后选轮替换。
+- `loss_iou` epoch1 记录均值/末值 `0.09839/0.09317`，epoch2 `0.08712/0.09161`；grad norm 均值分别 `0.20390/0.18552`，均有限且未见发散。
+
+| moderate strict off→on | Q-off | Q-on | Δ |
+|---|---:|---:|---:|
+| Car 3D | 53.7562 | 54.4282 | **+0.6720** |
+| Car BEV | 68.9648 | 68.4444 | −0.5204 |
+| Car 2D | 62.2370 | 62.0938 | −0.1432 |
+| Truck 3D | 32.4890 | 33.9110 | **+1.4220** |
+| Truck BEV | 38.0338 | 40.5612 | +2.5274 |
+| Truck 2D | 39.5645 | 40.3546 | +0.7901 |
+| Pedestrian 3D | 0.1036 | 0.1049 | +0.0013 |
+| Pedestrian BEV | 0.7235 | 0.7190 | −0.0045 |
+| Pedestrian 2D | 38.5946 | 38.4527 | −0.1419 |
+| Cyclist 3D | 25.2362 | 25.2045 | −0.0317 |
+| Cyclist BEV | 37.3446 | 37.2071 | −0.1375 |
+| Cyclist 2D | 44.8068 | 44.6620 | −0.1448 |
+
+- 每类 18 项差值的 min/max/mean/mean-abs：Car `−0.7752/+0.6720/−0.2486/0.4918`；Truck `−0.6540/+2.8007/+0.9187/1.0041`；Pedestrian `−0.1419/+0.0013/−0.0760/0.0762`；Cyclist `−0.1995/−0.0232/−0.1268/0.1268`。
+- Truck 的 strict 3D/BEV 在 easy/moderate/hard 六格全部提升，是整体 3D/BEV 增益的主要来源；Car 的 strict 3D 三档提升，但 loose 3D/BEV 六格下降，说明 Q 改变了宽松几何阈值下的候选优先次序，而不是统一改善所有重叠质量区间。
+- **完整 81 项 off/on/delta 均在证据 JSON 内逐项保存**；本地摘要不得替代该明细。
+
+### 154.4 运行健康、解释边界与下一步
+
+- **运行健康**：Q 训练和三次 2040 帧评估均 exit 0；train/val 无 NaN/Inf、无 OOM/Traceback/AssertionError；三次评估各 81/81 finite。
+- **机制证据**：只有 Q 参数变化，Q-off 预测与 producer 逐帧完全相同，Q-on 才产生指标变化；这支持“真实 decoded rotated-3D IoU quality 在 pre-topK/NMS 同分重排有效”，而不是框或特征被隐式重训。
+- **不升级为长程方法结论**：本轮是 corrected-dataflow、单 producer、单 seed、2e screen。PASS 只允许进入独立 seed 或 4e confirmation 的**另行预注册**，不能直接扩成长训、不能事后换 checkpoint/权重、也不能把 `+0.4549` 当成最终部署收益。
+- **当前主线边界**：N3/BPTT0 matched baseline 仍是 `41.3900 @ ep18` saved；Q-on ep2 `41.8449` 是同一 producer 的诊断性 ranking screen。是否纳入论文方法，取决于 confirmation 是否复现以及 GPU5/6/7 主线结果。
+- **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_20261024.json`（SHA256 `2582c5472dbc4de981e5d54b7e02d4e146b3f73c9fe23fb3e45c76ed534ef28b`）。Q 训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_2e_20261024`；评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024`。
