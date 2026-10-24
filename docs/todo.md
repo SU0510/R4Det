@@ -64,28 +64,24 @@
   仍明确排除出最终消融表。BPTT0 相对 `e6e147a` pre run 的 `+2.5345` 数据流影响、最终评估回放
   与证据仍见 §150、`docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、
   `docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
-- **GPU5/6/7：最终源码 N2 BPTT1 24e 对照（运行中，2026-10-23T23:27:28Z 启动）**：§151 已显示 N3 BPTT1
-  相对 N3 BPTT0 为 `−0.3191`；本 run 检验缩短时序窗口能否减轻 BPTT 的历史信用分配副作用。
-  从同一 `checkpoints/pretrained_tj4d.pth` 续训，保持 post-fix 源码、`hidden_dim=128`、
-  `rssm_bptt_steps=1`、seed 0、DDP3、每 rank batch 2 + gradient accumulation 2、24e 和同一评估；
-  **唯一模型变量为 `seq_len=3 → 2`**，并同步 train/val/test 的 `seq_len`。配置
+- **GPU5/6/7：post-fix N2 BPTT1 24e 对照已完成（2026-10-23T23:27:28Z → 2026-10-24T10:22:30Z，§153）**：
+  本 run 检验 `seq_len=3 → 2` 能否减轻 BPTT1 的历史信用分配副作用。保持 `hidden_dim=128`、
+  `rssm_bptt_steps=1`、同一 `pretrained_tj4d.pth`、seed 0、DDP3、每 rank batch 2 +
+  gradient accumulation 2、24e 与同一 2040 帧验证。配置
   `configs/r4det/TJ4D-R4Det_fgfull_N2_2x4_24e_pretrained_v2_head_no2d_igdr_bptt1.py`；
   work_dir `/data/lurui/work_dirs/fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023`；
-  干净 source snapshot `/data/lurui/source/r4det_4316a2c_20261023`，source commit
-  `4316a2c8571c7fd10a582399177d3265df58a055`，launcher PID `3007358`，端口 `52405`。step 200
-  预检 PASS：loss `2.8839`、grad `24.8677`、RSSM recon `0.1990`、mask CE/DC `0.0422/0.4591`，
-  三 rank 均 running/anomaly off，无 Traceback/OOM/NaN。ep1 已完成 2040 帧验证，81 项 AP 全有限，
-  Overall 3D/BEV/2D moderate 为 `24.9383/30.6015/29.9454`；相对 N3 BPTT1 ep1 的 3D
-  `21.8566` 高 `+3.0817`，但单轮只作早期信号，不作最终结论。ep2 的 81 项 AP 全有限，
-  Overall 3D/BEV/2D moderate 为 `31.2193/37.7760/37.2431`，`epoch_2.pth` 已落盘；source→ep2
-  逐 tensor 比较为 775/1067 个同形张量发生变化（meta epoch 2），证明续训参数确实更新。ep1–16
-  Overall 3D moderate 依次 `24.9383/31.2193/34.9344/36.3600/38.8548/40.0807/38.2106/32.0065/36.9704/36.7194/35.4902/38.2912/35.5443/37.2526/36.1816/35.6975`，
-  81 项 AP 均有限，`latest.pth` 已推进到 `epoch_16.pth`；当前全轮峰值 `40.0807 @ ep6`。
-  ep12–16 等权均值 N2 为 Overall 3D/BEV/2D `36.5934/45.1576/45.9943`，同源码 N3 BPTT1
-  为 `38.2262/45.6536/46.8882`，差值 `−1.6328/−0.4960/−0.8938`；该固定窗口下 N2
-  未优于 N3。仍须跑满 24e 核对后段、全轮峰值和 best saved，不能仅凭固定窗口停训。
-  统一报告 ep12–16 等权均值、全轮峰值、best saved、逐类别与 81 项 AP；历史 pre-fix
-  `rssm_N2_2x4_24e_pretrained_v2_head_bptt`（hdim64）只作 exploratory，不是本 run 的 matched 对照。
+  source commit `4316a2c8571c7fd10a582399177d3265df58a055`。24 个 epoch、24×81 AP 全有限，
+  三 rank 均 completed/exit 0/anomaly off，`latest.pth → epoch_24.pth`，12 个偶数 checkpoint 齐全。
+  **结果：N2 FAIL，不升级。** ep12–16 Overall 3D moderate 等权均值 `36.5934 vs N3 BPTT1 38.2262`
+  （`−1.6328`）；全轮峰值 `40.0807 @ ep6 vs 39.4481 @ ep6`（`+0.6326`），但 ep20–24 均值
+  `−2.4771`，24 个 3D 点中 19 个低于 N3。Car/Truck/Cyc loose 分别 `−2.9429/−1.2556/−2.6832`，
+  仅 Ped loose `+0.3506`；BEV/2D 固定窗口也分别 `−0.4960/−0.8938`。
+  **源码边界：** N2 实际 source 为 `4316a2c`，N3 BPTT1 为 `b403963`；新增 runtime 代码来自
+  `6cf820e` Q-only quality 扩展，但本配置未启用 `quality_head_only/iou_per_class/iou_geometry_samples`，
+  legacy active-path 定向测试 2 passed。该漂移仍使本轮不能称字节级同源，故 `−1.6328` 不能严格
+  归因为单一 `seq_len` 因果量；若升级为论文正式消融，需在同一 source snapshot 重跑 N3 BPTT1。
+  历史 pre-fix N2（hdim64）仍排除；证据 `docs/evidence/n2_vs_n3_bptt1_postfix24e_20261024.json`，
+  可复跑 `tools/build_n2_vs_n3_postfix_matched24e_evidence.py`。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
   的 `latest.pth` 指向 `epoch_23.pth`，train log 尾部的 `SignalException` 记录 `signal 15`；runtime
   receipts 仍保留 running 文本，但对应进程已不存活。因此不能继续把该 run 写成“运行中”，也不能把

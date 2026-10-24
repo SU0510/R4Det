@@ -305,6 +305,13 @@ def test_per_class_quality_shape_target_and_fusion():
     assert torch.equal(fused[:, 1], scores[:, 1])
 
 
+def test_default_quality_extension_preserves_legacy_iou_shape():
+    head = make_head()
+    assert head.iou_per_class is False
+    assert head.iou_geometry_samples == 0
+    assert head.conv_iou.out_channels == head.num_anchors
+
+
 def test_real_background_quality_and_ignored_anchors():
     head=make_head(iou_target_type='aligned_iou3d',iou_negative_samples=2)
     inputs=loss_inputs(head,empty=True)
