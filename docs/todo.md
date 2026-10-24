@@ -78,7 +78,9 @@
   Overall 3D/BEV/2D moderate 为 `24.9383/30.6015/29.9454`；相对 N3 BPTT1 ep1 的 3D
   `21.8566` 高 `+3.0817`，但单轮只作早期信号，不作最终结论。ep2 的 81 项 AP 全有限，
   Overall 3D/BEV/2D moderate 为 `31.2193/37.7760/37.2431`，`epoch_2.pth` 已落盘；source→ep2
-  逐 tensor 比较为 775/1067 个同形张量发生变化（meta epoch 2），证明续训参数确实更新。
+  逐 tensor 比较为 775/1067 个同形张量发生变化（meta epoch 2），证明续训参数确实更新。ep1–4
+  Overall 3D moderate 依次 `24.9383/31.2193/34.9344/36.3600`，ep3/4 的 81 项 AP 也全有限，
+  `latest.pth` 已推进到 `epoch_4.pth`；仍须等待完整 24e 才能判断 N2 是否真正优于 N3。
   统一报告 ep12–16 等权均值、全轮峰值、best saved、逐类别与 81 项 AP；历史 pre-fix
   `rssm_N2_2x4_24e_pretrained_v2_head_bptt`（hdim64）只作 exploratory，不是本 run 的 matched 对照。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
