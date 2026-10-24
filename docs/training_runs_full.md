@@ -28301,3 +28301,78 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **机制层归因的边界**：本轮结果支持“BPTT1 在最终数据流下改变了 Truck/Cyclist 的 BEV/3D 几何命中分布，并伴随 prior/posterior 与 effective-KL 偏移”；但只有 seed 0，且没有逐 commit、逐模块的干预实验，不能把 +5.05 Truck 或 −4.10 Cyclist 的幅度归给单个 BPTT 机制。
 - **旧结果处理**：旧 `507aa96` BPTT1 24e 仍标记为 `pre-fix exploratory`，不得与本节的 BPTT0/BPTT1 matched pair 拼表；本节的 main evidence 才是最终源码下的可比较结果。
 - **下一步**：不把 BPTT1 提升为当前主线；若仍要研究 BPTT1，应优先补 matched seed1/2 和针对 Truck/Cyclist 的机制探针（例如时序潜变量、BEV/3D 几何命中与轨道稳定性），而不是在未解释的类别重排上直接扩大超参搜索。BPTT0 保留为当前 matched baseline。
+
+## 152. Q-only per-class dense quality 2e screen：同框 Q-on Overall 3D moderate +1.0407，Car +1.2503 / Truck +3.1539；相对信号成立但绝对值受旧 checkpoint 数据流兼容回归压低（2026-10-23～24，GPU4）
+
+### 152.1 问题、唯一变量与源码边界
+
+- **问题**：在框、类别分、producer 特征和 Ped/Cyc 部署分数都不改的前提下，只用 exact same-class decoded rotated 3D IoU 监督一个轻量 per-class quality 分支，能否改善 Car/Truck 候选排序并提高主指标。
+- **实验类型**：这是从成熟 source `epoch_16.pth` 出发的 **source-head continuation Q screen**，不是 fresh-head cache 重拟合，也不是 G 成功后的完整方法验证；结论只能回答固定 source 框集合上的相对重排价值。
+- **源码**：Q 实现 `6cf820e`；训练启动代码 `2ceee9e`；本次 2040 帧 off/on 评估与归因代码 `ec04057`。`a502959`、`b403963`、`ec2d07e`、`e95971c`、`459f3f2` 均已验证为当前 HEAD 祖先，训练/评估基于完整数据流修复链而非早期快照。
+- **唯一可训练变量**：`pts_bbox_head.conv_iou.weight/bias`。backbone、image/radar neck、depth/LSS、fusion、RSSM、分类、框回归和方向分支全部冻结并保持 eval。
+- **质量契约**：目标是对同类有效 GT 的最大 rotated 3D IoU；原分配正例、每类 32 个高分类分背景、固定 2,048 个背景几何池分组监督；ignore 不当负例；Car/Truck 使用 `sqrt(p_class × p_quality)`，同一融合分在 pre-topK 与 NMS 前生效。
+- **运行**：GPU4 单卡，`CUDA_VISIBLE_DEVICES=4`；2026-10-23 16:01:11Z 至 19:49:21Z，约 `13,690.5 s`，exit 0。config SHA256 `6d76c881...ffabec73`，Q checkpoint SHA256 `18edc447...f99b6bfc`。
+- **训练证据**：`loss_iou` 在 epoch1 从首个记录 `0.2375` 降到末记录 `0.0937`（最低 `0.0870`），epoch2 均值为 `0.0907`；grad norm 有限，运行完成且无 OOM/Traceback/NaN/Infinity。
+- **参数隔离校验**：Q checkpoint 与 source 的 1,185 个同形状非 Q tensor **逐 tensor bit-identical**，非 Q 改变数为 0；只有 `conv_iou` 从 12 通道变为 48 通道。额外键仅为 source 的两个 `ce_loss.pos_weight` 与 Q 的 `_iou3d_supervised_batches` 计数 buffer。
+
+### 152.2 统一摘要与门控结果
+
+- **区间口径**：本实验仅有 2 个训练 epoch，故不虚构 ep12–16；matched Q-off/Q-on 只有 ep2 endpoint，实际 `n=1`。
+- **Q-on 2e 曲线均值（ep1–2，跨度 2，n=2）**：Overall 3D moderate `31.2889`，BEV `42.0851`，2D `42.0697`。
+- **全轮 Q-on 峰值**：Overall 3D `31.3019 @ ep2`，BEV `42.1171 @ ep1`，2D `42.0962 @ ep1`。
+- **best saved**：ep2 Overall 3D `31.3019`，为本实验最终保存的 Q-on 端点。
+- **matched endpoint（ep2，2040 帧，同一 Q checkpoint）**：Overall 3D moderate `30.2612 → 31.3019`，**Δ +1.0407**；BEV `41.7389 → 42.0530`（`+0.3141`）；2D `42.4872 → 42.0432`（`−0.4440`）。
+- **预登记 3D 门控**：Overall `+1.0407 ≥ +0.20` PASS；Car `+1.2503`、Truck `+3.1539`，至少一类 `≥ +0.20` PASS；Ped/Cyc 3D moderate strict 仅 `−0.0029/−0.0038`，未超过 `0.25` 保护门 PASS；81/81 metrics finite PASS；8 项 Q 定向测试通过。
+- **但不是一个干净的全指标胜利**：Car 2D moderate strict `49.2546 → 47.2698`（`−1.9848`），Car BEV moderate strict `54.0337 → 53.4243`（`−0.6094`）；Overall 2D 也为 `−0.4440`。因此只能写成“主 3D 指标和 Car/Truck 质量排序有相对正信号”，不能写成全面优于 Q-off。
+
+| matched ep2 指标 | Q-off | Q-on | Δ Q-on−off |
+|---|---:|---:|---:|
+| Overall 3D moderate | 30.2612 | 31.3019 | **+1.0407** |
+| Overall BEV moderate | 41.7389 | 42.0530 | +0.3141 |
+| Overall 2D moderate | 42.4872 | 42.0432 | −0.4440 |
+| Car 3D moderate strict | 29.5737 | 30.8240 | **+1.2503** |
+| Truck 3D moderate strict | 22.7006 | 25.8545 | **+3.1539** |
+| Pedestrian 3D moderate strict | 0.0383 | 0.0354 | −0.0029 |
+| Cyclist 3D moderate strict | 21.8082 | 21.8044 | −0.0038 |
+| Car BEV moderate strict | 54.0337 | 53.4243 | −0.6094 |
+| Truck BEV moderate strict | 36.4721 | 38.5695 | +2.0974 |
+| Car 2D moderate strict | 49.2546 | 47.2698 | −1.9848 |
+| Truck 2D moderate strict | 29.4158 | 30.0945 | +0.6787 |
+
+### 152.3 完整逐 epoch 曲线
+
+| epoch | Overall 3D | Overall BEV | Overall 2D | Car 3D strict | Truck 3D strict | Ped 3D strict | Cyc 3D strict |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 31.2758 | 42.1171 | 42.0962 | 31.2803 | 25.2891 | 0.0353 | 21.8066 |
+| 2 | 31.3019 | 42.0530 | 42.0432 | 30.8240 | 25.8545 | 0.0354 | 21.8044 |
+
+- Q-on 在两个 epoch 间总体 3D 只增加 `+0.0261`，但 Car 回落 `−0.4563`、Truck 增加 `+0.5654`，说明 2e endpoint 仍处在类别重排而非全面收敛阶段。
+- Q-off 只在 ep2 做过 matched 2040 帧评估；未用其他 epoch 的 Q-off 结果补造曲线。
+
+### 152.4 81 项 AP 扩散与保护类解释
+
+- 81 项 Δ 中 27 项为正、54 项为负、0 项严格相等；平均绝对差 `0.7736`、RMSE `1.1668`，最大正差 `Truck_3D_easy_strict +3.5757`，最大负差 `Car_2D_moderate_strict −1.9848`。
+- 类别平均绝对差：Car `1.0632`、Truck `1.8993`、Pedestrian `0.1580`、Cyclist `0.0626`。增益集中在 Truck BEV/3D，代价集中在 Car 2D/BEV。
+- Ped/Cyc 的直接 score fusion 被类列表 `[2,3]` 排除，8 项定向测试覆盖 selected-class 保留；observed 3D AP 的微小变化来自 Car/Truck 融合后共享的 pre-topK/NMS 候选选择，不是 Ped/Cyc 自身分数被改写。
+- 当前评估 `result.json` 与旧 evaluator 对 Q-off/Q-on 均为 **81/81 精确一致、max abs Δ = 0**，排除了 evaluator 选择造成 +1.0407 的可能。
+
+### 152.5 绝对基线为何仍低：已定位到旧 checkpoint 与 `floor()` 的数据流兼容回归
+
+- 同一 source checkpoint、同一 2040 帧、同一最终评估口径下的隔离链：
+
+| 源码/行为 | Overall 3D moderate | 结论 |
+|---|---:|---|
+| `a324141` 或 `e6e2e13` parent（legacy `.long()`） | 42.1124 | 旧训练行为 |
+| `e6e2e13`（`torch.floor(...).long()`） | 29.5242 | 几何修复后的冻结旧 checkpoint |
+| `e6e2e13` 仅回滚 `ViewTransformerLSS.py` 一行到 `.long()` | **42.1124** | 81/81 与 parent 精确一致 |
+| 当前最终数据流的 Q-off | 30.2612 | 后续修复仅回收约 `+0.7370`，仍远低于旧基线 |
+
+- 单样本 trace 覆盖 2,468 个 scalar leaf：parent 与一行 rollback **2,468/2,468 完全一致**，两份 JSON 文件 SHA256 也完全相同；parent 与 e6 `floor()` 有 208 个 leaf 不同，`img_backbone`、`img_neck`、`depth_net`、point 分支和 range-view 分支保持不变，首个直接分叉为 `img_view_transformer`。
+- 根因：legacy `.long()` 把网格边界外侧 `<1 voxel` 的点截断到 voxel 0；`floor()` 的几何映射正确。冻结 source 是在 legacy 行为下训练得到的，因此“正确修复 + 旧 checkpoint”产生了表征错配。
+- **解释边界**：这证明当前绝对 AP 下降主要不是 Q 分支或 evaluator bug，而是旧 checkpoint 的数据流兼容回归；不能据此回滚 `floor()`。Q 只能重排仍然存在的候选，无法恢复 BEV 表征变化导致的缺失/失效候选，因此 `+1.0407` 是受控相对信号，不是可部署的绝对改进。
+
+### 152.6 结论与下一步
+
+- **结论**：Q-only 在固定 source、正确数据流推理下给出 Overall 3D `+1.0407`、Car `+1.2503`、Truck `+3.1539` 的相对正信号，且训练、参数隔离、81 项有限性和 evaluator parity 均通过；但 Car 2D 明显下降、绝对基线仍低，故 **screen pass，不升级为方法结论，不进入 Q 超参/种子扩张**。
+- **下一步**：先用 `floor()` 正确语义重新训练完整 producer/backbone，建立 matched corrected-dataflow absolute baseline；随后在同一 producer checkpoint 上复跑固定 Q-only off/on，并补第二 seed。旧 checkpoint 只能在其匹配的 legacy 数据流下用于历史回放，不能与新数据流训练结果混表。
+- **证据**：`docs/evidence/quality_head_qonly_ep2_20261024.json`；三份单样本 trace 见同目录 `dataflow_trace_*_20261024.json`。运行目录 `/data/lurui/work_dirs/quality_head_qonly_2e_20261023_restart1`、`/data/lurui/work_dirs/quality_head_qonly_eval_20261024`。
