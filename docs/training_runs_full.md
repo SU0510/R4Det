@@ -28629,3 +28629,84 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **未完成项**：尚未做 4e 稳定性、长训或方法集成消融；尚未证明 Q 与主 RSSM/BPTT 变更的组合效应。2e screen 的 `+0.45` 只能作为已复现的候选机制信号。
 - **下一步建议**：先另行预注册 `4e Q-only stability`（固定 producer、固定 checkpoint 规则、同一评估门），确认收益是否随训练延长保持；通过后再讨论把 Q 接入完整训练/主线组合。不得直接把本轮结果升级为最终论文主结果，也不得在未预注册时改 Q 权重或扩 seed 搜索。
 - **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_seed1_20261024.json`（SHA256 `314146ba9ff7323a9568ceacaf10189af977abf5ebc76f02753314d63b8e56a7`）；训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_seed1_2e_20261024`，评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_seed1_eval_20261024`。
+
+## 156. Q-only corrected-dataflow 4e stability：fixed ep4 Overall 3D +0.4275，epochs 3/4 持续高于 Q-off，预注册 PASS（2026-10-24，GPU4）
+
+### 156.1 问题、唯一变量与 provenance
+
+- **问题**：2e Q-only 已在 seed0/seed1 分别得到 Overall 3D moderate `+0.4549/+0.4520`（两 seed 等权 `+0.4535`）。本轮检验把训练配方从 2e 延到 4e 后，固定 ep4 endpoint 的收益和 epoch 3/4 持续性是否仍满足预注册门。
+- **唯一变量**：训练预算/配方 `max_epochs 2 → 4`，cosine schedule 跨四轮衰减；seed 仍为 0。2e/4e config 逐行 diff 仅该赋值不同（4e config SHA256 `df692eaab384ce0e72f460dff2d039a9fb45bbfba55b69b7ca240c2f960177b3`）。
+- **不是续训**：本轮从 producer 重新按 4e cosine recipe 训练，不是从 2e checkpoint 无损续训；早期轨迹不应与 2e 逐点相同。
+- **固定 provenance**：producer 仍为 corrected-dataflow N3/BPTT0 `epoch_18.pth`，SHA256 `dcbbd876afbd826fcb8c924640aff6b5283eb66f2b0eef3df4ffd854c1888129`；producer source `b403963099c1f092c95182bc72bbdde9c85e83f1`，最终数据流修复祖先 `a502959`。预注册 SHA256 `c8348860d29662ee676327d2ca0bd8a64e043f735d7feadfa0ba29c183c9480d`，launch commit `b66d617485699d8dbd959dfcf4adfacf2fc0335f`。
+- **训练范围**：只训练 `pts_bbox_head.conv_iou.weight/.bias`（12,336 参数）；backbone、fusion、RSSM、框回归、分类与 producer 特征全部冻结。
+
+### 156.2 统一摘要与预注册门控
+
+- **区间均值**：本次只有 ep1–4 四个 val 点，四轮等权 Overall 3D moderate 为 `41.769675`（n=4）。这不是默认 ep12–16 长训窗口，不能与长训窗口数值直接横向比较。
+- **全轮峰值**：`41.8175 @ ep4`。**best saved**：`41.8175 @ ep4`（训练内验证）。
+- **固定 endpoint 独立评估**：Q-off→Q-on Overall 3D moderate `41.3900→41.8175`，`+0.4275`；固定读取 ep4，未按 best epoch 选择。Q-off result SHA256 精确等于 producer `508a42af9c144b6da35104e8a551f3cbaaed0c03b041c3fcf9c46a1aa2a7b19c`。
+
+| 预注册门，fixed ep4 | 实测 | 裁决 |
+|---|---:|---|
+| Overall 3D moderate gain ≥ +0.20 | +0.4275 | PASS |
+| Car 或 Truck 3D moderate strict gain ≥ +0.20 | Car +0.4071；Truck +1.4948 | PASS |
+| Pedestrian 3D strict loss ≤ 0.50 | +0.0006 | PASS |
+| Cyclist 3D strict loss ≤ 0.50 | −0.0324 | PASS |
+| Overall 2D moderate loss ≤ 0.50 | +0.0416 | PASS |
+| Car 2D moderate strict 必须报告 | 61.9876，Δ −0.2494 | 已报告 |
+| 81 项有限、Q-off parity、非 Q tensor 不变 | 81/81；81/81 metrics 与 2,040/2,040 frames 精确；1,125/1,125 bit-equal | PASS |
+| val epochs 3 与 4 均 > 41.3900 | 41.7951 / 41.8175 | PASS |
+
+- **总门控：PASS**。`checkpoint_equivalence.json` 确认 1,125 个非 Q tensor 全部逐位相等、变化数 0；Q-off 除 81/81 metric hash 与 producer 相同外，2,040/2,040 帧的 boxes/scores/labels 也逐位相同，最大 box/score 差均为 0。
+
+### 156.3 四轮曲线、类别拆解与 81 项扩散
+
+| ep | Overall 3D | Overall BEV | Overall 2D | Car 3D | Truck 3D | Ped 3D | Cyc 3D |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 41.6663 | 47.7845 | 48.9613 | 54.2133 | 33.4676 | 0.1050 | 25.1574 |
+| 2 | 41.7998 | 47.8730 | 49.0410 | 54.4088 | 33.7509 | 0.1046 | 25.2037 |
+| 3 | 41.7951 | 47.9142 | 48.9903 | 54.0835 | 33.9792 | 0.1040 | 25.2052 |
+| 4 | 41.8175 | 47.9215 | 48.9742 | 54.1633 | 33.9838 | 0.1042 | 25.2038 |
+
+- 四轮 Overall 3D 均高于固定 Q-off `41.3900`；ep2→ep3 小幅回落 `0.0047` 后 ep4 再升至全轮峰值，未出现短训收益在 ep4 消失的迹象。
+- Truck 3D strict 从 ep1 `33.4676` 稳定升到 ep4 `33.9838`；Car 在 ep2 达 `54.4088` 后回落，ep4 仍比 Q-off `53.7562` 高 `+0.4071`。Ped/Cyc 的 3D strict 基本横盘或小幅回退，没有把收益扩散到所有类别。
+
+| ep4 moderate strict off→on | Q-off | Q-on | Δ |
+|---|---:|---:|---:|
+| Car 3D | 53.7562 | 54.1633 | +0.4071 |
+| Car BEV | 68.9648 | 68.5841 | −0.3807 |
+| Car 2D | 62.2370 | 61.9876 | −0.2494 |
+| Truck 3D | 32.4890 | 33.9838 | +1.4948 |
+| Truck BEV | 38.0338 | 40.6630 | +2.6292 |
+| Truck 2D | 39.5645 | 40.2044 | +0.6399 |
+| Pedestrian 3D | 0.1036 | 0.1042 | +0.0006 |
+| Pedestrian BEV | 0.7235 | 0.7175 | −0.0060 |
+| Pedestrian 2D | 38.5946 | 38.4716 | −0.1230 |
+| Cyclist 3D | 25.2362 | 25.2038 | −0.0324 |
+| Cyclist BEV | 37.3446 | 37.1990 | −0.1456 |
+| Cyclist 2D | 44.8068 | 44.6638 | −0.1430 |
+
+- 每类 18 项差值的 min/max/mean/mean-abs：Car `−0.7975/+0.4071/−0.3115/0.4216`；Truck `−0.7969/+2.8089/+0.8703/0.9983`；Pedestrian `−0.1435/+0.0006/−0.0740/0.0741`；Cyclist `−0.1601/−0.0245/−0.1109/0.1109`。
+- 全 81 项只有 `30/81` 为正、`51/81` 为负，mean `+0.1174`、mean-abs `0.3912`；最大正差 `Truck_BEV_easy_strict +2.8089`，最大负差 `Car_3D_hard_loose −0.7975`。**这是预注册 endpoint/类别保护门 PASS，不是全指标普遍提升；Car 的 BEV/2D 和 loose 几何回退必须保留。**
+- 完整 Q-off/Q-on/Δ 81 项逐项数值见 `docs/evidence/quality_head_qonly_n3_bptt0_ep18_4e_20261024.json`。
+
+### 156.4 训练动力学、运行健康与解释边界
+
+| ep | loss_iou mean | loss_iou last | loss_iou min/max | grad_norm mean/max |
+|---:|---:|---:|---:|---:|
+| 1 | 0.09839 | 0.09317 | 0.07990/0.26976 | 0.20390/0.60462 |
+| 2 | 0.08701 | 0.09104 | 0.07884/0.09589 | 0.18677/0.21702 |
+| 3 | 0.08534 | 0.08167 | 0.07811/0.09482 | 0.18261/0.20232 |
+| 4 | 0.08499 | 0.08735 | 0.07726/0.09446 | 0.18146/0.20783 |
+
+- 每轮 114 个记录点（iter 50→5700），loss_iou/grad_norm 全有限；训练日志 Traceback/RuntimeError/AssertionError/OOM/NaN/Infinity 扫描为 0，runtime receipt `status=completed, exit_code=0`，anomaly detection off。
+- 训练运行 `16:17:59–20:54:36 UTC`，elapsed `16,596.96 s`（约 4h36m37s）；两次 2,040 帧独立评估 `20:58:04–21:11:02 UTC`，Q-off/Q-on 分别约 390/388 s。全程仅占用 GPU4，未触碰 GPU5/6/7。
+- **解释边界**：本轮验证的是“固定 corrected-dataflow producer 上，Q-only 排序机制在 4e recipe 下仍保留收益”。它不证明 Q 改善 raw box 几何，也不证明与 RSSM/BPTT 主线联合训练会叠加；单 seed、单 producer 仍不能升级为最终论文主结果。
+
+### 156.5 结论与下一步
+
+- **稳定性结论：PASS**。固定 ep4 Overall 3D moderate `+0.4275`，Car `+0.4071`、Truck `+1.4948`；Ped/Cyc/Overall 2D 保护门全过，epochs 3/4 持续性门也过。Q-off 与 producer 的 81/81 metric 和 2,040/2,040 prediction-frame 精确一致，确认收益来自 Q 的 pre-topK/NMS 同框重排，而非 producer、evaluator 或非 Q 参数漂移。
+- **收益结构**：Overall 主增益仍由 Truck 和 Car strict 3D 支撑；Car BEV `−0.3807`、Car 2D `−0.2494` 以及 51/81 指标回退，说明不能说“Q 全面改善 detection quality”。论文若采用 Q，必须同时报告类别与 81 项非均匀性，并把保护门写成正式约束。
+- **未完成项**：尚无 Q 与完整 RSSM/BPTT 训练的联合消融，也无长训/多 producer 稳健性；4e 本身就是稳定性 screen，不应继续按同一预注册扩预算或事后调 weight/threshold/class/seed。
+- **下一步**：PASS 只授权另行预注册一个方法集成或长跑对照。建议下一项先冻结为“Q 接入完整训练/主线组合”的 matched ablation，明确 raw head、RSSM 参数和 Q 分支的训练/冻结边界，再决定是否替换主线；不得直接用本轮 Q-only checkpoint 冒充最终方法。
+- **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_4e_20261024.json`（SHA256 `020d60f6e7f80127f5fe4282020aff8c741d497722ce14a87d6af72057abe2ed`）；训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_4e_seed0_20261024`，评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_4e_seed0_eval_20261024`。
