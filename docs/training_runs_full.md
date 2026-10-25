@@ -28798,3 +28798,59 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **为什么不能直接据此删修复**：`a502959` 修复的是历史/当前帧 invalid 样本会进入 RSSM forward、而 loss 又尝试排除该样本的契约不一致。AP 峰值下降不能证明保留错误 sample-validity 语义更合理；正确做法是保留契约修复，同时在论文/消融中如实报告 BPTT1 没有超过 BPTT0，而不以旧 AP 高点反推错误实现。
 - **不能升级为主线**：本轮仍是单 seed、单架构、BPTT1-only commit-chain 审计；最终“BPTT0 vs BPTT1 谁适合主模型”只引用 §151 的 matched pair。若论文需要 commit-level 归因，应再跑独立 seed 或同源码 BPTT0 对照，不能事后挑选 ep6 峰值替代固定窗口。
 - **证据与复跑**：`docs/evidence/n3_bptt1_audit459f3f2_24e_20261025.json`（SHA256 `af8b0d242489bb57558444f5935e760b7994e1a29fe767559c8b4b63ed6403e3`）；生成脚本 `tools/build_n3_bptt1_audit459f3f2_evidence.py`。证据保存三臂 24 个完整原始 val record、24×81 AP、逐项窗口差值、runtime receipts、训练诊断、12 个 checkpoint 审计与参数更新证明。
+
+## 158. 完整 detector Q integration 100-iteration preflight：训练、梯度、checkpoint、Q-off 等价与 Q-on 部署全部 PASS（2026-10-25，GPU4）
+
+### 158.1 问题、边界与 provenance
+
+- **问题**：Q-only 已证明固定 producer 上的 pre-topK/NMS 同框重排有效（§154–156），但尚未证明 Q 能在完整 N3/BPTT0 detector 训练路径中正常启用，包括完整模型反传、aligned 3D IoU 监督、per-class Q map、checkpoint 和部署融合。本轮只回答 wiring/numerical contract 问题。
+- **明确非目标**：不做 AP 结论，不跑 validation，不比较 epoch，不延续 Q-only checkpoint，不启动 Q 长训，不碰 GPU5/6/7。100 iterations 只用于暴露 shape、梯度、checkpoint 和 deployment 错误，不能用于判断收敛或性能。
+- **预注册**：`docs/q_integration_preflight_prereg_20261025.md`（SHA256 `794177fde59193a7c76ed2f2b6409a000572ce604cee7a003e7a71592fc62859`）；训练启动提交 `8269eb3`；必需数据流修复祖先 `a502959` 已确认是 HEAD 祖先；Q 实现提交 `6cf820e`。
+- **初始化边界**：`checkpoints/pretrained_tj4d.pth` 共 1,421 个 tensor，其中 `conv_iou`/quality tensor 为 0。因此本轮 Q 分支为 fresh init，不是 Q-only checkpoint continuation；结果不能与 Q-only 的固定 producer 轨迹混为一谈。
+- **配置**：`configs/r4det/TJ4D-R4Det_q_integration_preflight_n3_bptt0_100it_20261025.py`（SHA256 `82aa2b687f6303f878ff4d815d3aee15ad9b2de1c2a211b9d9c15a54113ac4a5`）；N3、BPTT0、`quality_head_only=False`、`dense_head_only=False`、`aligned_iou3d`、per-class 48-channel Q、Car/Truck fusion、`samples_per_gpu=2`、seed0、100 iterations。
+
+### 158.2 启动修正、运行事实与成本
+
+- r1 在模型训练前因 base recipe 的 `max_epochs=24` 与 `max_iters=100` 同时存在而失败：`ValueError: IterBasedRunner: Only one of max_epochs or max_iters can be set`。失败 receipt 为 `status=failed/exit_code=1`，0 个 optimizer iteration；保留在 `/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025`。
+- r2 在预注册追加记录中仅显式设置 `max_epochs=None`，配置 SHA 更新并先提交；独立 runner construction check 随后通过。r2 目录为 `/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2`。
+- r2 runtime receipt：`status=completed`、`exit_code=0`；end-to-end `135.80 s`，其中模型初始化后 main `127.60 s`。从 iter10 到 iter100 的 90 iterations 为 `84.893 s`，稳态 `1.060 it/s`。
+- GPU4 only；外部采样观察到峰值 `12,590 MiB`，trainer 日志最大值 `10,059 MB`。GPU4 运行结束后回到空闲；GPU5/6/7 未触碰。
+- 预启动定向契约测试 `166 passed`，包括 Q target/decode、dataflow、pre-NMS match quality 和 dense-head geometry tests。
+
+### 158.3 训练数值与 checkpoint
+
+| 每 10 iter 诊断 | 范围 | 裁决 |
+|---|---:|---|
+| total loss | 5.1846–15.6435 | 10/10 有限 |
+| `loss_iou` | 0.2160–0.4093 | 10/10 有限且非零 |
+| grad norm | 11.4837–49.9311 | 10/10 有限 |
+
+- 达到并记录 iter100；无 OOM、NaN、Traceback、shape mismatch 或 dataflow contract error。
+- `iter_100.pth` SHA256 `1f75e8fd2745fc1f30fbf12890ee5b933992a6958eb27004f75fe822ec0064e5`；`pts_bbox_head.conv_iou.weight` 为 `[48,256,1,1]`，bias 为 `[48]`，全部有限。
+- `pts_bbox_head._iou3d_supervised_batches=100`，证明每轮都实际进入 aligned rotated-3D IoU 监督，而不是只构建了空分支。
+
+### 158.4 单帧部署契约
+
+- 新检查器 `tools/check_q_integration_preflight.py`（SHA256 `c4bb3fd325cb6e72c1e85d3e68d2af8d4fed56e5e3244e929b29c44e3ca5856b`）在同一 cached frame/index 0/sample 20000 上加载该 checkpoint，并分别构建 Q head 与无 Q base head。
+- **Q-off 与 base/Q-off 三路精确相等**：boxes、scores、labels 均为 `torch.equal=True`，结果 digest 同为 `352c5db10e43aa1835cbbf6c9ab6a0aaa87e5e0eaac1c8ae662e0906d787d2a0`，各 300 个框、四类均存在。
+- **Q-on 有限且确实改变排序分数**：scores SHA 从 `7c3f59c6...38c` 变为 `b84c725b...a01`，输出仍为 300 个有限框；该单帧经全局 pre-topK 竞争后只保留 Car/Truck 标签。该现象如实记录为单帧候选竞争观察，不解释为 AP。
+- 已通过代码与 `test_pre_nms_match_quality.py` 复核：Q 分在 `nms_pre` top-k **之前**融合，NMS 使用融合分；不存在“先按旧分类分 top-k、再事后补 quality”的路径。Q-off 不读取 quality map。
+
+### 158.5 预注册门与结论
+
+| 门 | 结果 |
+|---|---|
+| receipt completed / exit 0 | PASS |
+| 达到 iter100 | PASS |
+| 全部记录点 loss、`loss_iou`、grad norm 有限；IoU loss 非零 | PASS |
+| checkpoint Q shape 与 `_iou3d_supervised_batches=100` | PASS |
+| Q-off 和 base/Q-off boxes/scores/labels 精确相等 | PASS |
+| Q-on 输出有限且 scores 改变 | PASS |
+| pre-topK/NMS 融合路径与 Q-off 隔离 | PASS |
+| 无 OOM/NaN/Traceback/contract error | PASS |
+
+- **区间均值**：不适用；本轮固定 100 iterations，无 validation epoch，未产生 AP 曲线。
+- **全轮峰值**：不适用；无 validation，无 AP 峰值或 epoch。**best saved** 也不适用，`iter_100.pth` 仅为 wiring 检查产物。
+- **结论：PASS**。Q 已可在完整 N3/BPTT0 training path 中安全启用 100 iterations；训练目标/梯度、fresh Q checkpoint、Q-off exact parity 和 Q-on pre-topK/NMS deployment 均通过。该 PASS 不授权直接把 Q 加到主线，也不构成 AP 或收敛证据。
+- **下一步**：只能另行预注册 matched full-detector comparison，并等待当前 N3/N4 主线选择明确后决定对照臂；不得自动延长本 run，也不能把本 checkpoint 当性能模型。
+- **证据**：`docs/evidence/q_integration_preflight_n3_bptt0_100it_20261025.json`（SHA256 `c2abb5682d8910adcbaaf44a9201b22467e0636801ceaa7ec1c4b6317ee1cfeb`）。
