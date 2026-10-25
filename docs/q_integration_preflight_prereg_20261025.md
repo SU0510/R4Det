@@ -32,8 +32,8 @@ that Q should replace the mainline detector.
   `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`
 - Preflight config:
   `configs/r4det/TJ4D-R4Det_q_integration_preflight_n3_bptt0_100it_20261025.py`
-- Fixed config SHA256:
-  `6453615f5f313970cf2d34f960a160a071b0998c7d362cdbfac1b5fbf45c6162`.
+- Fixed config SHA256 for retry r2:
+  `82aa2b687f6303f878ff4d815d3aee15ad9b2de1c2a211b9d9c15a54113ac4a5`.
   The launch receipt must reproduce this value; the source file must not change
   after launch.
 - Pretrained initialization:
@@ -58,8 +58,8 @@ that Q should replace the mainline detector.
   detection off.
 - `IterBasedRunner(max_iters=100)`; checkpoint and log at iteration 100, text
   logging every 10 iterations, no validation inside this run.
-- Work directory:
-  `/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025`.
+- Work directory for retry r2:
+  `/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2`.
 - Launch command must set `CUDA_VISIBLE_DEVICES=4` and use
   `tools/train_vod_runtime.py` so a runtime receipt records the exact config
   hash and exit status.
@@ -76,6 +76,25 @@ that Q should replace the mainline detector.
    `test_dataflow_contracts.py`, `test_pre_nms_match_quality.py`, and
    `test_dense_head_geomfix.py`.
 6. The config and this preregistration are committed before launch.
+7. Retry r2 additionally passed an isolated `IterBasedRunner` construction
+   check with exactly `max_iters=100` and `max_epochs=None`.
+
+## Launch attempt r1 and bounded amendment
+
+Attempt r1 started at `2026-10-25T08:17:26Z` and failed before model training or
+any optimizer iteration because MMConfig retained the base recipe's
+`max_epochs=24` alongside the new `max_iters=100`. MMCV raised
+`ValueError: IterBasedRunner: Only one of max_epochs or max_iters can be set`.
+The preserved failed work dir is
+`/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025`; its
+runtime receipt has `status=failed`, `exit_code=1`, and config SHA256
+`6453615f5f313970cf2d34f960a160a071b0998c7d362cdbfac1b5fbf45c6162`.
+
+Before retry, the only config change is the explicit declaration
+`max_epochs=None` in the IterBasedRunner block, making the already intended
+100-iteration budget unambiguous. No model, data, Q, optimizer, loss, or score
+fusion setting changes. Retry r2 uses a new work dir and this amendment is
+committed before launch. No result from r1 is interpreted.
 
 ## Acceptance criteria
 

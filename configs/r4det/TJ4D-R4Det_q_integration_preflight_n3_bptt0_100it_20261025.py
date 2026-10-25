@@ -30,7 +30,7 @@ data = dict(
 # Iteration-based runner is used only to make the preflight stop cleanly after
 # 100 iterations with exit code 0. Optimization otherwise follows the N3/BPTT0
 # recipe: AdamW, cumulative_iters=2, deterministic seed 0, pretrained init.
-runner = dict(type='IterBasedRunner', max_iters=100)
+runner = dict(type='IterBasedRunner', max_iters=100, max_epochs=None)
 lr_config = dict(
     policy='CosineAnnealing',
     warmup=None,
