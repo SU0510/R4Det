@@ -28710,3 +28710,91 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **未完成项**：尚无 Q 与完整 RSSM/BPTT 训练的联合消融，也无长训/多 producer 稳健性；4e 本身就是稳定性 screen，不应继续按同一预注册扩预算或事后调 weight/threshold/class/seed。
 - **下一步**：PASS 只授权另行预注册一个方法集成或长跑对照。建议下一项先冻结为“Q 接入完整训练/主线组合”的 matched ablation，明确 raw head、RSSM 参数和 Q 分支的训练/冻结边界，再决定是否替换主线；不得直接用本轮 Q-only checkpoint 冒充最终方法。
 - **证据**：`docs/evidence/quality_head_qonly_n3_bptt0_ep18_4e_20261024.json`（SHA256 `020d60f6e7f80127f5fe4282020aff8c741d497722ce14a87d6af72057abe2ed`）；训练目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_4e_seed0_20261024`，评估目录 `/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_4e_seed0_eval_20261024`。
+
+## 157. N3 BPTT1 commit-chain 24e 审计：459f3f2 单独使 ep12–16 Overall −2.3463，随后 a502959 恢复 +2.3953；完整修复包窗口持平但峰值 −2.0759（2026-10-24～25，GPU5/6/7）
+
+### 157.1 问题、源码边界与运行事实
+
+- **问题**：旧 BPTT1 `507aa96` 与 final-code BPTT1 之间跨越 `459f3f2`、`a502959` 两个实质代码提交。仅比较两端无法区分“剩余 dataflow 修复”和“RSSM 逐帧 sample-validity mask”各自的作用，因此补跑中间点 `459f3f2` 的完整 24e BPTT1。
+- **定位**：这是 **BPTT1 三端点 commit-chain 审计**，不是 BPTT0/BPTT1 matched 消融，也不进入最终主表。最终模型选择仍以 §151 的同源码 BPTT0/BPTT1 配对为准。
+- **固定项**：N3/no2d/noIGDR、`rssm_bptt_steps=1`、seed 0、deterministic、anomaly detection off、GPU5/6/7 三卡 DDP、每 rank batch 2 + gradient accumulation 2、24e、每个 val epoch 2,040 帧；三臂使用同一 config SHA256 `c4e70b291cb03632ac017247be9e977aa08c602f9e5c2a607b72da28acf5e36b` 与同一 source checkpoint SHA256 `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`。
+- **commit 边界**：`507aa96` 是 pre-fix exploratory；`459f3f2` 是本轮新增中间臂，补剩余 dataflow/model 契约，但尚无 `a502959` 对所有 history/current-frame RSSM forward 的 validity 透传；`a502959` 才是 final code，实际 final run commit 为纯文档后代 `b403963`。`floor()` 半开网格量化修复早于 `507aa96`，不是这三臂之间的变量。
+- **中间臂**：work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_audit459f3f2_full24e_seed0_20261024`；source snapshot `/data/lurui/source/r4det_459f3f2_20261022`；commit `459f3f20cb8a2787ee2ccae554298d54502a33c9`，tree `002d9e92cfd7dfe3953c62cc0517998a62cc281d`；`2026-10-24T10:35:07Z → 2026-10-25T01:23:34Z`，约 14h48m。
+- **completion gate**：三 rank 均 `status=completed / exit_code=0 / detect_anomaly_effective=false`；24 个 val epoch、24×81=1,944 个 AP 值全部有限；日志 Traceback/RuntimeError/AssertionError/OOM/NaN/Infinity 扫描均为 0；`latest.pth -> epoch_24.pth`，偶数 epoch 2–24 共 12 个 checkpoint 齐全，所有 state tensor 有限且 metadata epoch 对齐。`epoch_24.pth` SHA256 `864115f39d112f8b4e6b780d93b41319ca08ff22a697ec03f97ac84f4364e95b`。
+
+### 157.2 参数、contract 与训练健康证明
+
+- **参数确实更新**：source checkpoint 与 `epoch_2.pth` 的 1,067 个同形状 tensor 中，775 个变化、292 个完全相等；可比 45,340,513 个元素中 45,007,697 个变化（`99.2660%`）。因此不是原 checkpoint 回放。
+- **dataflow contract**：在 `459f3f2` 快照运行 `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_dataflow_contracts.py -q`，结果 **115 passed, 32 warnings in 20.12s**。测试只覆盖该中间 commit；源码中尚无 `a502959` 新增的逐帧 RSSM validity 测试，不能把本轮写成 final mask gate PASS。
+- **RSSM mask 边界**：`459f3f2` 只在 `feat_or_dict==0` 的历史分支向 fusion 传 `sample_valid`；`a502959` 把这个契约扩展到每次 history/current-frame RSSM forward。训练日志中的 `bev_mask_ce/dc_loss_former` 是另一套 BEV mask 诊断，数值非零且有限，**不能替代 RSSM sample-validity mask 证据**。
+- **训练动力学**：共 912 个 step log（每 epoch 38 点，step 50–1900），全部有限。step 200：`loss=2.8841`、`grad_norm=22.6770`、`loss_rssm_recon=0.2235`、`stat_kl_raw/effective=10.4264/5.5952`、`bev_mask_ce/dc=0.0409/0.4436`。末轮 epoch24 均值：`loss=1.4202`、`grad_norm=3.5505`、`bev_mask_ce/dc=0.0126/0.1513`，未出现发散。
+
+### 157.3 统一摘要与三端点对照
+
+- **区间均值（ep12–16，实际跨度 12–16，`n=5`，逐轮等权）**：Overall 3D moderate `38.1772 (507aa96) → 35.8309 (459f3f2) → 38.2262 (a502959)`。即 `459f3f2 − 507aa96 = −2.3463`，`a502959 − 459f3f2 = +2.3953`，完整包 `a502959 − 507aa96 = +0.0490`。
+- **全轮峰值（所有 val epoch，不看权重是否保存）**：Overall 3D moderate `41.5240 @ ep6 → 39.3619 @ ep6 → 39.4481 @ ep6`。即中间点 `−2.1621`，final 相对中间点仅 `+0.0862`，完整包相对 pre-fix `−2.0759`。
+- **best saved**：三臂 Overall 峰值都落在已保存的 `epoch_6.pth`；best saved 分别为 `41.5240 / 39.3619 / 39.4481 @ ep6`。它只说明 checkpoint 可用性，不能替代全轮峰值口径。
+- **末轮**：Overall 3D moderate `37.3769 (ep24 pre) → 34.5032 (ep24 459f3f2) → 37.5655 (ep24 final)`；中间点到 final 的后段恢复为 `+3.0623`。
+
+| ep12–16 moderate mean | Overall 3D | Overall BEV | Overall 2D | Car 3D strict | Truck 3D strict | Cyc 3D loose | Ped 3D loose |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| pre `507aa96` | 38.1772 | 45.7355 | 47.7028 | 54.8859 | 32.0760 | 40.8564 | 24.8905 |
+| audit `459f3f2` | **35.8309** | **43.2722** | **44.4382** | **51.7069** | **30.7622** | **37.8088** | **23.0458** |
+| final `a502959` | 38.2262 | 45.6536 | 46.8882 | 51.9987 | 32.2131 | 43.3417 | 25.3514 |
+| final − pre | +0.0490 | −0.0819 | −0.8146 | −2.8872 | +0.1371 | +2.4853 | +0.4609 |
+
+- **读法**：`459f3f2` 单独加入时，窗口内七个主类/平面端点全部下降；后续 `a502959` 将 Overall 3D/BEV 基本恢复到 pre-fix 水平，并明显恢复 Cyc loose。但 final 相对 pre-fix 的 Car strict 仍 `−2.8872`、Overall 2D 仍 `−0.8146`，说明“窗口持平”不是所有类别/几何阈值全面提升。
+
+### 157.4 完整逐 epoch 曲线
+
+| epoch | Overall 3D | BEV | Car strict | Truck strict | Cyc loose | Cyc strict | Ped loose |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 19.8599 | 28.3360 | 30.4857 | 8.6822 | 27.1130 | 5.1706 | 13.1587 |
+| 2 | 28.5518 | 36.3748 | 45.7397 | 27.5725 | 36.5065 | 19.5318 | 4.3887 |
+| 3 | 35.2620 | 40.4626 | 53.5852 | 21.9224 | 39.8176 | 20.8671 | 25.7229 |
+| 4 | 37.2573 | 44.2457 | 54.7379 | 24.7314 | 41.8395 | 19.4023 | 27.7205 |
+| 5 | 35.4452 | 44.5402 | 43.8528 | 30.2620 | 45.5833 | 23.1510 | 22.0828 |
+| 6 | **39.3619** | **46.3087** | **59.0556** | 26.9767 | 46.5306 | 21.6331 | 24.8847 |
+| 7 | 37.9667 | 45.0547 | 55.3910 | 22.3963 | 46.2371 | 23.0851 | 27.8424 |
+| 8 | 36.9518 | 43.4493 | 53.9125 | 31.0359 | 40.1288 | 22.9639 | 22.7301 |
+| 9 | 38.1581 | 46.2529 | 53.2457 | 27.5167 | **47.4925** | **24.5515** | 24.3774 |
+| 10 | 36.5370 | 43.1183 | 56.1558 | 28.0177 | 36.7666 | 18.2254 | 25.2080 |
+| 11 | 35.3120 | 43.3933 | 46.0128 | 30.6201 | 40.8169 | 24.3293 | 23.7983 |
+| 12 | 35.4709 | 43.8834 | 50.8104 | 30.1343 | 37.1426 | 23.4431 | 23.7963 |
+| 13 | 35.7875 | 42.5435 | 52.7832 | 31.2838 | 37.6957 | 21.4887 | 21.3874 |
+| 14 | 37.2006 | 43.7409 | 54.1101 | 29.8063 | 36.5479 | 18.4293 | **28.3381** |
+| 15 | 34.4652 | 42.7881 | 49.1454 | 29.7713 | 39.4104 | 22.2953 | 19.5338 |
+| 16 | 36.2304 | 43.4049 | 51.6853 | **32.8153** | 38.2475 | 23.5855 | 22.1735 |
+| 17 | 35.8258 | 42.8292 | 54.3218 | 28.7634 | 38.0797 | 22.0625 | 22.1381 |
+| 18 | 36.7883 | 43.3890 | 52.1636 | 31.4955 | 40.9083 | 24.2286 | 22.5858 |
+| 19 | 35.1146 | 41.8262 | 51.3883 | 31.1745 | 37.1742 | 22.3396 | 20.7213 |
+| 20 | 35.1978 | 42.1747 | 52.8515 | 29.7481 | 37.6054 | 22.0469 | 20.5862 |
+| 21 | 35.7735 | 42.5250 | 50.2018 | 29.9248 | 38.1403 | 23.0852 | 24.8273 |
+| 22 | 36.2593 | 42.4287 | 52.5813 | 30.7118 | 38.2649 | 22.7993 | 23.4791 |
+| 23 | 34.5024 | 41.4290 | 50.6655 | 29.2887 | 37.1278 | 22.1876 | 20.9274 |
+| 24 | 34.5032 | 40.9343 | 50.5042 | 28.8007 | 36.8645 | 22.2529 | 21.8436 |
+
+### 157.5 逐类别、逐平面固定窗口
+
+| `459f3f2` ep12–16 | 2D strict | 2D loose | BEV strict | BEV loose | 3D strict | 3D loose |
+|---|---:|---:|---:|---:|---:|---:|
+| Car | 63.6219 | 76.1466 | 69.9661 | 77.8639 | 51.7069 | 76.8901 |
+| Truck | 34.7652 | 44.8690 | 39.5436 | 52.1879 | 30.7622 | 51.2950 |
+| Pedestrian | 35.5543 | 37.8435 | 0.3874 | 24.8250 | 0.1260 | 23.0458 |
+| Cyclist | 35.5346 | 41.5220 | 29.0592 | 38.7539 | 21.8484 | 37.8088 |
+
+- 中间臂全部 81 项均保存在证据 JSON；该 JSON 同时保留 pre/final 两端 24×81 曲线，便于逐项复算。
+
+### 157.6 81 项窗口差值与恢复结构
+
+- `507aa96 → 459f3f2`：81 项中 **16 正 / 65 负 / 0 零**，平均 `−1.8592`、平均绝对差 `2.2468`；最大正差 `Cyclist_BEV_easy_strict +2.5689`，最大负差 `Cyclist_2D_moderate_loose −6.0549`。
+- `459f3f2 → a502959`：81 项中 **64 正 / 17 负 / 0 零**，平均 `+1.6379`、平均绝对差 `1.9077`；最大正差仍为 `Cyclist_2D_moderate_loose +6.3966`，最大负差 `Car_BEV_easy_strict −1.5922`。后续 validity 透传不是只抬 Overall 的孤立点，而是广泛恢复固定窗口。
+- `507aa96 → a502959` 完整包：81 项中 **41 正 / 40 负 / 0 零**，平均 `−0.2213`、平均绝对差 `1.3139`；最大正差 `Cyclist_BEV_easy_strict +5.0550`，最大负差 `Car_3D_easy_strict −3.7208`。这是明显的指标重排，不是统一增益。
+
+### 157.7 结论与解释边界
+
+- **commit 级结论**：`459f3f2` 单独加入对 BPTT1 固定窗口是实质负回归；其后 `a502959` 的逐帧 RSSM sample-validity 透传将 ep12–16 Overall 恢复 `+2.3953`。因此把整套 dataflow 修复笼统写成“提升/不提升 BPTT1”会掩盖两个提交方向相反的效应。
+- **性能结论**：完整修复包相对 pre-fix exploratory 的窗口仅 `+0.0490`，全轮峰值 `−2.0759`，末轮 `+0.1886`。没有证据支持完整包提高了 BPTT1 的最佳性能，也没有证据支持它造成窗口级灾难；准确表述是 **window-neutral、peak-negative、指标结构显著重排**。
+- **为什么不能直接据此删修复**：`a502959` 修复的是历史/当前帧 invalid 样本会进入 RSSM forward、而 loss 又尝试排除该样本的契约不一致。AP 峰值下降不能证明保留错误 sample-validity 语义更合理；正确做法是保留契约修复，同时在论文/消融中如实报告 BPTT1 没有超过 BPTT0，而不以旧 AP 高点反推错误实现。
+- **不能升级为主线**：本轮仍是单 seed、单架构、BPTT1-only commit-chain 审计；最终“BPTT0 vs BPTT1 谁适合主模型”只引用 §151 的 matched pair。若论文需要 commit-level 归因，应再跑独立 seed 或同源码 BPTT0 对照，不能事后挑选 ep6 峰值替代固定窗口。
+- **证据与复跑**：`docs/evidence/n3_bptt1_audit459f3f2_24e_20261025.json`（SHA256 `af8b0d242489bb57558444f5935e760b7994e1a29fe767559c8b4b63ed6403e3`）；生成脚本 `tools/build_n3_bptt1_audit459f3f2_evidence.py`。证据保存三臂 24 个完整原始 val record、24×81 AP、逐项窗口差值、runtime receipts、训练诊断、12 个 checkpoint 审计与参数更新证明。

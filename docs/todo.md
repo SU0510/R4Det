@@ -82,6 +82,17 @@
   归因为单一 `seq_len` 因果量；若升级为论文正式消融，需在同一 source snapshot 重跑 N3 BPTT1。
   历史 pre-fix N2（hdim64）仍排除；证据 `docs/evidence/n2_vs_n3_bptt1_postfix24e_20261024.json`，
   可复跑 `tools/build_n2_vs_n3_postfix_matched24e_evidence.py`。
+- **GPU5/6/7：N3 BPTT1 commit-chain 中间臂 `459f3f2` 24e 已完成（2026-10-24T10:35:07Z → 2026-10-25T01:23:34Z，§157；GPU5/6/7 当前空闲）**：
+  work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_audit459f3f2_full24e_seed0_20261024`；
+  同 config/checkpoint/seed/数据/24e/2040 帧预算补跑 commit `459f3f2`。三 rank 均
+  `completed / exit 0 / anomaly off`，24×81 AP 全有限，12 个偶数 checkpoint 与 `epoch_24.pth` 完整；
+  参数更新和 `459f3f2` dataflow contract `115 passed` 均已复核。**结果：中间提交单独加入使
+  ep12–16 Overall 3D moderate `38.1772 → 35.8309`（`−2.3463`），全轮峰值 `41.5240 → 39.3619`；
+  随后 `a502959` validity 透传恢复到窗口 `38.2262`（相对中间点 `+2.3953`），但完整包相对 pre-fix
+  仅 `+0.0490`、峰值 `−2.0759`。** 因此准确结论是完整修复包 window-neutral / peak-negative，
+  不是“修复整体提升 BPTT1”；该臂只用于 commit 归因，不进入 BPTT0/BPTT1 最终主表。证据
+  `docs/evidence/n3_bptt1_audit459f3f2_24e_20261025.json`，可复跑
+  `tools/build_n3_bptt1_audit459f3f2_evidence.py`。
 - **旧 GP-MSF BPTT1 seed1 已非运行态**：`/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt1_seed1`
   的 `latest.pth` 指向 `epoch_23.pth`，train log 尾部的 `SignalException` 记录 `signal 15`；runtime
   receipts 仍保留 running 文本，但对应进程已不存活。因此不能继续把该 run 写成“运行中”，也不能把
