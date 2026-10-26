@@ -32,8 +32,15 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-10-23 UTC 更新）
+## 近期运行状态（2026-10-25 UTC 更新）
 
+- **GPU4：Drop-Pred 12e 机制筛查运行中（2026-10-25 15:26 UTC 启动，eta ≈ 25 h）**：
+  观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
+  bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
+  判据是 §107 探针 @ ep4/8/12（ep8 主判），**AP 不与三卡主线横比**；冒烟 S0 已过
+  （completed/exit 0/anomaly off，clamped_ratio 0.498 落在预注册激活带）。预注册
+  `docs/drop_pred_screen_prereg_20261025.md`，启动记录 §160，watchdog
+  `me_rssm/sanity/watch_drop_pred_12e.sh`。完成后须跑三个探针点并补记判决。
 - **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
   2040 帧且 81 项 AP 有限。ep1–2 均值 Overall `32.8177` vs C0 `37.0969`（G−C0 `−4.2793`），
@@ -188,6 +195,13 @@
    - 背景：§104.25.F、§104.32.5；同一杠杆的激进端是 §104.32 方案 B（状态跨 step 携带，前向 ~1×，但改时序语义）。改动须在新 run 预登记后生效，不得热改现役 arm A。
 
 ## 方法探索
+
+> **总作战地图（2026-10-25）**：全部证据的交叉验证底账（E01–E30）、17 个瓶颈卡
+> （BN-01~BN-17，各含完整分支树）与一个月排程/决策闸门统一在
+> `docs/bottleneck_audit_and_month_plan_20261025.md`；预测线细节以
+> `docs/prediction_line_plan_20261025.md` 为准，具体实验判据以各预注册为准。
+> 该文档 §9 记录了三个未入账/进行时事项（~~SWA pilot 负结果需补记 training_runs_full~~
+> 已补记为 training_runs_full §161（2026-10-25）、B1/Drop-Pred 快照读数），完成后须回填。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

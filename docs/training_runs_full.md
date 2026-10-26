@@ -4,7 +4,7 @@
 > 评估口径：KITTI 3D detection AP。主指标 **Overall 3D moderate**（`pts_bbox/KITTI/Overall_3D_moderate`）。`_loose` 为松评估 per-class。
 > **Overall 口径说明**：`Overall_3D_moderate` = `(Car_strict + Truck_strict + Pedestrian_loose + Cyclist_loose) / 4`。即「Car/Truck 看 strict、Ped/Cyc 看 loose」的混合口径，不是四类全 strict（详见 `kitti_utils/eval.py` 的 Overall 聚合）。读任何 Overall 数字时请按此四项理解，否则会用错驱动变量。
 > 训练时长按阶段：Run 1–8 为 18 epoch；Run 9 为 30 epoch；Run 10–15 为 24 epoch（`baseline_temporal` 日志从 ep6 起，ep1-5 无记录）。
-> 配套诊断见 [rssm_diagnosis.md](rssm_diagnosis.md)。
+> 配套诊断原文 `rssm_diagnosis.md` 已不存在（git 全历史无该文件），其要点已并入本文件 §6；不要再去寻找该链接。
 
 > **统一记录口径（2026-09-24 定稿，后续所有 run 必须遵守）**
 >
@@ -53,6 +53,107 @@
 >
 > 缺任一条即视为配方不合规，结论不得与既有曲线直接混拼；已知偏离必须在本 run 节内显式标注
 > （例：`mci_v2_2x4_24e_seed1`，§106，满足第 2 条但走 legacy 入口 ⇒ **anomaly ON**）。
+
+---
+
+# 八大阶段总览与目录（2026-10-25 补写）
+
+本文件按时间顺序追加，§ 号大体单调递增（少数探针/补记例外已在阶段内注明）。先用下表定位
+大阶段，再按 § 号跳转。阶段时间界为近似值，以各节标注日期为准。
+
+## 阶段总览
+
+| # | 阶段 | 时间（约） | 章节 | 主线与关键结论 |
+|---|---|---|---|---|
+| 一 | RSSM 起步：对照 GRU 时序基线 | 08 下旬–09 初 | §0–6 | Run1–8（18e、无 pretrained）；KL/free_nats 踩坑；**RSSM 未超 GRU baseline_temporal（34.50）**，留下两个未验证假设（零初始化残差起步慢、velocity 恒零） |
+| 二 | 主配方定型与口径建设 | 09-03–09-24 | §7–17 | pretrained +3.23、N4+hdim128 定型、head-v2 +1.71（Run10 峰值 40.60，三 seed 40.88）；多 anchor/BPTT 负结果；**统一记录口径 09-24 定稿**、checkpoint 制度建立 |
+| 三 | 组件消融与类别专项 | 09-04–09 中旬 | §18–45 | KL0 三 seed 判负；Truck 回归三轮「伤 Cyc 零和」；Ped 专项闭环（λ-recall 诊断→多种方案全败）；CycCls 踩线未过；checkpoint averaging 仅 BEV +0.41 |
+| 四 | 数据管线修复与补账 | 09-20–09-24 | §46–48 | FG-FULL 管线修复+500 样本审计；历史 run 补账；no2d_igdr 家族起步 |
+| 五 | 低维/机制探针与 MAI/MCI 时代 | 09-25–10-13 | §49–90 | z_t 因果诊断、低维 latent、路线 A/B/C、MAI 三 seed 持平、MCI 立项；候选 A/A2-R/C1/F1 **门控全败**；确立「450iter/ep6 机制门 + AP 止损」双门制度 |
+| 六 | GP-MSF 结构线 | 10-13–10-18 | §91–110 | 七方向审查→GP-MSF 实现与修复（entrypoint/runpy 根因、numba eval 29×）；formal 24e armA（ep16=42.1288，成为后续全部只读诊断的 source）；§107 prior 探针判 PRIOR_BELOW_PERSISTENCE |
+| 七 | 评测协议与候选/后处理审计风暴 | 10-17–10-20 | §111–137 | seed 噪声零假设（窗口有效样本仅 1.3–1.5）；OCGR/box-query 负结果；pre-NMS 全链审计（raw→topK 为最大候选损失 1551 GT；topK 预算非杠杆 ±0.03；legacy quality 重排负）；3D 质量监督修复落地 |
+| 八 | 数据流修复定稿、matched 基线与 Q/预测双线 | 10-20–10-25（进行中） | §138–161 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；drop-pred 预测线进行中 |
+
+**当前快照（2026-10-25）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）；最强待集成
+机制 = Q per-class quality 重排（§154–156，+0.45 两 seed 复现、4e 稳定，集成 preflight 已过
+§158）；预测/prior 线历轮未穿机制门，drop-pred（§160）为当前激活尝试；同期在跑：近失带
+IoU 回归臂 1（`iou3darm`，预登记 `docs/nearmiss_geometry_arm1_prereg_20261025.md`）。
+
+## 分阶段目录（逐节导航）
+
+### 阶段一：RSSM 起步（§0–6）
+- §0–3：Run1–5 一览、BEST/LAST、逐 epoch 曲线、类别 @BEST。
+- §4–5：网络配置对比、逐 run 模块改动（git+config diff）。
+- §6：诊断结论（RSSM vs GRU 归因，标注为推断）；附：数据可信度。
+
+### 阶段二：主配方定型（§7–17）
+- §7–8：N=3/N=4 × hdim64/128 消融；N 帧总结。
+- §9：pretrained backbone 30e（+3.23，Cyclist −4.85 归因）。
+- §10：head-v2（Run10；§10.7 平台复现性评估）。
+- §11–13：Truck 多 anchor / Car-large / Doppler mask（均负或回吐）。
+- §14–15：truncated BPTT N4 / N2（负收益）。
+- §16：频率加权 Overall 重排（口径效应 +2.7~5.0）。
+- §17：checkpoint 保留规则与盘点。
+
+### 阶段三：组件消融与类别专项（§18–45）
+- §18–19：论文最终报告口径；Run10 三 seed 复现（40.42±0.51）。
+- §20–24：no-temporal / deterministic latent / KL0 / FixedNoise / PosteriorOnly-Std。
+- §25：KL0 三 seed（判负，保留完整 RSSM）。
+- §26–28：Truck residual / detach / 独立 tower（三轮，伤 Cyc）。
+- §29–30：Ped 误差拆解（λ-recall 4.5%）与 pedrot4 anchor 朝向加密（败）。
+- §31–39：Ped CenterHead 支线（隔离训练→诊断→尺寸先验→有界残差→IoU bug 修复→高分辨率 BEV→多 seed 终局）。
+- §40–41：预训练 cross-modal fusion / 共享残差 stem（门控未过）。
+- §42–44：max_num 消融、Cyclist 离线分解、CycCls 三 seed（踩线未过）。
+- §45：Run10 checkpoint averaging（BEV +0.41）。
+
+### 阶段四：数据管线修复与补账（§46–48）
+- §46：FG-FULL 管线修复与 500 样本审计。
+- §47：近期 run 补账（fgfull_N4/N3_h128/temporal_baseline/no2d 三 seed）。
+- §48：no2d_igdr seed1（截断 ep21）。
+
+### 阶段五：低维/机制探针与 MAI/MCI（§49–90）
+- §49：z_t 因果诊断（冻结 checkpoint 重放）。
+- §50–52：低维 future-consistent latent、val bs4、反事实诊断修正。
+- §53–56：后验校正+残差重建、路线 A 机制矩阵、路线 B innovation 条件化（ep6 门控败）。
+- §57–58：rawnorm 消融与三方对照。
+- §59–61：路线 C object-centric 监督（机制首次过 2% 但 AP 止损）。
+- §62–67：MAI 实现/ep12/ep16 门控/三 seed/完整 18e/跨 run 汇总。
+- §68：MCI-RSSM 立项与冒烟。
+- §69–70：z_t 区域分解、重建目标契约审计。
+- §71–75：候选 A（z 语义监督+残差读出）S0/ep6/A2-S 进度复核。
+- §76–80：候选 C 立项诊断三分组、雷达屏蔽对照、C1 启动。
+- §81–87：早期门预测效力校准、停止规则修订、F1 立项、C1 ep6 对照、队列合规审查、C1 判负归档。
+- §88–90：A2-R 续训；AP 优先七方向审查并入 TODO。
+
+### 阶段六：GP-MSF 结构线（§91–110）
+- §91–94：几何多尺度 fusion 设计、优先级、z/KL 状态核验、z 局部响应归因。
+- §95–102：GP-MSF 首版/接线/队列/冒烟修复/成本拆分/机头向量化 2.36×。
+- §103–104：formal 24e 启动与分段续训；§104.20 entrypoint（runpy）根因；§104.28 numba-jit eval；§104.29 BPTT 默认值陷阱等（本大节含大量工程事故与制度沉淀）。
+- §105–107：现役 RSSM 四点审计、MCI-v2 seed1、**prior 三视界预测探针**。
+- §108–110：armA 增益逐类拆解、BPTT0 seed1 启动与深挖。
+
+### 阶段七：审计风暴（§111–137）
+- §111：ep12–16 窗口分辨力自审（seed 噪声零假设）。
+- §112–113：G3 定向干预电池、OCGR 候选条件化精修（止损）。
+- §114–115：anchor/query 文献核对、box-query 观测器实现。
+- §116–117：BalancedPredictive v1 12e、GPU 切换与队列调整。
+- §118–123：box-query 退出复核、GT 过滤兼容、耗时/oracle、v1 离线审计、3D 质量+互补读出短筛、双 seed 复核（+1.14）。
+- §124：检测头真实 3D 质量监督修复（aligned IoU target）。
+- §125–134：pre-NMS 审计链——启动失败与补跑、raw 数值失真与独立几何核验、安全重审计、预算 1000/3000/6000 与 300/500/1000 反事实、官方一对一匹配与排序诊断、legacy quality 重排判负、81 项误差分解、Truck size-only 机制筛 FAIL。
+- §135–136：BalancedPredictive v2、MCI-Pred 24e。
+- §137：Car/Truck 类条件候选审计（类切换 oracle 上限 +0.0526，停止该线）。
+
+### 阶段八：修复定稿与 Q/预测双线（§138–161）
+- §138–141：dense-head 契约探针、G 实现与 smoke、legacy Box3D 复算撤回尺寸交换、native lattice 门禁。
+- §142–144：matched C0/G 4e（G −1.98）、post-fix 回放、low-lr C0 校准 PASS。
+- §145–146：N3 BPTT1 pre-fix 24e（exploratory）、post-fix 1e 门控。
+- §147–149：low-lr matched G 2e（−4.28 FAIL）、旧权重回放、fresh-head cache screen（FAIL）。
+- §150–151：**N3 BPTT0 修复包配对 +2.5345**；final-source matched BPTT0/BPTT1（BPTT1 −0.3191）。
+- §152–156：Q 线——旧 checkpoint 上 +1.04（数据流兼容回归压低绝对值）、N2 对照判负、corrected-dataflow producer 上 **+0.4549**、seed1 复现 +0.4520、4e 稳定 +0.4275。
+- §157：BPTT1 commit-chain 审计（459f3f2 −2.35 / a502959 +2.40）。
+- §158–159：Q 集成 100-iter preflight 全 PASS；GT 往返自检（3D/BEV 达 102.5 上限）。
+- §160：drop-pred 12e 机制筛查启动（进行中）。
+- §161：SWA pilot 负结果（补记）。
 
 ---
 
@@ -118,7 +219,7 @@
 | motion_align_rssm3 | ep11 | **56.03** | 49.02 | 23.35 | 43.65 | 33.77 | 42.07 |
 
 - v3 的 Car 类全场最高（56.03），但 Pedestrian（23.35）仍低于两个 baseline。
-- v1 Pedestrian 只有 19.87，明显拖后腿——KL 压死导致 posterior 没学好。
+- v1 Pedestrian 只有 19.87，明显拖后腿——KL 压死导致 posterior 没学好。（勘误 2026-10-25：这是当时的推断，未做逐项消融；与 §6.5 第 5 条「KL 死反而是中性的」叙事不一致。两处均为推断，后者「推理用 posterior、prior 不在路径上」有代码路径支撑，更可信，但同样未经定向实验验证。）
 
 ---
 
@@ -241,13 +342,13 @@ resume_from:     None -> v1 latest.pth   (续训 v1)
 
 ## 6. 诊断结论与未验证改动
 
-详见 [rssm_diagnosis.md](rssm_diagnosis.md)。要点：
+要点（原 `rssm_diagnosis.md` 已不存在，此处为当时记录要点的转录）：
 
 1. **v1 是踩坑跑**：KL/free_nats 太小，BEST 30.89，比两个 baseline 低 ~3 点。
 2. **v2 修好 KL 超参**，BEST 34.01，与 baseline 同档；+3.12 来自超参修正 + 续训，不是 motion-align 本身功劳。
 3. **v3 相比 v2 无提升**（33.77 vs 34.01，−0.24）；logstd 防爆炸中性。
 4. 三次 motion_align **都没超过最强的 `baseline_temporal`（34.50）**。
-5. RSSM 打不过 GRU 的真因：**零初始化残差输出导致起步慢**（18 epoch 短训练吃亏）+ **velocity 全程是零且数据集无 ego 位姿**。KL 死反而是中性的（推理用 posterior，prior 不在路径上）。
+5. RSSM 打不过 GRU 的当时归因（推断，未做逐项消融验证）：**零初始化残差输出导致起步慢**（18 epoch 短训练吃亏）+ **velocity 全程是零且数据集无 ego 位姿**。KL 死反而是中性的（推理用 posterior，prior 不在路径上）。
 
 ### v3 之后已改、但**尚未训练验证**的两处（当前仓库代码状态）
 
@@ -336,9 +437,9 @@ resume_from:     None -> v1 latest.pth   (续训 v1)
 关键观察:
 - hidden_dim=128 在 N=3 下几乎全面劣化！仅 Ped loose 微涨
 - 训练起点更高 (ep1=6.28 vs ep1=2.51)，但收敛上限更低
-- 对象 N=4+hdim=128 反而有正向表现，说明 hdim=128 的收益依赖更多帧数
+- 对比 N=4+hdim=128 反而有正向表现，说明 hdim=128 的收益依赖更多帧数
 - 假设: hdim=128 增大了模型容量，N=3 时序多样性不足以利用额外容量，导致过拟合
-- 结论: **N=4 是 hdim=128 的"解锁条件"**，N=3 下 hdim=64 更优
+- 结论（限于本组单 seed、18ep 的 2×2 消融）: 在该组对照中 **N=4 是 hdim=128 的"解锁条件"**，N=3 下 hdim=64 更优
 
 ### N=3 和 N=4 epoch-by-epoch
 
@@ -398,17 +499,17 @@ resume_from:     None -> v1 latest.pth   (续训 v1)
 1. N=2->3 有 +0.50 微弱但正向提升，主要来自 Truck (+3.83)
 2. N=3->4 总体零收益甚至微负 (34.27->34.05)，边际帧数收益已耗尽
 3. hidden_dim=128 在 N=3 下反效果 (-1.40)，但在 N=4 下有正向作用 (Car strict 历史最高 38.49)
-4. **关键发现: hdim=128 需要 N=4 解锁** — N=3 时序多样性不足以利用额外容量，导致过拟合/欠收敛
-5. 所有RSSM变体都没超过简单的N=2 GRU baseline (34.50) — 差距0.23-1.63，统计噪声级
-6. Pedestrian 3D strict 对所有模型都是坏的 (0.01-0.05) — 瓶颈在检测头不在时序融合
+4. **关键发现（本组单 seed 消融内成立）: hdim=128 需要 N=4 解锁** — N=3 时序多样性不足以利用额外容量，导致过拟合/欠收敛（此为解释性假设）
+5. 所有RSSM变体都没超过简单的N=2 GRU baseline (34.50) — 差距0.23-1.63，与 epoch 级抖动同量级；当时未做 seed 复现，无法区分真实差距与噪声（后续 §19 三 seed 实测 seed 间 std 约 0.5–0.9）
+6. Pedestrian 3D strict 在本节各 18ep run 中普遍很差（多数 0.01–0.05；例外：§7 表 N=4/hdim=64 达 2.52）— 当时据此推断瓶颈在检测头不在时序融合
 7. 18 epoch 对更大模型 (hdim=128) 可能不够，ep17才peak且ep18暴跌
 8. hdim=128 对 Ped loose 有微弱正向 (+1.18~+1.59 不等)，可能有助行人检测
 9. N=4 + hdim=64 = 33.00 < N=4 + hdim=128 (34.05)：hdim=64 在 N=4 下也不够强，确认「N=4 配 hdim=128、N=3 配 hdim=64」的容量-帧数匹配关系
 
 ### 待做消融
 
-- [x] N=3 + hidden_dim=128: 已训练完成，hdim=128 在 N=3 下全面劣化，确认需要 N=4 配合
-- [x] N=4 + hidden_dim=64: 已训练完成，BEST 33.00 @ep12，比 N=4(hdim=128) 34.05 和 N=3(hdim=64) 34.27 都低，确认 N=4 必须配 hdim=128
+- [x] N=3 + hidden_dim=128: 已训练完成，hdim=128 在 N=3 下全面劣化，在本组对照中支持需要 N=4 配合
+- [x] N=4 + hidden_dim=64: 已训练完成，BEST 33.00 @ep12，比 N=4(hdim=128) 34.05 和 N=3(hdim=64) 34.27 都低；在本组单 seed 对照中支持「N=4 配 hdim=128」的容量-帧数匹配（非跨 seed 结论）
 - [ ] extended training (24-30ep): 验证 hdim=128 是否需要更长收敛
 - [ ] velocity 分支注入: 所有当前 RSSM 训练都使用 action_dim=0，可尝试注入 velocity 信号
 - [ ] deformable alignment 消融: 当前所有 RSSM 变体都使用 MotionAlignedRSSMFusion（含 deformable align），对比纯 flow warp
@@ -576,7 +677,7 @@ KL loss warms up ep1-8 then stabilizes at 1.0 (free_nats threshold). Recon loss 
 1. 🔥 Pretrained backbone is largest single improvement: +3.23 overall, Car strict +12.62
 2. ep1 fast start: 17.07 vs no-pretrain 3.07 (14 point gap). Pretrained feature quality extremely high
 3. 30 epochs too long: peaked ep19, overfitting ep20-30. Best checkpoint: ep19
-4. Cyclist loose -4.85: foreground supervision makes backbone features more conservative on cyclists (precision↑ recall↓). Cyclists are 21.5% of dataset (2790/5706 frames), not a rare class
+4. Cyclist loose -4.85: foreground supervision makes backbone features more conservative on cyclists (precision↑ recall↓). Cyclists are not a rare class: 框数占全部 GT 框 21.5%（5212/24201），含 Cyclist 的帧占 48.9%（2790/5706）（勘误 2026-10-25：原文把 21.5% 与帧数 2790/5706 错配；两个口径均已用 train pkl 实测核实）
 5. Pedestrian strict near zero (0.07): consistent across all runs, detection head bottleneck
 
 ### 9.7 N=4 30e lr2e4 变体（negative run，未跑完）
@@ -747,7 +848,7 @@ KL loss warms up ep1-8 then stabilizes at 1.0 (free_nats threshold). Recon loss 
 
 ### 10.7 复现性评估：Run 10 的 39.65 是「平台顶」，不是「典型值」
 
-- **40.60 从未成为可用 checkpoint**：Run 10 `checkpoint_interval=2`，奇数 epoch 不落盘，ep11=40.60（实际日志 40.59）只存在于日志。当前 best saved 是 **ep14=39.65**。
+- **40.60 从未成为可用 checkpoint**：Run 10 `checkpoint_interval=2`，奇数 epoch 不落盘，ep11（实际日志 40.59，本节统一引用 40.59）只存在于日志。当前 best saved 是 **ep14=39.65**。
 - 拆开 ep11 看，40.59 是一次性脉冲：Truck strict 22.77→33.23 单类跳涨，下一轮跌回 27.49；Car 只是维持高位。它不可复现。
 - **稳定平台 ep12–24 的 Overall = 38.56 ± 0.97**（区间 35.64～39.65）。39.65 是这个平台的上沿，重跑一次大概率落在 38.5～39.5。
 - **真正的漂移源不是 Car，而是 Cyclist loose 和 Truck strict**：
@@ -833,7 +934,7 @@ KL loss warms up ep1-8 then stabilizes at 1.0 (free_nats threshold). Recon loss 
 
 1. **Truck 多 anchor 的目标达成了**：Truck strict 35.03，历史最高（此前 33.31 Run 9 / 33.23 Run 10），+1.80。Cyclist strict 也顺带涨到 27.11（历史最高）。
 2. **但代价是 Car 显著回吐**：Car strict −5.01（53.04→48.03），Car loose −3.93、Cyclist loose −4.50。因为 Car 占数据集 48.1%、主导 Overall，**Overall 反降 −1.2~−2.2**。
-3. **本质是"抢正样本"**：3 组 Truck 的 MaxIoU 分配器把更多 head 容量和正样本判给 Truck；标准货车 anchor `3.81×9.96` 与 Car 尺寸高度重叠，直接吃掉了 Car 的召回。属于拆东墙补西墙。
+3. **当时归因是"抢正样本"（推断，未做分配统计验证）**：3 组 Truck 的 MaxIoU 分配器把更多 head 容量和正样本判给 Truck；标准货车 anchor `3.81×9.96` 与 Car 尺寸高度重叠，可能挤占 Car 的召回。现象上属于拆东墙补西墙。
 4. **Truck 与 Car 的混淆是根子**，不是 anchor 数：Truck 长度谱 2.8–25.5m 且与 Car 重叠区大，加 anchor 只换来 +1.8 strict，付出了 −5 Car 的代价。
 5. Pedestrian strict 依旧在 0.03–0.28 噪声带内，与 anchor 无关（同上轮结论）。
 6. ✅ `checkpoint_interval=1` 生效，ep1–24 全部落盘，**峰值 ep11 保住了**——Run 10 的坑已补。
@@ -1244,7 +1345,7 @@ KL loss warms up ep1-8 then stabilizes at 1.0 (free_nats threshold). Recon loss 
 4. **Ped loose 保持高位**：N2 31.38 与 N4 31.49 几乎持平，都是 Run 10（28.74）之上的历史高位，属于 BPTT 这条线的一贯表现，而不是 N/hdim 变量的贡献。
 5. **posterior collapse 依旧存在**：`post_std` 与 `prior_std` 基本重合，`mu_diff²` 从 ep1 的 1.29 单调收敛到 ep24 的 0.008，随机状态逐步坍缩，`rssm_bptt_steps=1` 没有改变这一趋势。
 6. ✅ `checkpoint_interval=1` 生效，ep1–24 权重全部落盘，latest 指向 ep24，峰值 ep14 已保存。
-7. **Ped strict 尾段异动值得留意**：ep1–20 的 Ped 3D strict 基本在 0.03–0.87 的噪声带内，但 ep21=2.58、ep24=2.70 明显抬升，是历次 run 里第一次在训练末期出现非噪声级的行人 strict 信号（此前所有 run 均 ≤0.4）。仍需更多 epoch 确认，不能排除验证集抖动。
+7. **Ped strict 尾段异动值得留意**：ep1–20 的 Ped 3D strict 基本在 0.03–0.87 的噪声带内，但 ep21=2.58、ep24=2.70 明显抬升，是本条线里第一次在训练末期出现非噪声级的行人 strict 信号（勘误 2026-10-25：原文「此前所有 run 均 ≤0.4」不准确——§7 表 N=4/hdim=64 曾达 2.52、Run 14 BEST 0.97；准确说法是此前各 run 的 Ped strict 全程低于 1，除个别早中期单点外不具备持续性）。仍需更多 epoch 确认，不能排除验证集抖动。
 
 ### 15.7 Conclusions / Next
 
@@ -1289,13 +1390,13 @@ epoch 区间不完全一致，因此只适合同配方横向参考，不能替�
    - 频率加权：Run 10 >> Run 12 > Run 9 > Run 11 ≈ Run 15(N2) > Run 13 > Run 14。
    - **Run 12（Car-large anchor）从第 5 名跳到第 2 名；Run 15（N2 BPTT）从第 2 名掉到第 5 名。** 原因纯粹是权重变化：Car 权重 25%→48.4%，谁的 Car strict 强谁就跃升。
 
-2. **Run 10 在两种口径下都是第 1，但领先幅度含义不同**：等权下领先第 2（N2）约 0.9 个点；频率加权下领先第 2（Run 12）约 **3.3 个点**。Run 10 的 Car strict（约 52）碾压其它 run（43~46），所以频率加权把它跟第二名的差距拉得更大。
+2. **Run 10 在两种口径下都是第 1，但领先幅度含义不同**：等权下领先第 2（N2）1.33 个点（38.50−37.17，勘误 2026-10-25：原文误写「约 0.9 个点」）；频率加权下领先第 2（Run 12）约 **3.3 个点**。Run 10 的 Car strict（约 52）碾压其它 run（43~46），所以频率加权把它跟第二名的差距拉得更大。
 
 3. **Run 12（Car-large anchor）被严重低估了**：等权下它只有 35.68（第 5），会让人误判「Car-large anchor 没用」；频率加权下它是 40.23（第 2）。文档 12.6 原本判它「本轮仍是负收益」，这个结论在等权口径下成立，但在「Car 主导的实际部署场景」口径下是**错的方向**——如果你想优化 Car 召回/严格 AP，Run 12 的 Car-large anchor 才是正确选择。
 
 4. **N2 BPTT 的「略优于 N4 BPTT」结论需要弱化**：等权下 N2 37.17 > N4 35.41（+1.76）；但频率加权下两者只差 1.72 且都被 Run 12 / Run 9 / Run 11 反超。N2 的「小目标友好」优势在 Cyclist/Ped 权重被压低后基本消失。
 
-5. **幅度整体抬升 ~4~5 点是口径效应，不是真实性能变化**：频率加权后所有 run 的 Overall 都涨了约 4~5 点（因为 Car 权重翻倍，Car strict 是所有类里最高的）。这个抬升对任何 run 都一样，**不改变「谁比谁好」除了权重结构带来的重排**。不要把这个抬升误读成「频率加权让模型变强了」。
+5. **幅度整体抬升约 2.7~5.0 点是口径效应，不是真实性能变化**：频率加权后所有 run 的 Overall 都上涨，涨幅从 Run 14 的 +2.70 到 Run 10 的 +5.01 不等（因为 Car 权重翻倍，Car strict 是所有类里最高的，Car 越强的 run 涨得越多）。**不改变「谁比谁好」除了权重结构带来的重排**。不要把这个抬升误读成「频率加权让模型变强了」。
 
 6. **决策建议**：先明确「你优化的是哪个目标」：
    - 平衡多类（发论文通用口径）：继续用等权 1/4，Run 10 第一。
@@ -1723,6 +1824,42 @@ B 档同步删除 7 个仅指向上述已删权重的 `latest.pth` 符号链接�
 未动：`resume_epoch4_bs4.pth`（仍被脚本引用）、box-query 25.16 GiB 派生缓存、
 9 个早期分支权重（约 10.4 GiB）及全仓库 `figures/`（约 4.94 GiB）。
 `gpmsf_ep1_probes/watch_status.sh` 仍为只读日志 watcher，不持有权重，本轮未处理。
+
+#### 17.5.10 第七轮删除：N3/N2 BPTT 网格与 dense-head / quality-head 屏中间 epoch（2026-10-25，63 个文件 + 2 个悬挂链接，32.91 GiB）
+
+触发原因：第五轮全库扫描（2026-10-25 07:11 UTC）后用户指令「先把第一档清了」。
+清理前 `/data` 已用 95%（可用 31 GB）。范围 = 已停止且结论已归档 run 的中间
+`epoch_<N>.pth`（best saved + last + 显式依赖口径）+ 2 个 smoke `iter_*.pth`；
+不动在跑 run（`fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024`，
+B-line chain 的 bptt1_postfix 亦排队中）。
+
+删除前复核：
+- 依赖重扫（主仓 + `/data/lurui/source/r4det_b403963_20261022` 新源码树 + 全部
+  `chain_*`/`queue_*`/`run_*` 脚本）：**无**变量式引用命中本轮目标 epoch；
+  `run_noigdr_n3_bptt{0,1}_24e_runtime_fast.sh` 仅检查目录非空 / `load_from=pretrained_tj4d.pth`
+  / ep24 存在性，不引用中间 epoch。
+- 保留集（best saved 均经时间序合并日志重算 + 四类构成项断言，全 OK）：
+  四个网格 run（N2 bptt1 postfix / N3 bptt1 / N3 bptt1 postfix / N3 bptt1
+  audit459f3f2）保留 `{ep6 best, ep24}`；armA 保留 `{ep16 best+6×config 引用,
+  ep21 受控停止}` 删 ep18；`mci_pred_24e_seed0` 保留 `{ep16, ep24}` 删 ep8；
+  dense-head 屏 6 run 与 quality-head 屏 4 run 保留各 best/last；
+  `gpmsf_formal24e_dense_bptt0_seed1`/`legacy_seed0`/`gpmsf_seed0` 删 ep1/ep1/ep2。
+- 显式排除（文档另有承诺）：`fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0` 与
+  `..._bptt0_postfix_matched24e_20261022` 的 ep12/14/16 是
+  `tools/audit_n3_prefix_bptt0_eval_replay.py` 的重放输入（第二档，12.8 GiB 待用户定）；
+  `box_query screen_cache`（21 GiB，正式线 fail-closed 基础设施）；
+  `tj4d_hypothesis_verifier_screen/cache`（3.8 GiB，零引用但待确认）；
+  两个 verifier 屏的 2.7 MB 迷你 epoch 文件（0.02 GiB，不值得动）。
+
+执行：manifest（大小/mtime_ns/nlink/类型/路径）
+`/data/lurui/work_dirs/cleanup_manifest_20261025_tier1.txt`，63 个文件
+**32.91 GiB**；`/proc/*/fd` 扫描确认无进程持有；Python `os.remove` 显式路径删除，
+未用通配。另按 17.5.9 惯例删除 2 个仅指向已删 iter 权重的悬挂 `latest.pth`
+（`dense_head_g_batch6_probe10_20261020_r1`、`dense_head_g_geomfix_smoke100_20261020_r2`）。
+
+删除后复验全部通过：19/19 目录只剩预定保留集合；所有 `latest.pth` 可解析；
+有界扫描（maxdepth 3）悬挂 **0** 个；`/data` 可用 **31 GB → 62 GB（95% → 89%）**，
+`work_dirs` 185 GB → 153 GB；在跑 B-line bptt0 与外部用户任务未受影响。
 
 ## 18. 论文最终报告口径（定稿）
 
@@ -2411,7 +2548,8 @@ posterior/prior std 与 seed0/seed1 一致，说明 KL0 在 seed2 上客观收�
    - 只有 seed0/seed1 两个 seed 提升，seed2 在 ep12-16 大降 4.03，增益完全不稳健。
 2. **超出「±0.3 灰区」**：KL0 平均下降 1.05（ep12-16），seed2 单项 −4.03，远大于 0.3 阈值。
 3. **落入「保留完整 RSSM」分支**：种子间方差把 KL0 的高分平均掉，且出现负信号，不能说明
-   KL/prior 梯度是可删除的冗余；相反，seed2 表明关闭 KL 会破坏后验状态跨帧的一致性。
+   KL/prior 梯度是可删除的冗余；seed2 的大幅回退与「关闭 KL 破坏后验状态跨帧一致性」的
+   机制解释相容，但当时未做逐帧隐状态探针，该解释属于推断而非已验证结论。
 
 **结论：保留完整 RSSM（含 KL/prior 梯度），不删除 KL。**
 
@@ -2791,7 +2929,7 @@ ep12-16 均值口径（基线 = `run10_headv2_multiseed/seed_0`，Δ = 本次 �
 | Overall | 38.39 | 37.79 | −0.60 | ≥ 38.89 | ❌ |
 
 ### 28.6b 后期阶段（ep17-24）
-- 未出现恢复：Overall 均值 37.32（ep17-24），Truck strict 均值 30.66，Cyclist loose 均值 41.35。
+- 未出现恢复：Overall 均值 37.32（ep17-24），Truck strict 均值 30.79，Cyclist loose 均值 41.46（勘误 2026-10-25：原文 30.66/41.35 为手抄误差，按 §28.5 表 ep17-24 重算）。
 - BEST Overall = ep16 的 38.74（仍低于基线平台 38.39 之后的 +0.35，未达目标 38.89）。
 - ep20 的 Truck strict 32.09 为全曲线最高，也印证 tower 对 Truck 确有增益；但 Cyclist loose
   始终在 39.8-43.6 之间徘徊，无法回到基线 48.63。
@@ -2810,7 +2948,7 @@ ep12-16 均值口径（基线 = `run10_headv2_multiseed/seed_0`，Δ = 本次 �
 
 3. **根因判断**：tower 仍以共享 BEV `x` 为输入，其参数梯度照样经 `truck_tower_conv` 反向回流
    进共享 BEV 特征。三次实验统一指向——**Truck 回归的改善总是抢占 Cyclist 所需的共享 BEV
-   特征容量，这是零和**，不是「残差 vs 替换」的结构差异能解决的。
+   特征容量，表现为零和**，不是「残差 vs 替换」的结构差异能解决的。
 
 4. **判定**：按预设分支，三轮 Truck 专属回归（residual / detach / 独立替换皆）不通过，
    **停止当前 Truck 回归路径实验**，不再补 seed1/2。
@@ -2987,7 +3125,7 @@ ep12–16 均值口径（基线 = `run10_headv2_multiseed/seed_0`，Δ = 本次 
    但 Cyc 仍重挫，说明损害不是梯度回流到共享 BEV 造成的，而是 **head 内共享 `conv_cls`/
    `conv_dir`/`conv_reg` 的正样本分配与容量在 anchor 层被 Ped 精修间接占用**，
    或 detach 只阻断了 BEV 梯度、未阻断 head 前端特征的竞争。
-4. **Car strict 被拖低 −2.18 且方差大（33.47–50.03）**，与 Cyc 一起把 Overall 打到
+4. **Car strict 被拖低 −2.18 且方差大（全曲线 25.53–50.03，ep5 后 36.98–50.03；勘误 2026-10-25：原文「33.47–50.03」误引了 Overall ep13 单点作下界）**，与 Cyc 一起把 Overall 打到
    35.60（−2.79）。Truck strict −0.80 属小幅负影响。
 5. **判定**：按预设分支，Ped 专属 7D box refinement（detach 版第一轮）不通过，
    **停止该单一路线，不再补 seed**。回收结论：Ped strict 不是「检测头回归容量不足」，
@@ -3003,6 +3141,10 @@ ep12–16 均值口径（基线 = `run10_headv2_multiseed/seed_0`，Δ = 本次 
 2. **回 clean full RSSM 复现**：若担心累积干扰，run10 已确认 38.39 可作对照（本轮基线
    与历史 clean 基线一致，主因果链仍然成立）。
 3. Car/Truck 分类塔拆法（26.6 已排除为首要，收益有限，暂不优先）。
+
+## 30. Pedestrian anchor 朝向加密 pedrot4（rotations 2→4，seed0；2026-09-06 启动）
+
+> 勘误 2026-10-25：本节大节标题原缺失（§29.13 后直接进入 30.1），现补齐；锚点引用不受影响。
 
 ### 30.1 实验设计（Pedestrian anchor 朝向 2→4，唯一变量）
 - 新配置：`configs/r4det/TJ4D-R4Det_motion_align_rssm_det3d_N4_2x4_24e_pretrained_v2_head_pedrot4.py`
@@ -3072,7 +3214,7 @@ ep12–16 均值口径（基线 = `run10_headv2_multiseed/seed_0`，Δ = 本次 
 | Pedestrian loose | 28.92 | 29.65 | +0.73 | ≥ 28.42 | ✅ |
 | Pedestrian strict | 0.22 | 0.161 | −0.06 | 稳定绝对提升 | ❌ |
 
-（ep17–24 末段 Overall 均值 37.65，Best 单点 = ep14 39.52 / ep17 38.76，均未突破标准；
+（ep17–24 末段 Overall 均值 37.59（勘误 2026-10-25：原文 37.65 为笔误，按 §30.4 表 8 轮重算 = 300.75/8），Best 单点 = ep14 39.52 / ep17 38.76，均未突破标准；
 Ped strict 全程 0.026–0.287 噪声带内，无任何一个 epoch 形成可重复提升。）
 
 ### 30.6 核心结论（rotation-only 不通过，第一轮闭环）
@@ -5093,7 +5235,7 @@ seed2：
   **+0.04**，**低于**主线 Run10 head-v2 的 released 最优 seed2 `40.8800`，更低于 KL0
   seed1 的 `41.0994`。
 - CycCls seed1 `39.7104` 低于 Run10 三 seed 中最低的 `39.8802`；CycCls seed2 `40.1627`
-  也低于 Run10 三 seed 的最低值之上不多，位于 Run10 分布下半区。
+  仅比该最低值高 +0.28，位于 Run10 分布下半区。
 - 按统一口径（comparison 用 ep12-16 固定窗口均值，全轮峰值只作为上限单列），`40.6350`
   落在 Run10 三 seed BEST 分布 `40.42 ± 0.51` 的一个标准差内，**不能算刷新历史最高**。
   主线（Run10 head-v2）历史最高单点仍是 seed2 ep14 `40.88`。
@@ -5241,7 +5383,7 @@ seed1/seed2 使用各自 seed 目录中的同名校验点与配置，分别调�
 
 | 指标 | 主线三 seed 均值 | 平均权重三 seed 均值 | Δ（平均权重 − 主线） | 判定 |
 |---|---:|---:|---:|---|
-| Overall 3D moderate | 40.42 | **40.5152** | +0.0919 | 达到主线水平 |
+| Overall 3D moderate | 40.42 | **40.5152** | +0.0927（按三 seed 精确峰值均值 40.4225 复算；原文 +0.0919，差 0.0008，方向不变） | 达到主线水平 |
 | Overall BEV moderate | 48.56 | **48.9652** | **+0.4052** | 稳定提升 ≥ 0.3 |
 | Car strict | 49.60 | 49.2541 | −0.3526 | 未下降超过 1.0 |
 | Cyclist loose | 49.97 | 49.2641 | −0.7093 | 未下降超过 1.0 |
@@ -5250,7 +5392,7 @@ seed1/seed2 使用各自 seed 目录中的同名校验点与配置，分别调�
 
 BEV 的逐 seed 配对差为 `+0.4572 / +0.0172 / +0.7413`，均值 `+0.4052`、std `0.3648`。
 虽然 seed1 只有 `+0.0172`，但三项均为正，且三 seed 均值为正，因此按「Overall/BEV 至少一项
-稳定提升 ≥ 0.3」判定 BEV 通过。Overall 的逐 seed 配对差均值为 `+0.0919`、std `0.5074`，
+稳定提升 ≥ 0.3」判定 BEV 通过。Overall 的逐 seed 配对差均值为 `+0.0927`（= 40.5152 − 三 seed 精确峰值均值 40.4225；原文 +0.0919 为笔误）、std `0.5074`，
 没有达到 0.3 提升阈值；其作用是把三 seed 均值维持在主线 BEST 水平之上。
 
 ### 45.3 通过标准核对
@@ -5260,7 +5402,7 @@ BEV 的逐 seed 配对差为 `+0.4572 / +0.0172 / +0.7413`，均值 `+0.4052`、
 | 三 seed Overall 全轮峰值口径均值 ≥ 40.42 | 40.5152 | ✅ |
 | seed 间标准差不高于 0.51 | 0.4410 | ✅ |
 | 四个类别三 seed 均值任一不得下降超过 1.0 | Car −0.3526、Cyc −0.7093、Ped +1.1247、Truck +0.3080 | ✅ |
-| Overall/BEV 至少一项稳定提升 ≥ 0.3 | Overall +0.0919；BEV +0.4052 | ✅ BEV |
+| Overall/BEV 至少一项稳定提升 ≥ 0.3 | Overall +0.0927；BEV +0.4052 | ✅ BEV |
 
 ### 45.4 结论
 
@@ -6546,7 +6688,7 @@ flatten 后相对 `normal` 的 L2 ratio。
 - 配置：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`
 - checkpoint：`/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/epoch_14.pth`
 - 选用 ep14 原因：该 run 的 ep16 权重已在历史清理中删除；ep14 是本 run 的全轮峰值
-  **41.0157 @ep14**，也是 best saved，适合作为冻结诊断权重。
+  **40.3853 @ep14**（勘误 2026-10-25：原文 41.0157 为笔误，已按该 run 日志与 §47.2 核实），也是 best saved，适合作为冻结诊断权重。
 - 样本：validation 索引 `[3, 4, 5, 6]`，四条序列单样本重放；shuffle 源采用
   `--shuffle-offset 0` 的循环下一样本。
 - 运行环境：物理 GPU 5，2026-09-25 09:31 UTC；JSON 输出
@@ -7272,6 +7414,10 @@ recon `1.1714 → 0.6420`（−45%），future `1.0388 → 0.9239`（−11%）�
 
 #### 52.4.3 第 3 道：ep6 → ep13 正式训练与冻结反事实诊断（结果：门控未过）
 
+> 勘误 2026-10-25：本小节以下所有五级子标题误编号为 `51.4.3.x`（应为 `52.4.3.x`），正文
+> 内部引用（如「51.4.3.5 已证」）随之沿用错号；为避免破坏既有锚点引用，保留原编号不改，
+> 读者请按 `51.4.3.x ≡ 52.4.3.x` 理解。
+
 run：`lowdim_z_recon_ht_3x2x2_24e_seed0`
 work_dir：`/data/lurui/work_dirs/lowdim_z_recon_ht_3x2x2_24e_seed0`
 config：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_lowdim_z.py`
@@ -7897,8 +8043,8 @@ raw KL                有界
 
 | 组 | zero_z head | **shuffle_z head** | prior_only head | 门槛 ≥1% |
 |---|---:|---:|---:|---|
-| 1 l2+small | 5.98e-4 | **2.77e-5** | 2.57e-4 | 未过（差 36 倍） |
-| 2 raw+small | 6.95e-4 | **2.50e-5** | 1.87e-4 | 未过（差 40 倍） |
+| 1 l2+small | 5.98e-4 | **2.77e-5** | 2.57e-4 | 未过（差 361 倍；勘误 2026-10-25：原文「36 倍」少一个数量级） |
+| 2 raw+small | 6.95e-4 | **2.50e-5** | 1.87e-4 | 未过（差 400 倍；勘误 2026-10-25：原文「40 倍」少一个数量级） |
 | 3 l2+xavier | 6.21e-3 | **2.79e-4** | 2.44e-3 | 未过（差 36 倍） |
 | 4 raw+xavier | 7.04e-3 | **3.14e-4** | 2.04e-3 | 未过（差 32 倍） |
 
@@ -8292,7 +8438,8 @@ head L2 为「干预后 head 输出相对 normal 的 L2 变化 / normal head 范
 三点必须分开读，否则会得出互相矛盾的结论：
 
 1. **绝对量级大幅上升（好）**：`shuffle_z` head 从 3e-4–4e-4 提升到 **7.3e-3–1.1e-2**，
-   约 **20–25 倍**；`zero_z` 从 ~4.5e-3 提升到 ~1.6e-1，约 **35 倍**。
+   逐窗计算为 18.5×/18.5×/37.1×（`[1800..1803]` 窗口 37 倍为最大；勘误 2026-10-25：原文
+   「约 20–25 倍」低估了 `[1800..1803]` 窗口）；`zero_z` 从 ~4.5e-3 提升到 ~1.6e-1，约 **35 倍**。
    按用户给的 ep6 继续门槛（`shuffle_z` head ≥ 0.2%），**三窗口全部通过**
    （0.73%、0.73%、1.09%），且窗口间呈同一量级。最严格的论文最终门槛（≥2%）
    仍差约 **2 倍**（最好窗口 1.09%）。
@@ -8346,7 +8493,7 @@ head L2 为「干预后 head 输出相对 normal 的 L2 变化 / normal head 范
    与不同代码版本基线的对照，且三 seed 基线在 ep12-16 的标准差本身就有 1.35 点，
    0.53 点的超阈不能当作强证伪。真正可靠的结论要等 `z_prev` 消融与更长窗口。
 2. **机制：三个正向变化都是真的。** `innovation` 43.51% > `e_pooled` 25.66%；
-   `delta_mu` 39.32%；ep6 `shuffle_z` head 0.73%–1.09%，比 450 iter 高 20–25 倍且
+   `delta_mu` 39.32%；ep6 `shuffle_z` head 0.73%–1.09%，比 450 iter 逐窗高 18.5×/18.5×/37.1× 且
    三窗口一致，已越过用户给的 ep6 继续门槛 0.2%。这支持「Kalman 式 predict-correct
    让 posterior 结构上更合理」这一动机。
 3. **机制：判别性比例没有同步改善。** `shuffle/zero` 比值回落到 0.041–0.071，
@@ -11044,7 +11191,7 @@ RMS 与依赖方向：
 | 0 | 40.1242 ± 0.8614 | 39.2809 | **+0.8434** | 41.4160 @ ep16 |
 | 1 | 39.4122 ± 0.8133 | 41.9185 | **−2.5063** | 42.7727 @ ep6 |
 | 2 | 40.0222 ± 0.8788 | 40.1207 | **−0.0985** | 41.3163 @ ep12 |
-| **三 seed 平均** | **39.8529 ± 0.4178**（seed 间） | **40.4400 ± 1.3475** | **−0.5872 ± 1.4105** | 41.8342（均值） |
+| **三 seed 平均** | **39.8529 ± 0.3850**（seed 间样本 std；勘误 2026-10-25：原文 0.4178 与样本/总体两口径均不符，按三值 40.1242/39.4122/40.0222 重算样本 std=0.3850、总体 std=0.3144） | **40.4400 ± 1.3475** | **−0.5872 ± 1.4105**（此 std 为总体口径，与表中各行「±」的样本 std 口径不同，引用时须注明） | 41.8350（均值；勘误 2026-10-25：原文 41.8342 为计算误差） |
 
 复现命令：`python3 me_rssm/sanity/mai_threeseed_verdict.py`（只读，重新从三对
 run 日志推导，输出与上表逐位一致）。
@@ -11272,7 +11419,7 @@ python3 tools/summarize_run.py $WD --window 12-16
 | 组 | 区间均值（seed 间） | 配对 ΔAP | 全轮峰值（seed 间均值） |
 |---|---:|---:|---:|
 | `no2d_igdr` 三 seed 基线 | **40.4400 ± 1.3475** | — | **41.8296 ± 1.3843** |
-| MAI 三 seed | 39.8529 ± 0.4178 | **−0.5872 ± 1.4105** | 41.8342 |
+| MAI 三 seed | 39.8529 ± 0.3850 | **−0.5872 ± 1.4105** | 41.8350 |
 | 完整 18e seed0 | 39.7896（ep14-18，单 seed） | — | 40.3094 @ ep16 |
 
 ### 67.2 三条必须同时写出的结论
@@ -25298,11 +25445,14 @@ both当前n=2收益约+0.5026，Truck仍退；当前不支持直接长训。尚�
 
 ## 121. Box-query v1官方匹配/分量/可达目标离线审计（2026-10-18）
 
-## 结论与边界
+> 勘误 2026-10-25：本节内部的「结论与边界 / 运行与复现事实 / 1–5 / 证据排序与下一步」
+> 原误写为 `## ` 大节标题，已降为 `### ` 子节标题。
+
+### 结论与边界
 **当前v1仍不转长训。已定位到“优化的框/参数误差与决定AP的检测成功不一致”，且Truck的垂直修正是稳定的有害读出分量；没有证据支持盲换Transformer或继续调quality阈值。**
 这定位了可检验的失败机制，不等于已经证明某个新损失会涨+2。数据规模/泛化与目标设计的训练期净作用仍需受控短筛，不能由推理分量拆解替代。
 
-## 运行与复现事实
+### 运行与复现事实
 - 主入口`tools/audit_box_query_screen.py`，补充`tools/audit_box_query_components.py`与`tools/audit_box_query_targets.py`；8项纯CPU回归通过。
 - 原始产物`/data/lurui/work_dirs/box_query_v1_offline_audit_20261018`；主审计147.7529秒，五轮z/尺寸补充82.4370秒，target可达性5.9528秒，计算合计约236.1秒。
 - 没有构建detector、没有source前向、没有optimizer更新；GPU6仅官方IoU核、112帧缓存reader inference与纯框几何。未占用GPU0/1/2/4。
@@ -25313,7 +25463,7 @@ both当前n=2收益约+0.5026，Truck仍退；当前不支持直接长训。尚�
 - 0.25仅为诊断主工作点，0.10/0.50为敏感性；没有在val上选择部署阈值、重排分数或报告新模型性能。
 - 统一主性能摘要沿用§120.14：both/geometry S_ep12–16 n=5均值42.63556（+0.50676），全轮峰值42.8200@S_ep12；best saved同点。image均值42.65328（+0.52448），全轮峰值/best saved42.8400@S_ep12。本任务无新训练epoch/新模型val。
 
-## 1. 官方转换重新过滤候选，但不是足以修复主要损失的单点原因
+### 1. 官方转换重新过滤候选，但不是足以修复主要损失的单点原因
 `TJ4D-kitti_dataset.py:664–671`会用投影bbox与点云中心范围重新过滤。raw reader固定slot/score不等于最终KITTI评测候选集合固定。
 候选通过不变name/score/yaw及LiDAR xy定位；真实同分同yaw碰撞用xy消歧，不按分数盲目一对一。
 fixed-membership诊断：恢复原source评测集合，共有slot使用修正几何、被过滤slot回退source、新增slot不进入。它包含回退，不是纯过滤开关的严格因果分解，也不是新模型成绩。
@@ -25327,7 +25477,7 @@ fixed-membership诊断：恢复原source评测集合，共有slot使用修正几
 
 恢复后两臂Truck仍低于source；both的Truck只回升约0.08777，折算Overall约0.02194，不能靠过滤修复达到+2。
 
-## 2. 官方匹配确认：损伤决定分数工作点的Truck，而不仅是代理统计不美观
+### 2. 官方匹配确认：损伤决定分数工作点的Truck，而不仅是代理统计不美观
 下面是五轮每轮等权计数均值，不是五倍独立GT：
 
 |臂|类|score≥|修复TP/轮|损伤TP/轮|净TP/轮|净FP/轮|损伤中被过滤/轮|
@@ -25375,7 +25525,7 @@ score≥0.25时both Truck每轮损伤20.0、修复11.4，净TP−8.6；损伤中
 
 所有阈值/逐epoch/逐GT损伤与修复事件、完整PR score网格/counts均保留report.json；不把单工作点TP净增直接换算成AP。
 
-## 3. 五轮分量拆解：Car收益主要来自z；Truck的z修正10/10读出均退化
+### 3. 五轮分量拆解：Car收益主要来自z；Truck的z修正10/10读出均退化
 固定source评测集合，并将同一已训练模型的修正拆成物理centre-z与尺寸；只变尺寸时同步移动bottom-z以保持原centre-z，不把h变化误当z变化。
 这是推理侧分量/组合诊断，**不是训练期matched ablation，也不是严格数学上界**。
 
@@ -25397,7 +25547,7 @@ score≥0.25时both Truck每轮损伤20.0、修复11.4，净TP−8.6；损伤中
 image的Car仅z窗口收益+2.62292、Truck仅z−0.40293；both分别+2.42993/−0.71068。尺寸单独总体小且部分轮次负，不支持简单归因“全部都是尺寸坏”。
 即便事后组合image Car仅z与Truck仅dims，按四类平均口径也约+0.67495 Overall，不能当成达到+2的新方案；不花额外全量评测包装这种开关收益。
 
-## 4. Train-calibration：大量代理修复落在极低分框上
+### 4. Train-calibration：大量代理修复落在极低分框上
 以下仅112帧train-calibration、S_ep16、候选best-IoU代理，不是官方逐GT AP；与val归因分开。
 
 |臂|类|修复候选数|修复中score<0.01|修复中score<0.1|修复中score≥0.25|损伤候选数|
@@ -25410,7 +25560,7 @@ image的Car仅z窗口收益+2.62292、Truck仅z−0.40293；both分别+2.42993/�
 例如both Truck修复22个候选，全部score<0.1，20个<0.01；Car修复171个中166个<0.1、仅1个≥0.25。数量级上的“修复很多”不能证明AP关键候选改善。
 现有quality在repair-vs-damage代理上的AUC高（image Car/Truck约0.913/0.909，both约0.919/0.948），但它可能分离的是极低分大修复与较高分小损伤。只有9–16个损伤候选/类/臂且非官方匹配，没有独立测试；这不推翻已有val quality读出较差的证据，不据此调阈值。
 
-## 5. 精确复核原训练目标：数量与可达性错位有实证
+### 5. 精确复核原训练目标：数量与可达性错位有实证
 保留v1同类BEV IoU≥0.15分配、SmoothL1四维target_code、三层总输出bounds[1,0.7,0.7,0.7]。未运行source或reader。
 
 |类|正候选数|score<0.1|超任一输出bound|超界(z,w,l,h)|完美GT属性仍IoU≤0.5|bounded GT属性仍IoU≤0.5|原TP|原TP按GT属性变坏|
@@ -25423,7 +25573,7 @@ image的Car仅z窗口收益+2.62292、Truck仅z−0.40293；both分别+2.42993/�
 - 正候选数量中低分<0.1分别73.81%/67.11%；按原“每frame/每class均值”结构计算其候选权重份额约59.19%/55.99%。这不是梯度范数占比，未测梯度贡献，不能混淆。
 - 校准原TP共Car171/Truck113，同类BEV分配与best-3D GT不一致均0；完美GT属性让原TP跨到错误侧也均0。因此不能把已正确框的学习性损伤简单归咎于“这些框被配错GT”或“正确GT target必然破坏它们”。泛化、共享参数与目标预算分配仍需训练期对照区分。
 
-## 证据排序与下一步（没有新训练）
+### 证据排序与下一步（没有新训练）
 1. **已确认的失败表现**：AP工作点Truck TP净损失；z分量两臂五轮都负；保护现有正确框失败。过滤只解释小部分。
 2. **有代码+数据支持的设计缺陷**：目标包含超bound值；一大批训练正候选即使到GT属性目标仍不是成功检测；大量候选/代理修复分数极低。它们与fixed-score/fixed-xy-yaw约束不匹配。
 3. **尚未证明的因果链**：上述目标预算错位是否足以造成当前AP损失、修掉后能否达到+2；不能宣称已经找到必涨方案，也不能断言样本量不是问题。
@@ -28636,7 +28786,12 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 
 - **问题**：2e Q-only 已在 seed0/seed1 分别得到 Overall 3D moderate `+0.4549/+0.4520`（两 seed 等权 `+0.4535`）。本轮检验把训练配方从 2e 延到 4e 后，固定 ep4 endpoint 的收益和 epoch 3/4 持续性是否仍满足预注册门。
 - **唯一变量**：训练预算/配方 `max_epochs 2 → 4`，cosine schedule 跨四轮衰减；seed 仍为 0。2e/4e config 逐行 diff 仅该赋值不同（4e config SHA256 `df692eaab384ce0e72f460dff2d039a9fb45bbfba55b69b7ca240c2f960177b3`）。
-- **不是续训**：本轮从 producer 重新按 4e cosine recipe 训练，不是从 2e checkpoint 无损续训；早期轨迹不应与 2e 逐点相同。
+- **不是续训**：本轮从 producer 重新按 4e cosine recipe 训练，不是从 2e checkpoint 无损续训。
+  勘误 2026-10-25：原文写「早期轨迹不应与 2e 逐点相同」不准确——该 config 的 CosineAnnealing
+  LR 按 epoch 步进，epoch 1 全程处于峰值 lr=5e-4，与 2e recipe 完全相同，因此 **ep1 的
+  loss/grad 统计与 81 项 val AP 与 2e run（§154）逐位一致是预期行为**（已对两份 log.json
+  核验：ep1 81/81 相同、lr 均恒为 5e-4）；两臂从 ep2 起分叉（4e lr 序列 5e-4/4.3e-4/
+  2.5e-4/7e-5，2e 为 5e-4/2.5e-4），§156.3 表中 ep2–4 的差异即来源于此。
 - **固定 provenance**：producer 仍为 corrected-dataflow N3/BPTT0 `epoch_18.pth`，SHA256 `dcbbd876afbd826fcb8c924640aff6b5283eb66f2b0eef3df4ffd854c1888129`；producer source `b403963099c1f092c95182bc72bbdde9c85e83f1`，最终数据流修复祖先 `a502959`。预注册 SHA256 `c8348860d29662ee676327d2ca0bd8a64e043f735d7feadfa0ba29c183c9480d`，launch commit `b66d617485699d8dbd959dfcf4adfacf2fc0335f`。
 - **训练范围**：只训练 `pts_bbox_head.conv_iou.weight/.bias`（12,336 参数）；backbone、fusion、RSSM、框回归、分类与 producer 特征全部冻结。
 
@@ -28854,3 +29009,130 @@ Overall 的四类构成项逐 epoch（Car/Truck 为 strict，Ped/Cyc 为 loose�
 - **结论：PASS**。Q 已可在完整 N3/BPTT0 training path 中安全启用 100 iterations；训练目标/梯度、fresh Q checkpoint、Q-off exact parity 和 Q-on pre-topK/NMS deployment 均通过。该 PASS 不授权直接把 Q 加到主线，也不构成 AP 或收敛证据。
 - **下一步**：只能另行预注册 matched full-detector comparison，并等待当前 N3/N4 主线选择明确后决定对照臂；不得自动延长本 run，也不能把本 checkpoint 当性能模型。
 - **证据**：`docs/evidence/q_integration_preflight_n3_bptt0_100it_20261025.json`（SHA256 `c2abb5682d8910adcbaaf44a9201b22467e0636801ceaa7ec1c4b6317ee1cfeb`）。
+
+## 159. TJ4D 导出+评估链 GT 往返自检：3D/BEV 无损（达 102.5 理论上限），2D 投影口径存在系统天花板差（2026-10-25，GPU4 只读审计）
+
+- **目的**：把"数据流代码审查未发现影响 AP 的问题"升级为可证伪的端到端证据。将 val GT 4 类框直接当作"完美预测"灌入真实导出与评估链，若链路几何无损则 AP 应达理论上限；任何系统性短缺都可定位为链路损坏或已知合法过滤。
+- **方法**：`tools/verify_gt_roundtrip_eval.py`。Layer A 把 `info['annos']` 原样加 `score=1` 直接送 `kitti_eval`（只测 eval 内核：IoU/匹配/难度/41 点 AP40）；Layer B 先经 `CameraInstance3DBoxes.convert_to(LIDAR)`（legacy 分支，与主训练 `tools/train_vod.py` 相同）→ `TJ4DDataset.convert_valid_bboxes`（真实 2D 相交 + `pcd_limit_range=[0,-40,-3,70.4,40,0]` 中心过滤）→ `bbox2result_kitti` → `kitti_eval`。val 2040 帧、GT 框共 9081 个（非 4 类 164 个预先剔除，评估本就忽略）。
+- **运行事实**：GPU4 空闲时只读运行；`training_old_version.use_old_version()` 在 import 前置位（入口契约）。无训练、无 checkpoint。
+- **记录口径**：本节是评估链自检审计，不是训练 run；区间均值、全轮峰值、best saved 均不适用。
+- **结果 Layer A（eval 内核）**：全部 81 项 AP = **102.5000**（含 Overall 3D/BEV/2D moderate、四类全部 strict/loose × easy/moderate/hard）。102.5 是本实现 41 点求和除以 40 的已知上限（41/40×100），即**内核对完美输入零损耗、零几何漂移**。
+- **结果 Layer B（完整导出链）**：
+  - 3D/BEV：Car/Truck moderate strict 与 Ped/Cyc moderate loose = 102.5（上限），Ped/Cyc = 100.0；**Overall 3D/BEV moderate = 101.25 = mean(100, 100, 102.5, 102.5)**，短缺精确等于被两个合法过滤剔除的 GT（LiDAR 中心 z∉[-3,0] 共 72 个 + 2D bbox 不与图像相交者，合计 495 框），归因封闭，无几何误差成分。
+  - 2D：Overall 2D moderate 89.57，最差 Truck 2D easy strict 62.21。原因是**口径差**：det 的 2D 框由 3D 框角点投影而来（`points_cam2img`），而 GT 2D 框是标注框；两者对长目标/贴边目标的包络不一致，且近平面后方角点投影会产生翻转框。这是"由 3D 投影导出 2D AP"这一口径的固有天花板，对所有臂同等作用，不破坏内部可比性；3D/BEV 完美证明相机系几何本身无损。
+- **结论**：**主指标（3D moderate）与 BEV 的导出+评估链端到端无损**；2D 指标存在投影口径的系统天花板差，解读 2D 数字（尤其与他文对比）时需注明。结合本轮逐文件数据流审查（管线 17 变换、序列打包、collate、前向、监督、decode/NMS、导出、eval 内核、Box3D 双分支实证），当前 TJ4D 主线数据流没有发现会影响已记录 AP 的活性错误。
+- **边界**：本自检覆盖评估/导出侧端到端与训练侧的代码级审查；训练侧未做同类注入式端到端验证（需训练运行）；Box3D 分支入口契约（任何脚本 import 前必须 `use_old_version()`）仍是持续风险，见 §ec2d07e 事故与工具头部注释。
+- **证据**：复跑命令 `CUDA_VISIBLE_DEVICES=4 PYTHONPATH=. python tools/verify_gt_roundtrip_eval.py`（GPU4，约 1 分钟）；脚本随仓库保存。
+
+## 160. Drop-Pred 12e 机制筛查启动：观测丢弃 + KL 平衡 + innovation 预测 bundle——prior 预测能力激活尝试（2026-10-25，GPU4，进行中）
+
+> 预注册：`docs/drop_pred_screen_prereg_20261025.md`（看任何结果前冻结）。本节为启动记录，
+> 逐 epoch 曲线与机制判决待完成后补。
+
+### 160.1 问题与动机（§107 机制线延伸）
+
+§107 探针已量化现役 prior 不是预测器（next_frame cal_r2 0.4917 vs persistence 0.5553，
+win 0.44）；arm P 判负（§107.8）、BalancedPredictive v1/v2（§116/§135）、MCI-Pred（§136）
+均未穿机制门。共同根因：训练中从不出现"无观测也要出 latent/出框"的时刻，prior 从不
+load-bearing。本轮把预测变成必经之路：训练时逐 (sample, frame) 以 p=0.25 丢弃观测，
+dropped 帧走 prior、检测/重建损失照常施加。
+
+### 160.2 配置与唯一变量（bundle，三项联动）
+
+- **新增融合类** `ObsDropPredictiveRSSMFusion`（`me_rssm/drop_pred_rssm.py`，
+  SHA256 `e92fe3f5…90a12`，唯一 runtime 新代码；`mmdet3d/` 树零改动）：
+  1. 观测丢弃 p=0.25（仅训练；dropped 样本 z 取 prior、KL 种群剔除、latent 目标记 0，
+     只吃任务损失；eval 永不丢弃，§107 探针路径不变）；
+  2. KL 平衡 `L_dyn=KL(sg(q)‖p)×1.0 + L_rep=KL(q‖sg(p))×0.1`，逐元素 free bits **0.5** nat
+     （主线实测 kl_raw ~0.4–0.6，floor 放在分布中心，目标 clamped_ratio 30–70%）；
+  3. innovation 预测 `g(h_t,mu_p)→e_{t+1}−sg(e_t)`，smooth_l1，`pred_weight=1.0`
+     （去 ~82% 公共模，§104.37.5）。
+- **日程**：`custom_hooks=[]`（无 KLScaleSchedulerHook，kl_scale 恒 1.0——§107.9 相位诊断：
+  L_dyn stop-grad 下 ramp 理据失效）；12e cosine（lr 1.5e-4 AdamW 峰沿 12e 退火）；
+  `rssm_bptt_steps=1` 显式；bs2×GA2 单卡。
+- config：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_drop_pred.py`
+  SHA256 `badc2aa2…fae63`；单元测试 `me_rssm/sanity/test_drop_pred_rssm.py`
+  （12 passed，覆盖 drop 路由/posterior 梯度阻断/KL 种群/innovation 目标数学校验/eval 不丢）。
+- 三项为 bundle：只回答"联合配方能否激活 prior 预测"，不能归因单项；拆消融须另立预注册。
+
+### 160.3 运行事实
+
+- **冒烟（S0）**：100-iter IterBasedRunner（`me_rssm/sanity/drop_pred_smoke_100iter.py`），
+  GPU4，receipt `completed / exit 0 / detect_anomaly_effective=false`。iter 50 关键读数：
+  `stat_obs_drop_frac=0.215`（目标 0.25）、**`stat_clamped_ratio=0.498`**（蒸馏通道激活率
+  落在预注册 30–70% 带内；对照主线 99.5% 压死）、`stat_pred_loss=0.1388` 在学、
+  grad_norm 24.7（clip 35 内）、显存 20.2 GB、~1.39 s/iter。
+- **正式 12e**：watchdog `me_rssm/sanity/watch_drop_pred_12e.sh`（仅管本 work_dir/GPU4，
+  ≤8 次重启，`--resume-from` 最新 epoch），2026-10-25 15:26:52 UTC 启动，seed 0
+  deterministic，anomaly off，`data.workers_per_gpu=1`。启动前 GPU4 确认空闲（7 MiB）。
+- work_dir：`/data/lurui/work_dirs/drop_pred_12e_screen_seed0_20261025`；eta ≈ 25 h（含每轮
+  2040 帧 val，numba-jit eval `af4079a3…`）。
+- 与 GPU5/6/7 的 N4 B1/B2 链（§157 后续）完全独立，进程模式互不匹配。
+
+### 160.4 预登记门（冻结摘要）
+
+- **机制门（PRIMARY）**：§107 探针 @ **ep4/ep8/ep12**（ep8 主判点，128 序列 64/64 互斥校准），
+  next_frame frame2 prior `cal_r2` > `posterior_now` + 0.02 且逐元素 win > 0.55、two_step
+  不反转 → PASS（授权拆消融/补 seed/三卡 24e matched 设计）；gap 缩小 ≥50% → PARTIAL
+  （先归因，只许单项修改）；否则 FAIL（归因不扫参）。
+- **训练健康门**：`stat_obs_drop_frac ∈ [0.20,0.30]`、loss/grad_norm 无发散、81 项 AP 有限。
+- **AP 口径**：单卡 12e BN/有效 batch 与三卡 24e 主线不同，**AP 不与主线横比**（§116 口径），
+  逐 epoch Overall+四类曲线照记；§135 教训内建——probe 缺失判 UNRESOLVED，禁以训练损失代判。
+- **边界**：单 seed 单卡结论不进论文主表；机制门未过不得写"学会预测"。
+
+### 160.5 状态
+
+进行中。逐 epoch 曲线、探针 JSON（`docs/evidence/drop_pred_prior_prediction_ep{4,8,12}.json`）、
+机制判决待完成后按口径补记。
+
+## 161. SWA 权重平均 pilot：两个平均窗口均低于对照单点，负结果（2026-10-24，GPU4 只读评估）
+
+> 补记说明（2026-10-25）：本节实验完成于 2026-10-24，此前未入账；数字均从工件
+> （eval log / .pth meta / supervisor log）重新核验后写入。
+
+### 任务与唯一变量
+
+- **问题**：对 corrected-dataflow N3/BPTT0 matched 24e seed0 主线（§150–151 的
+  `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`）做 uniform 权重空间平均
+  （SWA），检验能否超过 best saved 单点。这是纯推理侧反事实，**不训练、不改源码**。
+- 对照：producer `epoch_18.pth`（训练内 val best saved `41.3900 @ ep18`，§154）。
+- 两个 SWA 臂（`tools/swa_average_checkpoints.py`，均匀平均全部 float 张量，非 float
+  tensor 取最后一个 checkpoint 的值；该工具截至本节写入仍未提交 git）：
+  - `swa_ep14_18` = ep14/16/18 三个偶数 checkpoint 平均（.pth meta epoch=18）；
+  - `swa_ep12_24` = ep12–24 七个偶数 checkpoint 平均（meta epoch=24）。
+- 评估：GPU4、`test_vod.py`、封存快照 `b403963`、同 config/val/evaluator，各 2040 帧；
+  `run_swa_evals.sh` 顺序执行 control→swa_ep12_24→swa_ep14_18，supervisor 记录
+  2026-10-24T12:07–12:21Z 全部 rc=0。
+
+### 结果（独立 replay 口径）
+
+| 臂 | Overall 3D moderate | Δ vs control | Car strict | Truck strict | Ped loose | Cyc loose |
+|---|---:|---:|---:|---:|---:|---:|
+| control ep18（replay） | **41.3955** | — | 53.7818 | 32.4726 | 29.0460 | 50.2814 |
+| swa_ep14_18 | 40.9758 | −0.4197 | 55.1277 | 30.1079 | 28.4257 | 50.2417 |
+| swa_ep12_24 | 40.4245 | −0.9710 | 54.3825 | 30.9759 | 27.9891 | 48.3503 |
+
+- 四类等权回算与 Overall 逐位一致（如 control (53.7818+32.4726+29.0460+50.2814)/4=41.3955）。
+- control replay `41.3955` 与训练内 val `41.3900` 差 +0.0055，与 §150.6 已记录的
+  「训练内 val 与最终代码 replay 存在 ~0.005–0.075 小差异」现象一致，不影响配对结论
+  （本节全部用同协议 replay 值对照）。
+- 结构读数：SWA 的 Car strict 反而升高（+1.35/+0.60），损失集中在 Truck（−2.36/−1.50）、
+  Cyc loose（−0.04/−1.93）与 Ped loose；平均窗口越长（ep12–24）退化越大。
+
+### BN 重校准对照：未完成，不构成结论
+
+- 计划用 `tools/bn_recalibrate_checkpoint.py`（未提交）对 control 与 swa_ep12_24 做 BN
+  统计重校准后再评估（`run_bn_recalib.sh`）。实际：`control_ep18_bnrecal.pth` 已生成
+  （recalib rc=0），但其 eval 日志中 **没有任何 KITTI 指标输出**（止于模型构建日志），
+  `swa_ep12_24_bnrecal.pth` 未生成。该对照线中断，**本节不对 BN-recal 做任何方向性表述**。
+
+### 统一口径与结论
+
+- **区间均值：不适用**（单 checkpoint 推理反事实，无训练 epoch 窗口）。**全轮峰值：不适用**
+  （无新训练曲线；control 的 41.3955 只是输入标识）。**best saved：不适用。**
+- **结论：SWA 在该主线上为负结果。** 两个平均窗口均低于对照单点（−0.42 / −0.97），
+  且逐类呈 Car↑/Truck↓ 的重排而非整体压缩；不把 SWA 纳入主线或论文方案，不再扩窗口扫参。
+  负结果归因边界：本节只测 uniform 平均 + 原 BN 统计；BN 重校准路径未完成，不能据此
+  排除「SWA+BN-recal」组合，但也没有任何证据支持它。
+- 证据：`/data/lurui/work_dirs/swa_pilot_n3_bptt0_postfix_20261024/`（两份 swa .pth、
+  三份 eval log、pts_bbox.pkl、supervisor/recalib 日志、artifact_sha256.txt）。
