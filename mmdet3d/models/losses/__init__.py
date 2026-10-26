@@ -5,6 +5,7 @@ from .chamfer_distance import ChamferDistance, chamfer_distance
 from .multibin_loss import MultiBinLoss
 from .paconv_regularization_loss import PAConvRegularizationLoss
 from .rotated_iou_loss import RotatedIoU3DLoss
+from .rotated_iou_loss_lidar import RotatedIoU3DLossLidar
 from .uncertain_smooth_l1_loss import UncertainL1Loss, UncertainSmoothL1Loss
 from .unidistill_loss import UniDistillLoss
 from .pkd_loss import PKDLoss
@@ -14,5 +15,6 @@ __all__ = [
     'FocalLoss', 'SmoothL1Loss', 'binary_cross_entropy', 'ChamferDistance',
     'chamfer_distance', 'axis_aligned_iou_loss', 'AxisAlignedIoULoss',
     'PAConvRegularizationLoss', 'UncertainL1Loss', 'UncertainSmoothL1Loss',
-    'MultiBinLoss', 'RotatedIoU3DLoss','SigmoidRankingLoss'
+    'MultiBinLoss', 'RotatedIoU3DLoss','SigmoidRankingLoss',
+    'RotatedIoU3DLossLidar'
 ]

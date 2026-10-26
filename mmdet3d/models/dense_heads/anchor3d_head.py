@@ -827,11 +827,15 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 with torch.no_grad():
                     decoded_target = self.bbox_coder.decode(
                         pos_anchors, raw_pos_bbox_targets)
+                bbox3d_kwargs = {}
+                if getattr(self.loss_bbox3d, 'needs_labels', False):
+                    bbox3d_kwargs['labels'] = labels[pos_inds]
                 loss_bbox3d = self.loss_bbox3d(
                     decoded_pos[:, :7],
                     decoded_target[:, :7].detach(),
                     pos_bbox_weights,
-                    avg_factor=num_total_samples)
+                    avg_factor=num_total_samples,
+                    **bbox3d_kwargs)
 
             # direction classification loss
             loss_dir = None
