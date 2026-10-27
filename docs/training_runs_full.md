@@ -72,12 +72,19 @@
 | 五 | 低维/机制探针与 MAI/MCI 时代 | 09-25–10-13 | §49–90 | z_t 因果诊断、低维 latent、路线 A/B/C、MAI 三 seed 持平、MCI 立项；候选 A/A2-R/C1/F1 **门控全败**；确立「450iter/ep6 机制门 + AP 止损」双门制度 |
 | 六 | GP-MSF 结构线 | 10-13–10-18 | §91–110 | 七方向审查→GP-MSF 实现与修复（entrypoint/runpy 根因、numba eval 29×）；formal 24e armA（ep16=42.1288，成为后续全部只读诊断的 source）；§107 prior 探针判 PRIOR_BELOW_PERSISTENCE |
 | 七 | 评测协议与候选/后处理审计风暴 | 10-17–10-20 | §111–137 | seed 噪声零假设（窗口有效样本仅 1.3–1.5）；OCGR/box-query 负结果；pre-NMS 全链审计（raw→topK 为最大候选损失 1551 GT；topK 预算非杠杆 ±0.03；legacy quality 重排负）；3D 质量监督修复落地 |
-| 八 | 数据流修复定稿、matched 基线与 Q/预测双线 | 10-20–10-25（进行中） | §138–161 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；drop-pred 预测线进行中 |
+| 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-27（进行中） | §138–167 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167），**seed 噪声地板 sd≈1.3 使 A 簇主指标结论降级为不可判定**；drop-pred 预测线进行中 |
 
-**当前快照（2026-10-25）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）；最强待集成
+**当前快照（2026-10-27）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）；最强待集成
 机制 = Q per-class quality 重排（§154–156，+0.45 两 seed 复现、4e 稳定，集成 preflight 已过
-§158）；预测/prior 线历轮未穿机制门，drop-pred（§160）为当前激活尝试；同期在跑：近失带
-IoU 回归臂 1（`iou3darm`，预登记 `docs/nearmiss_geometry_arm1_prereg_20261025.md`）。
+§158）。近失带 A 簇（损失层几何调权）已判负归档：Arm1（§164）与 A6a（§165）均 NOT RETAINED，
+归因 H3（共享特征/锚位竞争）。N4（seq_len 4）重基线判负（§163），GP-MSF 臂只能与 N4 配对。
+C3 高度分箱 24e 已跑完并结算（§166，`−0.7383/−1.4065`，NOT RETAINED；Truck 三口径同向为本次唯一可保留的单点发现）。
+2026-10-27 的 CPU 逐 GT 判别（§167）把 Cyclist 损伤定位到**0.25 带的边际候选池**，否掉了"置信度路径"与
+"Cyclist 自身 IoU 梯度"两条解释；同时两套 seed 参照给出 **ep12–16 Overall 的 run 间 sd ≈ 1.3**，使 A 簇四个臂
+的主指标差值（`−1.06 ~ +0.70`）全部落在 1σ 内 ⇒ **主指标结论降级为"不可判定"，路线 1（`cyc_bbox_branch`）
+与 threshold-aware hinge 均不启动**。当前在跑：**基线 seed1 校准 24e**（唯一变量 `seed 1 vs 0`，
+2026-10-27T10:02:49Z 起，预注册 `docs/n3_seed_replicate_prereg_20261027.md`），cron 每 10 min 值守；
+预测线 drop-pred（§160）与 MO-1（§162）仍在排队。
 
 ## 分阶段目录（逐节导航）
 
@@ -143,7 +150,7 @@ IoU 回归臂 1（`iou3darm`，预登记 `docs/nearmiss_geometry_arm1_prereg_202
 - §135–136：BalancedPredictive v2、MCI-Pred 24e。
 - §137：Car/Truck 类条件候选审计（类切换 oracle 上限 +0.0526，停止该线）。
 
-### 阶段八：修复定稿与 Q/预测双线（§138–161）
+### 阶段八：修复定稿与 Q/预测/几何三线（§138–167）
 - §138–141：dense-head 契约探针、G 实现与 smoke、legacy Box3D 复算撤回尺寸交换、native lattice 门禁。
 - §142–144：matched C0/G 4e（G −1.98）、post-fix 回放、low-lr C0 校准 PASS。
 - §145–146：N3 BPTT1 pre-fix 24e（exploratory）、post-fix 1e 门控。
@@ -154,6 +161,12 @@ IoU 回归臂 1（`iou3darm`，预登记 `docs/nearmiss_geometry_arm1_prereg_202
 - §158–159：Q 集成 100-iter preflight 全 PASS；GT 往返自检（3D/BEV 达 102.5 上限）。
 - §160：drop-pred 12e 机制筛查启动（进行中）。
 - §161：SWA pilot 负结果（补记）。
+- §162：Missing-Obs（MO-1）12e 机制筛查——实现与排队（待启动）。
+- §163：N4（seq_len 4）matched BPTT0 重基线判负：ep12–16 `−1.0604` / ep12–18 `−1.7204`，缺口集中在 Cyclist loose。
+- §164：近失带臂 1（全类可微 rotated-3D IoU 回归）判负（`+0.6992/−0.0808`）；同 epoch 审计证明 Car 近失带→TP 成立、Cyclist 被推出 0.25 带。
+- §165：近失带臂 6a（`class_weights` Cyclist=0）NOT RETAINED（`−0.4349/−1.0655`）；摘掉 Cyclist 只回收 8%/12% 损伤、Car 收益掉四成 ⇒ 判 H3。
+- §166：C3 高度分箱 24e NOT RETAINED（`−0.7383/−1.4065`，峰值 `40.3073@ep6`）；Truck 三口径同向为正（`+4.20/+4.78/+1.45`）是本簇唯一可保留的单点发现；Cyclist 损伤在 BEV/2D 比 3D 更大。
+- §167：CPU 逐 GT 判别 + seed 噪声地板。损伤落在 0.25 带的**边际候选池**（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 时 `−71 TP`），否掉"置信度路径"与"Cyclist 自身 IoU 梯度"；run 间 `sd(Overall, ep12–16) ≈ 1.3` 使 A 簇主指标差值全部在 1σ 内 ⇒ **路线 1 与 hinge 不启动**，改跑 seed1 校准（预注册 `docs/n3_seed_replicate_prereg_20261027.md`）。
 
 ---
 
@@ -1848,7 +1861,8 @@ B-line chain 的 bptt1_postfix 亦排队中）。
   `..._bptt0_postfix_matched24e_20261022` 的 ep12/14/16 是
   `tools/audit_n3_prefix_bptt0_eval_replay.py` 的重放输入（第二档，12.8 GiB 待用户定）；
   `box_query screen_cache`（21 GiB，正式线 fail-closed 基础设施）；
-  `tj4d_hypothesis_verifier_screen/cache`（3.8 GiB，零引用但待确认）；
+  `tj4d_hypothesis_verifier_screen/cache`（3.8 GiB；当时记为零引用，17.5.11 更正为
+  被 `me_rssm/box_query/experiment_*.json` 的 `cache_dir`/`manifest` 引用）；
   两个 verifier 屏的 2.7 MB 迷你 epoch 文件（0.02 GiB，不值得动）。
 
 执行：manifest（大小/mtime_ns/nlink/类型/路径）
@@ -1860,6 +1874,67 @@ B-line chain 的 bptt1_postfix 亦排队中）。
 删除后复验全部通过：19/19 目录只剩预定保留集合；所有 `latest.pth` 可解析；
 有界扫描（maxdepth 3）悬挂 **0** 个；`/data` 可用 **31 GB → 62 GB（95% → 89%）**，
 `work_dirs` 185 GB → 153 GB；在跑 B-line bptt0 与外部用户任务未受影响。
+
+#### 17.5.11 第八轮删除：round-6 扫描后的 A 档（2026-10-27，58 个文件，32.12 GiB）+ 9 个残留进程清理
+
+触发原因：用户「再重新扫描检查一遍」后的第六轮全库扫描（2026-10-27 03:00 UTC），
+随后指令「先清A，确定孤儿进程没用后清掉」。清理前 `/data` 已用 95%（可用 32 GB），
+且两条活训练当晚还会再写约 10.5 GB。范围 = 已停止且结论已归档 run 的中间
+`epoch_<N>.pth`，共 9 个 run（best saved + last + 显式依赖口径）。
+
+删除前复核（本轮新增四条依赖保护，都是朴素 keep 集会误删的项）：
+- `drop_pred_12e_screen_seed0_20261025` 保 ep12：`me_rssm/sanity/queue_missing_obs_after_dp0.sh:63`
+  以 `$DP0_WD/epoch_12.pth` 作 `--checkpoint` 启动当前仍在跑的 missing_obs run。
+- `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022` 额外保 ep14：§165.7 把
+  「A6a 对基线同 epoch ep14」的近失带审计推迟，该 epoch 既非 best 亦非 last。
+- 同 run ep8 与 `fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024` ep8：
+  §160 prior-prediction 冻结对照（2026-10-26 evidence），DP-0 最终判决未落定。
+- `fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0` 保 ep12/14/16：
+  `tools/audit_n3_prefix_bptt0_eval_replay.py` 硬编码这三个 epoch 的 SHA256（第二档重放输入）。
+- 活 run 全程排除：`missing_obs_12e_screen_seed0_20261026`（GPU4，ep4/12）与
+  `fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026`（GPU5/6/7，ep14/24，
+  系统 cron 每 10 分钟看护并会用 `--resume-from latest.pth` 自动续训）。
+
+保留集（best saved 经时间序合并日志重算 + 四类构成项断言；16 个有 val 的保留点
+全部 |Σ四类/4 − Overall| < 0.01）：
+
+| run | keep | free |
+|---|---|---|
+| drop_pred_12e_screen_seed0_20261025 | 8, 12 | 1–7, 9–11 |
+| N3 bptt0 postfix matched 20261022 | 8, 14, 18, 24 | 2,4,6,10,12,16,20,22 |
+| N3 bptt0 prefix 2x4_24e_seed0 | 12, 14, 16, 24 | 2,4,6,8,10,18,20,22 |
+| A6a iou3darm_clsw 20261026 | 14, 20 | 2,4,6,8,10,12,16,18 |
+| Arm1 iou3darm 20261025 | 8, 20 | 2,4,6,10,12,14,16,18 |
+| N4 bptt0 postfix 20261024（B 线，ep20 受控停止） | 8, 10, 20 | 2,4,6,12,14,16,18 |
+| gpmsf_formal24e_dense_bptt0_seed0 | 15, 24 | 5 |
+| tj4d hypothesis / proposal verifier 屏 | 16 | 12–15（迷你权重） |
+
+三个无 val 的保留点已逐一解释：N4 bptt0 postfix ep20（10-25 16:19 SIGTERM 时 val 未跑完）、
+两个 verifier 目录本身不产 val 日志。
+
+执行：manifest（大小/mtime_ns/nlink/类型/路径）
+`/data/lurui/work_dirs/cleanup_manifest_20261027_tierA.txt`，58 个文件 **32.12 GiB**；
+`/proc/*/fd` 确认无进程持有；删除前 `latest.pth` 全部指向保留 epoch（ep12/20/24），
+无符号链接指向待删文件；Python `os.remove` 显式路径删除，未用通配。
+
+删除后复验全部通过：9/9 目录只剩预定保留集合；悬挂链接 **0** 个；
+`/data` 已用 **519 G → 487 G，可用 32 GB → 65 GB（95% → 89%）**；`work_dirs` 188 GB → 156 GB；
+两条活 run 与外部用户 GPU 0–3 任务未受影响。
+
+**残留进程清理（同轮）**：9 个 PID（3 个 `resource_tracker` + 6 个 `spawn` worker，源自
+semA2R 16e resume 的 elastic launch，13 天前收 SIGTERM 后未退出）。kill 前复核：
+ppid=1、PGID/SID 2081375 已不存在、5 秒 CPU 采样仅 1–2 tick（futex idle）、
+`nvidia-smi` 计算进程表无显存、无可写普通文件、无 TCP 监听（仅 `/tmp/pymp-*` 本地
+unix socket 与 CUDA UVM 残留）、无任何进程引用。SIGTERM 六个 worker 后 3 个 tracker
+随管道 EOF 自行退出，**0 残留**，释放 **4.91 GiB** RSS，`/dev/shm` 中 0.39 GiB
+deleted 段同步释放。
+
+未动：`box_query_v1_screen_paired_20261018` 25.8 GiB（screen_cache 21 GiB 为 fail-closed
+正式基础设施；screen_parallel/screen/prepare 被 experiment JSON 与 audit 工具引用）；
+`tj4d_hypothesis_verifier_screen_20261018/cache` 3.8 GiB（**更正**：
+`me_rssm/box_query/experiment_{readout_replication,proposal_exposure}_20261018.json`
+以 `cache_dir`/`manifest` 引用它，并非零引用）；B 档冒烟 `iter_100` / SWA pilot /
+`merged_g_epoch_1..3` / `resume_epoch4_bs4.pth` 约 4.6 GiB（待用户确认）；两条活 run。
 
 ## 18. 论文最终报告口径（定稿）
 
@@ -29082,8 +29157,112 @@ dropped 帧走 prior、检测/重建损失照常施加。
 
 ### 160.5 状态
 
-进行中。逐 epoch 曲线、探针 JSON（`docs/evidence/drop_pred_prior_prediction_ep{4,8,12}.json`）、
-机制判决待完成后按口径补记。
+进行中（2026-10-26 09:55 UTC 观测：epoch 9/12，iter 3050/5706，1.34 s/iter，显存
+20.3 GB，eta ≈ 7 h）。ep4/ep8 预注册探针已出（160.7），epoch 匹配对照已补（160.8），
+机制归因与下一步见 160.9/160.10；ep12 探针与最终判决待补。
+
+### 160.6 逐 epoch 曲线与统一口径（截至 ep8，单卡 12e）
+
+| ep | 3D easy | 3D mod | 3D hard |
+|---|---:|---:|---:|
+| 1 | 19.3783 | 19.0861 | 18.3755 |
+| 2 | 35.6173 | 32.8585 | 31.7301 |
+| 3 | 37.0150 | 33.8886 | 32.8115 |
+| 4 | 37.7608 | 35.1236 | 33.8322 |
+| 5 | 40.4949 | 37.9735 | 36.6886 |
+| 6 | 38.6339 | 36.7512 | 35.4055 |
+| 7 | 36.9438 | 33.9538 | 32.8289 |
+| 8 | 42.7727 | 40.2014 | 38.7159 |
+
+- **区间均值**：ep5–8（n=4，窗口不完整，实际跨度 ep5–ep8）= **37.2200**；ep4–8（n=5）
+  = 36.8000。窗口未满 5 轮，仅作本 run 内部参照。
+- **全轮峰值**（截至 ep8，8 个 val 点）：**40.2014 @ ep8**；best saved 同点
+  （`epoch_8.pth` 已落盘 ↔ `latest.pth`）。
+- ep8 四类（Overall 的组成项，等权均值逐位回算 40.2014）：Car strict 54.2308、
+  Truck strict 29.6217、Ped loose 29.1209、Cyc loose 47.8321。Ped strict 仍 ≈0.108
+  （与主线同现象，非本 arm 引入）。
+- 相邻 epoch 摆动大（ep7 33.9538 → ep8 40.2014，+6.25），单点不构成方向证据。
+- **口径边界**：单卡 batch 2/iter（无 DDP）与三卡 24e 主线不同协议，**AP 不与主线横比**
+  （§116）；本节数值只描述本 run 自己的曲线。
+
+### 160.7 预注册探针 ep4/ep8（next_frame 主判点，frame 2）
+
+命令与参数严格按 `docs/drop_pred_screen_prereg_20261025.md`（128 序列、64/64 互斥校准、
+spatial-stride 8）；**设备偏离留痕**：GPU4 被本训练占 23.7 GB，改在 GPU5 跑（只读 52 s/次，
+§107 先例允许 3–7 且须留痕）。JSON：`docs/evidence/drop_pred_prior_prediction_ep4.json`、
+`..._ep8.json`。
+
+| 读数（next_frame frame2） | prior cal_r2 | rival cal_r2 | gap_spec | gap_cal | win | RMSE 比 prior/rival |
+|---|---:|---:|---:|---:|---:|---:|
+| §107 冻结参考（N4 legacy 24e ep16） | 0.4917 | 0.5553 | −0.0719 | −0.0636 | 0.439 | 1.03 |
+| **DP-0 ep4** | 0.8124 | 0.9519 | −0.2303 | −0.1395 | 0.312 | 2.37 |
+| **DP-0 ep8** | 0.8424 | 0.9527 | −0.1705 | −0.1103 | 0.337 | 2.13 |
+
+- two_step（frame1）：ep4 prior cal 0.6929 vs rival 0.8714（gap_cal −0.1785，win 0.406）；
+  ep8 0.7524 vs 0.8925（−0.1401，win 0.424）——方向未反转，但与 next_frame 同号。
+- **按预注册口径（对 §107 冻结参考）判 FAIL**：gap 既未缩小（spec 扩大 2.4×、cal 扩大
+  1.7×），win 也远低于 0.55；不是 PARTIAL 也不是 PASS。
+- **但发现参考本身随训练漂移**：同家族 N4 baseline（`fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024`）
+  ep8 的同轴 gap 是 −0.3432 / −0.2049（win 0.396），到 ep16 才收敛到 −0.0719 / −0.0636。
+  即主线的 prior−persistence 差距在 ep8→ep16 间缩小 4.8×。**「gap 缩小 ≥50%」在单一
+  冻结参考（固定 ep16）下不可识别**：同一个 DP-0 结果对 ep8 参考是"收窄一半"、对 ep16
+  参考是"扩大一倍"。这一条是预注册的设计缺陷，记在此处，不改门、不改判。
+
+### 160.8 epoch 匹配对照探针（post-hoc 诊断，非门，仅用于解释 160.7）
+
+为区分"机制效果"与"训练阶段/规模效应"，用同一探针参数补跑两次只读对照（GPU5，各 52 s）：
+
+- N4 baseline ep8：`docs/evidence/n4_baseline_control_prior_prediction_ep8_20261026.json`
+  （同 N=4、同 seed 0、三卡 24e，唯一差别是模型本体与 12e/24e 日程）；
+- N3 baseline ep8：`docs/evidence/n3_matched_control_prior_prediction_ep8_20261026.json`
+  （N=3，仅作二阶参照；其 two_step 主判帧为 cold frame，读数不可用）。
+
+| 读数（next_frame 主判帧） | target 方差 | prior spec_mse | rival spec_mse | gap_spec | gap_cal | win | RMSE 比 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| N4 baseline ep8 | 0.0288 | 0.01601 | 0.00613 | −0.3432 | −0.2049 | 0.396 | 1.62 |
+| N3 baseline ep8 | 0.0232 | 0.01409 | 0.00683 | −0.3125 | −0.1957 | 0.423 | 1.44 |
+| DP-0 ep4 | 0.0676 | 0.01892 | 0.00336 | −0.2303 | −0.1395 | 0.312 | 2.37 |
+| DP-0 ep8 | 0.1388 | 0.03037 | 0.00669 | −0.1705 | −0.1103 | 0.337 | 2.13 |
+
+- 对 N4 ep8 匹配对照：gap_spec 收窄 50.3%、gap_cal 收窄 46.2%——**正好骑在 PARTIAL 的
+  ≥50% 线两侧**；但同一张表里 win 0.396→0.337 变差、RMSE 比 1.62→2.13 变差。
+- **"收窄"来自分母**：DP-0 的 target 方差膨胀到 0.0288→0.1388（4.8×），而帧间绝对变化
+  几乎不变（rival spec_mse 0.00613→0.00669）。R² 是"误差/方差"的比值，方差被抬高就会
+  让所有预测器一起显得更准。尺度不变的读数（RMSE(prior)/RMSE(rival)）反而从 1.62 退到
+  2.13，说明 **prior 的相对竞争力变差，而不是变好**。
+- 结论：160.7 的 FAIL 不由参考选择决定——三个参考下 win 都 < 0.5，RMSE 比都劣于两条
+  主线；DP-0 唯一"改善"的 cal_r2 是潜变量均值振幅膨胀的副产品。
+
+### 160.9 机制归因（对照预注册必查清单）
+
+- **clamped_ratio**：ep1 0.876 → ep8 0.923（ep9 逐点 0.892–0.940 抖动）；kl_raw 0.389→
+  0.218；对照主线 ep8 = 0.9974 / 0.5933。⇒ free-bits 仍压着 **>92% 的元素**，蒸馏通道
+  大部分仍死；且 kl_raw < 0.5 命中预注册保护条款（"下次只许动 free_nats 单项"）。
+- **obs_drop_frac**：ep1–ep9 均值 0.250–0.259，与设计一致（丢弃机制确实在跑）。
+- **pred_loss**：0.00804 → 0.00302 单调下降；但 innovation 目标（`e_{t+1}−sg(e_t)`）的
+  RMS / 解释方差没有日志，无法把该数字换算成可读的 R²。**观测缺口，DP-1 补日志**
+  （只加 stat，不改权重）。
+- **prior/posterior std**：0.2394/0.1447 → 0.1937/0.1194；mu_diff_sq 0.2076 → 0.0149
+  单调收敛，未反弹（对照主线 ep8 0.0105）。
+- **假设（未证，按可检验排序）**：
+  - H1 对冲：只有 current frame 被丢的 25% 样本上 prior 承重（history 帧的 fusion 输出
+    不进球头，`mmdet3d/models/detectors/R4Det.py:1391` 提前 return）。模型把 z_q 变平滑/
+    放大来缩小 z_p 与 z_q 的可用性差，比让 transition 学动力学便宜——与"target 方差 4.8×、
+    帧间绝对变化不变、prior 绝对误差不降"三项读数一致。
+  - H2 压力结构不够：25% i.i.d. 单帧丢弃 + 球头只吃 current frame。
+  - H3 free-bits 仍封 92% 元素，KL 蒸馏梯度稀薄。
+- 区分路径：DP-1 只动 free_nats（H3）；若 DP-1 仍 FAIL，则转 drop 结构（P-1 连续丢 /
+  P-5 软丢 / 提高 p 且只丢 current，H1/H2），**不再在 free_nats 上继续扫**。
+
+### 160.10 下一步（冻结）
+
+- 本 run 跑完 ep12（约 2026-10-26 17:00 UTC 前后）后补 ep12 探针，并把 ep9–12 曲线写入
+  160.6；机制门最终判决以 ep12 三点齐备为准（ep8 已 FAIL，ep12 只可能确认或改判 PARTIAL）。
+- DP-1 = **free_nats 0.5→0.25（单项）**，其余与 DP-0 完全一致，新预注册须：(a) 主读数改为
+  尺度不变量（RMSE(prior)/RMSE(persistence) + 逐元素 win）；(b) 加振幅护栏（target 方差
+  相对 DP-0 膨胀 >2× 即判不可比）；(c) 补 innovation 目标 RMS/R² 日志（只记录）。
+- GPU4 在 ep12 前无空槽；GPU5/6/7 被他人 24e 作业占 13 GB/卡（余 11 GB，探针可穿插，
+  训练不可）。
 
 ## 161. SWA 权重平均 pilot：两个平均窗口均低于对照单点，负结果（2026-10-24，GPU4 只读评估）
 
@@ -29136,3 +29315,747 @@ dropped 帧走 prior、检测/重建损失照常施加。
   排除「SWA+BN-recal」组合，但也没有任何证据支持它。
 - 证据：`/data/lurui/work_dirs/swa_pilot_n3_bptt0_postfix_20261024/`（两份 swa .pth、
   三份 eval log、pts_bbox.pkl、supervisor/recalib 日志、artifact_sha256.txt）。
+
+## 162. Missing-Obs（MO-1）12e 机制筛查：把观测丢弃落到残差底座上——实现与排队（2026-10-26，GPU4，待启动）
+
+> 预注册：`docs/missing_obs_prereg_20261026.md`（看任何结果前冻结）。本节记录实现、
+> provenance 与启动链；读数与判决待运行后补。
+
+### 162.1 动机：DP-0 的根因（§160.9）
+
+DP-0 的 drop 只替换了 RSSM 的**修正项**：融合输出是 `output = feat + output_proj(z)`，
+`feat`（当前帧融合 BEV）在丢弃时完整保留（`rssm_fusion.py:493-494`）。因此模型可以靠
+"把修正项做小/做平"通过任务损失，而不是让 prior 学会预测——读数一致（`kl_raw`
+0.389→0.218 跌到 floor 下、`prior_std` 0.239→0.194、`mu_diff_sq` 0.208→0.015），同时
+潜变量静态成分膨胀 4.8×、persistence 近乎无敌（§160.7–160.8）。MO-1 检验的假设：
+**把"观测缺席"真正落到输入上，prior 才会被逼着预测。**
+
+### 162.2 唯一变量与实现
+
+| 维度 | DP-0 | MO-1 |
+|---|---|---|
+| dropped 样本残差底座 | 当前帧 `feat` | **上一帧 `feat`（detach）** |
+| 其余（p=0.25、balanced KL 1.0/0.1、free bits 0.5、innovation 预测、12e cosine、`custom_hooks=[]`、bs2×GA2 单卡、seed 0、deterministic） | — | 完全一致 |
+
+- 新类 `MissingObsPredictiveRSSMFusion`（`me_rssm/missing_obs_rssm.py`）：子类只覆盖
+  forward 的输出段与两个 reset 钩子；父类 `drop_pred_rssm.py` 分毫未动（hash 不变）。
+  无 prev base 的行（窗口首帧）回退到当前 `feat` 并计入
+  `stat_blackout_fallback_frac`；底座 detach ⇒ dropped 样本人损失到输出的唯一可训练
+  通路是 prior。
+- config：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_missing_obs.py`
+  （以 DP-0 config 为 base，只覆盖 `type` 与 `missing_base='prev'`）。
+- 新增**日志**（不改权重/损失）：`stat_blackout_frac`、`stat_blackout_fallback_frac`、
+  `stat_innov_target_rms`、`stat_innov_r2`（补 §160.9 的观测缺口）。
+- 单元测试 `me_rssm/sanity/test_missing_obs_rssm.py`：**15 passed**，覆盖黑屏路由、无 prev
+  回退、`missing_base='off'` 与 DP-0 **逐位等价**（拷权重同输入 `torch.equal`）、底座
+  detach ⇒ 上一帧 `feat.grad is None`、reset 生命周期、innovation 统计恒等式、接口契约。
+
+### 162.3 冻结 provenance
+
+- HEAD `4b0028d8…`；`missing_obs_rssm.py` SHA256 `7928472182d58382…e3584f93`；
+  config `d1bff482003e7089…4016bcb4`；父类 `e92fe3f5deba88f7…6f390a12`（= DP-0 版）；
+  `pretrained_tj4d.pth` `5e158ff5…54a09b`；硬门 anomaly off + numba-jit eval `af4079a3…`。
+
+### 162.4 门（冻结摘要）
+
+- 主判据改为**尺度不变量**：next_frame frame2 `ratio = RMSE(prior)/RMSE(posterior_now)`
+  + 逐元素 `win`。PASS = `ratio ≤ 1.00` 且 `win ≥ 0.55`（two_step 方向一致）；
+  PARTIAL = `ratio ≤ 1.60` 或 `win ≥ 0.50`；否则 FAIL。参照：主线 ep16 ratio 1.03/win
+  0.439，N4 ep8 1.62/0.396，DP-0 ep8 2.13/0.337。
+- **振幅护栏**：ep8 target 方差 > 2× DP-0（0.1388）或 > 2× N4 ep8（0.0288）⇒ UNRESOLVED。
+- 健康门：`obs_drop_frac ∈ [0.20,0.30]`、`blackout_frac ∈ [0.14,0.23]`（理论 0.1875）、
+  `fallback_frac ∈ [0.03,0.09]`（理论 0.0625）、`innov_target_rms > 0`、loss/grad_norm/AP
+  有限。AP 不与三卡主线横比。
+
+### 162.5 启动链与状态
+
+- 队列 `me_rssm/sanity/queue_missing_obs_after_dp0.sh`（pid 2424541，日志
+  `/data/lurui/work_dirs/missing_obs_queue_20261026/queue.log`）：等 DP-0 `epoch_12.pth`
+  落盘且进程退出（≤36 h 上限）→ 跑 DP-0 ep12 探针（补 §160.7 的三点梯子）→ 100-iter
+  smoke（`me_rssm/sanity/missing_obs_smoke_100iter.py`，S0 + 健康门检查，含 receipt 的
+  `detect_anomaly_effective=false`）→ 起 `watch_missing_obs_12e.sh`。smoke 失败或 GPU4
+  未真正空闲则不启动。
+- work_dir：`/data/lurui/work_dirs/missing_obs_12e_screen_seed0_20261026`；预计 12e
+  ≈ 26 h；探针点 ep4/ep8/ep12。
+- **状态：待启动**（GPU4 被 DP-0 占至约 17:00 UTC）。
+
+## 163. N4（seq_len 4）matched 24e BPTT0 重基线：ep12–16 Overall 3D moderate −1.0604、ep12–18 −1.7204，缺口集中在 Cyclist loose（−4.2148/−5.2674）（2026-10-25，GPU5/6/7）
+
+### 163.1 问题、唯一变量、源码边界与运行事实
+
+- **问题**：GP-MSF 的资源门需要一个与 N3 主线同源码、同协议、同预算的 N4（`seq_len=4`）BPTT0 参照（B0）。本节回答两件事：(a) N4 的 B0 能否直接当作与 N3 B0 等价的主线基线；(b) 相对 N3 B0 的性能代价有多大、落在哪些类上。
+- **唯一变量**：`seq_len 4 vs 3`（N4 BPTT0 vs N3 BPTT0 matched24e seed0）。其余逐项相同：DDP3 GPU5/6/7、每 rank bs 2 + GA 2、seed 0、deterministic、anomaly off、24e cosine、lr 1.5e-4、val 每轮 2040 帧、`checkpoint interval 2`、`pretrained_tj4d.pth` 起点。
+- **源码边界**：从干净快照 `/data/lurui/source/r4det_b403963_20261022` 启动；`source_commit b403963099c1f092c95182bc72bbdde9c85e83f1`、`source_tree a6ae2f0bce276ddda119e01865105180d72e7d44`，与 N3 BPTT0 基线同一 final-source。work_dir 的 `run_manifest.json` 记录 `pair_id=n4_postfix_matched24e_seed0_20261024`、`unique_variable_b1="seq_len 4 vs 3 against N3 postfix BPTT0 seed0"`、`unique_variable_b2="rssm_bptt_steps 0 vs 1 (N4 pair)"`；config 快照 SHA256 `bbacdec6d577e09a21a172470637f11aa45dde9fdd3c4729a44caf3d593d80f9`；source checkpoint SHA256 `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`；eval tools SHA256 `af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152`。
+  - config 内容：`_base_` = `…_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py`，只把 `rssm_bptt_steps` 覆写为 `0`（`model=dict(rssm_bptt_steps=0)`）；配对臂为 `…_N3_…_igdr_bptt0.py`（§151 的 BPTT0）。
+- **run facts**：work_dir `/data/lurui/work_dirs/fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024`；`2026-10-25T01:49:28Z → 2026-10-25T16:19:23Z`。
+  - 训练跑满 ep1–20，并在 `16:19:23Z` 打出 `Saving checkpoint at 20 epochs`；随后按计划停（为 Arm1 让出 GPU5/6/7，Arm1 于 `16:22:31Z` 启动）。因此 **val 覆盖 ep1–19，ep20 的 val 未落盘**：`epoch_20.pth` 存在但无对应 val 点。
+  - checkpoints `[2,4,6,8,10,12,14,16,18,20]`；三 rank `runtime_receipts` 停在 `running`（进程被人工 SIGTERM，没有 completed 收尾），receipt 已记录 `detect_anomaly_effective=false`。
+  - 停跑是预算决定（跑到 20/22 即可），不是崩溃：train log 无 Traceback/OOM/NaN/Infinity，ep1–19 的 81×19 项 AP 全部有限。
+
+### 163.2 前 200 step 与运行健康
+
+| 诊断（step 200） | N3 B0 | N4 B0 |
+|---|---:|---:|
+| loss | 2.8947 | 3.1838 |
+| grad_norm | 23.9730 | 23.7809 |
+| loss_rssm_recon | 0.2129 | 0.2341 |
+| stat_kl_raw_mean | 16.2328 | 15.3077 |
+| stat_kl_effective_mean | 16.7211 | 15.7530 |
+| stat_prior_std | 0.2004 | 0.2004 |
+| stat_posterior_std | 0.1735 | 0.1713 |
+| bev_mask_ce_loss_former | 0.0407 | 0.0444 |
+| bev_mask_dc_loss_former | 0.4394 | 0.4776 |
+
+- step200 的 loss 高 `+0.2891`，但 grad_norm 与 B0 基本相同（`23.7809 vs 23.9730`）：这符合 `rssm_bptt_steps=0` 的契约——四帧都做前向，只有当前帧承载检测/重建/KL 梯度。第 4 帧只贡献前向计算量，代价体现在 per-iter `1.2819 s vs 1.0177 s`（+26.0%）与显存 `10068 MB vs 10061.7 MB`。
+- 运行门条件全部满足：loss/grad 有限、grad_norm 远低于 50、ep1 val `20.9692 ≥ 10`；ep1–19 的 81 项 AP 全部有限。
+
+### 163.3 统一摘要：区间均值、全轮峰值与 best saved
+
+- **区间均值（ep12–16，实际跨度 5 个 epoch，`n=5`，逐轮等权）**：Overall 3D moderate `38.5453 → 37.4849`，**Δ N4−N3 `−1.0604`**；Overall BEV `45.9856 → 45.1509`（`−0.8347`）；Overall 2D `47.2293 → 47.3185`（`+0.0892`）。
+- **区间均值（ep12–18，实际跨度 7 个 epoch，`n=7`，逐轮等权）**：Overall 3D `39.2083 → 37.4879`，**Δ `−1.7204`**；BEV `46.2538 → 45.0193`（`−1.2346`）；2D `47.5523 → 47.1168`（`−0.4355`）。
+- **全轮峰值（**N4 只有 ep1–19 共 19 个 val 点，N3 为 24 个**；取各自最高单点，与权重是否保存无关）**：3D `42.1409 @ ep9 → 38.5919 @ ep10`；BEV `49.0178 @ ep9 → 45.6984 @ ep14`；2D `49.8405 @ ep9 → 48.5210 @ ep13`。N4 的峰值晚一个 epoch 且低 `3.5490`。
+- **best saved（只在偶数 checkpoint 2–18 中比较，仅表示 checkpoint 可用性，不参与排名）**：3D `41.3900 @ ep18 → 38.5919 @ ep10`；BEV `47.5694 @ ep6 → 45.6984 @ ep14`；2D `49.2273 @ ep6 → 48.5210 @ ep13`。
+- **判定**：双口径 Δ 同号且 |Δ| 均 ≥ 1.0（`−1.0604 / −1.7204`）⇒ 可采信的负结果（admissible negative）。N4 B0 不能当作与 N3 B0 等价的主线基线；作为 GP-MSF 的 B0 参照时必须与 N4 臂配对，不能跨 seq_len 直接与 N3 比。
+
+| metric | N3 B0 ep12–16 | N4 B0 ep12–16 | Δ N4−N3 | N3 B0 ep12–18 | N4 B0 ep12–18 | Δ (n=7) | N3 all peak | N4 all peak | N3 best saved | N4 best saved |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 37.4849 | **−1.0604** | 39.2083 | 37.4879 | **−1.7204** | 42.1409 @ ep9 | 38.5919 @ ep10 | 41.3900 @ ep18 | 38.5919 @ ep10 |
+| Overall BEV moderate | 45.9856 | 45.1509 | −0.8347 | 46.2538 | 45.0193 | −1.2346 | 49.0178 @ ep9 | 45.6984 @ ep14 | 47.5694 @ ep6 | 45.6984 @ ep14 |
+| Overall 2D moderate | 47.2293 | 47.3185 | +0.0892 | 47.5523 | 47.1168 | −0.4355 | 49.8405 @ ep9 | 48.5210 @ ep13 | 49.2273 @ ep6 | 47.6594 @ ep10 |
+| Car 3D moderate strict | 52.6313 | 52.8801 | +0.2488 | 52.8591 | 53.1326 | +0.2735 | 58.7045 @ ep9 | 56.8756 @ ep9 | 58.1162 @ ep6 | 55.3678 @ ep10 |
+| Truck 3D moderate strict | 27.1600 | 25.4498 | −1.7102 | 28.4243 | 25.9211 | −2.5032 | 32.7928 @ ep20 | 30.5596 @ ep10 | 32.7928 @ ep20 | 30.5596 @ ep10 |
+| Cyclist 3D moderate strict | 23.3379 | 23.5683 | +0.2304 | 23.6925 | 23.2631 | −0.4294 | 27.1198 @ ep9 | 26.4260 @ ep16 | 25.6893 @ ep22 | 26.4260 @ ep16 |
+| Cyclist 3D moderate loose | 47.4391 | 43.2243 | **−4.2148** | 47.9167 | 42.6493 | **−5.2674** | 54.7042 @ ep5 | 44.8742 @ ep15 | 51.8003 @ ep6 | 43.9124 @ ep12 |
+| Pedestrian 3D moderate strict | 0.1850 | 0.3380 | +0.1530 | 0.1693 | 0.4517 | +0.2824 | 0.6338 @ ep12 | 1.3523 @ ep18 | 0.6338 @ ep12 | 1.3523 @ ep18 |
+| Pedestrian 3D moderate loose | 26.9508 | 28.3854 | +1.4346 | 27.6332 | 28.2487 | +0.6155 | 31.0712 @ ep7 | 32.2624 @ ep14 | 29.8229 @ ep8 | 32.2624 @ ep14 |
+
+- 注：N3 B0 的 `best saved @ ep22` 与 `Truck peak @ ep20` 落在 ep20 之后，而 N4 的 val 到 ep19 为止；这两列只作参照，不参与本节任何判负结论（判负只依赖 ep12–16 / ep12–18 双窗口）。
+
+### 163.4 完整逐 epoch 曲线
+
+| epoch | 3D N3 | 3D N4 | Δ 3D | BEV N3 | BEV N4 | 2D N3 | 2D N4 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.2464 | 20.9692 | +0.7228 | 27.7101 | 30.1231 | 26.7903 | 30.5256 |
+| 2 | 31.5590 | 30.5653 | −0.9937 | 38.9086 | 37.3854 | 38.0958 | 36.9536 |
+| 3 | 34.5431 | 32.3751 | −2.1680 | 41.1151 | 40.6379 | 39.6345 | 38.3285 |
+| 4 | 30.1713 | 31.3916 | +1.2203 | 36.7080 | 40.0791 | 37.4009 | 39.6290 |
+| 5 | 39.8250 | 35.3413 | −4.4837 | 47.1508 | 43.9792 | 49.1824 | 44.6585 |
+| 6 | 40.2301 | 35.3297 | −4.9004 | 47.5694 | 42.5250 | 49.2273 | 45.8171 |
+| 7 | 38.6983 | 37.0989 | −1.5994 | 45.7184 | 45.2177 | 45.2547 | 46.6280 |
+| 8 | 36.7229 | 34.6826 | −2.0403 | 43.2792 | 42.8601 | 45.7081 | 46.3660 |
+| 9 | 42.1409 | 38.4325 | −3.7084 | 49.0178 | 45.5779 | 49.8405 | 46.2155 |
+| 10 | 34.4050 | 38.5919 | +4.1869 | 41.0016 | 45.1385 | 42.7619 | 47.6594 |
+| 11 | 36.3896 | 36.7936 | +0.4040 | 43.6678 | 45.0871 | 45.6885 | 46.3689 |
+| 12 | 37.6926 | 36.4954 | −1.1972 | 44.7194 | 44.8549 | 44.5565 | 47.1682 |
+| 13 | 39.7747 | 37.7513 | −2.0234 | 47.6207 | 45.4634 | 47.9176 | 48.5210 |
+| 14 | 37.8114 | 38.5546 | +0.7432 | 45.5156 | 45.6984 | 46.9757 | 45.8534 |
+| 15 | 38.6112 | 37.7428 | −0.8684 | 45.9079 | 45.6948 | 47.7342 | 47.9546 |
+| 16 | 38.8367 | 36.8803 | −1.9564 | 46.1643 | 44.0429 | 48.9624 | 47.0954 |
+| 17 | 40.3418 | 37.2456 | −3.0962 | 46.4142 | 44.4145 | 47.7871 | 46.1016 |
+| 18 | 41.3900 | 37.7456 | −3.6444 | 47.4347 | 44.9660 | 48.9326 | 47.1232 |
+| 19 | 38.8350 | 35.8984 | −2.9366 | 44.9077 | 43.7200 | 46.9505 | 47.3084 |
+
+- N4 在 19 个 val 点中只有 5 个高于 N3（ep1/ep4/ep10/ep11/ep14），其中 4 个点落在 N3 自身下探的位置（ep4 `30.1713`、ep10 `34.4050`），不构成稳定抬升。最大缺口在 ep5–ep6（`−4.4837 / −4.9004`）与 ep17–ep18（`−3.0962 / −3.6444`）。
+- N3 的 ep20–24（N4 无对应 val）依次为 `38.6305 / 38.0167 / 38.1065 / 37.4593 / 37.7956`，全部高于 N4 的 ep12–19 水平，因此"缺 ep20–24"不改变负结论的方向。
+
+### 163.5 逐类别分解与 81 项 AP 扩散
+
+| 3D moderate 指标（ep12–16 均值） | N3 B0 | N4 B0 | Δ |
+|---|---:|---:|---:|
+| Car strict | 52.6313 | 52.8801 | +0.2488 |
+| Car loose | 73.3394 | 75.5428 | +2.2034 |
+| Truck strict | 27.1600 | 25.4498 | −1.7102 |
+| Truck loose | 52.6352 | 54.1454 | +1.5102 |
+| Cyclist strict | 23.3379 | 23.5683 | +0.2304 |
+| Cyclist loose | 47.4391 | 43.2243 | **−4.2148** |
+| Pedestrian strict | 0.1850 | 0.3380 | +0.1530 |
+| Pedestrian loose | 26.9508 | 28.3854 | +1.4346 |
+
+- **Cyclist loose 是唯一起决定作用的类别**：`47.4391 → 43.2243`（`−4.2148`）/ `47.9167 → 42.6493`（`−5.2674`），BEV（`−3.936 / −4.980`）与 2D（`−3.380 / −4.361`）同向，不是单一 3D 口径抖动。
+- **Cyclist strict 几乎不动（`+0.2304 / −0.4294`）而 loose 大幅下降**：损害主要发生在 0.25 带内；但 Cyclist BEV strict 同时 `−5.004 / −5.803`，说明 BEV 层面的 Cyclist 质量确有退化，不能全部归为"3D 尺寸回归变差"。
+- **Car 是唯一稳定正贡献**（loose 3D `+2.2034 / +2.0999`、BEV `+2.115 / +2.013`），Truck strict 与之反向（`−1.7102 / −2.5032`）⇒ 这是类别间重排，不是检测头整体退化。Overall 基本不动（3D 2D 一正一负）是因为 4 类里 Car/Truck/Cyc 的正负相互抵消。
+- **81 项 AP 的 ep12–16 差值扩散**：MAD `1.6360`、RMSE `2.1434`；22/81 项 |Δ| ≤ 0.50、30/81 ≤ 1.00。最大负差全部是 Cyclist：`Cyclist_BEV_easy_strict −5.7145`、`Cyclist_3D_easy_loose −5.1695`、`Cyclist_BEV_hard_strict −5.0055`；最大正差 `Truck_2D_moderate_loose +2.2390`、`Pedestrian_2D_easy_loose +2.2311`、`Car_3D_moderate_loose +2.2035`。
+
+### 163.6 训练动力学与解释边界
+
+| ep12–16 训练诊断均值 | N3 B0 | N4 B0 |
+|---|---:|---:|
+| loss | 1.5868 | 1.5791 |
+| grad_norm | 4.4600 | 4.4842 |
+| loss_cls | 0.0958 | 0.0926 |
+| loss_bbox | 0.1971 | 0.1937 |
+| loss_dir | 0.0062 | 0.0056 |
+| loss_iou | 0.0272 | 0.0269 |
+| loss_rssm_recon | 0.0036 | 0.0034 |
+| time/iter (s) | 1.0177 | 1.2819 |
+| memory (MB) | 10061.7 | 10068.0 |
+
+- 训练侧几乎无差别：loss `1.5791 vs 1.5868`、grad_norm `4.4842 vs 4.4600`，`loss_cls/loss_bbox/loss_dir/loss_iou/loss_rssm_recon` 全在 1.5% 内。差别集中在评估侧的类别分布，而不是优化过程失稳（无 NaN、无梯度爆炸、无 OOM）。
+- **解释边界**：只有 seed 0；ep20 val 缺失（"全轮峰值"实际是 ep1–19 的峰值，已在上文写明）；本节只能说明"在 BPTT0 下，第 4 帧的前向就足以显著重排 Cyclist 的 BEV/3D 命中分布"，不能把它归因到某个具体时序机制（例如多帧 BEV 融合对 Cyclist 小目标的遮挡/稀释），这需要单独的机制探针。
+
+### 163.7 结论与下一步
+
+- **直接结论**：在最终源码、同数据、同 seed、同预算、同评估下，N4（seq_len 4）BPTT0 的 Overall 3D moderate 在 ep12–16 为 `37.4849`（`−1.0604`）、ep12–18 为 `37.4879`（`−1.7204`），双窗口同号且均过 1.0 门 ⇒ **admissible negative**。全轮峰值 `38.5919 @ ep10`（N3 为 `42.1409 @ ep9`），best saved `38.5919 @ ep10`（N3 为 `41.3900 @ ep18`）。BEV 同为负，2D 在短窗口持平、长窗口转负。
+- **归因**：负作用不是普适的——Car loose `+2.20/+2.10`、Ped loose `+1.43/+0.62`、Truck loose `+1.51/+0.85` 都是正的，只有 Cyclist loose（`−4.21/−5.27`）与 Truck strict（`−1.71/−2.50`）为负。Cyclist 的 strict 几乎不变、loose 与 BEV strict 大幅下降，指向"0.25 带内的 Cyclist 框被推开"而不是高精度框退化。
+- **记录口径提示**：本节 N4 的"全轮峰值"是 ep1–19 的峰值，不是 24 轮峰值；与 24e run 横比时必须显式标注这一点。
+- **下一步**：GP-MSF 臂只能与本 run（N4 B0）配对，不能与 N3 B0 跨 seq_len 比较；在解释任何 N4 上的正增益之前，必须先扣除 `−1.06 ~ −1.72` 的 seq_len 底座，并解释 Cyclist loose 缺口（建议机制探针：逐帧/逐时距拆开 Cyclist 的 BEV 命中率与 0.25 带边界分布）。
+
+## 164. 近失带几何臂 1（全类可微 rotated-3D IoU 回归损失）：ep12–16 Overall 3D moderate +0.6992、ep12–18 −0.0808，Car strict +5.1803/+5.2960 但 Cyclist loose −5.7874/−7.1053，主端点不过门（2026-10-25～26，GPU5/6/7）
+
+### 164.1 问题、唯一变量、源码边界与运行事实
+
+- **问题**：官方评估器 oracle 诊断（2026-10-25）显示，基线 N3 BPTT0 ep18 上"仅修复已检出但 IoU 落在 0.25–0.5 的近失带框"理论上可达 `+4.14` Overall（Car `+8.79` / Truck `+7.79`），错误分量排序为 BEV 中心 > 高度 > 尺寸 > 深度 ≫ 朝向。本臂检验：在 box 回归上加一个直接优化旋转 3D IoU 的可微加性损失，能否把这些近失带框推过 0.5 线。预注册见 `docs/nearmiss_geometry_arm1_prereg_20261025.md`。
+- **唯一变量**：基线 config + 一行 `pts_bbox_head.loss_bbox3d=dict(type='RotatedIoU3DLossLidar', loss_weight=1.0)`（全类等权）。anchors、assignment、SmoothL1（`weight=2.0`）、schedule、data、seed、协议全部不动。损失形式：`loss_bbox3d = mean_pos(1 − IoU(decoded_pred, decoded_GT))`，预测带梯度、目标 detach、只在正样本上逐对计算。
+- **源码边界**：启动时 live repo 的 `source_commit=592170116596534f274e2341b4d520d65321672c`、`source_tree=195920dd745cfd26db3427adfd3931eeb22876e5`，外加未提交的新损失文件；`runtime_source.sha256` 记录 `note=live repo with uncommitted new loss wrapper + config; active-path delta vs b403963 baseline = loss_bbox3d additive term only`。逐文件 SHA256：loss `af3a6f79…b533f4a`、`losses/__init__.py` `e3ccf5e3…929e7d3`、config `4a45c7ef…67cbeb4`、`tools/train_vod.py` `5bd44832…63992d5`、`tools/train_vod_runtime.py` `a3e11080…2208f12a`、`tools/eval_tools/TJ4D-eval.py` `af4079a3…1e873152`、checkpoint `5e158ff5…54a09b`。
+  - 预注册文档正文写作"运行源码为 HEAD bad1f53 + 上述新增"，与 receipt 记录的 `5921701` 不一致；**以 work_dir 的 `runtime_source.sha256` 为准**（`bad1f53` 与 `5921701` 都是当前分支祖先，receipt 才是启动时刻的实际引用）。
+  - 运行期间（10-25 16:22Z 之后）live repo 又为 A6 臂改了 `rotated_iou_loss_lidar.py`（加 `class_weights`/`needs_labels`）与 `anchor3d_head.py`（按 `needs_labels` 传 `labels`）。对**正在跑**的 Arm1 无影响，理由是机制性的：进程 import 时已载入旧模块对象；且 Arm1 的损失实例没有 `class_weights`，`needs_labels=False` ⇒ `bbox3d_kwargs` 为空，展开后与旧调用逐参数相同。逐字节备份在 `work_dir/source_at_launch/`（含 README 与 sha 对照表）。
+- **run facts**：work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_seed0_20261025`；`2026-10-25T16:22:31Z → 2026-10-26T04:31:18Z`。
+  - train log 最后一行是 `Epoch [21][500/1902]`，即 ep20 完整走完（含 val 与 `epoch_20.pth`）后进入 ep21 才停；**val 覆盖 ep1–20**。
+  - 停跑是预算决定（用户要求跑到 20/22 即可，不跑满 24e；GPUs 需转给 A6a），不是崩溃：train log 无 Traceback/OOM/NaN，ep1–20 的 81×20 项 AP 全部有限。三 rank `runtime_receipts` 停在 `running`（人工 SIGTERM，无 completed 收尾），receipt 记录 `detect_anomaly_effective=false`。
+  - checkpoints `[2,4,6,8,10,12,14,16,18,20]`。
+
+### 164.2 前 200 step 与冒烟门
+
+| 诊断（step 200） | N3 B0 | Arm1 |
+|---|---:|---:|
+| loss | 2.8947 | 3.4463 |
+| grad_norm | 23.9730 | 27.2397 |
+| loss_rssm_recon | 0.2129 | 0.2161 |
+| stat_kl_raw_mean | 16.2328 | 14.9574 |
+| stat_kl_effective_mean | 16.7211 | 15.4467 |
+| stat_prior_std | 0.2004 | 0.2002 |
+| stat_posterior_std | 0.1735 | 0.1700 |
+| bev_mask_ce_loss_former | 0.0407 | 0.0412 |
+| bev_mask_dc_loss_former | 0.4394 | 0.4481 |
+
+- 冒烟门（预注册第 1 条）全部通过：`loss_bbox3d` 有限且非零（iter 50 `0.6045`、iter 100 `0.5411`、iter 150 `0.5250`，ep1 均值 `0.5063`）；grad_norm `27.24 < 50`；ep1 val `20.6536 ≥ 10`。
+- 加性 IoU 项使 step200 总 loss `+0.5516`、grad_norm `+3.27`（`23.97 → 27.24`）；RSSM 侧诊断（KL/prior/posterior/mask）与基线一致，说明新损失只作用在 box 回归路径上。
+
+### 164.3 统一摘要：区间均值、全轮峰值与 best saved
+
+- **区间均值（ep12–16，`n=5`，逐轮等权）**：Overall 3D moderate `38.5453 → 39.2445`，**Δ Arm1−base `+0.6992`**；Overall BEV `45.9856 → 45.8245`（`−0.1611`）；Overall 2D `47.2293 → 46.4988`（`−0.7305`）。
+- **区间均值（ep12–18，`n=7`，逐轮等权）**：Overall 3D `39.2083 → 39.1276`，**Δ `−0.0808`**；BEV `46.2538 → 45.5829`（`−0.6709`）；2D `47.5523 → 46.2458`（`−1.3065`）。
+- **全轮峰值（ep1–20，20 个 val 点，与权重是否保存无关）**：3D `42.1409 @ ep9 → 41.1836 @ ep5`；BEV `49.0178 @ ep9 → 47.2984 @ ep8`；2D `49.8405 @ ep9 → 49.3226 @ ep5`。
+- **best saved（只在偶数 checkpoint 2–20 中比较，仅表示 checkpoint 可用性）**：3D `41.3900 @ ep18 → 40.5030 @ ep8`；BEV `47.5694 @ ep6 → 47.2984 @ ep8`；2D `49.2273 @ ep6 → 48.3546 @ ep8`。
+- **预注册门判定（ep12–16 与 ep12–18 双口径）**：
+  - 主端点要求"Car@0.5 或 Truck@0.5 至少一类 ≥ +2.0，且另一类不降 >1.0，且 Overall 双口径 ≥ +1.0"：Car strict `+5.1803/+5.2960` ✓、Truck strict `+2.3497/+1.4305` ✓（未降），但 Overall `+0.6992 / −0.0808` ✗ ⇒ **主端点不过门**。
+  - 保护类要求"Ped@0.25、Cyc@0.25 |Δ| ≤ 1.0"：Cyc loose `−5.7874 / −7.1053` ✗ ⇒ 触发"以保护类换主类"降级条款。
+  - 综合判定：**NOT RETAINED**，按预注册"无效"或"中间态"处理为不进入主线；不因 Car 的 `+5.18` 单类收益而保留。
+
+| metric | base ep12–16 | Arm1 ep12–16 | Δ | base ep12–18 | Arm1 ep12–18 | Δ (n=7) | base all peak | Arm1 all peak | base best saved | Arm1 best saved |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 39.2445 | **+0.6992** | 39.2083 | 39.1276 | **−0.0808** | 42.1409 @ ep9 | 41.1836 @ ep5 | 41.3900 @ ep18 | 40.5030 @ ep8 |
+| Overall BEV moderate | 45.9856 | 45.8245 | −0.1611 | 46.2538 | 45.5829 | −0.6709 | 49.0178 @ ep9 | 47.2984 @ ep8 | 47.5694 @ ep6 | 47.2984 @ ep8 |
+| Overall 2D moderate | 47.2293 | 46.4988 | −0.7305 | 47.5523 | 46.2458 | −1.3065 | 49.8405 @ ep9 | 49.3226 @ ep5 | 49.2273 @ ep6 | 48.3546 @ ep8 |
+| Car 3D moderate strict | 52.6313 | 57.8116 | **+5.1803** | 52.8591 | 58.1551 | **+5.2960** | 58.7045 @ ep9 | 61.4943 @ ep8 | 58.1162 @ ep6 | 61.4943 @ ep8 |
+| Truck 3D moderate strict | 27.1600 | 29.5097 | +2.3497 | 28.4243 | 29.8548 | +1.4305 | 32.7928 @ ep20 | 33.3889 @ ep16 | 32.7928 @ ep20 | 33.3889 @ ep16 |
+| Cyclist 3D moderate strict | 23.3379 | 22.9758 | −0.3621 | 23.6925 | 22.9615 | −0.7310 | 27.1198 @ ep9 | 27.4453 @ ep5 | 25.6893 @ ep22 | 24.8142 @ ep18 |
+| Cyclist 3D moderate loose | 47.4391 | 41.6517 | **−5.7874** | 47.9167 | 40.8114 | **−7.1053** | 54.7042 @ ep5 | 52.4610 @ ep5 | 51.8003 @ ep6 | 46.7782 @ ep4 |
+| Pedestrian 3D moderate strict | 0.1850 | 0.4264 | +0.2414 | 0.1693 | 0.3573 | +0.1880 | 0.6338 @ ep12 | 1.4505 @ ep14 | 0.6338 @ ep12 | 1.4505 @ ep14 |
+| Pedestrian 3D moderate loose | 26.9508 | 28.0052 | +1.0544 | 27.6332 | 27.6890 | +0.0558 | 31.0712 @ ep7 | 30.9127 @ ep14 | 29.8229 @ ep8 | 30.9127 @ ep14 |
+
+- **峰值比不能单独当判据**：Arm1 的 3D 峰值 `41.1836 @ ep5` 主要由同点 Car strict `59.458`（base 同点 `50.895`，即 base 自己在该点的低点）贡献；而 base 的 Cyclist loose 全轮峰值也恰好落在 ep5（`54.7042`）。同理 best saved 的 ep8 上 base 的 Truck strict 恰为 `19.984` 的低点。逐点横比受两条曲线各自尖峰影响很大，主判据只能是双窗口均值。
+
+### 164.4 完整逐 epoch 曲线
+
+| epoch | 3D base | 3D Arm1 | Δ 3D | BEV base | BEV Arm1 | 2D base | 2D Arm1 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.2464 | 20.6536 | +0.4072 | 27.7101 | 28.3943 | 26.7903 | 29.1865 |
+| 2 | 31.5590 | 33.2119 | +1.6529 | 38.9086 | 41.1720 | 38.0958 | 42.0426 |
+| 3 | 34.5431 | 35.9992 | +1.4561 | 41.1151 | 43.0260 | 39.6345 | 42.3650 |
+| 4 | 30.1713 | 36.2747 | +6.1034 | 36.7080 | 47.1107 | 37.4009 | 45.7772 |
+| 5 | 39.8250 | 41.1836 | +1.3586 | 47.1508 | 47.2399 | 49.1824 | 49.3226 |
+| 6 | 40.2301 | 39.3333 | −0.8968 | 47.5694 | 45.3483 | 49.2273 | 46.8076 |
+| 7 | 38.6983 | 39.4674 | +0.7691 | 45.7184 | 46.9828 | 45.2547 | 45.9815 |
+| 8 | 36.7229 | 40.5030 | +3.7801 | 43.2792 | 47.2984 | 45.7081 | 48.3546 |
+| 9 | 42.1409 | 39.5270 | −2.6139 | 49.0178 | 46.0672 | 49.8405 | 46.3284 |
+| 10 | 34.4050 | 39.7598 | +5.3548 | 41.0016 | 46.3191 | 42.7619 | 47.4015 |
+| 11 | 36.3896 | 38.7536 | +2.3640 | 43.6678 | 46.1187 | 45.6885 | 45.5074 |
+| 12 | 37.6926 | 37.6552 | −0.0374 | 44.7194 | 44.3941 | 44.5565 | 45.2654 |
+| 13 | 39.7747 | 40.1646 | +0.3899 | 47.6207 | 46.9919 | 47.9176 | 46.8071 |
+| 14 | 37.8114 | 40.1823 | +2.3709 | 45.5156 | 46.8026 | 46.9757 | 46.8712 |
+| 15 | 38.6112 | 38.6956 | +0.0844 | 45.9079 | 45.3300 | 47.7342 | 46.4066 |
+| 16 | 38.8367 | 39.5250 | +0.6883 | 46.1643 | 45.6039 | 48.9624 | 47.1436 |
+| 17 | 40.3418 | 38.2885 | −2.0533 | 46.4142 | 44.7479 | 47.7871 | 45.0018 |
+| 18 | 41.3900 | 39.3819 | −2.0081 | 47.4347 | 45.2099 | 48.9326 | 46.2251 |
+| 19 | 38.8350 | 37.5167 | −1.3183 | 44.9077 | 44.2031 | 46.9505 | 45.7890 |
+| 20 | 38.6305 | 37.3323 | −1.2982 | 43.9077 | 43.4921 | 46.5750 | 45.0375 |
+
+- 20 个 val 点中 13 个高于基线、7 个低于，但**正负分布明显分前后段**：ep1–5 与 ep7–8 领先（含 ep4 `+6.10`、ep8 `+3.78`、ep10 `+5.35` 三个大正点），ep17–20 连续四点皆负（`−2.05 / −2.01 / −1.32 / −1.30`）。也就是说加性 IoU 项在训练前中期抬高，在余弦退火末段回吐——这与"双口径一正一负"的总体读数一致。
+
+### 164.5 逐类别分解、同 epoch 机制审计与 81 项 AP 扩散
+
+| 3D moderate 指标（ep12–16 均值） | base | Arm1 | Δ | Δ (ep12–18) |
+|---|---:|---:|---:|---:|
+| Car strict | 52.6313 | 57.8116 | **+5.1803** | **+5.2960** |
+| Car loose | 73.3394 | 76.3352 | +2.9958 | +2.9719 |
+| Truck strict | 27.1600 | 29.5097 | +2.3497 | +1.4305 |
+| Truck loose | 52.6352 | 52.3516 | −0.2836 | −0.6859 |
+| Cyclist strict | 23.3379 | 22.9758 | −0.3621 | −0.7310 |
+| Cyclist loose | 47.4391 | 41.6517 | **−5.7874** | **−7.1053** |
+| Pedestrian strict | 0.1850 | 0.4264 | +0.2414 | +0.1880 |
+| Pedestrian loose | 26.9508 | 28.0052 | +1.0544 | +0.0558 |
+
+- **Car 的收益是真实且多层次口径的**：Car strict 的 3D `+5.1803` 伴随 BEV `+2.581`、2D `+2.901`，Car loose 的 3D `+2.9958` 伴随 BEV `+2.856`、2D `+3.253` ⇒ 三种几何口径同向，不是单一口径的伪增益。
+- **Truck strict 涨而 Truck loose 微降**（3D `+2.3497 / −0.2836`）⇒ Truck 的改善集中在 0.5 线上，0.25 带内没有净收益。
+- **Cyclist 的损伤是"离开 0.25 带"而不是"高分框退化"**：Cyc strict `−0.3621/−0.7310`（几乎不动）而 Cyc loose `−5.7874/−7.1053`，且 Cyc loose 的 BEV（`−5.644/−7.002`）与 2D（`−5.287/−6.510`）同向。Cyclist 与 Pedestrian 的官方口径是 IoU 0.25，因此锚定 0.5 的几何压强作用在它们身上时，收益空间为零而下行风险是全额的——这也是臂 6（§165）的出发点。
+- **81 项 AP 的 ep12–16 差值扩散**：MAD `2.1936`、RMSE `2.9816`；26/81 项 |Δ| ≤ 0.50、34/81 ≤ 1.00。最大负差 `Cyclist_BEV_easy_strict −6.5265`、`Cyclist_3D_easy_loose −6.2939`、`Cyclist_BEV_easy_loose −6.0122`；最大正差 `Car_3D_moderate_strict +5.1802`、`Car_3D_easy_strict +5.1519`、`Car_3D_hard_strict +4.9759` ⇒ 这是一个 Car ↔ Cyclist 的对称重排，不是全局抖动。
+
+**同 epoch 近失带机制审计（预注册第 4 条，已执行）**：
+
+- 工具 `tools/nearmiss_geometry_audit.py`，对 `epoch_16.pth`（Arm1，SHA256 `f4219e1e…dbbd4e2`）与基线 `epoch_16.pth`（SHA256 `95ce6f28…c4284402`）用**冻结的 b403963 快照 + 基线 config** 只读重跑推理（`artifact_sha256.txt` 记录：config `0c6b1799…`、eval tools `af4079a3…`、两份 eval log 与两个 pkl 的 SHA256；ckpt 与 pkl 在 `/data/lurui/work_dirs/arm1_mechanism_audit_20261026/`）。
+- moderate 档，逐 GT 最优预测 IoU 分桶：
+
+| class | base near | Arm1 near | Δ near | base TP | Arm1 TP | Δ TP | base rec@.5 | Arm1 rec@.5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Car | 573 | 499 | **−74（−12.9%）** | 1914 | 1965 | **+51** | 0.642 | **0.659** |
+| Truck | 188 | 174 | −14（−7.4%） | 392 | 391 | −1 | 0.482 | 0.480 |
+| Cyclist | 558 | 480 | −78（−14.0%） | 1014 | 992 | **−22** | 0.509 | **0.497** |
+| Pedestrian | 432 | 437 | +5 | 72 | 88 | +16 | 0.075 | 0.091 |
+
+- 读法：**Car 的近失带确实被转化了**（near `−74`、TP `+51`、rec@0.5 `+1.7pp`），机制路径成立；**Truck 的 near 减 14 而 TP 几乎不动（−1）**，所以 Truck strict 的 AP 增益不能由"TP 数量增加"解释，只能来自同一批检测的置信度排序变化（本审计只统计逐 GT 最优 IoU 分桶与 rec@0.5，不衡量排序）；**Cyclist 的 near 也在下降（−14.0%），但 TP 同时掉 22、rec@0.5 掉 1.2pp** ⇒ 这是框被整体推离 0.25 带（near → miss）而不是推过 0.5 线，正好解释了 Cyc loose 的崩塌与 Cyc strict 的不动。
+- **类别方向在八轮内没有翻转**：Car strict 在 ep12–19 每一轮都高于基线（`+3.908 ~ +6.964`），Cyclist loose 每一轮都低于基线（`−3.543 ~ −10.851`），最差在 ep17（`−10.851`）。这不是单点噪声，而是稳定的类别重分配。
+- 审计同时给出 Cyclist 错误幅度的内部变化：`|dxy|`(BEV) `0.23 → 0.30 m`（恶化）、`|dy|`(height) `0.28 → 0.18 m`（改善）、rec@0.25 `78.8% → 73.8%`（下降）、moderate miss `422 → 522`（增加）——位置误差变大而高度误差变小，与"框被推出 0.25 带"一致。
+- 近失带可修复分量排序在同 epoch 审计里同时发生位移：Cyclist 的 `height(y)` 主导率 `64% → 47%`、`center(x,z)` 主导率 `51% → 71%`；即高度类错误被大量修掉，剩下的近失带更集中在 BEV 中心——这与"高度属于 3D IoU 直接可见分量"的解释一致，也把后续方向指向 lifting 高度精度（C3 高度分箱臂，2026-10-26 起在跑，尚未入账）。
+- 预注册里写的"基线 528/154"是更早一次 oracle 审计的口径；本节以同 epoch、同工具、同档位的实测 `573/188` 为准，两者不可混用。
+
+### 164.6 训练动力学与解释边界
+
+| ep12–16 训练诊断均值 | base | Arm1 |
+|---|---:|---:|
+| loss | 1.5868 | 1.8452 |
+| grad_norm | 4.4600 | 10.8894 |
+| loss_bbox3d | —（无此项） | 0.2627 |
+| loss_cls | 0.0958 | 0.0962 |
+| loss_bbox | 0.1971 | 0.1875 |
+| loss_dir | 0.0062 | 0.0064 |
+| loss_iou | 0.0272 | 0.0266 |
+| loss_rssm_recon | 0.0036 | 0.0037 |
+| time/iter (s) | 1.0177 | 1.0540 |
+| memory (MB) | 10061.7 | 10060.0 |
+
+- **grad_norm 系统性抬高 2.4 倍**（`4.46 → 10.89`），且 ep12 出现一次 `16.6330` 的单点尖峰（50-iter 采样），其余窗口内稳定在 `9.3–9.7`。IoU 项把梯度量级抬了一个档，但远低于 50 的止损线，训练没有进入不稳定区。
+- `loss_bbox3d` 从 ep1 `0.5063` 单调降到 ep20 `0.2272`（ep12–16 均值 `0.2627`），说明该项在稳定优化；同时 `loss_bbox`（SmoothL1）反而略低（`0.1875 vs 0.1971`）、`loss_cls` 持平 ⇒ 几何项没有挤掉分类/回归的基础拟合，退化发生在类别分布层面而不是优化失败。
+- **解释边界**：只有 seed 0；ep20 之后未跑（24e 不完整）。预注册第 5 条止损纪律若按**窗口均值**读未触发（ep12–18 窗口 `−0.0808`），但若按**逐 epoch 亏损**读，ep17/ep18 已越过 −2.0（`−2.0533 / −2.0081`）——预注册原文是"允许提前停"而非"必须停"，实际按用户预算决定继续跑到 ep20，不构成违规；需记下的是：继续跑并没有挽回读数（ep19/ep20 仍为 `−1.3183 / −1.2982`）。本节可以确定"加性 IoU 项在 Car 上走了近失带转化路径、在 Cyclist 上走了反向路径"，但**不能**确定这两条路径是同一容量池的竞争还是两个独立机制——这正是 §165 用类别条件权重去分拆的问题。
+
+### 164.7 结论与下一步
+
+- **直接结论**：全类加性 rotated-3D IoU 回归损失**不保留**。ep12–16 Overall 3D moderate `+0.6992`、ep12–18 `−0.0808`（双口径异号、均未过 `+1.0` 门），峰值 `41.1836 @ ep5`（base `42.1409 @ ep9`）、best saved `40.5030 @ ep8`（base `41.3900 @ ep18`）。它同时违反保护类条件（Cyc@0.25 `−5.7874/−7.1053`）。
+- **机制结论**（同 epoch 审计支撑，非推测）：该损失**确实**把 Car 的近失带框推过 0.5（near `−74`、TP `+51`、rec@0.5 `+1.7pp`）；Truck 的近失带几乎未转化（`−14 / −1`）；Cyclist 的框被推离 0.25 带（near `−78` 但 TP `−22`）。因此 AP 层面的 Car/Truck 增益与 Cyc 崩塌是同一几何压强的两种结果，而非"训练没接通"或"评估抖动"。
+- **下一步**：① 臂 6（§165）只改 `class_weights`，把 Cyclist 从 IoU 项中摘掉，用来分离"类别分裂是否可拆"；② 不在此臂上做 `loss_weight` 超参搜索（预注册禁止未登记的搜索）；③ 若日后重启几何线，应针对"Cyclist 被推离 0.25 带"这一具体机制设计保护项（例如对 0.25 口径类只允许单调改善的 hinge），而不是继续调全类权重。
+
+## 165. 近失带几何臂 6a（类别条件 IoU：Cyclist 权重 0）：ep12–16 Overall 3D moderate −0.4349、ep12–18 −1.0655，摘掉 Cyclist 只回收 8%/12% 的 Cyc loose 损伤而 Car 收益掉四成，NOT RETAINED（2026-10-26，GPU5/6/7）
+
+### 165.1 问题、唯一变量、源码边界与运行事实
+
+- **问题**：§164 显示全类 IoU 压强换来 Car strict `+5.18/+5.30`、Truck strict `+2.35/+1.43`，但代价是 Cyclist loose `−5.79/−7.11`。Cyclist 与 Pedestrian 的官方口径是 IoU 0.25，锚定 0.5 的几何压强在它们身上收益空间为零。本臂检验一个可拆性问题：**把 Cyclist 从 IoU 项里完全摘掉（而不是调小权重），Car 的收益是否还在、Cyclist 的损伤是否消失**。预注册见 `docs/nearmiss_geometry_arm6_prereg_20261026.md`。
+- **唯一变量**：
+  - 相对 §164 的 Arm1 config，只有一行差异：`loss_bbox3d.class_weights=[1.0, 0.0, 1.0, 1.0]`（类序 `('Pedestrian','Cyclist','Car','Truck')` ⇒ Ped 1、Cyc 0、Car 1、Truck 1）。`diff` 实测除注释外仅此两行（多出行 `class_weights=[1.0, 0.0, 1.0, 1.0]`）。
+  - 相对 N3 BPTT0 基线（`_base_`），唯一变量是"整条加性 IoU 项 + Cyclist 权重 0"。anchors、assignment、SmoothL1（`2.0`）、schedule、data、seed、协议全部不动。
+- **源码边界（含一次崩溃与修复，必须记）**：
+  - 首次启动 `2026-10-26T04:32:58Z`（归档目录 `…_crash_ep2_nanfix`），`source_commit=592170116596534f274e2341b4d520d65321672c`、`source_tree=195920dd745cfd26db3427adfd3931eeb22876e5`、`git_dirty_files=28`；损失文件 SHA256 `047095c1…186be2`（= Arm1 版本 + `class_weights`/`needs_labels`，仍带严格非有限守卫）。
+  - ep1 训练与 val 正常完成（最后一条 `Epoch(val) [1][170]` 在 `05:16:13Z`）；**ep2 训练中**三个 rank 全部抛 `ValueError: rotated IoU boxes must be finite`（traceback 指向 `mmdet3d/models/losses/rotated_iou_loss_lidar.py:56`，经 `anchor3d_head.py:1163 → :833`），随即 `ChildFailedError`，约 `05:35Z` 退出。Arm1 版本跑满 21 个 epoch 未触发，说明这是核在多边形退化框中返回非有限值（零/负边长使 union 为 0）的**潜在脆弱性**，不是类别掩码引入的。
+  - 修复（`06:04Z` 落盘）：损失加 `sanitize_boxes`（`nan_to_num` + 中心 clamp ±1e5 + 边长 clamp ≥0.05 m）与 `report_nonfinite_iou`（核仍返回非有限时归零并计数），对普通框是恒等变换。修复后损失 SHA256 `d02e40d9…b8d1b`。
+  - 重跑启动 `2026-10-26T06:06:04Z`，**从 ep1 重新开始（未 resume）**，因此 ep1–20 曲线干净。`runtime_source.sha256`：loss `d02e40d9…`、`anchor3d_head.py` `3e2d7c5d…`、`losses/__init__.py` `e3ccf5e3…`、config `fd0d5911…`、`train_vod`/`train_vod_runtime`/`eval`/checkpoint 与 Arm1 相同（`5bd44832…` / `a3e11080…` / `af4079a3…` / `5e158ff5…`），并注明 `65e12cf now contains the exact loss+head files this run imported`。
+  - **口径偏差（先记）**：相对 Arm1，本臂的"唯一变量"事实上还多了一个数值护栏（`sanitize_boxes`）。它只在退化框上生效，但 `sanitize_boxes` 没有计数器——本次日志里核级 `non-finite pairs` 告警为 **0 次**，只能证明"核没有再返回非有限 IoU"，不能证明"ep2 级退化框没有复发"。因此 `class_weights` 的效应里可能混入一个幅度未知、方向未知的数值项。
+- **run facts**：work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026`；`2026-10-26T06:06:04Z → 2026-10-26T17:57:52Z`。
+  - train log 最后一行 `Epoch [21][50/1902]`（ep20 完整走完并落 `epoch_20.pth`，17:54Z）；**val 覆盖 ep1–20**；checkpoints `[2,4,6,8,10,12,14,16,18,20]`。
+  - 停在 ep20 是用户决定（"跑到 20 或 22 就行，不跑满 24e"），非止损、非崩溃；`docs/nearmiss_geometry_arm6_prereg_20261026.md` 的 `INTENTIONAL STOP 17:58Z` 与 `FINAL` 行、work_dir 的 `overnight_monitor_20261026.md` 台账均已记录。三 rank receipt 停在 `running`（人工 SIGTERM），`detect_anomaly_effective=false`。
+
+### 165.2 前 200 step 与运行健康
+
+| 诊断（step 200） | base | Arm1 | A6a |
+|---|---:|---:|---:|
+| loss | 2.8947 | 3.4463 | 3.4578 |
+| grad_norm | 23.9730 | 27.2397 | 26.9670 |
+| loss_rssm_recon | 0.2129 | 0.2161 | 0.2134 |
+| stat_kl_raw_mean | 16.2328 | 14.9574 | 14.8311 |
+| stat_kl_effective_mean | 16.7211 | 15.4467 | 15.3318 |
+| stat_prior_std | 0.2004 | 0.2002 | 0.2002 |
+| stat_posterior_std | 0.1735 | 0.1700 | 0.1681 |
+| bev_mask_ce_loss_former | 0.0407 | 0.0412 | 0.0412 |
+| bev_mask_dc_loss_former | 0.4394 | 0.4481 | 0.4482 |
+
+- 冒烟门通过（loss/`loss_bbox3d` 有限且非零、grad `26.97 < 50`、ep1 val `22.0186 ≥ 10`）。
+- **Cyclist 权重归零并没有降低 step200 的梯度量级**（`26.9670 vs Arm1 27.2397`）：梯度主要由 Car/Truck 主导，摘掉 Cyclist 项改变的是梯度方向与类别分配，不是总能量。这一点使"梯度变小所以训练更稳"的解释不成立。
+- 崩溃复盘见 §165.1：修复前后 loss 实现不同（`047095c1… → d02e40d9…`），但训练超参、config、seed、数据顺序全部相同，且重跑从 ep1 开始 ⇒ 曲线与 Arm1 可直接配对，只是必须携带上述数值护栏偏差声明。
+
+### 165.3 统一摘要：区间均值、全轮峰值与 best saved
+
+- **区间均值（ep12–16，`n=5`，逐轮等权）**：Overall 3D moderate `38.5453 → 38.1104`，**Δ A6a−base `−0.4349`**；Overall BEV `45.9856 → 45.1169`（`−0.8686`）；Overall 2D `47.2293 → 46.9454`（`−0.2838`）。
+- **区间均值（ep12–18，`n=7`，逐轮等权）**：Overall 3D `39.2083 → 38.1429`，**Δ `−1.0655`**；BEV `46.2538 → 44.8265`（`−1.4273`）；2D `47.5523 → 46.7297`（`−0.8226`）。
+- **全轮峰值（ep1–20，20 个 val 点）**：3D `42.1409 @ ep9 → 40.4048 @ ep14`（`−1.7361`）；BEV `49.0178 @ ep9 → 47.1135 @ ep9`；2D `49.8405 @ ep9 → 48.7952 @ ep9`。
+- **best saved（偶数 checkpoint 2–20，仅表示可用性）**：3D `41.3900 @ ep18 → 40.4048 @ ep14`；BEV `47.5694 @ ep6 → 46.7125 @ ep14`；2D `49.2273 @ ep6 → 47.5232 @ ep14`。
+- **预注册门判定**：主端点要求 Overall 双口径均 `≥ +1.0`。实测 `−0.4349 / −1.0655` ⇒ **NOT RETAINED**。裁决脚本打印的 `main endpoint: AMBIGUOUS（冻结分桶按 Car>=+2 分支）` 只是冻结分桶的标签（因为 Car strict `+3.1116/+2.9476` 仍 ≥ +2），按预注册门必须读作 NOT RETAINED。
+  - 双口径同号为负，但 `|Δ(n=5)| = 0.4349 < 1.0`，因此本 run **不能**作为"可采信的负结果"去对标基线（与 §163 的 N4 不同）：它是一个"没有收益且方向偏负"的臂，判负依据是"未过门槛"，而不是"通过了负向门"。
+
+| metric | base ep12–16 | A6a ep12–16 | Δ | base ep12–18 | A6a ep12–18 | Δ (n=7) | base all peak | A6a all peak | base best saved | A6a best saved |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 38.1104 | **−0.4349** | 39.2083 | 38.1429 | **−1.0655** | 42.1409 @ ep9 | 40.4048 @ ep14 | 41.3900 @ ep18 | 40.4048 @ ep14 |
+| Overall BEV moderate | 45.9856 | 45.1169 | −0.8686 | 46.2538 | 44.8265 | −1.4273 | 49.0178 @ ep9 | 47.1135 @ ep9 | 47.5694 @ ep6 | 46.7125 @ ep14 |
+| Overall 2D moderate | 47.2293 | 46.9454 | −0.2838 | 47.5523 | 46.7297 | −0.8226 | 49.8405 @ ep9 | 48.7952 @ ep9 | 49.2273 @ ep6 | 47.5232 @ ep14 |
+| Car 3D moderate strict | 52.6313 | 55.7429 | **+3.1116** | 52.8591 | 55.8067 | **+2.9476** | 58.7045 @ ep9 | 57.7274 @ ep14 | 58.1162 @ ep6 | 57.7274 @ ep14 |
+| Truck 3D moderate strict | 27.1600 | 25.5750 | −1.5850 | 28.4243 | 26.4013 | −2.0230 | 32.7928 @ ep20 | 29.5805 @ ep18 | 32.7928 @ ep20 | 29.5805 @ ep18 |
+| Cyclist 3D moderate strict | 23.3379 | 24.8175 | +1.4796 | 23.6925 | 24.8266 | +1.1341 | 27.1198 @ ep9 | 27.5842 @ ep11 | 25.6893 @ ep22 | 25.6857 @ ep12 |
+| Cyclist 3D moderate loose | 47.4391 | 42.1143 | **−5.3248** | 47.9167 | 41.6661 | **−6.2506** | 54.7042 @ ep5 | 47.0657 @ ep9 | 51.8003 @ ep6 | 45.4914 @ ep14 |
+| Pedestrian 3D moderate strict | 0.1850 | 0.4125 | +0.2275 | 0.1693 | 0.4136 | +0.2443 | 0.6338 @ ep12 | 1.1430 @ ep14 | 0.6338 @ ep12 | 1.1430 @ ep14 |
+| Pedestrian 3D moderate loose | 26.9508 | 29.0095 | +2.0587 | 27.6332 | 28.6974 | +1.0642 | 31.0712 @ ep7 | 31.8050 @ ep14 | 29.8229 @ ep8 | 31.8050 @ ep14 |
+
+### 165.4 完整逐 epoch 曲线
+
+| epoch | 3D base | 3D A6a | Δ 3D | BEV base | BEV A6a | 2D base | 2D A6a |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.2464 | 22.0186 | +1.7722 | 27.7101 | 29.2165 | 26.7903 | 28.6120 |
+| 2 | 31.5590 | 27.9675 | −3.5915 | 38.9086 | 35.0112 | 38.0958 | 37.6631 |
+| 3 | 34.5431 | 34.1695 | −0.3736 | 41.1151 | 40.1512 | 39.6345 | 39.3787 |
+| 4 | 30.1713 | 36.1236 | +5.9523 | 36.7080 | 42.7797 | 37.4009 | 45.1420 |
+| 5 | 39.8250 | 37.3523 | −2.4727 | 47.1508 | 43.8958 | 49.1824 | 47.6708 |
+| 6 | 40.2301 | 37.2073 | −3.0228 | 47.5694 | 43.2632 | 49.2273 | 45.6109 |
+| 7 | 38.6983 | 37.5494 | −1.1489 | 45.7184 | 44.8581 | 45.2547 | 45.2237 |
+| 8 | 36.7229 | 37.1841 | +0.4612 | 43.2792 | 43.9621 | 45.7081 | 46.6489 |
+| 9 | 42.1409 | 39.1840 | −2.9569 | 49.0178 | 47.1135 | 49.8405 | 48.7952 |
+| 10 | 34.4050 | 37.9313 | +3.5263 | 41.0016 | 45.1842 | 42.7619 | 46.4960 |
+| 11 | 36.3896 | 36.8008 | +0.4112 | 43.6678 | 43.1109 | 45.6885 | 46.4910 |
+| 12 | 37.6926 | 37.6159 | −0.0767 | 44.7194 | 45.5019 | 44.5565 | 46.9797 |
+| 13 | 39.7747 | 38.0618 | −1.7129 | 47.6207 | 44.5729 | 47.9176 | 46.5311 |
+| 14 | 37.8114 | 40.4048 | +2.5934 | 45.5156 | 46.7125 | 46.9757 | 47.5232 |
+| 15 | 38.6112 | 38.0617 | −0.5495 | 45.9079 | 45.1320 | 47.7342 | 46.8067 |
+| 16 | 38.8367 | 36.4078 | −2.4289 | 46.1643 | 43.6654 | 48.9624 | 46.8865 |
+| 17 | 40.3418 | 37.9450 | −2.3968 | 46.4142 | 44.2477 | 47.7871 | 46.3458 |
+| 18 | 41.3900 | 38.5032 | −2.8868 | 47.4347 | 43.9533 | 48.9326 | 46.0349 |
+| 19 | 38.8350 | 36.9008 | −1.9342 | 44.9077 | 43.0808 | 46.9505 | 45.3314 |
+| 20 | 38.6305 | 37.0346 | −1.5959 | 43.9077 | 43.0666 | 46.5750 | 45.5081 |
+
+- 20 个点中 6 个为正（ep1/ep4/ep8/ep10/ep11/ep14）、14 个为负；ep4 `+5.95` 与 ep14 `+2.59` 是两个正尖峰，但 ep5–ep7、ep16–ep20 连续为负。全轮峰值落在 ep14（`40.4048`），比 base 的 ep9 晚 5 个 epoch 且低 `1.7361`。
+
+### 165.5 逐类别分解与"摘掉 Cyclist"的隔离读数
+
+| 3D moderate 指标（ep12–16 均值） | base | A6a | Δ A6a−base | Δ (ep12–18) |
+|---|---:|---:|---:|---:|
+| Car strict | 52.6313 | 55.7429 | **+3.1116** | **+2.9476** |
+| Car loose | 73.3394 | 75.4592 | +2.1198 | +1.8189 |
+| Truck strict | 27.1600 | 25.5750 | −1.5850 | −2.0230 |
+| Truck loose | 52.6352 | 53.8215 | +1.1863 | +0.8250 |
+| Cyclist strict | 23.3379 | 24.8175 | +1.4796 | +1.1341 |
+| Cyclist loose | 47.4391 | 42.1143 | **−5.3248** | **−6.2506** |
+| Pedestrian strict | 0.1850 | 0.4125 | +0.2275 | +0.2443 |
+| Pedestrian loose | 26.9508 | 29.0095 | +2.0587 | +1.0642 |
+
+**隔离读数（A6a − Arm1，即只改 `class_weights` 的效应）**：
+
+| 指标 | Δ (ep12–16) | Δ (ep12–18) |
+|---|---:|---:|
+| Overall 3D moderate | **−1.1341** | **−0.9847** |
+| Overall BEV moderate | −0.7076 | −0.7564 |
+| Overall 2D moderate | +0.4467 | +0.4839 |
+| Car strict | −2.0687 | −2.3484 |
+| Car loose | −0.8760 | −1.1530 |
+| Truck strict | **−3.9347** | **−3.4535** |
+| Truck loose | +1.4699 | +1.5109 |
+| Cyclist strict | +1.8417 | +1.8651 |
+| Cyclist loose | +0.4626 | +0.8547 |
+| Pedestrian strict | −0.0139 | +0.0563 |
+| Pedestrian loose | +1.0043 | +1.0084 |
+
+- **核心机制读数（本臂的主要价值）**：把 Cyclist 从 IoU 项里完全摘掉，只回收了 Cyc loose 损伤的 **8.0%**（w5：`−5.7874 → −5.3248`，回收 `0.4626`）与 **12.0%**（w7：`−7.1053 → −6.2506`，回收 `0.8547`）。也就是说 ±9/10 以上的 Cyclist 损伤**不是**"IoU 项直接优化 Cyclist 框"造成的。
+- 同时代价是全额的：Car strict 收益从 `+5.1803` 掉到 `+3.1116`（保留 60.1%；w7 保留 55.7%），Truck strict 从 `+2.3497` 直接翻负到 `−1.5850`（w7 从 `+1.4305` 到 `−2.0230`）。
+- ⇒ **"类分裂不可拆"**：在 0.5 口径类上做几何压强时，对 0.25 口径类的伤害来自共享表示（特征/锚位/正样本分配），不是来自对这些类逐框施加的损失项本身。这与 §164.5 同 epoch 审计的"Cyclist 框被推离 0.25 带"相互印证：框是被 Car/Truck 定向的压强顺带推走的。
+- **Cyc strict 与 Ped loose 的小幅上涨**（相对 Arm1：Cyc strict `+1.8417/+1.8651`、Ped loose `+1.0043/+1.0084`，Ped strict 基本不动 `−0.0139/+0.0563`）说明摘掉 Cyclist 项确实让一部分 Cyclist 框回到 0.5 带附近，但这点回收不足以抵消 Truck 侧的损失，也无法回补 loose 口径。
+- **81 项 AP 扩散（A6a − base, ep12–16）**：MAD `1.8665`、RMSE `2.4244`；14/81 项 |Δ| ≤ 0.50、26/81 ≤ 1.00。最大负差 `Cyclist_BEV_easy_loose −5.8316`、`Cyclist_3D_easy_loose −5.7862`、`Cyclist_2D_easy_loose −5.5460`；最大正差 `Car_3D_easy_strict +4.0370`、`Car_3D_moderate_strict +3.1115`、`Car_3D_hard_strict +2.9950`。
+- **81 项 AP 扩散（A6a − Arm1, ep12–16）**：MAD `1.2333`、RMSE `1.5370`；15/81 项 |Δ| ≤ 0.50、39/81 ≤ 1.00。最大负差转为 Truck（`Truck_3D_easy_strict −4.9765`、`Truck_BEV_easy_strict −4.0524`、`Truck_3D_moderate_strict −3.9347`），最大正差转为 Truck 的 2D 口径（`Truck_2D_hard_loose +2.7700`）⇒ 摘掉 Cyclist 后，类别竞争从 Cyclist 转移到 Truck，而不是消失。
+
+### 165.6 训练动力学与解释边界
+
+| ep12–16 训练诊断均值 | base | Arm1 | A6a |
+|---|---:|---:|---:|
+| loss | 1.5868 | 1.8452 | 1.8025 |
+| grad_norm | 4.4600 | 10.8894 | 9.3907 |
+| loss_bbox3d | — | 0.2627 | 0.2204 |
+| loss_cls | 0.0958 | 0.0962 | 0.0960 |
+| loss_bbox | 0.1971 | 0.1875 | 0.1902 |
+| loss_dir | 0.0062 | 0.0064 | 0.0063 |
+| loss_iou | 0.0272 | 0.0266 | 0.0265 |
+| loss_rssm_recon | 0.0036 | 0.0037 | 0.0035 |
+| time/iter (s) | 1.0177 | 1.0540 | 1.0290 |
+| memory (MB) | 10061.7 | 10060.0 | 10061.3 |
+
+- `loss_bbox3d` 在 A6a 上更低（`0.2204 vs 0.2627`）**不能读成"拟合得更好"**：该项在 `avg_factor` 不变的前提下把 Cyclist 正样本乘 0，掩码本身就会机械地压低均值；分母没有随掩码变化。这是本臂最重要的读数陷阱，已在表里标注。
+- grad_norm 从 Arm1 的 `10.89` 降到 `9.39`（仍为 base 的 2.1 倍），说明摘掉 Cyclist 确实移走了一部分梯度，但剩余的 Car/Truck 项仍把梯度维持在 2 倍量级，且 AP 上 Truck 反而变差 ⇒ "梯度更小更稳"不成立。
+- 运行健康：ep1–20 的 81×20 项 AP 全部有限；relaunch 日志无 OOM/NaN/Infinity；核级 `non-finite pairs` 告警 0 次；三 rank receipt `anomaly off`。唯一未量化项是 `sanitize_boxes` 的触发频率（无计数器），已在 §165.1 声明。
+- **解释边界**：只有 seed 0；停在 ep20（24e 不完整）；`class_weights` 与数值护栏是两个同时生效的差异（护栏只作用于退化框）；本节不能给出"Cyclist 损伤到底有多少来自特征共享、多少来自锚位竞争"的定量拆分——只能说明"去掉 Cyclist 的损失项无法回收这部分损伤"，把方向指向共享表示。
+
+### 165.7 结论与下一步
+
+- **直接结论**：类别条件 IoU 臂（Cyclist 权重 0）**NOT RETAINED**。ep12–16 Overall 3D moderate `−0.4349`、ep12–18 `−1.0655`；峰值 `40.4048 @ ep14`（base `42.1409 @ ep9`），best saved `40.4048 @ ep14`（base `41.3900 @ ep18`）。BEV `−0.8686/−1.4273`、2D `−0.2838/−0.8226` 全部为负。
+- **机制结论**：在 0.5 口径类上做几何压强时，0.25 口径类的损伤**不可通过摘除其损失项来消除**（只回收 8%/12%），且摘除会以 Car/Truck 的收益为代价（Car 保留 ~60%，Truck strict 翻负）。同类损伤属于共享表示层面的竞争，属 H3（共享特征/锚位竞争）而非"对 Cyclist 的逐框优化"。
+- **A 簇（损失层类别调权）到此判负归档**：Arm1（全类）、A6a（Cyc=0）两臂都不保留；A6b（Cyc=0.2）不启动——它只会落在两臂之间，无法改变"损伤来自共享表示"这一结论，且属于未登记的超参扫描。
+- **下一步**：① 机制验收门仍未做——对 best saved（`epoch_14.pth`）跑 `tools/nearmiss_geometry_audit.py`，对照必须是基线**同 epoch**（ep14）；该审计被有意推迟，因为 GPU5/6/7 正被 C3 正式 run 占用（跑完再补，不得与训练抢卡）。② 主线转 C3 高度分箱（lifting 高度均值 → 2 m bin），与 §164.5 的"高度类错误可修"证据对齐；C3 已于 `2026-10-26T18:04Z` 起跑，其结论单独入账。
+
+## 166. C3 高度分箱（image-BEV 保留 3 个高度 bin 并折进通道）24e：ep12–16 Overall 3D moderate −0.7383、ep12–18 −1.4065，Truck 三类几何同向为正、Cyclist BEV/2D 崩塌（2026-10-26→27，GPU5/6/7）
+
+### 166.1 问题、唯一变量、源码边界与运行事实
+
+- **问题**：§164.5 的同 epoch 审计显示 Cyclist 近失带的错误主导分量从 `height(y) 64%` 掉到 `47%`、`center(x,z)` 从 `51%` 升到 `71%`，即"高度类错误容易被 IoU 项修掉、剩下的集中在 BEV 中心"。C3 问的是：**把 lifting 的高度均值换成可学习的高度分箱（保留 z 方向信息），能否在不动 IoU 损失的前提下继续啃近失带**，尤其是 Truck（base strict 仅 `27.16`，四类里离 0.5 线最远）。
+- **唯一变量**：image-BEV splat 保留 3 个高度 bin（`zbound=[-4, 2, 2.0]`，每 bin 2 m），检测器把它们折进通道轴而不是取均值。x/y 分辨率、anchor、点云/雷达 voxel、loss、schedule、数据、seed 全部不动。基线 `zbound` 的 bin 为 6.00 ⇒ 原 splat 只有 `Z=1`，其 `mean(-1)` 是空操作，所以 C3 必须先把 `Z` 抬到 3。融合输入 `img_channels 256 → 768`，且 `cross_attention.fusion_conv.*` 在基线加载报告里本就属于 `missing keys`，两臂融合卷积都从零训练，因此**扩宽输入不是初始化混淆**（详见 `docs/c3_height_binning_prereg_20261026.md` §2.1）。
+- **源码边界**：`height_fold='channel'` 开关落在 `mmdet3d/models/utils/height_fold.py`，调用点 `mmdet3d/models/detectors/R4Det.py:1208`；默认 `'mean'` 保证现役行为逐位不变。config `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_c3height_20261026.py`，SHA256 `cee0efdcdf6bb46fbf4a417c01229169b4627bc14b36e8e2258a635a235374f1`。entry `tools/train_vod.py` SHA256 `5bd44832…3992d5`、wrapper `a3e11080…08f12a`，`detect_anomaly_effective=false`。
+- **运行事实**：work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026`；`2026-10-26T18:04:36Z → 2026-10-27T08:38:07Z`（14 h 33 m）。三 rank receipt `status=completed`、`exit_code=0`，训练日志无 Traceback/OOM/NaN/Infinity。val 覆盖 **ep1–24 全部 24 点**，checkpoint `epoch_2 … epoch_24`（interval 2）**全部在盘**。协议与基线逐项一致：DDP3 GPU 5/6/7、每 rank bs 2 + GA 2、seed 0、deterministic、anomaly off、24e cosine、lr 1.5e-4、val 每轮 2040 帧。
+- **前置门全部通过**：100-iter smoke 实测 `nx=[216,248,3]`、`1.089 s/iter`、`10.4 GB`、grad `16.5`、无 NaN；smoke 目录 `…_c3height_smoke100_20261026`。
+
+### 166.2 前 200 step 与预算门
+
+| 诊断（step 200，ep1） | base | C3 |
+|---|---:|---:|
+| loss | 2.8947 | 2.8897 |
+| grad_norm | 23.9730 | 23.6459 |
+| loss_cls | 0.6974 | 0.6812 |
+| loss_bbox | 1.2178 | 1.2321 |
+| loss_iou | 0.0710 | 0.0716 |
+| time/iter (s) | 1.053 | 1.068 |
+| memory (MB) | 10045 | 10388 |
+
+- **预算门（预注册 §3）全部 PASS**：ep12–16 稳态 `1.0572 s/iter` 对 base `1.0177`（`+3.9%`，门槛 `≤ +25%`）；单卡显存 `10400 MB` 对 `10061.7`（`+3.4%`，门槛 `≤ 20 GB`）。因此本臂**没有**触发"降 bin 数到 2 / 退回 C4"的预算条款，负结果不能用"超预算"解释。
+
+### 166.3 统一摘要：区间均值、全轮峰值与 best saved
+
+- **区间均值（ep12–16，`n=5`，逐轮等权）**：Overall 3D moderate `38.5453 → 37.8070`，**Δ C3−base `−0.7383`**；Overall BEV `45.9856 → 44.6199`（`−1.3657`）；Overall 2D `47.2293 → 46.7096`（`−0.5197`）。
+- **区间均值（ep12–18，`n=7`，逐轮等权）**：Overall 3D `39.2083 → 37.8018`，**Δ `−1.4065`**；BEV `46.2538 → 44.6352`（`−1.6186`）；2D `47.5523 → 46.7248`（`−0.8275`）。
+- **全轮峰值（ep1–24，24 个 val 点，与权重是否保存无关）**：3D `42.1409 @ ep9 → 40.3073 @ ep6`；BEV `49.0178 @ ep9 → 47.9886 @ ep6`；2D `49.8405 @ ep9 → 47.9593 @ ep16`。
+- **best saved（只在盘上 checkpoint 中比较，仅表示 checkpoint 可用性）**：C3 为偶数 ep2–24 全在盘，取 `40.3073 @ ep6`；base 盘上只剩 `ep8/14/18/24`，取 `41.3900 @ ep18`。
+- **预注册门判定**：
+  - 主端点"双口径均 ≥ +1.0 且同号"：`−0.7383 / −1.4065` ⇒ **不过门，判负**（`|Δ5| < 1.0` 且方向为负）。
+  - 保护类"Ped/Cyc 贡献 `|Δ| ≤ 1.0`"：Cyc loose `−8.1901 / −8.8135`、Ped loose `−0.0786 / −1.0787` ⇒ **Cyc 严重不过门**。
+  - 预算门：PASS（见 §166.2）。
+  - 止损条款"ep12–18 内亏 > 2.0 允许提前停"：ep13 `−4.2141`、ep17 `−3.3315`、ep18 `−2.8226` 均越线；条款写的是"允许"，跑完 ep24 不构成违规，但 ep19–24 逐轮 `−0.81 ~ −1.26`，**没有回补**。
+- **机制端点未完成，必须显式记账**：预注册要求先看 Cyclist `|Δh|` 是否从 `0.30 m` 档下降。该读数需要 C3 的 `epoch_16.pth`（或 best saved `epoch_6.pth`）按 `tools/nearmiss_geometry_audit.py` 只读重跑推理，而 GPU 5/6/7 在本节结算时已被 seed1 校准 run 占用 ⇒ **本节的"高度信息是否被取用"仍未知**，不得用 AP 结果替读。
+
+| metric | base ep12–16 | C3 ep12–16 | Δ | base ep12–18 | C3 ep12–18 | Δ (n=7) | base all peak | C3 all peak | base best saved | C3 best saved |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 37.8070 | **−0.7383** | 39.2083 | 37.8018 | **−1.4065** | 42.1409 @ ep9 | 40.3073 @ ep6 | 41.3900 @ ep18 | 40.3073 @ ep6 |
+| Overall BEV moderate | 45.9856 | 44.6199 | −1.3657 | 46.2538 | 44.6352 | −1.6186 | 49.0178 @ ep9 | 47.9886 @ ep6 | 47.5694 @ ep6 | 47.9886 @ ep6 |
+| Overall 2D moderate | 47.2293 | 46.7096 | −0.5197 | 47.5523 | 46.7248 | −0.8275 | 49.8405 @ ep9 | 47.9593 @ ep16 | 49.2273 @ ep6 | 47.9593 @ ep16 |
+| Car 3D moderate strict | 52.6313 | 53.7461 | +1.1148 | 52.8591 | 54.0226 | +1.1636 | 58.7045 @ ep9 | 58.8587 @ ep9 | 58.1162 @ ep6 | 57.9903 @ ep6 |
+| Truck 3D moderate strict | 27.1600 | 31.3607 | **+4.2007** | 28.4243 | 31.5269 | **+3.1026** | 32.7928 @ ep20 | 34.6338 @ ep20 | 32.7928 @ ep20 | 34.6338 @ ep20 |
+| Cyclist 3D moderate strict | 23.3379 | 22.9925 | −0.3454 | 23.6925 | 22.6369 | −1.0555 | 27.1198 @ ep9 | 26.4711 @ ep5 | 25.6893 @ ep22 | 25.7683 @ ep16 |
+| Cyclist 3D moderate loose | 47.4391 | 39.2489 | **−8.1901** | 47.9167 | 39.1031 | **−8.8135** | 54.7042 @ ep5 | 43.0968 @ ep5 | 51.8003 @ ep6 | 43.0720 @ ep6 |
+| Pedestrian 3D moderate strict | 0.1850 | 0.2933 | +0.1082 | 0.1693 | 0.2759 | +0.1065 | 0.6338 @ ep12 | 0.5212 @ ep1 | 0.6338 @ ep12 | 0.3605 @ ep14 |
+| Pedestrian 3D moderate loose | 26.9508 | 26.8722 | −0.0786 | 27.6332 | 26.5545 | −1.0787 | 31.0712 @ ep7 | 31.1840 @ ep6 | 29.8229 @ ep8 | 31.1840 @ ep6 |
+
+### 166.4 完整逐 epoch 曲线
+
+| epoch | 3D base | 3D C3 | Δ 3D | BEV base | BEV C3 | 2D base | 2D C3 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20.2464 | 23.9185 | +3.6721 | 27.7101 | 30.1934 | 26.7903 | 30.1005 |
+| 2 | 31.5590 | 33.0520 | +1.4930 | 38.9086 | 38.3966 | 38.0958 | 38.4266 |
+| 3 | 34.5431 | 33.2339 | −1.3092 | 41.1151 | 40.1546 | 39.6345 | 38.9340 |
+| 4 | 30.1713 | 34.8667 | +4.6954 | 36.7080 | 41.8125 | 37.4009 | 40.5236 |
+| 5 | 39.8250 | 38.1482 | −1.6768 | 47.1508 | 45.6624 | 49.1824 | 46.2841 |
+| 6 | 40.2301 | 40.3073 | +0.0772 | 47.5694 | 47.9886 | 49.2273 | 46.8431 |
+| 7 | 38.6983 | 38.4180 | −0.2803 | 45.7184 | 45.2806 | 45.2547 | 45.7398 |
+| 8 | 36.7229 | 36.5037 | −0.2192 | 43.2792 | 45.0669 | 45.7081 | 47.4963 |
+| 9 | 42.1409 | 39.6474 | −2.4935 | 49.0178 | 46.8200 | 49.8405 | 47.3728 |
+| 10 | 34.4050 | 36.4339 | +2.0289 | 41.0016 | 43.9004 | 42.7619 | 44.9998 |
+| 11 | 36.3896 | 36.9730 | +0.5834 | 43.6678 | 43.8589 | 45.6885 | 45.6325 |
+| 12 | 37.6926 | 38.4810 | +0.7884 | 44.7194 | 46.1296 | 44.5565 | 47.2498 |
+| 13 | 39.7747 | 35.5606 | −4.2141 | 47.6207 | 42.2440 | 47.9176 | 44.8969 |
+| 14 | 37.8114 | 38.9834 | +1.1720 | 45.5156 | 45.3775 | 46.9757 | 46.8933 |
+| 15 | 38.6112 | 37.7168 | −0.8944 | 45.9079 | 44.4743 | 47.7342 | 46.5485 |
+| 16 | 38.8367 | 38.2932 | −0.5435 | 46.1643 | 44.8739 | 48.9624 | 47.9593 |
+| 17 | 40.3418 | 37.0103 | −3.3315 | 46.4142 | 44.3543 | 47.7871 | 46.3872 |
+| 18 | 41.3900 | 38.5674 | −2.8226 | 47.4347 | 44.9930 | 48.9326 | 47.1385 |
+| 19 | 38.8350 | 37.6579 | −1.1771 | 44.9077 | 43.8493 | 46.9505 | 46.0338 |
+| 20 | 38.6305 | 37.3656 | −1.2649 | 43.9077 | 43.0993 | 46.5750 | 46.1411 |
+| 21 | 38.0167 | 37.2079 | −0.8088 | 44.3183 | 43.8489 | 47.1100 | 46.4518 |
+| 22 | 38.1065 | 37.2708 | −0.8357 | 44.2990 | 43.5489 | 47.2804 | 46.3702 |
+| 23 | 37.4593 | 36.2282 | −1.2311 | 43.4768 | 42.6518 | 46.7502 | 46.2968 |
+| 24 | 37.7956 | 36.8974 | −0.8982 | 43.7908 | 43.2300 | 46.5719 | 46.1044 |
+
+- 形状与 A 簇同源：**前中期领先**（ep1 `+3.67`、ep4 `+4.70`、ep10 `+2.03`），**末段连续为负**（ep17–24 除 ep14 外全部为负，尾部稳定在 `−0.8 ~ −1.3`）。因此"预算不足导致没训好"不成立——C3 跑满 24e 且 cosine 退火完整。
+- BEV 是三条曲线里被拖得最狠的一条：ep12–16 均值 `−1.3657`，同期 3D `−0.7383`、2D `−0.5197`；ep13–24 逐轮 BEV 差**全部为负**（`−0.1381 ~ −5.3767`），只有 ep12 仍为正（`+1.4102`）。但"BEV 被拖得最狠"只在 ep12 之后成立：ep1–4 的 BEV 差反而是正的（ep1 `+2.4833`、ep4 `+5.1045`），与 3D 的前中期领先同源。所以这不是"BEV 分支单独坏掉"，而是整条曲线在退火末段一起回吐、且 BEV 口径放大得更多。
+
+### 166.5 逐类别分解与 81 项 AP 扩散
+
+| 3D moderate 指标（ep12–16 均值） | base | C3 | Δ | Δ (ep12–18) |
+|---|---:|---:|---:|---:|
+| Car strict | 52.6313 | 53.7461 | +1.1148 | +1.1636 |
+| Car loose | 73.3394 | 74.4455 | +1.1061 | +1.1666 |
+| Truck strict | 27.1600 | 31.3607 | **+4.2007** | **+3.1026** |
+| Truck loose | 52.6352 | 55.6180 | +2.9828 | +2.6897 |
+| Cyclist strict | 23.3379 | 22.9925 | −0.3454 | −1.0555 |
+| Cyclist loose | 47.4391 | 39.2489 | **−8.1901** | **−8.8135** |
+| Pedestrian strict | 0.1850 | 0.2933 | +0.1082 | +0.1065 |
+| Pedestrian loose | 26.9508 | 26.8722 | −0.0786 | −1.0787 |
+
+- **Truck 是本程序到目前唯一"三种几何口径同向为正"的单类结果**：strict 3D `+4.2007`、BEV `+4.7770`、2D `+1.4520`，loose 3D `+2.9828`。它不是单一口径的伪增益。但 Truck 的 moderate 样本只有 814 个，单 seed 下该类 AP 的抖动本就不小（旧三 seed 组 Truck strict 窗口极差 `2.857`，见 §167.5），所以 `+4.20` 不能直接当作可信机制收益。
+- **Car 是混合读数而不是收益**：strict 3D `+1.1148` 但 BEV strict `−1.5350`、2D strict `−0.2726` ⇒ 与 Arm1 的"三口径同向 `+5.18/+2.58/+2.90`"完全不同，不能记成 Car 几何改善。
+- **Cyclist 的损伤在 BEV/2D 上比 3D 更大**：strict 3D 只 `−0.3454`，但 BEV strict `−7.8184`、2D strict `−4.3325`；loose 三口径 `−8.19 / −8.40 / −8.63`。即"3D strict 几乎不动"这个 A 簇的旧特征在 C3 上**不再成立**——C3 把 Cyclist 的 BEV 足迹本身弄坏了，这比 A 簇更接近"BEV 特征被动过"的直接后果（C3 恰好改了 BEV 网格的高度折叠方式）。
+- **Ped 只在 2D loose 上前进**：`Pedestrian_2D_easy_loose +5.9784`、`_2D_hard_loose +5.4068`、`_2D_moderate_loose +5.3690`，而 Ped 的 3D loose 与 BEV loose 都不动 ⇒ 这是 2D 投影口径的改善，对主指标（3D moderate）没有贡献，不能计入收益。
+- **81 项 AP 的 ep12–16 差值扩散**：MAD `2.7163`、RMSE `3.9728`；22/81 项 `|Δ| ≤ 0.50`、34/81 `≤ 1.00`、**34/81 `≥ 2.00`**。最大负差 `Cyclist_2D_easy_loose −9.3416`、`Cyclist_BEV_easy_loose −9.1926`、`Cyclist_3D_easy_loose −8.9780`；最大正差 `Pedestrian_2D_easy_loose +5.9784`、`Truck_BEV_easy_strict +5.9685`、`Pedestrian_2D_hard_loose +5.4068` ⇒ 与 A 簇同为"Car/Truck ↔ Cyclist"重排，但这次的负签署集中在 **Cyclist 的 easy 档与 2D/BEV 口径**，与 A 簇"集中在 3D easy loose"不同。
+
+### 166.6 训练动力学与解释边界
+
+| ep12–16 训练诊断均值 | base | C3 |
+|---|---:|---:|
+| loss | 1.5868 | 1.5765 |
+| grad_norm | 4.4600 | 4.3847 |
+| loss_cls | 0.0958 | 0.0943 |
+| loss_bbox | 0.1971 | 0.1900 |
+| loss_dir | 0.0062 | 0.0058 |
+| loss_iou | 0.0272 | 0.0270 |
+| loss_rssm_recon | 0.0036 | 0.0036 |
+| time/iter (s) | 1.0177 | 1.0572 |
+| memory (MB) | 10061.7 | 10400.0 |
+
+- 训练侧与基线几乎逐项重合（loss `−0.0103`、grad `−0.0753`），**没有任何"训练发散/欠拟合"的迹象**；C3 的 AP 变化不是优化失败，而是同一损失下检测头学到的解不同。
+- **解释边界 1（最重要）**：本节只有 seed 0，且唯一的比较对象是同一条 base run。§167.5 给出本 config 体系的 seed 噪声上界后，C3 的 Overall `−0.7383 / −1.4065` **约为或小于一个 seed 的极差**（旧三 seed 组 Overall 窗口极差 `2.637`）⇒ 主端点"判负"成立（未过 `+1.0` 门槛），但**不能据此断言 C3 结构本身有害**。
+- **解释边界 2**：机制端点（Cyclist `|Δh|`）未测，故"高度信息有没有被取用"仍开放。预注册 §4 给的失败读法是"Cyc 继续掉 ⇒ 通道数 ×3 抬高共享特征竞争 ⇒ 记容量竞争"。该读法**写在 §167 的证据之前**，而 §167 显示 Cyclist 掉落量与 seed 波动同量级，因此这条归因只能算**预注册的待验读法**，不能当结论；真正的判定要等同 epoch 高度审计 + seed1 校准。
+- **解释边界 3**：C3 同时改了"高度分箱"和"融合输入宽度 256→768"两件事，虽然 §166.1 已论证融合卷积两臂都从零训练、不构成初始化混淆，但**容量本身变了**（融合卷积输入 3 倍）。所以"C3 与基线的差异"不能全部记在高度信息上。
+
+### 166.7 结论与下一步
+
+- **直接结论**：C3 高度分箱臂 **NOT RETAINED**。ep12–16 Overall 3D moderate `−0.7383`、ep12–18 `−1.4065`；峰值 `40.3073 @ ep6`（base `42.1409 @ ep9`），best saved `40.3073 @ ep6`（base `41.3900 @ ep18`）。BEV `−1.3657/−1.6186`、2D `−0.5197/−0.8275` 全部为负。
+- **可保留的单点发现**：Truck 的三口径一致改善（strict 3D `+4.2007`、BEV `+4.7770`、2D `+1.4520`）是目前唯一"不是单口径伪增益"的类别级结果；但它落在小样本类上，必须先做 Truck 专项的 seed/审计复核才能写进论文。
+- **A 簇与 C3 并列的共性**：四次不同干预（seq_len 4、加 IoU 项、Cyclist 权重 0、高度分箱）都得到"Car/Truck 升、Cyclist loose 降"，而 Cyclist 的下降在 C3 上甚至没有 IoU loss 参与 ⇒ 这条共性**不能**解释成"IoU 梯度抢走了 Cyclist"，必须与 seed 噪声一起重新裁决（见 §167）。
+- **待补**：① C3 的 `epoch_6.pth` / `epoch_16.pth` 同 epoch 近失带审计（含 `|Δh|` 机制端点），显存空闲后跑；② 本臂的卡车专项复核并入 seed 校准之后。
+
+## 167. Cyclist 损伤的来源判别与 seed 噪声地板：CPU 逐 GT 对拍否掉"置信度路径"与"Cyclist 自身 IoU 梯度"两条解释，seed 校准 run 已启动（2026-10-27）
+
+### 167.1 为什么先做判别而不是直接开下一个结构臂
+
+§164–§166 之后，A 簇+C3 四个臂都给出同一形状："Car/Truck@0.5 升、Cyclist@0.25 降"，而 Overall 双口径全部落在 `−1.72 ~ +0.70`。围绕这个形状有三条互斥解释：
+
+| 解释 | 若成立，应做 | 反证（在看结果前已存在） |
+|---|---|---|
+| **E1 置信度/输出层**：Cyclist 的分数被压下去，框没动 | 给 Cyclist 加专属分类分支（`cyc_cls_branch` 范式） | §42–44 的 CycCls **三 seed 已判负**（seed0 `+1.1768`，三 seed 均值 `−0.3167`，sd `1.30`） |
+| **E2 Cyclist 自己的 IoU 梯度**：0.5 目标把 Cyclist 框推出 0.25 带 | 结构隔离回归路径（`cyc_bbox_branch`，保留 IoU 项只挪通路） | §165 A6a 把 Cyclist 项权重直接置 0，只回收 `8%/12%` |
+| **E3 共享表示/容量竞争**：Car 的 0.5 压强改变共享特征，Cyclist 受池鱼之殃 | 特征塔分级或 hinge 损失 | §166 C3 完全没有 IoU loss，Cyclist loose 反而 `−8.1901` |
+
+三条解释各自都已有反证，但反证的口径不同（E1 是旧数据流三 seed、E2 是 Overall 间接读数、E3 是单 seed 的 AP）。在花 14 h 开新臂之前，先用 **GPU 零成本、逐 GT 配对**的判别把"损伤落在哪条路径"钉死，可以避免再造一个注定无法解释的臂。
+
+### 167.2 工具与口径：`tools/cyclist_damage_decompose.py`
+
+- **输入**：`arm1_mechanism_audit_20261026/` 下的 `base_ep16_pts_bbox.pkl`（SHA256 `0adaadb5…2c77cbc`）与 `arm_ep16_pts_bbox.pkl`（`40bbb122…bc74`），即 §164.5 同 epoch 审计用的同一对推理产物（`artifact_sha256.txt` 记录一致，未重跑推理）。
+- **配对方式**：对每个 moderate GT，取两类各自"逐 GT 最优 IoU 预测"（`d3_box_overlap(dtb, gtb, -1.0).max(0)`，与评测器同函数、同 lidar→CAM 转换、同 `PCD_LIMIT` 有效性过滤），然后把同一条 GT 在两臂下的 IoU 与**该预测自己的分数**逐条相减。这样"框动没动"与"分数动没动"在同一 GT 上分离，不受两臂 TP 集合不同的选择效应影响。
+- **四个读数块**：① band 转移矩阵（miss/near/tp 三分）；② base-TP 子群的 `ΔIoU/ΔScore` 中位数；③ 丢失 TP 的四象限拆分（`geoOnly` = `ΔIoU < −0.05` 且 `ΔScore ≥ −0.10`，`scoreOnly` 反之，`both`，`neither`）；④ 无身份普查（每帧逐类过分数阈值的框数、分数分位数、top1 分数）与 **top-k 分数预算**（只保留每帧每类得分最高的 k 个框再算逐 GT 最优 IoU，用来排除"臂只是框更少"的解释）。
+- **工具缺陷披露**：首版有两处实现错误——band 转移表的列头把 `tp/near/miss` 印成了反序，以及无身份普查在同一帧内对两个臂各重复累加一次。两处都在读结论前修正并重跑；下表数值来自修正后的版本，且每类列和与 §164.5 审计的 `base tp / arm tp / arm near / arm miss` 逐项吻合（Cyclist `1014 / 992 / 480 / 522`），可作为交叉校验。
+- **可复核产物**：完整 stdout 存于 `docs/evidence/cyclist_damage_decompose_arm1_ep16_20261027.txt`，元数据存于同名 `.json`（工具 SHA256 `447dfc97…`、两个 pkl 输入哈希、生成时间、checkpoint 对、`note` 说明复用 §164.5 推理产物未重跑）。本节所有数值均可由该文件逐项对回。
+
+### 167.3 判别结果
+
+**① band 转移（moderate，base ep16 → Arm1 ep16）**
+
+| class | base tp 数 | → arm tp | → arm near | → arm miss | arm tp 合计 | arm near | arm miss |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cyclist | 1014 | 809 | 154 | **51** | 992 | 480 | 522 |
+| Car | 1914 | 1751 | 121 | 42 | 1965 | 499 | 518 |
+| Truck | 392 | 354 | 35 | 3 | 391 | 174 | 249 |
+| Pedestrian | 72 | 38 | 26 | 8 | 88 | 437 | 438 |
+
+Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（`992+480`），掉 `100` 个 GT，而 IoU≥0.5 只掉 `22` 个 ⇒ **损伤集中在 0.25 这条线上**，与 `rec@0.25 0.788 → 0.738` 一致。
+
+**② base-TP 子群里"几何 vs 置信度"**
+
+| class | n | TP→TP | TP→near | TP→miss | ΔIoU 中位数 | ΔScore 中位数 |
+|---|---:|---:|---:|---:|---:|---:|
+| Cyclist | 1014 | 809 | 154 | 51 | **−0.025** | **−0.018** |
+| Car | 1914 | 1751 | 121 | 42 | −0.013 | −0.007 |
+| Truck | 392 | 354 | 35 | 3 | −0.008 | −0.004 |
+| Pedestrian | 72 | 38 | 26 | 8 | −0.066 | +0.023 |
+
+- **Cyclist 的配对分数几乎不动（中位数 `−0.018`）**：§164.5 记录的"Cyclist TP 分数中位数 0.413 → 0.273"是**两臂各自的 TP 集合不同**造成的选择效应，不是置信度下降。这条旧读数必须更正，不能再用作"分数被压低"的证据。
+- 幸存 TP 的 IoU 中位数也只退 `−0.025` ⇒ **不是"高分框被推歪"**，而是"原来在 0.25 带内的边际框掉出去了"。
+
+**③ 丢失 TP 的四象限（Cyclist `205` 个）**
+
+| class | lost | geoOnly | scoreOnly | both | neither |
+|---|---:|---:|---:|---:|---:|
+| Cyclist | 205 | **148（72%）** | **2（1%）** | 44 | 11 |
+| Car | 163 | 117 | 4 | 25 | 17 |
+| Truck | 38 | 22 | 0 | 14 | 2 |
+| Pedestrian | 34 | 29 | 0 | 1 | 4 |
+
+`scoreOnly` 只有 2 个 ⇒ **E1（置信度/输出层）被逐 GT 配对直接否掉**；CycCls 三 seed 的旧结论与之一致。
+
+**④ top-k 分数预算（排除"框更少"）**
+
+| class | k | base tp/near/miss | arm tp/near/miss | ΔTP |
+|---|---:|---|---|---:|
+| Cyclist | 1 | 436 / 209 / 1349 | 428 / 165 / 1401 | **−8** |
+| Cyclist | 3 | 668 / 400 / 926 | 605 / 329 / 1060 | **−63** |
+| Cyclist | 5 | 727 / 446 / 821 | 656 / 379 / 959 | **−71** |
+| Car | 1 / 3 / 5 | — | — | +29 / +69 / +78 |
+| Truck | 1 / 3 / 5 | — | — | +18 / +14 / +5 |
+| Pedestrian | 1 / 3 / 5 | — | — | +5 / +11 / +20 |
+
+- Cyclist 在 k=1 时只差 `−8`（top1 框几乎不变），差距随 k 增大到 `−71` ⇒ 损伤落在**排名第 2–5 的边际候选**，正是 0.25 带 AP 的主力，这与 §167.3② 的"幸存 top1 只退 0.025"互相印证。
+- 三等类在同一预算下**全部上升**（Car `+29/+69/+78`），说明"框变少"不能解释 Cyclist，也不能解释 Car 的收益。
+
+**⑤ 无身份普查（每帧平均，全档）**
+
+| class | arm | n>0.1 | n>0.2 | n>0.3 | n>0.5 | score p50/p75/p95 | top1 p50 |
+|---|---|---:|---:|---:|---:|---|---:|
+| Cyclist | base | 9.68 | 2.41 | 1.06 | 0.50 | 0.032/0.055/0.127 | 0.173 |
+| Cyclist | arm | 8.56 | 2.09 | 0.95 | 0.45 | 0.038/0.057/0.127 | **0.187** |
+| Car | base | 5.06 | 2.55 | 1.86 | 1.40 | 0.000/0.037/0.175 | 0.852 |
+| Car | arm | 3.85 | 2.14 | 1.70 | 1.39 | 0.000/**0.001**/0.130 | 0.850 |
+
+- Cyclist 的分数分位数与 top1 在臂上**略升**（p50 `0.032→0.038`、top1 `0.173→0.187`），但中低分框数下降（`9.68→8.56`）⇒ 分数形状是"更尖"而不是"被压扁"，再次排除 E1。
+- Car 的 `p75 0.037 → 0.001` 是**中低分质量塌缩**，与"框更少"同源；这不影响它的预算内 TP 上升，但说明臂在改分数的分布形状，任何"数量 → AP"的推断都要先控预算。
+
+### 167.4 与既有三臂的交叉验证
+
+| 解释 | 判别结果 | 独立反证 | 结论 |
+|---|---|---|---|
+| E1 置信度/输出层 | `scoreOnly` 2/205（1%），配对角 `−0.018`，top1 分升 | CycCls 三 seed 均值 `−0.3167`（sd 1.30） | **否掉** |
+| E2 Cyclist 自身 IoU 梯度 | 损伤在边际候选与 0.25 带，但… | A6a 去掉该梯度只回收 8%/12%；C3 无该梯度时 `−8.19` | **否掉**（该梯度不是主因） |
+| E3 共享表示/容量竞争 | 与"损伤在候选池、非置信度"相容 | 无直接反证，但也**没有**分离实验支持（C3 同时改了容量 256→768） | **未判定**，需 seed 校准 + 同 epoch 特征审计 |
+
+- 特别地，**E3 不能靠"Car 涨了就说明 Cyclist 被抢"来论证**：§167.3④ 显示 Car 在同等预算下 TP 也涨（`+78 @ k=5`），如果只是"资源被 Car 吸走"，Car 的增益应当伴随 Cyclist 候选池的整体性变差，而实际是 Cyclist 的 top1 几乎不动、只有边际候选变差。这两件事在数据上可分离，现有证据只支持后者。
+
+### 167.5 seed 噪声地板
+
+**来源 A：§42–44 CycCls 的逐 seed 配对**（同 seed clean 基线，N4 架构，ep12–16 窗口）：
+
+| 指标 | s0 Δ | s1 Δ | s2 Δ | 三 seed 均值 | 三 seed sd |
+|---|---:|---:|---:|---:|---:|
+| Overall 3D moderate | +1.1768 | −0.9901 | −1.1368 | −0.3167 | **1.30** |
+| Cyclist loose | −0.7156 | −0.0053 | −2.1335 | −0.9515 | **1.08** |
+| Car strict | +2.9273 | +2.8578 | −3.2056 | +0.8598 | **3.52** |
+| Pedestrian loose | +0.9576 | −3.7827 | −1.4779 | −1.4343 | **2.37** |
+
+**来源 B：现役基线的三 seed 组**（`fgfull_N4_no2d_igdr_2x4_24e_seed{0,1,2}`，旧数据流，ep12–16）：
+
+| 指标 | seed0 | seed1 | seed2 | 极差 | 样本 sd |
+|---|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 39.281 | 41.918 | 40.121 | 2.637 | 1.347 |
+| Car strict | 47.840 | 53.950 | 50.930 | 6.110 | 3.056 |
+| Truck strict | 29.725 | 31.362 | 32.582 | 2.857 | 1.432 |
+| Cyclist loose | 48.631 | 53.253 | 49.401 | 4.622 | 2.476 |
+| Pedestrian loose | 30.928 | 29.109 | 27.569 | 3.359 | 1.681 |
+
+两个独立来源给出同一量级：**ep12–16 Overall 窗口的 run 间 sd ≈ 1.3，Cyclist loose ≈ 1.1–2.5，Car strict ≈ 3.1–3.5**。对照本簇全部读数：
+
+| run | Overall Δ (ep12–16) | Cyclist loose Δ | Car strict Δ | 以 sd 1.30/2.48/3.06 计的 σ |
+|---|---:|---:|---:|---|
+| N4（seq_len 4） | −1.0604 | −4.2148 | +0.2488 | 0.8σ / 1.7σ / 0.1σ |
+| Arm1（加 IoU 项） | +0.6992 | −5.7874 | +5.1803 | 0.5σ / 2.3σ / 1.7σ |
+| A6a（Cyc 权重 0） | −0.4349 | −5.3248 | +3.1116 | 0.3σ / 2.1σ / 1.0σ |
+| C3（高度分箱） | −0.7383 | −8.1901 | +1.1148 | 0.6σ / 3.3σ / 0.4σ |
+
+- **Overall 上没有任何一个臂超过 1σ**（最大 `0.8σ`）⇒ 此前"Arm1 一正一负""A6a/C3 判负"的**主指标结论必须在噪声口径下重述**：不是"臂有害"，而是"效应小于一次 seed 波动，本次测量无法判定"。
+- Cyclist loose 的 `−4.2 ~ −8.2` 是 `1.7–3.3σ`：其中 C3 的 `−8.19` 最大，但 C3 的噪声参照来自不同数据流，只能算上界。四条臂**同向为负**这件事本身仍值得追踪，但不足以支撑"某条具体路径抢走了 Cyclist"。
+- **基线的抽样偏差是这一簇最可能的共同成因**：五条 run 的 Cyclist loose ep12–16 为 base `47.439`、N4 `43.224`、Arm1 `41.652`、A6a `42.114`、C3 `39.249`；base 是其中**最高**的一条，同时在 Car strict 上是**最低**的一条（`52.631` 对 Arm1 `57.812`、A6a `55.743`、C3 `53.746`）。"用 Cyc 换 Car"正是"基线在 Cyc 上抽高了、在 Car 上抽低了"会产生的形状。在 5 条 i.i.d. 抽样里，某一条同时是 A 指标最大、B 指标最小，概率并不低（单看 A 最大的概率就是 1/5 = 20%）。
+
+### 167.6 裁决与预注册的 seed 校准
+
+- **路线 1（`cyc_bbox_branch`）不启动**：它的前提是 E2（Cyclist 自己的 IoU 梯度把框推出 0.25 带），而 A6a 只回收 8%/12%、C3 无该梯度仍 `−8.19`，前提不成立；再叠加"输出层"路径已被 §167.3③ 与 CycCls 三 seed 双重否掉，这个臂会在错误的机制上花掉 `3 × 14 h`。
+- **threshold-aware hinge 不启动**：它针对 E3 的"0.5 压强浪费在 0.25 类上"，但它同样无法解释 C3（无 IoU loss）的大幅下降，且 Cyclist 的损伤被定位在候选池而非梯度压强最高的 top1 框。在机制未定位时实现它，属于在未验证的结构上叠加改动。
+- **已启动：基线 seed 校准 run**（预注册 `docs/n3_seed_replicate_prereg_20261027.md`，看结果前冻结）。唯一变量 `seed 1 vs 0`，config/source 快照/起点/协议逐项相同，从冻结快照 `/data/lurui/source/r4det_b403963_20261022` 直接启动以免 workspace 后续改动（IoU loss nanfill 等）混入。`2026-10-27T10:02:49Z` 起跑，work_dir `…_postfix_matched24e_seed1_20261027`，cron 每 10 min 值守 + 崩溃自动 `--resume-from` 续训（最多 4 次）。
+- **预注册的裁决规则**（摘要，全文见 prereg §3）：若 `|Δ5(seed1−seed0)| ≥ 1.0`，则 A 簇里所有更小的 `|Δ5|` 一律降级为"不可判定"；若 Cyclist loose 的 seed 差 `≥ 4.0`，则 §164/§165 的 Cyclist 机制叙事判为未确立，禁止据此实现路线 1 或 hinge；若两条都低于阈值，则维持原判读并把实测噪声写进统一口径。
+
+### 167.7 解释边界与下一步
+
+- **边界 1**：判别只对 **ep16 单点、单 seed** 的两个 pkl 对拍。配对消除了 seed 差异，但 ep16 是训练中期的一个点，不能外推到 ep12–16 整个窗口，也不能外推到 A6a/C3（它们没有同 epoch pkl）。
+- **边界 2**：top-k 预算只固定了候选个数，没有固定分数分布形状；§167.3⑤ 显示两臂的分数分位数确有差异，因此"k 相同 ⇒ 候选集相同"是近似，不是严格对照。
+- **边界 3**：噪声地板用了两套参照（CycCls 的 N4 逐 seed 配对、旧数据流三 seed 组），都不是"现役 N3/BPTT0 config 的逐 seed 配对"。正在跑的 seed1 正是为了补上这一条，届时可用 `n=2` 直接给出本 config 的 `|Δ|` 上界。
+- **边界 4**：样本量需求是残酷的。取 `sd(Overall, ep12–16) ≈ 1.30`、双侧 `α=0.05`、功效 `80%`：检出 `+1.0` 若按单样本（对一个已成型的基线均值做检验）需 `n≈14`，若按双臂各自重采样（臂 vs 基线，更接近实际做法）需 **约 `n≈27`/臂**；检出 `+2.0` 相应是 `n≈4`（单样本）与 **`n≈7`/臂**。任何"要写进论文的主指标增益"都必须按这个量级配预算，否则只能作为机制分析而非性能结论。
+- **下一步**：① seed1 跑完后按预注册规则重判 A 簇（不改判据）；② 若 Car strict 的四臂同向为正（`+0.25/+3.11/+5.18/+1.11`，4/4 同号）在 seed1 对照下仍成立，则 Car@0.5 是唯一值得投 `n=3` 的方向；③ C3 的机制端点（Cyclist `|Δh|`）与 A6a best saved（ep14）的同 epoch 审计排在 seed1 之后，避免与训练抢卡。

@@ -99,3 +99,32 @@ CUDA_VISIBLE_DEVICES=4 python me_rssm/sanity/probe_prior_prediction.py \
   并记录，属于配方失败而非数据问题。
 - BN running stats 在 dropped 路径上照常更新（已知、接受）。
 - 本 screen 与 GPU5/6/7 的 N4 B1/B2 链完全独立；watchdog 只管本 work_dir。
+
+## 执行记录（post-hoc，不改上面的门）
+
+### 2026-10-26 探针 ep4 / ep8
+
+- ep8（主判点）09:42 UTC、ep4 09:52 UTC，各 52 s；参数与冻结命令一致（128/64、
+  spatial-stride 8）。**设备偏离留痕**：GPU4 被本训练占 23.7 GB，改在 GPU5 跑
+  （§107 先例允许 3–7 的只读诊断，须留痕）。产物：
+  `docs/evidence/drop_pred_prior_prediction_ep4.json`、`..._ep8.json`。
+- next_frame frame2：ep4 prior cal_r2 0.8124 / rival 0.9519（gap_cal −0.1395，win 0.312）；
+  ep8 0.8424 / 0.9527（gap_cal −0.1103，win 0.337）。
+- **裁决：FAIL**（对 §107 冻结参考 gap_cal −0.0636、win 0.439：gap 扩大、win 下降）。
+- 新增两条冻结时未预见的读法（不改门，仅记录，供下次预注册修正）：
+  1. **参考漂移**：同家族 N4 baseline 的 next_frame gap 在 ep8 是 −0.2049、到 ep16 是
+     −0.0636（4.8× 漂移），"gap 缩小 ≥50%" 对固定 ep16 参考不可识别。
+  2. **分母膨胀**：DP-0 的 target 方差在 ep8 为 0.1388（N4 ep8 = 0.0288，4.8×），
+     cal_r2 的普遍抬升来自潜变量均值振幅膨胀；尺度不变的 RMSE(prior)/RMSE(rival)
+     从 1.62 退到 2.13。下次预注册的主读数须改为尺度不变量。
+
+### 2026-10-26 epoch 匹配对照（post-hoc 诊断，非本预注册的门）
+
+- `docs/evidence/n4_baseline_control_prior_prediction_ep8_20261026.json`（N4 bptt0
+  matched24e ep8，同 N=4 / seed 0 / 三卡 24e）与
+  `docs/evidence/n3_matched_control_prior_prediction_ep8_20261026.json`（N3 ep8，二阶参照；
+  two_step 主判帧为 cold frame，读数不可用）。细节与表见 `training_runs_full.md` §160.8。
+
+### 待补
+
+- ep12 探针（本 run 跑完后）→ 最终判决写入 `prediction_line_plan_20261025.md` §12 D1 行。

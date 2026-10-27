@@ -263,10 +263,18 @@ config sha256 / 代码 sha256（若动代码）
 
 | 闸门 | 日期 | 裁决 | 依据 | 记录 |
 |---|---|---|---|---|
-| D1（DP-0 判决） | | | | |
+| D1（DP-0 判决） | 2026-10-26（ep8 主判点；ep12 待补） | **FAIL（冻结参考口径）** | next_frame frame2：prior cal_r2 0.4917→0.8424，但 rival 0.5553→0.9527，gap_cal −0.0636→−0.1103（扩大）、win 0.439→0.337、RMSE 比 1.03→2.13；epoch 匹配对照（N4 ep8 gap −0.2049）下 gap 收窄 46%，但同表 win/RMSE 比同时变差，且 target 方差膨胀 4.8× ⇒ 收窄来自分母，不来自预测质量 | `training_runs_full.md` §160.6–160.9；`evidence/drop_pred_prior_prediction_ep{4,8}.json`、`n4_baseline_control_prior_prediction_ep8_20261026.json`、`n3_matched_control_prior_prediction_ep8_20261026.json` |
 | D2（止损） | 11/08 | | | |
-| D2b（MP-1 AP 门） | | | | |
+| D2b（MP-1 AP 门） | 11/20 | | | |
 | D3（方法集成） | 11/20 | | | |
+
+**D1 后续卡（已改序，2026-10-26）**：原定 DP-1 = free_nats 0.5→0.25 单项，但 ep8 归因
+显示根因是**压力落点错误**（`output = feat + proj(z)`，drop 只换掉修正项，观测仍在）而不是
+free-bits 封死通道，故先发 **MO-1 = missing-obs**（dropped 样本残差底座换成上一帧 detach
+特征，其余与 DP-0 完全一致，预注册 `docs/missing_obs_prereg_20261026.md`，已排队等 GPU4）。
+free_nats 0.25 降为 MO-1 之后的单项卡：只有在 MO-1 的 `stat_blackout_frac` 落带内（黑屏
+机制确认生效）时才动 floor。偏离原梯子的理由与证据已冻结在 MO-1 预注册"与冻结梯子的偏离"
+一节。MO-1 主读数改成尺度不变量（RMSE 比 + 逐元素 win）+ 振幅护栏。
 
 ---
 

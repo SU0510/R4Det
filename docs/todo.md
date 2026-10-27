@@ -32,15 +32,47 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-10-25 UTC 更新）
+## 近期运行状态（2026-10-27 UTC 更新）
 
-- **GPU4：Drop-Pred 12e 机制筛查运行中（2026-10-25 15:26 UTC 启动，eta ≈ 25 h）**：
+- **GPU5/6/7：C3 高度分箱 24e 已跑完并结算（2026-10-26 18:04Z → 10-27 08:38Z，三 rank completed/exit 0）**：
+  唯一变量 = `zbound` 从 6.0 m/1 bin 改为 2.0 m/3 bin（Z=3，实测 `nx=[216,248,3]`）
+  + `height_fold='channel'`（图像 BEV 256→768 通道）。**结论 NOT RETAINED**：
+  ep12–16 Overall 3D moderate `37.8070` vs 基线 `38.5453`（`−0.7383`，n=5）；
+  ep12–18 `37.8018` vs `39.2083`（`−1.4065`，n=7）；全轮峰值 `40.3073@ep6`
+  （基线 `42.1409@ep9`），best saved `40.3073@ep6`（基线 `41.3900@ep18`）。
+  逐类 ep12–16：Truck strict `+4.2007`（BEV `+4.7770`、2D `+1.4520`，三口径同向，本簇唯一
+  可保留的单点发现）、Car strict `+1.1148`（但 BEV `−1.5350`，混合读数）、
+  Cyclist loose `−8.1901`、Ped loose `−0.0786`。预算门全程 PASS（`1.0572 s/iter`、`10400 MB`）。
+  **机制端点（Cyclist `|Δh|`）尚未测**，需等显存空闲跑同 epoch 近失带审计。
+  完整记录：`docs/training_runs_full.md` §166。
+- **GPU5/6/7：基线 seed1 校准 24e 运行中（2026-10-27T10:02:49Z 启动，唯一变量 `seed 1 vs 0`）**：
+  从冻结快照 `/data/lurui/source/r4det_b403963_20261022` 直接启动（config SHA256
+  `0c6b1799…`、起点 `pretrained_tj4d.pth`、协议与 seed0 基线逐项相同），目的**不是新臂**，
+  而是给出本 config 的 seed 噪声实测，用来重判 A 簇四个臂的主指标差值
+  （`−1.06 ~ +0.70`，两套参照给出 `sd(Overall, ep12–16) ≈ 1.3` ⇒ 全部在 1σ 内）。
+  预注册 `docs/n3_seed_replicate_prereg_20261027.md`（裁决规则看结果前冻结）。
+  work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027`；
+  值守 `me_rssm/sanity/watch_n3_seed1_run.sh`（系统 cron 每 10 min，崩溃 `--resume-from` 续训最多 4 次）；
+  启动器 `me_rssm/sanity/run_n3_bptt0_seed1_24e_20261027.sh`。预计 ≈14 h。
+  **唯一变量已逐项核验（已写入 `run_manifest.json` 的 `provenance_verification`）**：
+  `source_commit`/`source_tree` 与 seed0 完全相同（`b403963…` / `a6ae2f0b…`）、config 解析前
+  SHA256 同为 `0c6b1799…`、`pretrained_tj4d.pth` 实测哈希与 seed0 记录一致、`eval.py` 同为
+  `af4079a3…`；两份 config 快照的差异只在 `work_dir`/`figures_path` 与 `_repo_root`/`_base`
+  路径前缀，无模型/数据/协议键差异；运行中 rank 命令行确认为 `--seed 1 --deterministic`。
+- **GPU4：Drop-Pred 12e 机制筛查运行中（2026-10-26 12:00 UTC：ep9/12，eta ≈ 5 h）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
-  判据是 §107 探针 @ ep4/8/12（ep8 主判），**AP 不与三卡主线横比**；冒烟 S0 已过
-  （completed/exit 0/anomaly off，clamped_ratio 0.498 落在预注册激活带）。预注册
-  `docs/drop_pred_screen_prereg_20261025.md`，启动记录 §160，watchdog
-  `me_rssm/sanity/watch_drop_pred_12e.sh`。完成后须跑三个探针点并补记判决。
+  **ep4/ep8 探针已出，按冻结参考判 FAIL**（gap_cal −0.0636→−0.1103、win 0.439→0.337、
+  RMSE 比 1.03→2.13；cal_r2 抬升由潜变量振幅膨胀 4.8× 造成，见 §160.7–160.8）。
+  根因已定位：`output = feat + proj(z)`，drop 只换掉修正项、观测仍在，模型把修正项做小
+  即可过关。ep8 AP=40.2014（本 run 峰值，单卡不与主线横比）。记录 §160，watchdog
+  `me_rssm/sanity/watch_drop_pred_12e.sh`；ep12 探针由队列在 run 结束后自动补。
+- **GPU4 队列：MO-1 missing-obs 12e 已排队**（queue pid 2424541，日志
+  `/data/lurui/work_dirs/missing_obs_queue_20261026/queue.log`）：等 DP-0 ep12 落盘且进程
+  退出 → DP-0 ep12 探针 → 100-iter smoke（S0 + 健康门，含 blackout_frac 0.14–0.23、
+  fallback 0.03–0.09）→ 起 watchdog。smoke 失败或 GPU4 未空闲则不启动。预注册
+  `docs/missing_obs_prereg_20261026.md`（唯一变量：dropped 样本残差底座 = 上一帧 detach
+  特征；主读数改为尺度不变量 RMSE 比 + win，含振幅护栏）。free_nats 0.25 降为之后的卡。
 - **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
   2040 帧且 81 项 AP 有限。ep1–2 均值 Overall `32.8177` vs C0 `37.0969`（G−C0 `−4.2793`），
@@ -200,8 +232,42 @@
 > （BN-01~BN-17，各含完整分支树）与一个月排程/决策闸门统一在
 > `docs/bottleneck_audit_and_month_plan_20261025.md`；预测线细节以
 > `docs/prediction_line_plan_20261025.md` 为准，具体实验判据以各预注册为准。
-> 该文档 §9 记录了三个未入账/进行时事项（~~SWA pilot 负结果需补记 training_runs_full~~
-> 已补记为 training_runs_full §161（2026-10-25）、B1/Drop-Pred 快照读数），完成后须回填。
+> 该文档 §9 记录的未入账事项已基本回填：SWA pilot 负结果 → training_runs_full §161（2026-10-25）；
+> B 线 N4 重基线 → §163；近失带 Arm1 → §164；A6a → §165；C3 高度分箱 → §166；
+> Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）。仅剩 Drop-Pred / MO-1 / seed1 校准
+> 进行中条目随各自 run 结算时回填。
+
+### 近失带几何修复线（A 簇：可微旋转 3D IoU 回归损失）
+
+- **已否**：Arm1（全类加性 IoU 项，w=1.0）ep12–16 `+0.699` / ep12–18 `−0.081` 双口径异号
+  ⇒ 判负；同轮机制审计给出「Car 近失带转 TP 是真的」（预算内 Car TP 也 `+78@k=5`），
+  但"代价由 Cyc 付"这一半在 2026-10-27 被**降级**：CPU 逐 GT 判别（`training_runs_full` §167）
+  显示 Cyclist 损伤落在 0.25 带的边际候选（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 `−71 TP`），
+  既不是置信度、也不是 Cyclist 自己的 IoU 梯度（A6a 只回收 8%/12%，C3 无该损失仍 `−8.19`），
+  且量级只有 `1.7–3.3σ`（run 间 `sd≈1.3`）。**因此下面两条路线都不再启动**：
+  结构隔离 `cyc_bbox_branch` 与 threshold-aware hinge 都建立在已被否掉的前提上。
+  如需继续，先等 seed1 校准（`docs/n3_seed_replicate_prereg_20261027.md`）给出本 config 的实测上界。
+- [x] **A6a（类别条件 IoU，Cyc=0）已完成：判 H3，按用户决定停在 ep20（未跑满 24e）**。
+  结算（文末归档）：ep12–16 `−0.4349`（n=5）/ ep12–18 `−1.0655`（n=7）双口径同号负，
+  Cyc `−5.32`/`−6.25`，全轮峰值与 best saved 均为 `40.4048@ep14`；主端点判
+  **NOT RETAINED**（Car 独涨 `+3.11` 不足以过 Overall ≥ +1.0 门）。
+  过程事实：2026-10-26 06:06Z 启动；ep2 曾因退化框 `union=0` 崩溃，用
+  `sanitize_boxes`（对正常框逐位恒等）+ 无原地写法修复后重启（崩那次归档
+  `..._crash_ep2_nanfix`）。ep20 val `37.035` + `epoch_20.pth` 于 17:54Z 落盘后人工停止，
+  17:58Z 结算（`overnight_monitor_20261026.md` 的 FINAL 行）。
+- [x] **裁决后分支已定**：H3 ⇒ A 簇降级，转 **C3 高度分箱**（A6a 停后立即启动 24e 正式 run，
+  见 `docs/c3_height_binning_prereg_20261026.md` §8 与本文「近期运行状态」首条）。
+  分支树与每日台账见 `docs/geometry_improvement_plan_20261025.md`。
+- [x] **补账已完成（2026-10-27）**：B 线 N4 重基线 → `training_runs_full` §163、
+  Arm1（含 ep16 同轮机制审计）→ §164、A6a（含 ep2 崩溃与 nanfix 偏差声明）→ §165。
+  三节均按统一口径写足「区间均值（ep12–16 `n=5` / ep12–18 `n=7`）+ 全轮峰值（值@epoch）+
+  best saved（单列）+ 逐 epoch 曲线 + 逐类拆解 + 81 项 AP 散度 + 训练动力学 + 机制归因」。
+- [ ] **C3 机制端点审计（预注册 §3，未做）**：对 C3 `epoch_6.pth`（best saved）与 `epoch_16.pth`
+  跑 `tools/nearmiss_geometry_audit.py`，对照必须是基线**同 epoch**，读 Cyclist `|Δh|` 是否从
+  `0.30 m` 档下降、Car 高度误差是否不变差。这是"高度信息有没有被取用"的唯一判据，
+  不得用 AP 结果替读。等 seed1 校准跑完、显存空闲后做。
+- [ ] **A6a best saved（`epoch_14.pth`）同 epoch 审计（§165.7 承诺，未做）**：对照基线 ep14，
+  与 §164.5 的 ep16 审计同工具同口径。等 seed1 跑完后做。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
@@ -486,6 +552,30 @@
 
 ## 已完成
 
+- [x] **2026-10-26：A6a（类别条件 IoU，Cyc=0）完成，裁决 H3**（自动归档）：ep12–16 `38.1104` vs `38.5453` （`-0.43`，n=5）；ep12–18 `38.1429` vs `39.2083` （`-1.07`，n=7）；全轮峰值 `40.4048@ep14`；best saved `40.4048@ep14`；逐类 ep12–16：Car `+3.11`、Pedestrian `+2.06`、Cyclist `-5.32`、Truck `-1.59`；逐类 ep12–18：Car `+2.95`、Pedestrian `+1.06`、Cyclist `-6.25`、Truck `-2.02`。checkpoints [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]；run 目录 `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026`。**已补记：`docs/training_runs_full.md` §165。**
+
+- [x] **2026-10-25–26：近失带几何 Arm1（全类可微旋转 3D IoU 回归损失）完成并判负**：
+  GPU5/6/7、seed0、DDP3；相对 N3 BPTT0 postfix 基线**只**加 `loss_bbox3d`
+  （`RotatedIoU3DLossLidar`，w=1.0）。区间均值 ep12–16 `39.2445` vs `38.5453`
+  （`+0.6992`，n=5）、ep12–18 `39.1276` vs `39.2083`（`−0.0808`，n=7）⇒ 双口径异号
+  且均未过 `+1.0` 门，判负。逐类（ep12–18）：Car `+5.296`、Truck `+1.431`、
+  Ped `+0.056`、Cyc `−7.105`；ep12–19 八轮 Car 全正、Cyc 全负（稳定的类别重分配）。
+  全轮峰值 `41.1836 @ep5`（基线 `42.1409 @ep9`）；best saved `40.5030 @ep8`
+  （基线 `41.3900 @ep18`）。ep20 主动停止（两窗口已定档、峰值不可翻）⇒ 曲线 ep1–20，
+  非 24e。同轮机制审计（ep16 臂 vs ep16 基线，各 2040 帧）：Car TP `1914→1965`、
+  near `573→499`（机制确实生效）；Cyc near `558→480`、miss `422→522`（框被挤出
+  0.25 带，rec@.25 `78.8%→73.8%`，`|dxy| 0.23→0.30 m` 恶化而高度 `0.28→0.18 m`
+  改善）；Truck 持平；Ped TP `72→88`。产物：预注册
+  `docs/nearmiss_geometry_arm1_prereg_20261025.md`、审计
+  `/data/lurui/work_dirs/arm1_mechanism_audit_20261026/`、启动源码
+  `..._iou3darm_seed0_20261025/source_at_launch/`；代码 `65e12cf`。
+  **已补记：`docs/training_runs_full.md` §164。**
+- [x] **2026-10-24–25：B 线 N4 重基线（B1）完成并判负，主线维持 N3**：GPU5/6/7，
+  N4/BPTT0 postfix matched 24e，相对 N3/BPTT0 postfix：ep12–16 `37.4849` vs `38.5453`
+  （`−1.0604`，n=5）、ep12–18 `37.4879` vs `39.2083`（`−1.7204`，n=7）；全轮峰值
+  `38.5919 @ep10` vs `42.1409 @ep9`；训练跑完 ep20 并落 `epoch_20.pth`（16:19Z）后停止，
+  val 覆盖 ep1–19（ep20 val 未落盘，为 Arm1 让出 GPU5/6/7）；B2（N4/BPTT1）取消。
+  **已补记：`docs/training_runs_full.md` §163。**
 - [x] **2026-10-19：BalancedPredictiveRSSM v2 12e 续筛完成（§135）**：GPU4 单卡 12e 筛选 run
   于 2026-10-19 13:09 UTC 干净完成。实际跨度仅 ep12、n=1 的区间均值 `39.7817`；全轮峰值
   `40.1773 @ep9`；best saved 同为 `40.1773 @ep9`。相对 v1 峰值 `−2.7517`、ep12 `−2.2509`；
@@ -1639,3 +1729,6 @@
 - [x] **完整detector Q integration 100-iteration preflight（§158，GPU4完成，wiring/numerical PASS、无AP）**：固定corrected-dataflow N3/BPTT0配方，全模型训练100 iterations（fresh 48-channel Q，因为pretrained无Q tensor）。10/10日志点total loss、`loss_iou=0.2160–0.4093`、grad norm均有限；`_iou3d_supervised_batches=100`，checkpoint Q权重`[48,256,1,1]`/bias`[48]`。单帧Q-off与base/Q-off boxes/scores/labels逐tensor精确相等；Q-on有限且scores改变，融合仍在pre-topK/NMS。runtime `completed/exit0`，稳态`1.060 it/s`，观察到GPU4峰值`12,590 MiB`。该结果只证明可安全集成，不证明AP或收敛；证据`docs/evidence/q_integration_preflight_n3_bptt0_100it_20261025.json`，下一步需另行预注册matched full-detector对照。
 - [x] **旧 pre-fix N3 BPTT1 ep20/ep24 最终代码评估回放（2026-10-22，§148）**：固定旧 `507aa96` checkpoint，在 GPU4 用最终 `b403963`（含 `a502959`）评估链各跑 2040 帧；ep20 Overall `37.5849 → 37.5802`（`−0.0047`），ep24 `37.3769 → 37.3646`（`−0.0123`），81 项 AP 差异均小且未反转两点排序。该审计不覆盖训练增强/RSSM mask，不进入最终消融；证据 `docs/evidence/n3_prefix_bptt1_postfix_eval_replay_20261022.json`。
 - [x] **matched N3 BPTT0 post-fix 24e 与数据流后续修复包 AP 影响（2026-10-23，§150）**：`b403963` post run 完成 24e/24×81 AP；ep12–16 Overall 均值 `38.5453`、全轮峰值 `42.1409 @ ep9`、best saved `41.3900 @ ep18`。相对源码 `e6e147a` pre run（已含最早两次修复）为 `+2.5345`；Truck strict `+3.3371`、Cyc loose `+7.0140`，Car strict `+0.0101`、Ped loose `−0.2234`。最终代码 `b403963` 直接回放 pre checkpoint ep12/14/16/20/24，Overall 差为 `+0.0086/+0.0064/+0.0751/+0.0425/+0.0222`，ep12–16 已落盘三格均值仅 `+0.0300`，评估侧不是多 AP 差值来源；但本节只隔离 `ec2d07e/e95971c/459f3f2/a502959` 后续修复包，不等于完整六次修复因果量。证据 `docs/evidence/n3_postfix_bptt0_dataflow_impact_20261023.json`、`docs/evidence/n3_prefix_bptt0_postfix_eval_replay_20261023.json`。
+- A6a 补记：已完成（2026-10-27 写入 `training_runs_full` §165，含双口径 + 全轮峰值 + best saved + 逐 epoch + 逐类 + 机制归因）。
+- [x] **C3 高度分箱 24e 正式 run（§166，GPU5/6/7 完成，NOT RETAINED）**：ep12–16 Overall 3D `37.8070` vs `38.5453`（`−0.7383`，n=5）、ep12–18 `37.8018` vs `39.2083`（`−1.4065`，n=7）；全轮峰值 `40.3073@ep6`（基线 `42.1409@ep9`），best saved `40.3073@ep6`（基线 `41.3900@ep18`）。逐类：Truck strict `+4.2007`（BEV `+4.7770`、2D `+1.4520`，三口径同向）、Car strict `+1.1148`（BEV `−1.5350` 混合）、Cyclist loose `−8.1901`、Ped loose `−0.0786`。预算门 `1.0572 s/iter`、`10400 MB` 全程 PASS；24/24 val 点与 `epoch_2..24` 全部落盘，三 rank `completed/exit 0`。**机制端点（Cyclist `|Δh|`）未测**，见待办。
+- [x] **Cyclist 损伤来源判别 + seed 噪声地板（§167，CPU，零 GPU）**：`tools/cyclist_damage_decompose.py` 对 ep16 base/arm 两个 pkl 逐 GT 配对。Cyclist 丢失 TP `205` 中 `geoOnly 148`、`scoreOnly 2`、`both 44`、`neither 11`；配对角 `ΔScore` 中位 `−0.018`、幸存 TP `ΔIoU` 中位 `−0.025`；top-k 预算 k=1 `−8 TP`、k=3 `−63`、k=5 `−71`，而 Car 同预算 `+29/+69/+78` ⇒ 损伤在 0.25 带的**边际候选池**，非置信度路径、非 top1 框。结合 A6a（只回收 8%/12%）与 C3（无 IoU loss 仍 `−8.19`），**路线 1 `cyc_bbox_branch` 与 threshold-aware hinge 均不启动**。噪声地板：CycCls 三 seed 逐 seed 配对（Overall sd `1.30`）与旧三 seed 组（极差 `2.637`）一致 ⇒ A 簇 Overall 差值 `−1.06 ~ +0.70` 全部在 1σ 内，主指标结论降级为不可判定。
