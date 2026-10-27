@@ -32,6 +32,7 @@ from mmdet3d.models.dense_heads import Anchor3DHead
 from mmdet3d.models.dense_heads.centerpoint_head import CenterHeadkitti
 from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
+from mmdet3d.models.utils.height_fold import fold_height
 
 
 def _rssm_forward_kwargs(points, is_valid_mask, fusion):
@@ -401,6 +402,7 @@ class R4Det(MVXFasterRCNN):
                  rad_channels=384,
                  num_classes=3,
                  num_in_height=8,
+                 height_fold='mean',
                  use_depth_supervision=True,
                  use_props_supervision=True,
                  use_box3d_supervision=True,
@@ -482,6 +484,10 @@ class R4Det(MVXFasterRCNN):
         self.rad_channels = rad_channels
         self.num_classes = num_classes
         self.num_in_height = num_in_height
+        if height_fold not in ('mean', 'channel'):
+            raise ValueError(
+                f'height_fold must be "mean" or "channel", got {height_fold!r}')
+        self.height_fold = height_fold
         self.freeze_images = freeze_images
         self.freeze_depths = freeze_depths
         self.freeze_radars = freeze_radars
@@ -1199,7 +1205,7 @@ class R4Det(MVXFasterRCNN):
             context, depth = self.depth_net([align_feats] + geo_inputs, radar_depth, depth_comple, img_metas)
             end_time = time.time()
             img_bev_feats = self.img_view_transformer(context, depth, view_trans_inputs)
-            img_bev_feats = img_bev_feats.mean(-1)  # B, C, bev_h_, bev_w_
+            img_bev_feats = fold_height(img_bev_feats, self.height_fold)
             img_bev_feats = img_bev_feats.permute(0, 1, 3, 2).contiguous()
             cam_depth_range = self.grid_config['dbound']
             raw_depth = torch.arange(cam_depth_range[0], cam_depth_range[1], cam_depth_range[2]).to(depth.device)
