@@ -22,6 +22,7 @@ from .stash_fusion import ConcatConvFusionStash
 from .motion_evidence_rssm import MotionEvidenceRSSMFusion
 from .mci_rssm import MeasurementConditionedInnovationRSSMFusion
 from .drop_pred_rssm import ObsDropPredictiveRSSMFusion
+from .missing_obs_rssm import MissingObsPredictiveRSSMFusion
 from .evidence_field_rssm import EvidenceFieldInnovationRSSMFusion
 from .ego_warp_rssm import EgoWarpEvidenceFieldRSSMFusion
 from .semantic_readout_rssm import SemanticReadoutRSSMFusion
@@ -39,6 +40,7 @@ __all__ = [
     'MotionEvidenceRSSMFusion',
     'MeasurementConditionedInnovationRSSMFusion',
     'ObsDropPredictiveRSSMFusion',
+    'MissingObsPredictiveRSSMFusion',
     'EvidenceFieldInnovationRSSMFusion',
     'EgoWarpEvidenceFieldRSSMFusion',
     'SemanticReadoutRSSMFusion',
