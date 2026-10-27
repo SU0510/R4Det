@@ -36,3 +36,6 @@ slides/gm_preview/
 
 # tools/test_vod.py dumps its eval outputs into CWD unconditionally
 /outputs.pkl
+
+# codegraph index
+.codegraph/
