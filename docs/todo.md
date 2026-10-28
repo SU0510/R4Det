@@ -179,7 +179,7 @@
 
 ## 训练补充
 
-1. **【最高优先 · 现役主线】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**seed1 已非运行态，停在 `epoch_23.pth`/`signal 15`，需先核验续跑或重跑；seed2 未开始，GPU 5/6/7 当前空闲**）。**预算只够一次时先跑 seed1**（用户 2026-10-17 预登记，§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
+1. **【历史队列 · 暂停，非当前任务】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**旧 seed1 已非运行态，停在 `epoch_23.pth`/`signal 15`，需先核验续跑或重跑；seed2 未开始**）。GPU 5/6/7 当前由 **N3/BPTT0 matched 基线 seed2** 三 seed 补齐任务占用；该 GP-MSF BPTT1 队列待当前 run 结束后再另行排期，不与本次 seed1/seed2 混写。**若恢复本历史队列且预算只够一次，再按用户 2026-10-17 预登记优先跑其 seed1**（§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
    - 起因：GP-MSF 目前**只有 seed0 两格**（BPTT0 + BPTT1）。对 `no2d_igdr` 三 seed 基线（ep12-16 均值 40.4400 ± 1.3475）的同 seed Δ 虽为正（BPTT1 +1.9518 / BPTT0 +1.3293），但相对三 seed 均值的净增益只有 +0.7927 / +0.1701，**落在单 seed 噪声内**；论文层面「GP-MSF 有效」必须 ≥3 seed。
    - 口径要求：同 config（BPTT1 格）、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一三口径（区间均值 ep12-16 n=5 + 全轮峰值 值@ep + best saved），并给逐类别（尤其 2D moderate 弱项）与 GP-MSF 机制 probe。
 2. 给 `fgfull`（完整 FG-FULL N=4）和 `temporal baseline` 补 seed1/seed2，以支撑消融的配对比较（未开始，需要 GPU 5/6/7 空闲窗口）。
