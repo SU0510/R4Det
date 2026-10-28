@@ -30442,3 +30442,98 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - **继续 PPR 12e 训练**，不因 ep4 中间读数停 run、调参或直接扩到 24e。
 - **ep8 到点后**立即用同一包装探针和 `next_frame/frame2` 主轴复测；同时检查 target 方差、channel-macro、calibration、R² 和 two-step 是否与 ep4 同向。
 - 只有 **ep8 满足 M1 + ep12 不反转 + AP guard + S0 健康**，才允许另立 matched 24e 预注册；当前不启动 JEPA、多步预测或目标区域加权。
+
+
+## 170. Doppler action 数据探针与真实管线预检：条件性方向运动信号 PASS，`v_std` 极稀疏，6e gate 未启动（2026-10-28，GPU6 只读）
+
+### 170.1 目的、证据与运行事实
+
+- **目的**：在 Doppler action 6e gate 前回答两个前置问题：① `velocity_bev` 是否含可用的帧间运动证据；② encoder、checkpoint 扩展、真实 detector forward 与 bus/reset 语义是否真的接通。不训练、不产生 AP、不改变模型参数。
+- **代码基点**：`codex/q-quality-screen` 工作树，HEAD `c14251c44ac99b82f46c60658bfa157c73d5cf06`。核心源码 `mmdet3d/models/fusion_layers/rssm_fusion.py` SHA256 `d92522fc8fbf2f7e8d4b5fa148138dca1f19ee087bcccfae492703a7a823d1f6`。
+- **数据探针**：`me_rssm/sanity/probe_doppler_action_data.py`，真实 TJ4D val pipeline → `RadarPillarFeatureNetMotion` → `PointPillarsScatterMotion`，不加载 checkpoint。`40` 个等间隔 sequence，共 `160` 帧，其中 `6` 帧原始点云为空。
+- **探针 config**：`me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_dcrssm1.py`。已核对其 `pts_voxel_layer`、voxel/middle encoder 类型和 val data contract 与 gate config 相同；探针只实例化这条无参数 producer 链，因此仅用于数据质量，不是 6e gate 的训练配置。
+- **门控 config**：`configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，SHA256 `d2ba751d67b46ba415b557fed981a010936e847eb2a80e6f8cc57a6cf067ab85`。解析后 `val/test seq_len=3`、`rssm_bptt_steps=0`、`action_dim=2`、`use_doppler_action=True`、`doppler_channels=7`；继承 `runner.max_epochs=24` 的 cosine 日程，仅 `checkpoint_config.interval=1`，ep6 后手动停。
+- **证据**：`docs/evidence/doppler_action_data_probe_20261028.json`，SHA256 `01985e5fcdce32b02b886555e9cb2e93eb50a3d724d8b75aef1b115abfb794d6`。
+- **运行事实**：GPU6 只读执行；未启动训练、未占用新的三卡队列。当前 GPU5/6/7 仍由 matched N3/BPTT0 seed2 baseline 占用，6e gate 等待其结算。
+
+### 170.2 统一性能口径
+
+- **区间均值**：`N/A`。本任务为训练前数据/接线探针，没有 val AP 曲线。
+- **全轮峰值**：`N/A`。没有训练 epoch。
+- **best saved**：`N/A`。未产生本臂 checkpoint。
+- 本节任何数据相关性或模块 preflight PASS 都**不是** AP 收益证据；不得把探针结论写进性能主表。
+
+### 170.3 实现与机制接线
+
+- `MotionAlignedRSSMFusion` 新增 `use_doppler_action=False`、`doppler_channels=7`；当 `use_doppler_action=True` 且 `action_dim<=0` 时直接 raise，避免创建空 action encoder。
+- Doppler encoder 为 `Conv2d(7,16,3,padding=1) → BN → ReLU → Conv2d(16,action_dim,1)`，最后一层 weight/bias 零初始化；初始 action 严格为零。实测 encoder `1,090` 参数，小模型相对 action-free 总增量 `1,522`。
+- 原始 scatter 画布 `(B,7,496,432)` 的 rows=`y`、cols=`x`；RSSM feature grid `(B,7,216,248)` 为 rows=`x`、cols=`y`。实现先 `avg_pool2d(2)`，再 dim2/dim3 transpose，并用单热点测试确认 `(hi,wj)` 映射不转置错位。
+- `velocity_bev` 缺失、batch/channel 不符或非有限值时，`_prepare_doppler_action()` 返回 `None`/清洗为有限值，forward 回退到精确零 action；legacy scalar `velocity` 只在 Doppler 路径未启用时使用。
+- ConvGRU action span 的 checkpoint 兼容由 `_load_from_state_dict()` 完成：三个输入卷积从 `latent_dim+hidden_dim` 扩展到 `latent_dim+action_dim+hidden_dim`，保留旧 z/h 权重并零填充新 action span。action-free 模型与零初始化 Doppler 模型输出一致（`atol=1e-5`）。
+- 新增日志 scalar：`stat_doppler_available`、`stat_doppler_action_abs_mean`、`stat_doppler_action_abs_max`、`stat_doppler_measured_frac`、`stat_doppler_dynamic_frac`。6e gate 必须逐 epoch 检查，不能只看 loss。
+
+### 170.4 数据覆盖率、通道分布与动态稀疏性
+
+| 指标 | 读数 |
+|---|---:|
+| measured-cell fraction mean | `0.00884893` |
+| measured-cell fraction q10 / q50 / q90 | `0.00442988 / 0.00910992 / 0.01251493` |
+| foreground measured fraction | `0.161299` |
+| background measured fraction | `0.00760064` |
+| foreground / background mean absolute corrected residual | `1.32802 / 0.135390` |
+| `v_std>0` among measured cells | `0.168510` |
+| `v_std>0.1` among measured cells | `0.000347934` |
+| `v_std>0.2` among measured cells | `0.000166821` |
+| `v_std>0.5` among measured cells | `0.0000231795` |
+
+- feature grid 平均只有 `0.8849%` 的 cell 有 radar measurement；前景 `16.13%`、背景 `0.760%`。测量高度稀疏。
+- `v_std` 在 measured cells 中只有 `16.85%` 非零，超过 `0.1` 的仅 `0.0348%`。它是稀疏混目标热点，不是 dense dynamic mask。
+- 按 GT 区域累计：Car `33341` cells / measured `5089` / `v_std>0.2` `8`；Truck `28920/4967/0`；Cyclist `3964/627/2`；Pedestrian `775/124/1`。`v_std` 热点数量级不足以单独承担前景动态定位。
+- measured cells 上的关键通道分布：`|v_mean|` mean `2.4465`、q50 `1.8813`、q90 `5.1005`、q99 `8.9798`；count mean `0.07516`、q50 `0.03438`、q90 `0.15573`；SNR mean `3.8416`、q50 `2.7950`、q90 `7.5575`。
+- 当前 action 路径消费的是零填充 2×2 average-pooled canvas。单热点会被平均稀释，因此第 6 通道 count/occupancy 是必要上下文；但平均池化是否已经损失过多仍由 gate 判断，未在门控里偷换为 measured-only pooling。
+
+### 170.5 Ego 混淆、GT 轨迹关联与 negative control
+
+- **raw-point ego correction**：用每帧 GT 框外的 raw points 拟合 `v_r ≈ a*x/r + b*y/r + c`，一次 3σ trim；这不是 ego pose 真值。
+- 成功拟合 `154` 帧，R² q25/q50/q75 = `0.044392 / 0.213396 / 0.708104`，解出的自车速度 q25/q50/q75 = `6.213 / 7.344 / 9.481 m/s`。median R² 仅 `0.2134`，说明自车运动未被完全解释，后续相关只能视为带噪上界/下界混合证据。
+- **pooled-grid negative control**：对 action 实际收到的零填充 2×2 avg-pooled canvas 做同样拟合，R² q25/q50/q75 = `−0.003789 / 0.003402 / 0.020666`，速度 = `1.498 / 1.704 / 2.291 m/s`。拟合失败和速度低估来自空洞稀释，不能反推 raw velocity 无效；也不能用它宣称 pooled canvas 保留了 raw-point 全部信息。
+- GT 对齐使用同类别 greedy track，门限 `|Δxy|≤5 m`、尺寸比 `≤0.35`、只保留 `|Δxy|>0.05 m`，得 `322` 个 pair。
+
+| 关联读数（raw-point ego residual） | 总/逐类 |
+|---|---:|
+| radial GT displacement vs residual | `r=0.833492` |
+| absolute displacement vs absolute residual | `r=0.032236` |
+| residual sign agreement | `0.559006` |
+| grid-fit residual vs raw-point-ego residual | `r=0.776770` |
+| 减逐帧 GT median displacement 后 radial correlation | `r=0.522461` |
+| 减 median displacement 后 absolute correlation | `r=0.309932` |
+| 减 median displacement 后 sign agreement | `0.651568` |
+
+- 逐类 raw-ego radial correlation：Car `0.887769`（n=170）、Truck `0.811107`（n=62）、Cyclist `0.807594`（n=74）、Pedestrian `0.756505`（n=16）。
+- 扣除每帧 matched GT displacement 中位数（参数无关 ego-shift proxy）后：Car `0.525749`、Cyclist `0.515349`、Truck `0.487033`、Pedestrian `0.070954`。Ped 样本仅 `16`，不能单列成结论。
+- 正向证据是“径向方向/符号关联”，不是“速度幅值相关”：raw absolute correlation 仅 `0.0322`，说明 residual 更贴近 signed radial motion，而不是只追踪运动大小。
+- 解释边界：GT tracking 是启发式配对，median displacement 也是 proxy；没有 GT 标定速度回归，不能声称 Doppler 给出校准物体速度或 dense localization。
+
+### 170.6 模块、回归与真实 detector 预检
+
+- **Doppler injection sanity**：`CUDA_VISIBLE_DEVICES=6 python me_rssm/sanity/test_doppler_action_injection.py` → 5/5 组 PASS：网格映射与严格零 action、参数开销、零初始化解冻后的完整梯度链、缺失/畸形输入回退与 stats、action-free checkpoint 扩展等价。
+- **producer 链回归**：`python me_rssm/sanity/test_radar_motion_chain.py` → PASS；baseline pillar canvas 逐位一致，7 通道 cell 位置/数值、x/y orientation 与 batch independence 均通过。
+- **RSSM 回归**：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q mmdet3d/models/fusion_layers/test_rssm_fusion.py::TestMotionAlignedRSSMFusion mmdet3d/models/fusion_layers/test_rssm_fusion.py::TestMotionAlignedInnovationRSSMFusion::test_added_modules_preserve_parent_rng_stream` → `8 passed`。
+- **真实 eval forward（非空 sample）**：`test_entry.py --sample-index 3 --expected-temporal-type MotionAlignedRSSMFusion` → `5/5` green。T1 class 正确；T2 特征提取器全部精确加载，只缺预期的新 temporal keys；T3 full eval forward 有限并产生 `300` detections；T4a 发布 `(1,7,496,432)` canvas；T4b reset/state 语义不变。
+- **真实 eval forward（空点云 sample）**：同一入口 `--sample-index 0` → 仍 `5/5` green，产生 `300` 个有限 detections 和 `(1,7,496,432)` canvas。确认 detector 的 dummy-point fallback 不会因空帧崩溃或复用旧 canvas。
+- `tools/smoke_seq3.py` 当前不适用于该 config：它把含 `samples_per_gpu` 的 `cfg.data.val` 直接传入 dataset constructor，会报 unexpected kwarg；本轮以 `me_rssm/sanity/test_entry.py` 作为真实入口预检，没有把 smoke 脚本失败误记为模型失败。
+
+### 170.7 判定与下一步
+
+**判定：条件性数据信号 PASS，不是 dense dynamic evidence PASS。**
+
+1. raw-point ego correction 后，Doppler residual 与径向 GT motion 有稳定方向关联；扣帧级公共位移后仍有中等相关，足以支持一次最小 6e 机制 gate。
+2. `v_std` 太稀疏，不能作为 dense mask；encoder 必须利用 count/occupancy + local velocity，不能假定动态前景被完整覆盖。
+3. pooled 2×2 平均仍有稀释风险，这是待检验机制风险，不是立即叠加新模块的理由。门控前不再修改 pooling、不再加 auxiliary loss、不切 warm-up。
+4. 当前没有 AP 结果。只有 matched 6e gate 能回答 Doppler action 是否把数据信号转成 `pts_bbox/KITTI/Overall_3D_moderate` 收益。
+
+**下一步（队列门）**：
+
+- 等 `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` 完整结算并释放 GPU5/6/7。
+- 随后启动 `motion_doppler_action_6e_gate_20261028`，保持继承的 24e cosine 日程，在 ep6 后手动停；用 ep4–6 `n=3` 区间均值对照 matched baseline 同窗口，并记录 ep1–6 全轮峰值（值@epoch）与 best saved。
+- 逐 epoch 检查 action 非恒零、`velocity_bev` 可用率、KL/reconstruction、NaN/OOM 和训练动力学；任何一项越界都先停止归因，不把 gate 扩成 24e 或新结构组合。

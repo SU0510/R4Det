@@ -552,13 +552,22 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_kernel_size=3,
         align_deform_groups=1,
         align_z_state=True,
+        use_doppler_action=False,
+        doppler_channels=7,
         init_cfg=None
     ):
+        if use_doppler_action and action_dim <= 0:
+            raise ValueError(
+                'use_doppler_action=True requires action_dim > 0')
+
         # Set alignment attrs BEFORE super().__init__() because it calls
         # init_weights() → _init_alignment_weights() which reads these.
         self.align_kernel_size = align_kernel_size
         self.align_deform_groups = align_deform_groups
         self.align_z_state = align_z_state
+        self.use_doppler_action = use_doppler_action
+        self.doppler_channels = doppler_channels
+        self.doppler_encoder = None  # Created after super().__init__()
 
         # Parent sets up: encoder, transition, prior, posterior, decoder,
         # output_proj, state attributes, and calls init_weights().
@@ -614,8 +623,76 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 bias=False,
             )
 
+        # Doppler action encoder: velocity_bev (7ch) → action embedding (action_dim)
+        # Created AFTER super().__init__() to avoid AttributeError in init_weights()
+        if use_doppler_action and self.use_action:
+            self.doppler_encoder = nn.Sequential(
+                nn.Conv2d(doppler_channels, 16, kernel_size=3, padding=1),
+                nn.BatchNorm2d(16),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(16, action_dim, kernel_size=1)
+            )
+            # Initialize doppler_encoder
+            for m in self.doppler_encoder:
+                if isinstance(m, nn.Conv2d):
+                    xavier_init(m, distribution='uniform')
+            # Zero-init final layer so initial action injection is zero (identity)
+            nn.init.constant_(self.doppler_encoder[-1].weight, 0)
+            nn.init.constant_(self.doppler_encoder[-1].bias, 0)
+
         # Re-init: parent init_weights() already ran, overlay alignment zero-init
         self._init_alignment_weights()
+
+    def _load_from_state_dict(self, state_dict, prefix, local_metadata,
+                              strict, missing_keys, unexpected_keys,
+                              error_msgs):
+        """Expand action-free ConvGRU kernels in place when loading.
+
+        Adding action channels changes the three ConvGRU input kernels from
+        ``latent_dim + hidden_dim`` to
+        ``latent_dim + action_dim + hidden_dim`` channels.  A plain
+        ``load_state_dict`` would classify those tensors as size-mismatched
+        and leave the whole transition randomly initialized.  Preserve the
+        pretrained z/h weights, zero-fill the new action span, and therefore
+        keep the checkpoint behavior bit-identical while the action encoder
+        is zero-initialized.
+        """
+        updates = {}
+        for name in ('reset_conv.weight', 'update_conv.weight',
+                     'candidate_conv.weight'):
+            key = prefix + 'transition.' + name
+            loaded = state_dict.get(key)
+            if loaded is None or loaded.dim() != 4:
+                continue
+            layer_name, param_name = name.split('.')
+            target = getattr(
+                getattr(self.transition, layer_name), param_name)
+            if (loaded.shape[0] != target.shape[0]
+                    or loaded.shape[2:] != target.shape[2:]):
+                continue
+            src_action = (loaded.shape[1] - self.latent_dim
+                          - self.channels)
+            dst_action = (target.shape[1] - self.latent_dim
+                          - self.channels)
+            if src_action < 0 or src_action > dst_action:
+                continue
+            expanded = loaded.new_zeros(target.shape)
+            expanded[:, :self.latent_dim].copy_(
+                loaded[:, :self.latent_dim])
+            if src_action:
+                expanded[:, self.latent_dim:self.latent_dim + src_action].copy_(
+                    loaded[:, self.latent_dim:self.latent_dim + src_action])
+            expanded[:, self.latent_dim + dst_action:].copy_(
+                loaded[:, self.latent_dim + src_action:])
+            updates[key] = expanded
+
+        if updates:
+            # PyTorch snapshots child state dicts from this same mapping
+            # after the parent hook returns, so the update must be in-place.
+            state_dict.update(updates)
+        super()._load_from_state_dict(
+            state_dict, prefix, local_metadata, strict,
+            missing_keys, unexpected_keys, error_msgs)
 
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
@@ -644,6 +721,9 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                         deform_conv.out_channels)):
                     deform_conv.weight.data[channel, channel, centre, centre] = 2.0
 
+        # Doppler encoder is now initialized inline in __init__()
+        # (after super().__init__() to avoid AttributeError in init_weights)
+
     def init_weights(self):
         """Override: parent init + zero-init for alignment layers."""
         super().init_weights()
@@ -669,6 +749,40 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         mask = offset_and_mask[:, o1:, :, :].sigmoid()
         return deform_conv(state, offset, mask)
 
+    def _prepare_doppler_action(self, velocity_bev, feat):
+        """Map the raw scatter canvas onto the RSSM feature grid.
+
+        The producer emits ``(B, C, 2*W, 2*H)``: rows are world-y cells
+        and columns world-x cells.  The RSSM feature grid is ``(B, C, H,
+        W)`` with rows world-x and columns world-y.  The canonical mapping
+        is therefore avg-pool by two followed by a dim-2/dim-3 transpose.
+        A spatial mismatch is bilinearly resized before that mapping so the
+        channel semantics and x/y orientation remain pinned.
+        """
+        if velocity_bev is None or velocity_bev.dim() != 4:
+            return None
+        B, _, H, W = feat.shape
+        if (velocity_bev.shape[0] != B
+                or velocity_bev.shape[1] != self.doppler_channels):
+            return None
+
+        velocity_bev = velocity_bev.to(device=feat.device, dtype=feat.dtype)
+        velocity_bev = torch.nan_to_num(
+            velocity_bev, nan=0.0, posinf=0.0, neginf=0.0)
+        if velocity_bev.shape[-2:] == (H, W):
+            return velocity_bev
+
+        raw_size = (2 * W, 2 * H)
+        if velocity_bev.shape[-2:] != raw_size:
+            velocity_bev = F.interpolate(
+                velocity_bev.float(), size=raw_size, mode='bilinear',
+                align_corners=False)
+        else:
+            velocity_bev = velocity_bev.float()
+        velocity_bev = F.avg_pool2d(velocity_bev, kernel_size=2)
+        velocity_bev = velocity_bev.permute(0, 1, 3, 2).contiguous()
+        return velocity_bev.to(dtype=feat.dtype)
+
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
                 deterministic=True, detach_state=True):
@@ -682,12 +796,45 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             output, reconstruction, kl, h_t, z_t, stats
         """
         B, C, H, W = feat.shape
+        doppler_stats = {}
 
-        # ---- velocity (skipped when use_action is False) ---------------
+        # ---- velocity action injection -----------------------------------
         if self.use_action:
-            if velocity is None:
-                velocity = torch.zeros(B, self.action_dim, device=feat.device)
-            velocity_map = velocity[:, :, None, None].expand(B, self.action_dim, H, W)
+            # Priority 1: Doppler velocity_bev from ModalityContext.  The
+            # canvas is only consumed on the feature grid; missing or
+            # malformed input degrades to the exact zero-action path.
+            if self.use_doppler_action and self.doppler_encoder is not None:
+                from me_rssm.modality_bus import ModalityContext
+                velocity_bev = ModalityContext.get('velocity_bev')
+                velocity_bev = self._prepare_doppler_action(
+                    velocity_bev, feat)
+                available = velocity_bev is not None
+                doppler_stats['stat_doppler_available'] = feat.new_tensor(
+                    float(available))
+                if available:
+                    velocity_map = self.doppler_encoder(velocity_bev)
+                else:
+                    velocity_map = feat.new_zeros(
+                        B, self.action_dim, H, W)
+            # Priority 2: Legacy scalar velocity parameter (kept for compatibility)
+            elif velocity is not None:
+                velocity_map = velocity[:, :, None, None].expand(
+                    B, self.action_dim, H, W)
+            else:
+                velocity_map = feat.new_zeros(
+                    B, self.action_dim, H, W)
+
+            if 'stat_doppler_available' in doppler_stats:
+                doppler_stats['stat_doppler_action_abs_mean'] = (
+                    velocity_map.detach().abs().mean())
+                doppler_stats['stat_doppler_action_abs_max'] = (
+                    velocity_map.detach().abs().max())
+                if available and self.doppler_channels >= 7:
+                    measured = velocity_bev[:, 6] > 0
+                    doppler_stats['stat_doppler_measured_frac'] = (
+                        measured.float().mean())
+                    doppler_stats['stat_doppler_dynamic_frac'] = (
+                        (velocity_bev[:, 4] > 1e-6).float().mean())
         else:
             velocity_map = None
 
@@ -738,6 +885,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         # ---- 6. KL divergence -------------------------------------------
         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+        stats.update(doppler_stats)
+
 
         # ---- 7. Reconstruction ------------------------------------------
         reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))

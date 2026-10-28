@@ -61,6 +61,9 @@ ap.add_argument('--config', default=os.path.join(
 ap.add_argument('--checkpoint', default=os.path.join(
     _REPO, 'checkpoints/pretrained_tj4d.pth'))
 ap.add_argument('--sample-index', type=int, default=3)
+ap.add_argument(
+    '--expected-temporal-type', default='MotionEvidenceRSSMFusion',
+    help='temporal fusion class expected by the config under test')
 args = ap.parse_args()
 
 # ---- T1: config-exec import + build through the test path ----------------
@@ -75,9 +78,9 @@ cfg.model.pretrained = None
 cfg.data.test.test_mode = True
 model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
 tf = model.temporal_fusion
-check('T1 config builds via test path; temporal module is ME-RSSM',
-      type(tf).__name__ == 'MotionEvidenceRSSMFusion',
-      f'type={type(tf).__name__}')
+check('T1 config builds via test path; temporal module type matches',
+      type(tf).__name__ == args.expected_temporal_type,
+      f'type={type(tf).__name__} expected={args.expected_temporal_type}')
 
 # ---- T2: real checkpoint loads with the documented contract --------------
 ckpt = load_checkpoint(model, args.checkpoint, map_location='cpu')

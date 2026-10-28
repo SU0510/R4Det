@@ -73,13 +73,21 @@
   三 rank 进程存活，cron 每 10 min 用 `watch_n3_seed1_run.sh` 环境变量入口值守。截至
   `2026-10-28T03:51Z` ep1 完整 val 已完成、ep2 训练到 `1450/1902`，尚无 OOM/Traceback/NaN。
   目的：补齐论文主表的 seed0/1/2 均值与 sample std，不是新机制臂，也不按结果选轮。
+- **GPU5/6/7 下一项已排队：Doppler action 6e gate 前置完成，仍被 seed2 阻塞（2026-10-28，GPU6 只读）**：
+  `velocity_bev` 40 sequence / 160 帧探针给出条件性数据信号 PASS：measured-cell fraction 均值
+  `0.0088489`，`v_std>0.1` 仅占 measured cells 的 `0.0003479`，不能当 dense mask；raw-point ego
+  correction 后 residual 与径向 GT displacement `r=0.83349`，扣帧级 median displacement proxy 后
+  `r=0.52246`，支持方向性/径向运动证据，但不支持校准速度。注入 5/5 sanity、RSSM `8 passed`、
+  非空/空点云真实 eval forward 均 `5/5`。无 AP、无训练；记录 `docs/training_runs_full.md` §170，
+  方案与证据 `docs/motion_injection_proposals_20261028.md`、`docs/evidence/doppler_action_data_probe_20261028.json`。
+  必须等 seed2 完整结算并释放 GPU5/6/7 后再启动 `motion_doppler_action_6e_gate_20261028`。
 - **当前决策闸门：先补 seed，不是从机制实验转向新方法**：
   A 簇与 C3/A6a 的已结算臂都只有 seed0 配对，而 §167 的 seed 噪声地板显示，现有 A 簇
   Overall 差值 `−1.06 ~ +0.70` 均落在约 `1σ` 内；seed1 的 Δ5 Overall 仅 `−0.4741`，也说明
   继续用单一 seed0 基线叠加结构臂会把 seed 波动误判为机制收益。因此当前先完成 seed2，
   建立可复用的三 seed 测量基线；这是后续 Car@0.5/几何实验的判定前提，不是放弃几何线。
   闸门：seed2 必须跑满 24e、24×81 AP 有限且三 rank `completed/exit 0`，之后才能汇总三 seed
-  并另行预注册下一结构臂；seed2 完成前不启动 A8/B1/Car@0.5 或任何新结构组合。
+  并另行预注册下一结构臂；seed2 完成前不启动 A8/B1/Car@0.5，已预检的 Doppler 6e gate 也只排队等待释放 GPU5/6/7。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -321,6 +329,18 @@
   `docs/n3_seed2_replicate_prereg_20261028.md`。目的仅为补齐论文主表三 seed mean±std；
   结算前不启动新的结构臂。Car@0.5 是三 seed 后唯一允许继续讨论的跨臂同向信号，但必须先另写
   单变量预注册，不能直接把 seed0 上的四臂读数当成 n=3 证明。
+
+### Doppler action 注入 gate（实现/探针/预检完成，等待 seed2）
+
+- [ ] **跑 `motion_doppler_action_6e_gate_20261028`，在 ep6 后手动停**：使用
+  `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，保持继承的
+  24e cosine 日程与 `checkpoint_config.interval=1`，不能把 `max_epochs` 改成 6。前置已完成：
+  Doppler encoder/checkpoint 扩展/零回退已有 5 组 sanity，RSSM 回归 `8 passed`；真实 eval forward
+  在非空 `sample-index 3` 和含空点云 `sample-index 0` 上均 `5/5`；数据探针为条件性信号 PASS
+  （`docs/training_runs_full.md` §170）。主读数用 ep4–6 区间均值（实际跨度 `n=3`）对照 matched
+  baseline 同窗口，同时记录 ep1–6 全轮峰值（值@epoch）与 best saved；逐 epoch 检查 action 非恒零、
+  `velocity_bev` 可用率、KL/reconstruction、NaN/OOM。**阻塞条件：seed2 baseline 未完整结算并释放
+  GPU5/6/7 前不得启动。**
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
