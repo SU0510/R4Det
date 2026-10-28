@@ -34,6 +34,15 @@
 
 ## 近期运行状态（2026-10-28 UTC 更新）
 
+- **GPU4：PPR 12e 运行中；ep4 prior-prediction 探针已完成（2026-10-28，GPU5 只读）**：
+  `next_frame/frame2` raw specific RMSE ratio `1.12330`（95% CI `[1.10850, 1.12361, 1.14168]`），
+  calibrated `1.11858`、channel-macro `1.16049`，raw win 仅 `0.39876`；相对 MO-1 ep4 的
+  `1.949` 已明显改善，但仍稳定输给 `posterior_now`，冻结探针判 **`PRIOR_BELOW_PERSISTENCE`**。
+  same-frame 共享 `h_t`，只能作 sanity；two-step ratio `1.04607`、win `0.45419` 仍为负。
+  ep4 不是正式机制门，继续跑到 **ep8** 按预注册主判；ep4 target 方差 `0.20009` 已高于
+  `2×N4=0.0576`，ep8 必须同步做尺度归因，不能把 ratio 改善写成 PASS。记录
+  `docs/training_runs_full.md` §169，证据 `docs/evidence/ppr_prior_scale_attribution_ep4_20261028.json`；
+  不启动 24e/JEPA/multi-step。
 - **GPU5/6/7：C3 高度分箱 24e 已跑完并结算（2026-10-26 18:04Z → 10-27 08:38Z，三 rank completed/exit 0）**：
   唯一变量 = `zbound` 从 6.0 m/1 bin 改为 2.0 m/3 bin（Z=3，实测 `nx=[216,248,3]`）
   + `height_fold='channel'`（图像 BEV 256→768 通道）。**结论 NOT RETAINED**：

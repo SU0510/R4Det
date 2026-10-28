@@ -72,7 +72,7 @@
 | 五 | 低维/机制探针与 MAI/MCI 时代 | 09-25–10-13 | §49–90 | z_t 因果诊断、低维 latent、路线 A/B/C、MAI 三 seed 持平、MCI 立项；候选 A/A2-R/C1/F1 **门控全败**；确立「450iter/ep6 机制门 + AP 止损」双门制度 |
 | 六 | GP-MSF 结构线 | 10-13–10-18 | §91–110 | 七方向审查→GP-MSF 实现与修复（entrypoint/runpy 根因、numba eval 29×）；formal 24e armA（ep16=42.1288，成为后续全部只读诊断的 source）；§107 prior 探针判 PRIOR_BELOW_PERSISTENCE |
 | 七 | 评测协议与候选/后处理审计风暴 | 10-17–10-20 | §111–137 | seed 噪声零假设（窗口有效样本仅 1.3–1.5）；OCGR/box-query 负结果；pre-NMS 全链审计（raw→topK 为最大候选损失 1551 GT；topK 预算非杠杆 ±0.03；legacy quality 重排负）；3D 质量监督修复落地 |
-| 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-28（进行中） | §138–168 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167）；**seed1 实测 Δ5 Overall −0.4741、Cyc loose −2.6080，均低于预注册阈值，不触发 A 簇降级**（§168）；**C3 高度信号被取用但 Cyclist 候选几何恶化，A6a ep14 Car 机制门 FAIL**（§168）；drop-pred（DP-0）三点机制门 FAIL（§160）；MO-1 为 **UNRESOLVED**（§162）；seed2 三 seed 基线已起跑 |
+| 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-28（进行中） | §138–169 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167）；**seed1 实测 Δ5 Overall −0.4741、Cyc loose −2.6080，均低于预注册阈值，不触发 A 簇降级**（§168）；**C3 高度信号被取用但 Cyclist 候选几何恶化，A6a ep14 Car 机制门 FAIL**（§168）；drop-pred（DP-0）三点机制门 FAIL（§160）；MO-1 为 **UNRESOLVED**（§162）；seed2 三 seed 基线已起跑；PPR ep4 探针 ratio 1.123、win 0.399，仍低于 persistence，正式判等 ep8（§169） |
 
 **当前快照（2026-10-28）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）；基线 seed0/1 各
 24e 完整，seed1 ep12–16 Overall 3D moderate Δ `−0.4741`、Cyc loose Δ `−2.6080`，均低于
@@ -86,7 +86,7 @@ seed 复现、4e 稳定，集成 preflight 已过 §158）。当前在跑：**�
 `2026-10-28T02:50:43Z` 起，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`），用于补齐论文
 主表的三 seed 均值和 std；GPU5/6/7 + cron watchdog。预测线 MO-1 已以 **UNRESOLVED** 收口，
 ep8 尺度归因显示 29.28% 改善不是纯振幅伪影、但仍未超过 persistence，标记 **NOT RETAINED**
-（§162.10）；GPU4 的 PPR 12e 单卡筛查继续独立记账。
+（§162.10）；GPU4 的 PPR 12e 仍在训练，ep4 prior-prediction 探针显示 raw RMSE 比降至 `1.123`、但 win 仅 `0.399`，仍未超过 persistence（§169）。
 
 
 ## 分阶段目录（逐节导航）
@@ -171,6 +171,7 @@ ep8 尺度归因显示 29.28% 改善不是纯振幅伪影、但仍未超过 pers
 - §166：C3 高度分箱 24e NOT RETAINED（`−0.7383/−1.4065`，峰值 `40.3073@ep6`）；Truck 三口径同向为正（`+4.20/+4.78/+1.45`）是本簇唯一可保留的单点发现；Cyclist 损伤在 BEV/2D 比 3D 更大。
 - §167：CPU 逐 GT 判别 + seed 噪声地板。损伤落在 0.25 带的**边际候选池**（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 时 `−71 TP`），否掉"置信度路径"与"Cyclist 自身 IoU 梯度"；run 间 `sd(Overall, ep12–16) ≈ 1.3` 使 A 簇主指标差值全部在 1σ 内 ⇒ **路线 1 与 hinge 不启动**，改跑 seed1 校准（预注册 `docs/n3_seed_replicate_prereg_20261027.md`）。
 - §168：seed1 校准结算（`−0.4741/−2.6080`，均低于预注册阈值，A 簇判读保留）；C3 ep16 高度误差确实下降但 Cyclist near→miss；A6a ep14 Car 机制门 FAIL；seed2 三 seed 基线已起跑。
+- §169：PPR 12e ep4 中间探针：`next_frame/frame2` raw RMSE 比 `1.1233`、win `0.3988`，虽较 MO-1 ep4 的 `1.949` 明显改善，仍输 `posterior_now`；ep4 非正式门，等 ep8 并同步做尺度归因。
 
 ---
 
@@ -30388,3 +30389,56 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - **C3 / A6a**：C3 的高度信息被取用但没有转成 AP；A6a 的 Car near 机制门 FAIL。两者均不进入结构组合。
 - **下一步**：基线 3-seed 是论文硬缺口，已启动 seed2：`2026-10-28T02:50:43Z`，work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028`，唯一变量 `seed 2`，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`；三 rank 健康起跑，cron watchdog 已挂载。seed2 结算前不启动新的结构臂。
 - **Car@0.5 方向**：仍是 A 簇唯一跨臂同向为正的线索（Arm1/A6a/C3均为正，N4为小正），但必须等 seed2 与三 seed 基线齐备后，另行预注册单变量定向方案；不得用 seed0 单基线直接开新结构。
+
+
+## 169. PPR 12e ep4 中间探针：RMSE 比改善到 1.123，但 win 仅 0.399，仍未超过 persistence（2026-10-28，GPU5 只读）
+
+### 169.1 探针 setup 与运行事实
+
+- **目的**：在 PPR 12e 的正式 ep8 机制门前，先看 ep4 的 prior 是否已经获得可测量的未来状态预测能力；不训练、不改网络、不改变预注册判据。
+- **输入**：config `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_prior_readout.py`；checkpoint `/data/lurui/work_dirs/prior_readout_12e_screen_seed0_20261027/epoch_4.pth`。
+- **探针**：`me_rssm/sanity/probe_prior_scale_attribution.py`，包装冻结的 `probe_prior_prediction.py`；128 个 val sequences、calibration/evaluation `64/64` 且互斥、spatial stride `8`、1000 次 sequence bootstrap。
+- **运行**：GPU5 只读串行执行，未中断 GPU4 的 PPR 训练；`state_sha_unchanged=True`，216 个 predictor metric 全部有限。
+- **主读轴**：`next_frame/frame2`，即 `prior(t)` 预测 `posterior_now(t+1)`，对比 persistence `posterior_now(t)`。`same_frame/frame3` 共享 `h_t`，只作一致性 sanity；`two_step/frame1` 为二步稳健性读数。
+- **证据**：`docs/evidence/ppr_prior_scale_attribution_ep4_20261028.json`，SHA256 `31817d1e4f85c77b771a7a2d918f3f3f7ba6a9b2541d60e9152b15286dd913e5`。
+
+### 169.2 主读轴：早期改善成立，但没有形成对 persistence 的胜势
+
+| `next_frame/frame2` 指标 | ep4 读数 |
+|---|---:|
+| raw specific RMSE ratio vs `posterior_now` | **1.12330** |
+| raw ratio 95% CI | **[1.10850, 1.12361, 1.14168]** |
+| affine-calibrated ratio | **1.11858** |
+| calibrated ratio 95% CI | **[1.10448, 1.11861, 1.13442]** |
+| raw win rate | **0.39876** |
+| raw win 95% CI | **[0.39665, 0.39874, 0.40071]** |
+| calibrated win rate | **0.42196** |
+| channel-macro normalized ratio | **1.16049** |
+| calibrated channel-macro ratio | **1.15356** |
+| raw specific R²：prior / rival / gap | **0.44251 / 0.55818 / −0.11567** |
+| calibrated specific R² gap | **−0.10585** |
+| specific cosine：prior / rival | **0.6690 / 0.7476** |
+| sequence-shuffle RMSE ratio | **1.85313** |
+| target specific variance | **0.20009** |
+| prior/target RMS ratio | **0.7401** |
+
+- **判读**：raw ratio `1.123 > 1` 且 raw win `0.399 < 0.5`，prior 仍稳定输给 `posterior_now`；冻结探针在该 checkpoint 的判决为 **`PRIOR_BELOW_PERSISTENCE`**。
+- **不是单一振幅伪影**：per-channel target-variance 归一化后仍为 `1.16049`，calibration-half affine 后仍为 `1.11858`，calibrated win 也只有 `0.4220`。
+- **早期改善值得记录**：MO-1 ep4 的 raw RMSE 比是 `1.949`，PPR ep4 降到 `1.123`；但两臂配方、target 方差和训练阶段不同，只能作为描述性线索，不能写成 PPR 已建立预测能力。
+- **振幅护栏风险已出现**：ep4 target 方差 `0.20009` 已高于同协议 N4 的 `2×0.0288=0.0576`。ep4 不是正式门，但 ep8 必须同时跑尺度归因；若 ep8 仍触发冻结振幅护栏，主判只能先记 **UNRESOLVED**，不能用 ratio 表面改善写 PASS。
+
+### 169.3 其它轴与解释边界
+
+| 轴 | ratio | win | `gap_cal` | 解释 |
+|---|---:|---:|---:|---|
+| `same_frame/frame3` | 0.35631 | 0.70828 | +1.72185 | prior 与 target 共享 `h_t`，只能证明 posterior 未提供额外可读信息，不能当未来预测证据 |
+| `two_step/frame1` | 1.04607 | 0.45419 | −0.06487 | 二步仍输 persistence；轨迹方向没有反转，但优势尚未建立 |
+
+- 主轴 ratio 的改善与 shuffle ratio `1.85313` 表明 prior 输出包含可对齐信息，不等于它能在当前时刻稳定预测下一帧。
+- ep4 的 `next_frame/frame2` 仅覆盖训练早期；PPR 预注册的正式机制门仍是 **ep8 主判、ep12 复核**，ep4 不产生 PASS/PARTIAL 裁决。
+
+### 169.4 当前决策
+
+- **继续 PPR 12e 训练**，不因 ep4 中间读数停 run、调参或直接扩到 24e。
+- **ep8 到点后**立即用同一包装探针和 `next_frame/frame2` 主轴复测；同时检查 target 方差、channel-macro、calibration、R² 和 two-step 是否与 ep4 同向。
+- 只有 **ep8 满足 M1 + ep12 不反转 + AP guard + S0 健康**，才允许另立 matched 24e 预注册；当前不启动 JEPA、多步预测或目标区域加权。
