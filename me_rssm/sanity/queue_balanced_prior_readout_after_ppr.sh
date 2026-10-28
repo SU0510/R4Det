@@ -40,10 +40,10 @@ fi
   log "ABORT: balanced-PPR config missing"; exit 1; }
 
 sha256sum -c - >/dev/null 2>&1 <<'HASHES' || {
-8934e9157317409d9295acb591d2ca4b95b52474f1fd2beff6d591930835ddfe  me_rssm/balanced_prior_readout_rssm.py
-dd3414ed5b738360533006bdd1728ae7744537cd34f45e708bf05482c9efac90  configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_prior_readout.py
-bfe975f2dd22fbed8b90ee7e010ffd5f02c64d4fef2f9a04b4cade07b1c60e50  me_rssm/sanity/balanced_prior_readout_smoke_100iter.py
-16631a28f8d1a884f7fb81b6e51200cce75a88f6d7beb0b6b40fb1596a1879e9  me_rssm/sanity/test_balanced_prior_readout_rssm.py
+676e5f1f6353ea6e2ca85782c03a2aeecef7d942453c8c31427e56077acab2ab  me_rssm/balanced_prior_readout_rssm.py
+84baa7ad620820b0643b7e8b27882ae4144e291d0db78fe90936c5049979365b  configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_prior_readout.py
+6261e7cf0de4e3abbde5258156099a543cfb554c11b73cd34578e9aec0781372  me_rssm/sanity/balanced_prior_readout_smoke_100iter.py
+1e7e6fc2498f79189a568536027ff26bbb7732b55f8bf46a8425f9f299a6e340  me_rssm/sanity/test_balanced_prior_readout_rssm.py
 8856de2e259574f3a1f493f9e2905f90531e5c982b9deac60164e11377c22580  me_rssm/sanity/watch_balanced_prior_readout_12e.sh
 HASHES
   log "ABORT: frozen balanced-PPR source hash mismatch"; exit 1; }
@@ -247,7 +247,7 @@ if not train:
 last = train[-1]
 required = (
     'loss', 'grad_norm', 'loss_rssm_latent', 'loss_rssm_recon',
-    'stat_kl_dyn_mean', 'stat_kl_rep_mean', 'stat_pred_loss',
+    'stat_kl_dyn_mean', 'stat_kl_rep_mean',
     'stat_prior_readout_raw_rms', 'stat_prior_readout_residual_rms',
     'stat_prior_readout_feature_rms', 'stat_prior_readout_ratio',
     'stat_prior_readout_floor_frac',
@@ -265,7 +265,6 @@ if ok:
         'raw_rms': float(last['stat_prior_readout_raw_rms']),
         'feature_rms': float(last['stat_prior_readout_feature_rms']),
         'floor_frac': float(last['stat_prior_readout_floor_frac']),
-        'pred_loss': float(last['stat_pred_loss']),
         'kl_dyn': float(last['stat_kl_dyn_mean']),
         'kl_rep': float(last['stat_kl_rep_mean']),
     }
@@ -274,7 +273,6 @@ if ok:
     if checks['raw_rms'] <= 1e-8: ok = False
     if checks['feature_rms'] <= 0.0: ok = False
     if checks['floor_frac'] >= 0.5: ok = False
-    if checks['pred_loss'] <= 0.0: ok = False
     if checks['kl_dyn'] < 0.0 or checks['kl_rep'] < 0.0: ok = False
 print('BALANCED_PPR_SMOKE_GATE', 'PASS' if ok else 'FAIL')
 raise SystemExit(0 if ok else 3)

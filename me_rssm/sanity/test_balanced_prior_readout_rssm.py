@@ -1,11 +1,11 @@
-"""CPU tests for BalancedPredictivePriorReadoutRSSMFusion.
+"""CPU tests for KLBalancedPriorReadoutRSSMFusion.
 
 Pinned contract:
 1. Detection uses the PPR [h_t, mu_p] fixed-RMS residual formula.
 2. KL balancing and per-cell free-bits remain active.
-3. The balance-v1 next-frame predictor is active in training.
-4. Gradients reach prior_mu, the PPR readout and the future predictor.
-5. The checked-in 12e config keeps the frozen balance-v1 bundle.
+3. No next-frame predictor or prediction loss exists in this arm.
+4. Gradients reach prior_mu and the PPR readout.
+5. The checked-in 12e config keeps the KL-only balance-v1 bundle.
 
 Run:
   PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest \
@@ -21,7 +21,7 @@ import torch
 from mmcv import Config
 
 from me_rssm.balanced_prior_readout_rssm import (
-    BalancedPredictivePriorReadoutRSSMFusion,
+    KLBalancedPriorReadoutRSSMFusion,
 )
 
 
@@ -37,9 +37,8 @@ def _cfg(**overrides):
         in_channels=8, out_channels=8, kernel_size=3, latent_dim=8,
         hidden_dim=4, action_dim=0, kl_scale=1.0, free_nats=0.0,
         min_std=0.1, init_std=0.2, beta_dyn=1.0, beta_rep=0.1,
-        free_nats_per_cell=1.0, pred_weight=1.0,
-        residual_scale=0.05, rms_eps=1e-6, align_kernel_size=3,
-        align_deform_groups=1, align_z_state=True,
+        free_nats_per_cell=1.0, residual_scale=0.05, rms_eps=1e-6,
+        align_kernel_size=3, align_deform_groups=1, align_z_state=True,
     )
     cfg.update(overrides)
     return cfg
@@ -47,8 +46,7 @@ def _cfg(**overrides):
 
 def _build(**overrides):
     torch.manual_seed(0)
-    return BalancedPredictivePriorReadoutRSSMFusion(
-        **_cfg(**overrides))
+    return KLBalancedPriorReadoutRSSMFusion(**_cfg(**overrides))
 
 
 def _sample_rms(x):
@@ -79,24 +77,20 @@ class TestBalancedPPR(unittest.TestCase):
         self.assertIn('stat_kl_rep_mean', stats)
         self.assertTrue(torch.isfinite(stats['stat_kl_dyn_mean']))
         self.assertTrue(torch.isfinite(stats['stat_kl_rep_mean']))
+        self.assertNotIn('stat_pred_loss', stats)
+        self.assertFalse(hasattr(fusion, 'next_frame_predictor'))
         self.assertAlmostEqual(
             float(stats['stat_prior_readout_residual_rms']), 0.05,
             places=6)
 
-    def test_prediction_loss_and_gradients_after_second_frame(self):
+    def test_prior_and_readout_receive_gradients(self):
         fusion = _build()
         fusion.train()
-        first = torch.randn(2, 8, 4, 4)
-        second = torch.randn(2, 8, 4, 4)
-
-        _, _, _, _, _, stats0 = fusion(first, deterministic=True)
-        self.assertEqual(float(stats0['stat_pred_loss']), 0.0)
-
-        out, rec, latent, _, _, stats1 = fusion(second, deterministic=True)
-        self.assertGreater(float(stats1['stat_pred_loss']), 0.0)
+        feat = torch.randn(2, 8, 4, 4)
+        out, rec, latent, _, _, stats = fusion(feat, deterministic=True)
         (out.square().mean() + rec.square().mean() + latent).backward()
 
-        for prefix in ('prior_mu', 'output_proj', 'next_frame_predictor'):
+        for prefix in ('prior_mu', 'output_proj'):
             grads = [
                 p.grad for name, p in fusion.named_parameters()
                 if name.startswith(prefix) and p.grad is not None]
@@ -104,28 +98,31 @@ class TestBalancedPPR(unittest.TestCase):
             self.assertGreater(
                 sum(float(g.abs().sum()) for g in grads), 0.0, prefix)
             self.assertTrue(all(torch.isfinite(g).all() for g in grads), prefix)
+        self.assertNotIn('stat_pred_loss', stats)
 
-    def test_invalid_readout_scalars_are_rejected(self):
+    def test_invalid_scalars_are_rejected(self):
         for kwargs in (
                 dict(residual_scale=0.0),
                 dict(residual_scale=-0.1),
                 dict(residual_scale=float('inf')),
                 dict(rms_eps=0.0),
-                dict(rms_eps=float('nan'))):
+                dict(rms_eps=float('nan')),
+                dict(beta_dyn=-0.1),
+                dict(beta_rep=-0.1),
+                dict(free_nats_per_cell=-1.0)):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ValueError):
                     _build(**kwargs)
 
-    def test_checked_in_config_freezes_balance_v1_bundle(self):
+    def test_checked_in_config_freezes_kl_only_bundle(self):
         cfg = Config.fromfile(_CONFIG)
         tf = cfg.model.temporal_fusion
-        self.assertEqual(
-            tf.type, 'BalancedPredictivePriorReadoutRSSMFusion')
+        self.assertEqual(tf.type, 'KLBalancedPriorReadoutRSSMFusion')
         self.assertEqual(tf.free_nats, 0.0)
         self.assertEqual(tf.free_nats_per_cell, 1.0)
         self.assertEqual(tf.beta_dyn, 1.0)
         self.assertEqual(tf.beta_rep, 0.1)
-        self.assertEqual(tf.pred_weight, 1.0)
+        self.assertNotIn('pred_weight', tf)
         self.assertEqual(tf.residual_scale, 0.05)
         self.assertTrue(math.isclose(tf.rms_eps, 1e-6))
         self.assertEqual(cfg.model.rssm_bptt_steps, 1)

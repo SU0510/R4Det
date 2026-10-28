@@ -2,8 +2,8 @@
 # Real data, no val, no AP claim.
 #
 # Preregistration: docs/balanced_prior_readout_prereg_20261028.md.
-# S0 requires clean runtime receipt, finite loss/grad_norm, balanced KL and
-# future-prediction diagnostics, and finite non-degenerate PPR readout stats.
+# S0 requires clean runtime receipt, finite loss/grad_norm, balanced KL
+# diagnostics, and finite non-degenerate PPR readout stats.
 import os
 import sys
 

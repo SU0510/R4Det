@@ -46,8 +46,9 @@
 - **GPU4 后续已排队（2026-10-28）**：PPR 12e 正常结束后，先补 ep8/ep12 冻结
   prior-prediction 探针和尺度归因，再跑 balance-v1 + PPR 100-iter S0；通过后启动
   12e `balanced_prior_readout` screen。该臂是 PPR 读出 + 既有
-  BalancedPredictive v1 三项 bundle（`beta_dyn=1.0`、`beta_rep=0.1`、
-  per-cell free-bits=1.0、`pred_weight=1.0`），不是 KL balancing 单变量消融。
+  BalancedPredictive v1 的 KL 部分（`beta_dyn=1.0`、`beta_rep=0.1`、
+  per-cell free-bits=1.0）；明确不启用 next-frame predictor。由于 balancing
+  与 per-cell free-bits 联动，它仍不是 KL balancing 单变量消融。
   预注册 `docs/balanced_prior_readout_prereg_20261028.md`，队列
   `me_rssm/sanity/queue_balanced_prior_readout_after_ppr.sh`。
 - **GPU5/6/7：C3 高度分箱 24e 已跑完并结算（2026-10-26 18:04Z → 10-27 08:38Z，三 rank completed/exit 0）**：

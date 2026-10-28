@@ -25,7 +25,7 @@ from .drop_pred_rssm import ObsDropPredictiveRSSMFusion
 from .missing_obs_rssm import MissingObsPredictiveRSSMFusion
 from .prior_readout_rssm import PredictivePriorReadoutRSSMFusion
 from .balanced_prior_readout_rssm import (
-    BalancedPredictivePriorReadoutRSSMFusion)
+    KLBalancedPriorReadoutRSSMFusion)
 from .evidence_field_rssm import EvidenceFieldInnovationRSSMFusion
 from .ego_warp_rssm import EgoWarpEvidenceFieldRSSMFusion
 from .semantic_readout_rssm import SemanticReadoutRSSMFusion
@@ -45,7 +45,7 @@ __all__ = [
     'ObsDropPredictiveRSSMFusion',
     'MissingObsPredictiveRSSMFusion',
     'PredictivePriorReadoutRSSMFusion',
-    'BalancedPredictivePriorReadoutRSSMFusion',
+    'KLBalancedPriorReadoutRSSMFusion',
     'EvidenceFieldInnovationRSSMFusion',
     'EgoWarpEvidenceFieldRSSMFusion',
     'SemanticReadoutRSSMFusion',

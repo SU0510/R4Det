@@ -1,4 +1,4 @@
-# BalancedPredictive-v1 + PPR 12e 机制预注册（2026-10-28）
+# Balance-v1 KL + PPR 12e 机制预注册（2026-10-28）
 
 > 本文件在 balance-v1 + PPR run 启动前冻结。上游：
 > `docs/predictive_prior_readout_prereg_20261027.md`、
@@ -15,14 +15,15 @@ F_t^{det}=F_t+0.05\cdot \frac{g([h_t,\mu_{p,t}])}
 
 但它保持主线的单一 Gaussian `KL(q||p)`、逐元素 `free_nats=1.0` 和短
 BPTT。历史 `BalancedPredictiveRSSMFusion v1` 已实现 Dreamer 式 KL
-balancing、per-cell free-bits 和 next-frame prediction；该 bundle 没有与
-PPR 读出组合过。
+balancing 和 per-cell free-bits，但它当时还与 next-frame prediction 捆绑。
+本轮只复用其 KL 部分，不启用任何未来预测头。
 
 本轮假设：
 
-> 若 PPR 的 prior readout 没有发挥作用是因为 prior 的训练信号不足，那么把
-> 已冻结的 balance-v1 训练 bundle 与 PPR 读出组合，应改善 prior 的
-> next-frame 预测，并至少不破坏检测主任务。
+> 若 PPR 的 prior readout 没有发挥作用是因为单一 `KL(q||p)` 与逐元素
+> free-bits 使 prior 的学习信号不足，那么改用 balance-v1 的 dyn/rep KL
+> 与 per-cell free-bits，应改善 prior 的 next-frame 预测，并至少不破坏
+> 检测主任务。
 
 该假设是可证伪的；若 prior 仍不胜 persistence，则不能把失败归因于读出接线，
 并为“prior 缺少可识别未来信息”提供更强证据。
@@ -33,7 +34,7 @@ PPR 读出组合过。
 
 `me_rssm/balanced_prior_readout_rssm.py`
 
-`BalancedPredictivePriorReadoutRSSMFusion`
+`KLBalancedPriorReadoutRSSMFusion`
 
 保留 PPR 读出：
 
@@ -43,22 +44,20 @@ residual = 0.05 * raw / per-sample-RMS(raw)
 output = feat + residual
 ```
 
-同时启用冻结的 `BalancedPredictiveRSSMFusion v1` 训练配方：
+同时启用冻结的 `BalancedPredictiveRSSMFusion v1` 中的 KL 配方：
 
 ```text
 L_dyn = KL(sg(q) || p), beta_dyn = 1.0
 L_rep = KL(q || sg(p)), beta_rep = 0.1
 per-cell free-bits = 1.0 nat/cell
-next-frame prediction: g(h_t, mu_p) -> e_{t+1}
-pred_weight = 1.0
 ```
 
-相对当前 PPR，这是 **KL balancing + per-cell free-bits + future prediction**
-的三项 bundle，不是单变量 KL 消融。任何收益或退化都不能单独归因给
-KL balancing。
+相对当前 PPR，这是 **KL balancing + per-cell free-bits** 的两项 KL bundle，
+不是单变量 KL 消融。任何收益或退化都不能单独归因给 balancing。
 
-不加入 observation dropping、JEPA、EMA target、额外 reconstruction
-目标或新的检测头。多模态编码器、融合、检测头和现有辅助检测损失不变。
+明确不加入 next-frame predictor、future target、observation dropping、
+JEPA、EMA target、额外 reconstruction 目标或新的检测头。多模态编码器、
+融合、检测头和现有辅助检测损失不变。
 
 ## 3. 为什么先做 12e
 
@@ -82,9 +81,9 @@ KL balancing。
 
 - 新类 CPU 单测全过；
 - 100-iter smoke clean exit、runtime receipt `anomaly off`；
-- loss / grad_norm / balanced KL / prediction / PPR readout stats 全为有限值；
+- loss / grad_norm / balanced KL / PPR readout stats 全为有限值；
 - `stat_prior_readout_residual_rms ≈ 0.05`，`raw_rms > 1e-8`，
-  `floor_frac < 0.5`，后半段 `stat_pred_loss > 0`。
+  `floor_frac < 0.5`，且日志中不存在 future-prediction 项。
 
 ### M1：机制门
 
@@ -97,7 +96,7 @@ win   = P(prior closer than posterior_now)
 ```
 
 同时运行 `probe_prior_scale_attribution.py`，检查 target variance、振幅和尺度
-归因；不能只凭 `cal_r2` 或训练侧 `pred_loss` 判 PASS。
+归因；不能只凭 `cal_r2` 判 PASS。
 
 | 判据（ep8） | 裁决 |
 |---|---|
@@ -123,17 +122,17 @@ AP guard 不能单独授权 24e。只有 `M1 PASS + AP guard PASS + S0 clean` �
 - 当前 PPR 的 ep8 主判仍按原预注册执行；本 run 不替代原 PPR 裁决。
 - 单卡 12e 的 AP 只用于本臂描述，不进入论文主表。
 - 若 prior 仍低于 persistence，优先归因到 RSSM 可见的未来信息、动作/运动建模
-  或 prior readout，而不是继续扫 `pred_weight`/`lambda` 网格。
+  或 prior readout，而不是直接叠加 future predictor。
 
 ## 7. Provenance
 
 启动前由队列写入并校验文件 SHA256；运行开始后不修改以下实现与配置：
 
-- `me_rssm/balanced_prior_readout_rssm.py` — `8934e9157317409d9295acb591d2ca4b95b52474f1fd2beff6d591930835ddfe`
-- `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_prior_readout.py` — `dd3414ed5b738360533006bdd1728ae7744537cd34f45e708bf05482c9efac90`
-- `me_rssm/sanity/balanced_prior_readout_smoke_100iter.py` — `bfe975f2dd22fbed8b90ee7e010ffd5f02c64d4fef2f9a04b4cade07b1c60e50`
-- `me_rssm/sanity/test_balanced_prior_readout_rssm.py` — `16631a28f8d1a884f7fb81b6e51200cce75a88f6d7beb0b6b40fb1596a1879e9`
-- 队列脚本 `me_rssm/sanity/queue_balanced_prior_readout_after_ppr.sh` — `d893d8577460582f13fccdb22b5d4761e13dc52339187fce4ff8599e18a70b3a`
+- `me_rssm/balanced_prior_readout_rssm.py` — `676e5f1f6353ea6e2ca85782c03a2aeecef7d942453c8c31427e56077acab2ab`
+- `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_prior_readout.py` — `84baa7ad620820b0643b7e8b27882ae4144e291d0db78fe90936c5049979365b`
+- `me_rssm/sanity/balanced_prior_readout_smoke_100iter.py` — `6261e7cf0de4e3abbde5258156099a543cfb554c11b73cd34578e9aec0781372`
+- `me_rssm/sanity/test_balanced_prior_readout_rssm.py` — `1e7e6fc2498f79189a568536027ff26bbb7732b55f8bf46a8425f9f299a6e340`
+- 队列脚本 `me_rssm/sanity/queue_balanced_prior_readout_after_ppr.sh` — `179aaed3964ef662e862f4082e0debebeb328cba79dda40e82dc45b7b8bedd75`
 - watchdog `me_rssm/sanity/watch_balanced_prior_readout_12e.sh` — `8856de2e259574f3a1f493f9e2905f90531e5c982b9deac60164e11377c22580`
 
 冻结基点：`8a8d7fbb3c68df7db1adba4eabee8ba2f67cc2b9`。启动前若任一 hash 变化，
