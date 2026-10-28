@@ -82,5 +82,7 @@ Q-on/Q-off 重排收益？**
 ## 5. 队列与执行
 
 seed2 baseline 完成并通过完整性检查后自动启动；Q 24e 运行期间不启动 Doppler
-6e gate。Doppler gate 在本 run 结算后另行排队。启动脚本、queue watcher、runtime
-receipts 和 controller log 作为本预注册的执行证据。
+6e gate。Doppler gate 在本 run 结算后另行排队。若训练中断，只允许 watchdog 从最新
+checkpoint 用 `--resume-from` 继续 optimizer/epoch，最多 4 次；不得重新从 pretrained
+起跑后拼接曲线。启动脚本、queue watcher、runtime receipts 和 controller log 作为本预注册
+的执行证据。

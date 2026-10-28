@@ -25,14 +25,22 @@ mkdir -p "$WD"
 LOG="$WD/controller.log"
 log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
 
+RESUME_ARGS=()
+if [[ ${1:-} == --resume-from ]]; then
+  [[ -s ${2:-} ]] || { log "ABORT resume checkpoint missing: ${2:-}"; exit 1; }
+  RESUME_ARGS=(--resume-from "$2")
+fi
+
 [[ -f "$CFG" ]] || { log "ABORT config missing: $CFG"; exit 1; }
 [[ "$(git -C "$SNAP" rev-parse HEAD 2>/dev/null || true)" == "$EXPECTED_COMMIT" ]] \
   || { log "ABORT source snapshot commit mismatch"; exit 1; }
 [[ -n "$EXPECTED_TREE" ]] || { log "ABORT source tree unavailable"; exit 1; }
 
-if find "$WD" -maxdepth 1 \( -name '*.log.json' -o -name 'epoch_*.pth' \) -print -quit | grep -q .; then
-  log "ABORT work dir not clean: $WD"
-  exit 1
+if (( ${#RESUME_ARGS[@]} == 0 )); then
+  if find "$WD" -maxdepth 1 \( -name '*.log.json' -o -name 'epoch_*.pth' \) -print -quit | grep -q .; then
+    log "ABORT work dir not clean: $WD"
+    exit 1
+  fi
 fi
 
 cd "$SNAP"
@@ -87,12 +95,12 @@ sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime
   tools/eval_tools/TJ4D-eval.py "$CFG" > "$WD/runtime_source.sha256"
 cp "$CFG" "$WD/$(basename "$CFG")"
 : > "$WD/LAUNCHED"
-log "START tag=$TAG entrypoint=runtime_fixed(anomaly=off,jit-eval) source=$EXPECTED_COMMIT config=$CFG_REL seed=$SEED work_dir=$WD"
+log "START tag=$TAG entrypoint=runtime_fixed(anomaly=off,jit-eval) source=$EXPECTED_COMMIT config=$CFG_REL seed=$SEED work_dir=$WD resume=${RESUME_ARGS[*]:-none}"
 
 set +e
 SEED="$SEED" PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
-  --detect-anomaly off --deterministic --work-dir "$WD" \
-  < /dev/null > "$WD/train.log" 2>&1
+  --detect-anomaly off --deterministic --work-dir "$WD" "${RESUME_ARGS[@]}" \
+  < /dev/null > "${RESUME_LOG:-$WD/train.log}" 2>&1
 rc=$?
 set -e
 log "END tag=$TAG exit_code=$rc epoch24_present=$([ -s "$WD/epoch_24.pth" ] && echo yes || echo no)"

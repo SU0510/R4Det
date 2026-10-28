@@ -14,7 +14,7 @@ export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 
 ROOT=/home/lurui/workspace/R4Det
 WD=${R4DET_SEED1_WD:-/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027}
-LEDGER=$WD/night_watch_20261027.md
+LEDGER=${R4DET_WATCH_LEDGER:-$WD/night_watch_20261027.md}
 PROC=${R4DET_SEED1_PROC:-seed1_20261027}
 MAX_RESTARTS=4
 PGREP=${R4DET_SEED1_PGREP:-pgrep}
