@@ -67,12 +67,16 @@
   根因已定位：`output = feat + proj(z)`，drop 只换掉修正项、观测仍在，模型把修正项做小
   即可过关。ep8 AP=40.2014（本 run 峰值，单卡不与主线横比）。记录 §160，watchdog
   `me_rssm/sanity/watch_drop_pred_12e.sh`；ep12 探针由队列在 run 结束后自动补。
-- **GPU4 队列：MO-1 missing-obs 12e 已排队**（queue pid 2424541，日志
-  `/data/lurui/work_dirs/missing_obs_queue_20261026/queue.log`）：等 DP-0 ep12 落盘且进程
-  退出 → DP-0 ep12 探针 → 100-iter smoke（S0 + 健康门，含 blackout_frac 0.14–0.23、
-  fallback 0.03–0.09）→ 起 watchdog。smoke 失败或 GPU4 未空闲则不启动。预注册
-  `docs/missing_obs_prereg_20261026.md`（唯一变量：dropped 样本残差底座 = 上一帧 detach
-  特征；主读数改为尺度不变量 RMSE 比 + win，含振幅护栏）。free_nats 0.25 降为之后的卡。
+- **GPU4：MO-1 missing-obs 12e 已完成，最终 UNRESOLVED（主读数达 PARTIAL 线）**：
+  `2026-10-26T17:44:28Z → 2026-10-27T19:54:04Z`，单卡 12e seed0，receipt
+  `completed / exit 0 / anomaly off`，12 点 val 各 81/81 项 AP 有限。mechanism probe 三点
+  齐备：next-frame RMSE 比 `1.949 / 1.506 / 1.436`（ep4/8/12）、win `0.300 / 0.340 / 0.351`；
+  ep8 相对 DP-0 的 2.130 改善 29.3%，达到 PARTIAL 线，但 `gap_cal` 仍为负、two-step
+  继续为负，不能声称 prior 学会预测。**最终按冻结振幅护栏判 UNRESOLVED**：ep8 target
+  方差 0.1093 > 2×N4（0.0576），尽管低于 2×DP-0（0.2776）。健康门的 blackout/fallback
+  越界已定位为“只记录当前帧 stats、理论值按四帧汇总”的口径错位；保留为预注册偏离，
+  不倒推 PASS。AP：ep8–12（n=5）38.30664、全轮峰值 39.2533@ep9、best saved 同点，
+  单卡不与主线横比。完整曲线、逐类别与归因见 §162；free_nats 0.25（DP-1）仍未跑。
 - **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
   2040 帧且 81 项 AP 有限。ep1–2 均值 Overall `32.8177` vs C0 `37.0969`（G−C0 `−4.2793`），
@@ -234,8 +238,8 @@
 > `docs/prediction_line_plan_20261025.md` 为准，具体实验判据以各预注册为准。
 > 该文档 §9 记录的未入账事项已基本回填：SWA pilot 负结果 → training_runs_full §161（2026-10-25）；
 > B 线 N4 重基线 → §163；近失带 Arm1 → §164；A6a → §165；C3 高度分箱 → §166；
-> Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）。仅剩 Drop-Pred / MO-1 / seed1 校准
-> 进行中条目随各自 run 结算时回填。
+> Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）；Drop-Pred → §160、MO-1 → §162
+> 均已结算（MO-1 为 UNRESOLVED）。仅剩 seed1 校准进行中条目随 run 结算时回填。
 
 ### 近失带几何修复线（A 簇：可微旋转 3D IoU 回归损失）
 
