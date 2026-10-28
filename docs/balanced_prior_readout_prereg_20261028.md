@@ -135,6 +135,6 @@ AP guard 不能单独授权 24e。只有 `M1 PASS + AP guard PASS + S0 clean` �
 - 队列脚本 `me_rssm/sanity/queue_balanced_prior_readout_after_ppr.sh` — `179aaed3964ef662e862f4082e0debebeb328cba79dda40e82dc45b7b8bedd75`
 - watchdog `me_rssm/sanity/watch_balanced_prior_readout_12e.sh` — `8856de2e259574f3a1f493f9e2905f90531e5c982b9deac60164e11377c22580`
 
-冻结基点：`8a8d7fbb3c68df7db1adba4eabee8ba2f67cc2b9`。启动前若任一 hash 变化，
-队列必须中止并要求重新预注册。
+冻结基点：实验开始前的仓库 HEAD `8a8d7fbb3c68df7db1adba4eabee8ba2f67cc2b9`；
+实现提交 `4356274`。启动前若任一 hash 变化，队列必须中止并要求重新预注册。
 
