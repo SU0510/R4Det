@@ -61,8 +61,16 @@
   预注册 `docs/n3_seed2_replicate_prereg_20261028.md`，work_dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028`。
   使用同一冻结快照 `b403963`、config `0c6b1799…`、`pretrained_tj4d.pth` 和 24e DDP3 协议；
-  三 rank 已健康起跑，cron 每 10 min 用 `watch_n3_seed1_run.sh` 环境变量入口值守。
+  三 rank 进程存活，cron 每 10 min 用 `watch_n3_seed1_run.sh` 环境变量入口值守。截至
+  `2026-10-28T03:51Z` ep1 完整 val 已完成、ep2 训练到 `1450/1902`，尚无 OOM/Traceback/NaN。
   目的：补齐论文主表的 seed0/1/2 均值与 sample std，不是新机制臂，也不按结果选轮。
+- **当前决策闸门：先补 seed，不是从机制实验转向新方法**：
+  A 簇与 C3/A6a 的已结算臂都只有 seed0 配对，而 §167 的 seed 噪声地板显示，现有 A 簇
+  Overall 差值 `−1.06 ~ +0.70` 均落在约 `1σ` 内；seed1 的 Δ5 Overall 仅 `−0.4741`，也说明
+  继续用单一 seed0 基线叠加结构臂会把 seed 波动误判为机制收益。因此当前先完成 seed2，
+  建立可复用的三 seed 测量基线；这是后续 Car@0.5/几何实验的判定前提，不是放弃几何线。
+  闸门：seed2 必须跑满 24e、24×81 AP 有限且三 rank `completed/exit 0`，之后才能汇总三 seed
+  并另行预注册下一结构臂；seed2 完成前不启动 A8/B1/Car@0.5 或任何新结构组合。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -155,11 +163,15 @@
 - [ ] **MCI-Pred 的 ep8/ep16 G2 机制 probe 缺失（§136）**：当前没有对应 JSON，故 AP 曲线虽可比较，
   机制 verdict 仍为 `UNRESOLVED`，不得写 PASS；需补同 checkpoint/同协议的 prior calibration、
   posterior-now 与 prediction 检查后再裁决。
-- [~] **论文层面对基线结论须 ≥3 seed（进行中）**：预登记端点见 §108.7；主判据为 Overall
-  ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
-  matched N3/BPTT0 postfix 基线 seed0、seed1 均已跑满 24e；seed2 已于 2026-10-28T02:50:43Z
-  起跑，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`。历史上旧 GP-MSF BPTT0 seed1
-  ep3 中止与 BPTT1 seed1 非完整 receipt 是另一条线，不得与本次三 seed 基线混写。
+- [~] **论文层面对基线结论须 ≥3 seed（进行中，当前最高优先级）**：预登记端点见 §108.7；主判据为
+  Overall ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在
+  seed0。matched N3/BPTT0 postfix 基线 seed0、seed1 均已跑满 24e；seed2 已于
+  `2026-10-28T02:50:43Z` 起跑，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`，当前 ep2 训练中。
+  **暂停新结构臂的直接理由**：A 簇/C3/A6a 均为单 seed0 配对，而 seed 噪声与候选效应同量级；
+  先补 seed2 才能把“机制收益”与“seed 轨迹差”分开。seed2 完成后必须先出三 seed mean/std 和
+  逐类读数，再另写预注册决定是否进入 Car@0.5；不得用 seed2 单点替换基线或反向挑 epoch。
+  历史上旧 GP-MSF BPTT0 seed1 ep3 中止与 BPTT1 seed1 非完整 receipt 是另一条线，不得与本次
+  三 seed 基线混写。
 - [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
   对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
   产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
@@ -247,7 +259,8 @@
 > 该文档 §9 记录的未入账事项已基本回填：SWA pilot 负结果 → training_runs_full §161（2026-10-25）；
 > B 线 N4 重基线 → §163；近失带 Arm1 → §164；A6a → §165；C3 高度分箱 → §166；
 > Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）；Drop-Pred → §160、MO-1 → §162
-> 均已结算（MO-1 为 UNRESOLVED）；seed1 校准、C3 与 A6a 机制审计已回填 §168。seed2 三 seed 基线进行中。
+> 均已结算（MO-1 为 UNRESOLVED，scale-attribution 只读诊断 wrapper 不改变判决）；seed1 校准、
+> C3 与 A6a 机制审计已回填 §168。seed2 三 seed 基线进行中；其完成前不启动新结构臂。
 
 ### 近失带几何修复线（A 簇：可微旋转 3D IoU 回归损失）
 
