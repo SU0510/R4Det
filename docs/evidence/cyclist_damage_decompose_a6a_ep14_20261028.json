@@ -1,0 +1,46 @@
+{
+  "created_at_utc": "2026-10-28T02:54:23Z",
+  "tool": "tools/cyclist_damage_decompose.py",
+  "tool_sha256": "447dfc97b970ceab81287d7e9599ee4b77f179aa25771b3d162885302d4c844a",
+  "inputs": {
+    "pred_base": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/base_ep14_pts_bbox.pkl",
+      "sha256": "d0f0625a4ac5a0c78078efe25dac9d4c3d708445afd63d2b804ea2b3ba438e56"
+    },
+    "pred_arm": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/arm_ep14_pts_bbox.pkl",
+      "sha256": "8c5f83df411fabe6198bedecab7a4d432c13fe70c64a02bde00fed232a124179"
+    },
+    "infos": {
+      "path": "/data/TJ4D/TJ4D_infos_val.pkl",
+      "sha256": "8c27e699d11fc07204d8802a54819d11114905dc74782122da41b3510e4f9af6"
+    }
+  },
+  "checkpoint_pair": {
+    "base": {
+      "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_14.pth",
+      "sha256": "9b6fe60a78569a4a419cbee315bf41236f0567cd6c00159682843161e1a7317a"
+    },
+    "arm": {
+      "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026/epoch_14.pth",
+      "sha256": "5d7d56b7ab88d75e4e13dc508018f87e40f5a5e1f8eaf84f2aa25b859bc2ca0c"
+    }
+  },
+  "audit_artifacts": {
+    "arm_audit_log": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/arm_ep14_audit.log",
+      "sha256": "07664038b50e878e9900f1d67b623162fe6fa94e636750bac4c0cc354acf8710"
+    },
+    "base_audit_log": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/base_ep14_audit.log",
+      "sha256": "f5dbb5a2fb21daac831e8a7da30ece96ca29293988d4a6251799c68bc2ab62f3"
+    },
+    "audit_manifest": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/artifact_sha256.txt",
+      "sha256": "2f12eff93e438f60f58589a8e210e2734360d261faa0e369b2650c8b43b30e70"
+    }
+  },
+  "tag": "a6a_ep14",
+  "output_txt": "docs/evidence/cyclist_damage_decompose_a6a_ep14_20261028.txt",
+  "note": "CPU only, no GPU used; reuses the ep14 inference pickles from the A6a best-saved audit without rerunning inference"
+}

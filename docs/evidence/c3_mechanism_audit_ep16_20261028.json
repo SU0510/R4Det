@@ -1,0 +1,156 @@
+{
+  "artifact_logs": {
+    "base_audit": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/base_ep16_audit.log",
+      "sha256": "d654041b38302529f954b586adee4c3f6eb1f7b8d10e4dca6648e18620dff771"
+    },
+    "c3_audit": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/c3_ep16_audit.log",
+      "sha256": "5bdd25cad2d936b3d16a6507a44a17d77429687d29f7814ded04d26255c78bd9"
+    },
+    "c3_eval": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/c3_ep16_eval.log",
+      "sha256": "0e3fb4eaa96f8d7df29769fbe6276b948c63fb93d87b09e7cd226eee45dc6303"
+    },
+    "manifest": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/artifact_sha256.txt"
+    }
+  },
+  "audit": "C3 height-binning same-epoch mechanism endpoint",
+  "checkpoints": {
+    "base": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_16.pth",
+    "c3": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026/epoch_16.pth",
+    "c3_sha256": "accd0541ce8d551f06b18e89f944a5b732d2bf38aa095690f396dc7ddec1859c"
+  },
+  "conclusion": {
+    "ap_negative_not_height_noop": true,
+    "height_signal_used": true,
+    "mechanism": "Many Cyclist boxes moved from the 0.25-band near pool into miss (near -182, miss +260, TP -78), while BEV/depth and candidate geometry also worsened. The negative AP result cannot be described as height being unused.",
+    "reason": "Cyclist median |dy| fell 0.28 m -> 0.20 m and height-only crossing share fell 64% -> 34%; Car height error also improved 0.20 m -> 0.16 m.",
+    "scope": "Single epoch (ep16), single seed, inference replay; not a window-level claim."
+  },
+  "created_at_utc": "2026-10-28T02:57:08Z",
+  "epoch": 16,
+  "height_only_cross_0_5": {
+    "base": {
+      "Car": "290/573",
+      "Cyclist": "357/558",
+      "Pedestrian": "34/432",
+      "Truck": "12/188"
+    },
+    "c3": {
+      "Car": "182/537",
+      "Cyclist": "126/376",
+      "Pedestrian": "19/443",
+      "Truck": "17/174"
+    }
+  },
+  "moderate_band_counts": {
+    "base": {
+      "Car": {
+        "miss": 495,
+        "near": 573,
+        "tp": 1914
+      },
+      "Cyclist": {
+        "miss": 422,
+        "near": 558,
+        "tp": 1014
+      },
+      "Pedestrian": {
+        "miss": 459,
+        "near": 432,
+        "tp": 72
+      },
+      "Truck": {
+        "miss": 234,
+        "near": 188,
+        "tp": 392
+      }
+    },
+    "c3": {
+      "Car": {
+        "miss": 477,
+        "near": 537,
+        "tp": 1968
+      },
+      "Cyclist": {
+        "miss": 682,
+        "near": 376,
+        "tp": 936
+      },
+      "Pedestrian": {
+        "miss": 426,
+        "near": 443,
+        "tp": 94
+      },
+      "Truck": {
+        "miss": 238,
+        "near": 174,
+        "tp": 402
+      }
+    }
+  },
+  "near_miss_median_abs_height_error_m": {
+    "base": {
+      "Car": 0.2,
+      "Cyclist": 0.28,
+      "Pedestrian": 0.11,
+      "Truck": 0.14
+    },
+    "c3": {
+      "Car": 0.16,
+      "Cyclist": 0.2,
+      "Pedestrian": 0.1,
+      "Truck": 0.13
+    }
+  },
+  "official_replay_ap_ep16": {
+    "base": {
+      "Car_3D_moderate_strict": 53.926,
+      "Cyclist_3D_moderate_loose": 47.3955,
+      "Overall_3D_moderate": 38.8094,
+      "Pedestrian_3D_moderate_loose": 24.2934,
+      "Truck_3D_moderate_strict": 29.6228
+    },
+    "c3": {
+      "Car_3D_moderate_strict": 52.9075,
+      "Cyclist_3D_moderate_loose": 38.4256,
+      "Overall_3D_moderate": 38.2718,
+      "Pedestrian_3D_moderate_loose": 28.0167,
+      "Truck_3D_moderate_strict": 33.7375
+    },
+    "delta_c3_minus_base": {
+      "Car_3D_moderate_strict": -1.0185,
+      "Cyclist_3D_moderate_loose": -8.9699,
+      "Overall_3D_moderate": -0.5376,
+      "Pedestrian_3D_moderate_loose": 3.7233,
+      "Truck_3D_moderate_strict": 4.1147
+    }
+  },
+  "prediction_pickles": {
+    "base": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/base_ep16_pts_bbox.pkl",
+      "sha256": "0adaadb54b8c7e9ac97291500149375218efe2c8413d5811dbef0b1e92377cbc"
+    },
+    "c3": {
+      "path": "/data/lurui/work_dirs/c3_mechanism_audit_20261028/c3_ep16_pts_bbox.pkl",
+      "sha256": "938dd2f7ad7dd84881bfb1d676b98bc69e12c4b706dbba2cdf3047d53ec6208c"
+    }
+  },
+  "source": {
+    "commit": "c0d06d8de6df5f2e114420f8dbd675b77184e31e",
+    "config": "configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_c3height_20261026.py",
+    "config_sha256": "cee0efdcdf6bb46fbf4a417c01229169b4627bc14b36e8e2258a635a235374f1",
+    "eval_tools_sha256": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+    "snapshot": "/data/lurui/source/r4det_c0d06d8_20261028",
+    "test_vod_sha256": "ba6b145ce2cd80d0215949be26640c490973b2e86a8c996f22c32fdac8a63810",
+    "tree": "c377ce316634e86fa1de89955819d2ca0621cc7d"
+  },
+  "training_val_ep16": {
+    "base_Overall_3D_moderate": 38.8367,
+    "base_replay_delta": -0.0273,
+    "c3_Overall_3D_moderate": 38.2932,
+    "c3_replay_delta": -0.0214
+  }
+}

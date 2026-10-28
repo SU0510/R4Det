@@ -32,7 +32,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-10-27 UTC 更新）
+## 近期运行状态（2026-10-28 UTC 更新）
 
 - **GPU5/6/7：C3 高度分箱 24e 已跑完并结算（2026-10-26 18:04Z → 10-27 08:38Z，三 rank completed/exit 0）**：
   唯一变量 = `zbound` 从 6.0 m/1 bin 改为 2.0 m/3 bin（Z=3，实测 `nx=[216,248,3]`）
@@ -43,30 +43,36 @@
   逐类 ep12–16：Truck strict `+4.2007`（BEV `+4.7770`、2D `+1.4520`，三口径同向，本簇唯一
   可保留的单点发现）、Car strict `+1.1148`（但 BEV `−1.5350`，混合读数）、
   Cyclist loose `−8.1901`、Ped loose `−0.0786`。预算门全程 PASS（`1.0572 s/iter`、`10400 MB`）。
-  **机制端点（Cyclist `|Δh|`）尚未测**，需等显存空闲跑同 epoch 近失带审计。
-  完整记录：`docs/training_runs_full.md` §166。
-- **GPU5/6/7：基线 seed1 校准 24e 运行中（2026-10-27T10:02:49Z 启动，唯一变量 `seed 1 vs 0`）**：
-  从冻结快照 `/data/lurui/source/r4det_b403963_20261022` 直接启动（config SHA256
-  `0c6b1799…`、起点 `pretrained_tj4d.pth`、协议与 seed0 基线逐项相同），目的**不是新臂**，
-  而是给出本 config 的 seed 噪声实测，用来重判 A 簇四个臂的主指标差值
-  （`−1.06 ~ +0.70`，两套参照给出 `sd(Overall, ep12–16) ≈ 1.3` ⇒ 全部在 1σ 内）。
-  预注册 `docs/n3_seed_replicate_prereg_20261027.md`（裁决规则看结果前冻结）。
-  work_dir `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027`；
-  值守 `me_rssm/sanity/watch_n3_seed1_run.sh`（系统 cron 每 10 min，崩溃 `--resume-from` 续训最多 4 次）；
-  启动器 `me_rssm/sanity/run_n3_bptt0_seed1_24e_20261027.sh`。预计 ≈14 h。
-  **唯一变量已逐项核验（已写入 `run_manifest.json` 的 `provenance_verification`）**：
-  `source_commit`/`source_tree` 与 seed0 完全相同（`b403963…` / `a6ae2f0b…`）、config 解析前
-  SHA256 同为 `0c6b1799…`、`pretrained_tj4d.pth` 实测哈希与 seed0 记录一致、`eval.py` 同为
-  `af4079a3…`；两份 config 快照的差异只在 `work_dir`/`figures_path` 与 `_repo_root`/`_base`
-  路径前缀，无模型/数据/协议键差异；运行中 rank 命令行确认为 `--seed 1 --deterministic`。
-- **GPU4：Drop-Pred 12e 机制筛查运行中（2026-10-26 12:00 UTC：ep9/12，eta ≈ 5 h）**：
+  **机制端点已完成（2026-10-28）**：ep16 同 epoch 审计显示 Cyclist near-miss 中位 `|Δh|`
+  `0.28 m → 0.20 m`、Car `0.20 m → 0.16 m`、Ped `0.11 m → 0.10 m`，高度信息确实被取用；
+  但 Cyclist near `558→376`、miss `422→682`、TP `1014→936`，说明大量框被推入 miss 而非升到 TP。
+  负 AP 应归因于 BEV/深度与候选几何整体恶化，不能写成“高度无效”。
+  完整记录：`docs/training_runs_full.md` §166、§168；证据 `docs/evidence/c3_mechanism_audit_ep16_20261028.json`。
+- **GPU5/6/7：基线 seed1 校准 24e 已完成并结算（2026-10-27T10:02:51Z → 23:58:28Z，三 rank completed/exit 0）**：
+  唯一变量 `seed 1 vs 0`，源码/解析后 config/起点/协议与 seed0 相同；24×81 AP 全部有限，
+  偶数 checkpoint 与 `epoch_24.pth` 全部在盘。ep12–16 Overall 3D moderate
+  `38.5453 → 38.0713`（`−0.4741`，n=5），ep12–18 `39.2083 → 37.6073`（`−1.6011`，n=7）；
+  全轮峰值 `42.1409@ep9 → 40.0658@ep9`，best saved `41.3900@ep18 → 39.5026@ep8`。
+  逐类 ep12–16：Car strict `+0.1936`、Truck strict `−2.1950`、Ped loose `+2.7131`、
+  Cyc loose `−2.6080`。按冻结预注册规则，`|Δ5 Overall|=0.4741<1.0` 且
+  `|Δ5 Cyc loose|=2.6080<4.0`，**不触发 A 簇降级**；seed1 仅作第二样本，不替换/不平均 seed0。
+  记录 §168，证据 `docs/evidence/n3_seed1_calibration_20261028.json`。
+- **GPU5/6/7：基线 seed2 24e 运行中（2026-10-28T02:50:43Z 启动，唯一变量 `seed 2`）**：
+  预注册 `docs/n3_seed2_replicate_prereg_20261028.md`，work_dir
+  `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028`。
+  使用同一冻结快照 `b403963`、config `0c6b1799…`、`pretrained_tj4d.pth` 和 24e DDP3 协议；
+  三 rank 已健康起跑，cron 每 10 min 用 `watch_n3_seed1_run.sh` 环境变量入口值守。
+  目的：补齐论文主表的 seed0/1/2 均值与 sample std，不是新机制臂，也不按结果选轮。
+- **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
-  **ep4/ep8 探针已出，按冻结参考判 FAIL**（gap_cal −0.0636→−0.1103、win 0.439→0.337、
-  RMSE 比 1.03→2.13；cal_r2 抬升由潜变量振幅膨胀 4.8× 造成，见 §160.7–160.8）。
+  **ep4/ep8/ep12 三点齐备，按冻结参考一致判 FAIL**（gap_cal −0.0636→−0.1103→−0.0732、
+  win 0.439→0.337→0.345、RMSE 比 1.03→2.13→1.49；ep8 的 cal_r2 抬升由潜变量振幅膨胀
+  4.8× 造成，ep12 方差回落后 prior 仍输，见 §160.7–160.8）。
   根因已定位：`output = feat + proj(z)`，drop 只换掉修正项、观测仍在，模型把修正项做小
-  即可过关。ep8 AP=40.2014（本 run 峰值，单卡不与主线横比）。记录 §160，watchdog
-  `me_rssm/sanity/watch_drop_pred_12e.sh`；ep12 探针由队列在 run 结束后自动补。
+  即可过关。AP 三口径：区间均值 ep9–12 (n=4) 38.4020 / ep5–12 (n=8) 37.8110（12e 单卡，
+  固定 ep12–16 窗口不存在，不与主线横比）、全轮峰值 40.2014@ep8、best saved 40.2014@ep8。
+  记录 §160；口径偏离已记（冻结的 DP-1 free_nats 单项未跑，实际改跑 MO-1 结构臂）。
 - **GPU4：MO-1 missing-obs 12e 已完成，最终 UNRESOLVED（主读数达 PARTIAL 线）**：
   `2026-10-26T17:44:28Z → 2026-10-27T19:54:04Z`，单卡 12e seed0，receipt
   `completed / exit 0 / anomaly off`，12 点 val 各 81/81 项 AP 有限。mechanism probe 三点
@@ -149,9 +155,11 @@
 - [ ] **MCI-Pred 的 ep8/ep16 G2 机制 probe 缺失（§136）**：当前没有对应 JSON，故 AP 曲线虽可比较，
   机制 verdict 仍为 `UNRESOLVED`，不得写 PASS；需补同 checkpoint/同协议的 prior calibration、
   posterior-now 与 prediction 检查后再裁决。
-- [ ] **论文层面对基线结论须 ≥3 seed（未完成）**：预登记端点见 §108.7；主判据为 Overall
+- [~] **论文层面对基线结论须 ≥3 seed（进行中）**：预登记端点见 §108.7；主判据为 Overall
   ep12–16 窗口均值，次判据为 Car@0.5（期望 +2~+3 且 z≥2），判负形态是 Car 增益只出现在 seed0。
-  BPTT0 seed1 已按用户要求在 ep3 中止；BPTT1 seed1 已非运行态（停在 `epoch_23.pth`，日志记录 `signal 15`），未形成完整 24e receipt；seed2 仍未开始，见「训练补充 #1」。
+  matched N3/BPTT0 postfix 基线 seed0、seed1 均已跑满 24e；seed2 已于 2026-10-28T02:50:43Z
+  起跑，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`。历史上旧 GP-MSF BPTT0 seed1
+  ep3 中止与 BPTT1 seed1 非完整 receipt 是另一条线，不得与本次三 seed 基线混写。
 - [~] **GP-MSF GPU 反事实电池（CPU 侧已完成，GPU 侧待 5/6/7 排空）**：按 §112.3/§112.5
   对 bptt0 ep15/ep24 与 arm A ep16 跑 reference/identity/no_branch/no_r2c/no_i2r 五臂，
   产出 `preds_*.pkl` + `ap_*.json`；配对分析工具与恒等自检已在 CPU 侧完成。
@@ -239,18 +247,17 @@
 > 该文档 §9 记录的未入账事项已基本回填：SWA pilot 负结果 → training_runs_full §161（2026-10-25）；
 > B 线 N4 重基线 → §163；近失带 Arm1 → §164；A6a → §165；C3 高度分箱 → §166；
 > Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）；Drop-Pred → §160、MO-1 → §162
-> 均已结算（MO-1 为 UNRESOLVED）。仅剩 seed1 校准进行中条目随 run 结算时回填。
+> 均已结算（MO-1 为 UNRESOLVED）；seed1 校准、C3 与 A6a 机制审计已回填 §168。seed2 三 seed 基线进行中。
 
 ### 近失带几何修复线（A 簇：可微旋转 3D IoU 回归损失）
 
 - **已否**：Arm1（全类加性 IoU 项，w=1.0）ep12–16 `+0.699` / ep12–18 `−0.081` 双口径异号
-  ⇒ 判负；同轮机制审计给出「Car 近失带转 TP 是真的」（预算内 Car TP 也 `+78@k=5`），
-  但"代价由 Cyc 付"这一半在 2026-10-27 被**降级**：CPU 逐 GT 判别（`training_runs_full` §167）
-  显示 Cyclist 损伤落在 0.25 带的边际候选（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 `−71 TP`），
-  既不是置信度、也不是 Cyclist 自己的 IoU 梯度（A6a 只回收 8%/12%，C3 无该损失仍 `−8.19`），
-  且量级只有 `1.7–3.3σ`（run 间 `sd≈1.3`）。**因此下面两条路线都不再启动**：
-  结构隔离 `cyc_bbox_branch` 与 threshold-aware hinge 都建立在已被否掉的前提上。
-  如需继续，先等 seed1 校准（`docs/n3_seed_replicate_prereg_20261027.md`）给出本 config 的实测上界。
+  ⇒ 判负；同轮机制审计给出「Car 近失带转 TP 是真的」（预算内 Car TP 也 `+78@k=5`）。
+  2026-10-27 的 CPU 逐 GT 判别（`training_runs_full` §167）把 Cyclist 损伤定位到 0.25 带的
+  边际候选池（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 `−71 TP`），既不是置信度路径，
+  也不是 Cyclist 自己的 IoU 梯度。2026-10-28 的 seed1 校准进一步给出本 config 的
+  `Δ5(Cyc loose)=−2.6080`，低于预注册 `4.0` 阈值，因此不触发“机制叙事未确立”条款。
+  但前提未被证成的两条路线仍**不启动**：结构隔离 `cyc_bbox_branch` 与 threshold-aware hinge。
 - [x] **A6a（类别条件 IoU，Cyc=0）已完成：判 H3，按用户决定停在 ep20（未跑满 24e）**。
   结算（文末归档）：ep12–16 `−0.4349`（n=5）/ ep12–18 `−1.0655`（n=7）双口径同号负，
   Cyc `−5.32`/`−6.25`，全轮峰值与 best saved 均为 `40.4048@ep14`；主端点判
@@ -266,12 +273,23 @@
   Arm1（含 ep16 同轮机制审计）→ §164、A6a（含 ep2 崩溃与 nanfix 偏差声明）→ §165。
   三节均按统一口径写足「区间均值（ep12–16 `n=5` / ep12–18 `n=7`）+ 全轮峰值（值@epoch）+
   best saved（单列）+ 逐 epoch 曲线 + 逐类拆解 + 81 项 AP 散度 + 训练动力学 + 机制归因」。
-- [ ] **C3 机制端点审计（预注册 §3，未做）**：对 C3 `epoch_6.pth`（best saved）与 `epoch_16.pth`
-  跑 `tools/nearmiss_geometry_audit.py`，对照必须是基线**同 epoch**，读 Cyclist `|Δh|` 是否从
-  `0.30 m` 档下降、Car 高度误差是否不变差。这是"高度信息有没有被取用"的唯一判据，
-  不得用 AP 结果替读。等 seed1 校准跑完、显存空闲后做。
-- [ ] **A6a best saved（`epoch_14.pth`）同 epoch 审计（§165.7 承诺，未做）**：对照基线 ep14，
-  与 §164.5 的 ep16 审计同工具同口径。等 seed1 跑完后做。
+- [x] **C3 ep16 机制端点审计已完成（2026-10-28）**：C3 vs seed0 同 epoch，独立 replay。
+  Cyclist near-miss 中位 `|Δh|` `0.28 m→0.20 m`、Car `0.20 m→0.16 m`、Ped `0.11 m→0.10 m`；
+  高度信息确实被取用。但 Cyclist TP `1014→936`、near `558→376`、miss `422→682`，说明大量框被
+  推入 miss 而非跨到 TP；负 AP 归因于 BEV/深度/候选几何整体恶化，不是“高度无效”。
+  证据 `docs/evidence/c3_mechanism_audit_ep16_20261028.json`；记录 §168。
+- [x] **A6a best saved（`epoch_14.pth`）同 epoch 审计已完成（2026-10-28）**：对照 seed0 ep14，
+  同工具同口径。Car near `567→527`，仅降 `7.1%`，预注册 `≥20%` 机制门 **FAIL**；
+  Cyclist near `679→491`、TP `804→1006`，但官方 Cyc loose replay `48.1478→45.4479`
+  （`−2.6999`）。CPU 判别：lost TP `103` 中 `geoOnly 80`、`scoreOnly 4`、`both 14`、
+  `neither 5`；top-k `k=1/3/5` Cyc ΔTP `+97/+119/+148`，每帧 `n>0.1` 检测数 `11.32→8.47`。
+  结论仍是候选池/排序问题，不足以启动结构分支或 hinge。
+  证据 `docs/evidence/a6a_mechanism_audit_ep14_20261028.json`、
+  `docs/evidence/cyclist_damage_decompose_a6a_ep14_20261028.json`；记录 §168。
+- [~] **基线 seed2 24e 运行中（2026-10-28T02:50:43Z 启动）**：唯一变量 `seed 2`，预注册
+  `docs/n3_seed2_replicate_prereg_20261028.md`。目的仅为补齐论文主表三 seed mean±std；
+  结算前不启动新的结构臂。Car@0.5 是三 seed 后唯一允许继续讨论的跨臂同向信号，但必须先另写
+  单变量预注册，不能直接把 seed0 上的四臂读数当成 n=3 证明。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

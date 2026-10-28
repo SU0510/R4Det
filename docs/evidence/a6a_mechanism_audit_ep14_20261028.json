@@ -1,0 +1,182 @@
+{
+  "artifact_logs": {
+    "a6a_audit": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/arm_ep14_audit.log",
+      "sha256": "07664038b50e878e9900f1d67b623162fe6fa94e636750bac4c0cc354acf8710"
+    },
+    "a6a_eval": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/arm_ep14_eval.log",
+      "sha256": "2262be5411bec8d184b5deabd8f6018b7f055739c107ba41b4f19d0d6ec66e56"
+    },
+    "base_audit": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/base_ep14_audit.log",
+      "sha256": "f5dbb5a2fb21daac831e8a7da30ece96ca29293988d4a6251799c68bc2ab62f3"
+    },
+    "base_eval": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/base_ep14_eval.log",
+      "sha256": "560ecf5af24552d951f43d70c4d15d923bc3dcf6dff253b2cd4729876d41194c"
+    }
+  },
+  "audit": "A6a class-conditioned IoU best-saved (ep14) same-epoch mechanism audit",
+  "checkpoints": {
+    "a6a": {
+      "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026/epoch_14.pth",
+      "sha256": "5d7d56b7ab88d75e4e13dc508018f87e40f5a5e1f8eaf84f2aa25b859bc2ca0c"
+    },
+    "base": {
+      "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_14.pth",
+      "sha256": "9b6fe60a78569a4a419cbee315bf41236f0567cd6c00159682843161e1a7317a"
+    }
+  },
+  "conclusion": {
+    "attribution_limit": "This does not support a Cyclist-specific IoU-gradient account and does not justify cyc_bbox_branch or hinge.",
+    "car_mechanism_gate": "FAIL: Car near-band count fell only 7.1%, below the pre-registered >=20% requirement.",
+    "cyclist_damage": "A6a recovered per-GT geometry/top-k reachability for Cyclist, but emitted fewer candidates with lower scores; official Cyclist loose AP still fell 2.6999 at ep14 replay (48.1478 -> 45.4479).",
+    "scope": "Single best-saved epoch, single seed, independent inference replay."
+  },
+  "cpu_decomposer": {
+    "both": 14,
+    "geo_only": 80,
+    "lost_tp": 103,
+    "mean_detections_n_gt_0_1_per_frame": {
+      "a6a": 8.47,
+      "base": 11.32
+    },
+    "metadata_json": "docs/evidence/cyclist_damage_decompose_a6a_ep14_20261028.json",
+    "neither": 5,
+    "output_txt": "docs/evidence/cyclist_damage_decompose_a6a_ep14_20261028.txt",
+    "score_only": 4,
+    "topk_delta_tp_cyclist": {
+      "k1": 97,
+      "k3": 119,
+      "k5": 148
+    }
+  },
+  "created_at_utc": "2026-10-28T02:57:08Z",
+  "cyclist_near_reduction_diagnostic": {
+    "a6a": 491,
+    "base": 679,
+    "fraction": 0.2769
+  },
+  "epoch": 14,
+  "moderate_band_counts": {
+    "a6a": {
+      "Car": {
+        "miss": 436,
+        "near": 527,
+        "tp": 2019
+      },
+      "Cyclist": {
+        "miss": 497,
+        "near": 491,
+        "tp": 1006
+      },
+      "Pedestrian": {
+        "miss": 472,
+        "near": 384,
+        "tp": 107
+      },
+      "Truck": {
+        "miss": 211,
+        "near": 229,
+        "tp": 374
+      }
+    },
+    "base": {
+      "Car": {
+        "miss": 530,
+        "near": 567,
+        "tp": 1885
+      },
+      "Cyclist": {
+        "miss": 511,
+        "near": 679,
+        "tp": 804
+      },
+      "Pedestrian": {
+        "miss": 458,
+        "near": 423,
+        "tp": 82
+      },
+      "Truck": {
+        "miss": 244,
+        "near": 198,
+        "tp": 372
+      }
+    }
+  },
+  "near_miss_median_abs_height_error_m": {
+    "a6a": {
+      "Car": 0.25,
+      "Cyclist": 0.27,
+      "Pedestrian": 0.07,
+      "Truck": 0.12
+    },
+    "base": {
+      "Car": 0.22,
+      "Cyclist": 0.38,
+      "Pedestrian": 0.07,
+      "Truck": 0.14
+    }
+  },
+  "official_replay_ap_ep14": {
+    "a6a": {
+      "Car_3D_moderate_strict": 57.8867,
+      "Cyclist_3D_moderate_loose": 45.4479,
+      "Overall_3D_moderate": 40.4296,
+      "Pedestrian_3D_moderate_loose": 31.8147,
+      "Truck_3D_moderate_strict": 26.5693
+    },
+    "base": {
+      "Car_3D_moderate_strict": 51.2913,
+      "Cyclist_3D_moderate_loose": 48.1478,
+      "Overall_3D_moderate": 37.8231,
+      "Pedestrian_3D_moderate_loose": 28.5155,
+      "Truck_3D_moderate_strict": 23.3377
+    },
+    "replay_minus_training_val": {
+      "a6a_Overall": 0.0248,
+      "base_Overall": 0.0117
+    }
+  },
+  "pre_registered_car_near_reduction": {
+    "a6a": 527,
+    "base": 567,
+    "fraction": 0.0705,
+    "pass": false,
+    "threshold": 0.2
+  },
+  "prediction_pickles": {
+    "a6a": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/arm_ep14_pts_bbox.pkl",
+      "sha256": "8c5f83df411fabe6198bedecab7a4d432c13fe70c64a02bde00fed232a124179"
+    },
+    "base": {
+      "path": "/data/lurui/work_dirs/a6a_mechanism_audit_20261026/base_ep14_pts_bbox.pkl",
+      "sha256": "d0f0625a4ac5a0c78078efe25dac9d4c3d708445afd63d2b804ea2b3ba438e56"
+    }
+  },
+  "source": {
+    "commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+    "config": "configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+    "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+    "eval_tools_sha256": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+    "snapshot": "/data/lurui/source/r4det_b403963_20261022"
+  },
+  "training_val_ep14": {
+    "a6a": {
+      "Car_3D_moderate_strict": 57.7274,
+      "Cyclist_3D_moderate_loose": 45.4914,
+      "Overall_3D_moderate": 40.4048,
+      "Pedestrian_3D_moderate_loose": 31.805,
+      "Truck_3D_moderate_strict": 26.5956
+    },
+    "base": {
+      "Car_3D_moderate_strict": 51.2101,
+      "Cyclist_3D_moderate_loose": 48.1425,
+      "Overall_3D_moderate": 37.8114,
+      "Pedestrian_3D_moderate_loose": 28.5431,
+      "Truck_3D_moderate_strict": 23.3499
+    }
+  }
+}
