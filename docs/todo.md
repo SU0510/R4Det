@@ -43,6 +43,13 @@
   `2×N4=0.0576`，ep8 必须同步做尺度归因，不能把 ratio 改善写成 PASS。记录
   `docs/training_runs_full.md` §169，证据 `docs/evidence/ppr_prior_scale_attribution_ep4_20261028.json`；
   不启动 24e/JEPA/multi-step。
+- **GPU4 后续已排队（2026-10-28）**：PPR 12e 正常结束后，先补 ep8/ep12 冻结
+  prior-prediction 探针和尺度归因，再跑 balance-v1 + PPR 100-iter S0；通过后启动
+  12e `balanced_prior_readout` screen。该臂是 PPR 读出 + 既有
+  BalancedPredictive v1 三项 bundle（`beta_dyn=1.0`、`beta_rep=0.1`、
+  per-cell free-bits=1.0、`pred_weight=1.0`），不是 KL balancing 单变量消融。
+  预注册 `docs/balanced_prior_readout_prereg_20261028.md`，队列
+  `me_rssm/sanity/queue_balanced_prior_readout_after_ppr.sh`。
 - **GPU5/6/7：C3 高度分箱 24e 已跑完并结算（2026-10-26 18:04Z → 10-27 08:38Z，三 rank completed/exit 0）**：
   唯一变量 = `zbound` 从 6.0 m/1 bin 改为 2.0 m/3 bin（Z=3，实测 `nx=[216,248,3]`）
   + `height_fold='channel'`（图像 BEV 256→768 通道）。**结论 NOT RETAINED**：
