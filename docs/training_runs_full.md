@@ -84,8 +84,9 @@ A6a ep14 的 Car near 仅降 `7.1%`，预注册 `≥20%` 机制门 **FAIL**，Cy
 threshold-aware hinge 不启动。最强待集成机制仍是 Q per-class quality 重排（§154–156，+0.45 两
 seed 复现、4e 稳定，集成 preflight 已过 §158）。当前在跑：**基线 seed2 24e**（唯一变量 `seed 2`，
 `2026-10-28T02:50:43Z` 起，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`），用于补齐论文
-主表的三 seed 均值和 std；GPU5/6/7 + cron watchdog。预测线 MO-1 已以 **UNRESOLVED** 收口；
-GPU4 的 PPR 12e 单卡筛查继续独立记账。
+主表的三 seed 均值和 std；GPU5/6/7 + cron watchdog。预测线 MO-1 已以 **UNRESOLVED** 收口，
+ep8 尺度归因显示 29.28% 改善不是纯振幅伪影、但仍未超过 persistence，标记 **NOT RETAINED**
+（§162.10）；GPU4 的 PPR 12e 单卡筛查继续独立记账。
 
 
 ## 分阶段目录（逐节导航）
@@ -29543,12 +29544,63 @@ Truck 正差或判死其他类别。
   单参照或删去 N4 条件来把结果改写成 PARTIAL。
 - **可保留的机制读数**：残差底座从 current `feat` 换成 prev detach `feat` 后，ep8 相对
   RMSE 比从 2.130 降到 1.506（改善 29.28%），ep12 进一步到 1.436。这支持“DP-0 的压力
-  落点确实部分错误”，但 `win` 未过 0.50、two-step 全负，故**不能声称 prior 学会预测未来**。
+  落点确实部分错误”，但 `win` 未过 0.50、two-step 全负，故**不能声称 prior 学会预测未来**；
+  该 29.28% 的尺度归因审计见 §162.10。
 - AP 侧单卡 12e/单 seed，按预注册不与三卡 24e 主线横比；机制 UNRESOLVED 时也不把
   ep8–12 的 38.30664 或任一类别差值写成性能收益。
 - 后续若重跑此线，必须先预注册日志作用域（当前帧 vs 窗口汇总）和与尺度可比的振幅护栏；
   不在这条已触发 UNRESOLVED 的结构上继续叠加模块或扫超参。后续 PPR 结构臂独立记账，
   不能反过来充当 MO-1 的机制确认。
+
+### 162.10 尺度归因审计：29.28% 不是纯振幅伪影，但没有形成相对 persistence 的预测胜势（2026-10-28，GPU5 只读）
+
+- **目的**：回答 §162.9 留下的唯一关键问题——MO-1 相对 DP-0 的 ep8 RMSE 比改善
+  `29.28%`，究竟是 prior 的时序结构变化，还是 latent 振幅/通道尺度造成的假收益。该审计
+  只读现有 `epoch_8.pth`，不训练、不改网络、不改 §162.4 的冻结判决。
+- **协议**：`me_rssm/sanity/probe_prior_scale_attribution.py` 包装冻结探针
+  `probe_prior_prediction.py`；三臂均为 128 个 val sequences、calibration/evaluation
+  `64/64`、spatial stride `8`、主读轴 `next_frame/frame2`。新增指标：raw specific
+  RMSE ratio、逐 latent channel 按 target variance 归一化后的 macro ratio、calibration-half
+  per-element affine calibration ratio、按 evaluation sequence 的 1000 次 bootstrap 95% CI、
+  sequence-shuffle null、predictor-target cosine 与 target variance。原探针指标和 verdict
+  字段保留；三臂旧 JSON 的 216 个数值逐项复现，最大绝对差 `6.7e-16`，标签不变。
+- **CPU 回归**：新增 9 条 scale-attribution 测试；与原 prior probe 测试合跑
+  **29 passed**（`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`）。
+
+| arm | raw ratio [95% CI] | channel-macro ratio | calibrated ratio [95% CI] | raw win [95% CI] | cal. win | target var |
+|---|---:|---:|---:|---:|---:|---:|
+| MO-1 | 1.506 [1.412, 1.621] | 1.684 | 1.372 [1.300, 1.456] | 0.340 [0.336, 0.343] | 0.374 | 0.1093 |
+| DP-0 | 2.130 [1.898, 2.427] | 2.257 | 1.826 [1.658, 2.021] | 0.337 [0.333, 0.340] | 0.368 | 0.1388 |
+| N4 | 1.616 [1.546, 1.698] | 1.564 | 1.438 [1.386, 1.494] | 0.396 [0.394, 0.398] | 0.416 | 0.02877 |
+
+- **相对 DP-0 的改善没有消失**：MO-1 的 raw ratio 从 2.130 降到 1.506（改善 29.28%）；
+  channel-macro 归一化后仍从 2.257 降到 1.684（改善 25.41%），affine calibration 后从
+  1.826 降到 1.372（改善 24.84%），两者叠加后仍改善 22.23%。因此不能把 29.28% 全部归因于
+  latent 振幅；DP-0 的 prior/target specific RMS 比确实偏低（0.794 vs MO-1 0.951），但
+  只解释了改善的一部分。
+- **但这仍不是“prior 学会预测”的证据**：MO-1 的逐元素 win 仅从 DP-0 的 0.3367 移到
+  0.3396（+0.29 pp），calibrated win 从 0.3677 移到 0.3737（+0.60 pp），两组 CI 都远低于
+  PASS 所需的 0.55，且两臂 CI 重叠。raw、channel-macro、calibrated 三类 ratio 均仍大于
+  1.0，说明 prior 仍输给同一模型可用的 `posterior_now`。
+- **相对 N4 的优势不稳**：MO-1 的 raw ratio 比 N4 低 6.77%、calibrated 低 4.58%，但
+  channel-macro 归一化后反而比 N4 高 7.64%（1.684 vs 1.564），normalized+calibrated 后高
+  9.25%；raw win 也从 N4 的 0.396 降到 MO-1 的 0.340。这个交叉说明跨臂的原始 ratio 改善
+  不能单独当作机制收益，必须同时看相对 persistence 的归一化读数和 win。
+- **时序配对不是随机的**：MO-1 的真实 prior ratio 1.506 优于 sequence-shuffle null 的
+  6.198；prior/target specific cosine `0.943`，高于 DP-0 的 `0.889`，但仍低于 rival 的
+  `0.975`（calibrated 后 prior `0.954`、rival `0.976`）。即 MO-1 确实学到了部分可配对的
+  时序方向，却没有超过当前帧 posterior 这个可用参照。
+- **冻结振幅护栏仍触发**：MO-1 target variance `0.1093` 低于 DP-0 的 `0.1388`，但仍是
+  N4 `0.02877` 的 3.80 倍，继续满足 `>2×N4` 的 OR 条件。尺度审计解释的是“改善从哪里来”，
+  不改写预注册的 UNRESOLVED。
+- **判决与下一步**：MO-1 最终仍为 **UNRESOLVED**；机制归因结论是**有真实但不足以利用的
+  时序信号**，不是纯振幅伪影。该臂标记 **NOT RETAINED**，不追加 JEPA、multi-step、目标区域
+  加权或基于该已触发护栏的结构继续扫超参。若未来要验证尺度匹配 readout，必须另立单变量
+  预注册并先证明相对 persistence 的归一化胜势；当前证据不支持直接续跑。
+- **证据**：`docs/evidence/missing_obs_prior_scale_attribution_ep8_20261028.json`、
+  `docs/evidence/drop_pred_prior_scale_attribution_ep8_20261028.json`、
+  `docs/evidence/n4_baseline_prior_scale_attribution_ep8_20261028.json`；探针与测试
+  `me_rssm/sanity/probe_prior_scale_attribution.py`、`test_probe_prior_scale_attribution.py`。
 
 ## 163. N4（seq_len 4）matched 24e BPTT0 重基线：ep12–16 Overall 3D moderate −1.0604、ep12–18 −1.7204，缺口集中在 Cyclist loose（−4.2148/−5.2674）（2026-10-25，GPU5/6/7）
 

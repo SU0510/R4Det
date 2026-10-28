@@ -91,6 +91,15 @@
   越界已定位为“只记录当前帧 stats、理论值按四帧汇总”的口径错位；保留为预注册偏离，
   不倒推 PASS。AP：ep8–12（n=5）38.30664、全轮峰值 39.2533@ep9、best saved 同点，
   单卡不与主线横比。完整曲线、逐类别与归因见 §162；free_nats 0.25（DP-1）仍未跑。
+- **MO-1 下一步已执行：ep8 尺度归因审计完成，结论 NOT RETAINED（2026-10-28，GPU5 只读）**：
+  MO-1/DP-0/N4 三臂均按 128 samples、cal/eval 64/64、stride 8、`next_frame/frame2`
+  重跑；旧探针指标复现（最大浮点差 `6.7e-16`），新增 9 条 scale-attribution 测试，合跑 29 条
+  全部通过。MO-1 相对 DP-0 的 raw RMSE 比改善 29.28%，channel-macro 归一化后仍改善 25.41%、affine 校准后
+  24.84%，故**不是纯 latent 振幅伪影**；但 raw/calibrated win 仅 0.340/0.374，三类 ratio
+  仍大于 1，且相对 N4 在 channel-macro 归一化后反转为 +7.64% 更差。判决维持 **UNRESOLVED**
+  并归档为 **NOT RETAINED**：不追加 JEPA/multi-step/目标区域加权，不基于该已触发护栏的臂
+  继续扫超参；任何尺度匹配 readout 须另立单变量预注册。记录 §162.10，证据
+  `docs/evidence/missing_obs_prior_scale_attribution_ep8_20261028.json` 等三份。
 - **GPU4：dense-head low-lr matched G 已完成并 FAIL；旧 BPTT1 评估回放已完成**：G restart1 于
   `2026-10-22T15:03:17Z → 18:47:21Z` 完成，receipt `completed / exit 0 / anomaly off`，两轮均
   2040 帧且 81 项 AP 有限。ep1–2 均值 Overall `32.8177` vs C0 `37.0969`（G−C0 `−4.2793`），
