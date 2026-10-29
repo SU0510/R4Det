@@ -1943,6 +1943,42 @@ deleted 段同步释放。
 以 `cache_dir`/`manifest` 引用它，并非零引用）；B 档冒烟 `iter_100` / SWA pilot /
 `merged_g_epoch_1..3` / `resume_epoch4_bs4.pth` 约 4.6 GiB（待用户确认）；两条活 run。
 
+#### 17.5.11 第八轮删除：新完成 run 中间 epoch + fresh-head merged 中间权重（2026-10-29，52 个文件，31.01 GiB）
+
+触发原因：用户指令「清理A」。删除前 `/data` 为 **532 G / 580 G，已用 98%，可用 13 GB**。
+本轮只处理已停止、结论已归档且已完成显式依赖复核的正式 run 中间权重；不动在跑的
+Q integration 24e、Balanced PPR 12e、外部用户 GPU 0–3 任务，也不动 box-query /
+hypothesis 旧缓存及预测证据。
+
+| run | 统一口径摘要（Overall 3D moderate） | 保留 | 删除 | 释放 |
+|---|---|---|---|---:|
+| `fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026` | 区间均值 ep12–16 = **37.81**（n=5）；全轮峰值 = best saved = **40.31@ep6**；last = **36.90@ep24** | ep6（best saved）、ep16（C3 audit 固定输入）、ep24（last） | 2, 4, 8, 10, 12, 14, 18, 20, 22（9 个） | 5.88 GiB |
+| `missing_obs_12e_screen_seed0_20261026` | fixed ep12–16 不完整，实际 **ep12 n=1 / 38.08**；全轮峰值 = best saved = **39.25@ep9** | ep4、ep8（冻结 probe 输入）、ep9（best saved）、ep12（last） | 1, 2, 3, 5, 6, 7, 10, 11（8 个） | 5.20 GiB |
+| `prior_readout_12e_screen_seed0_20261027` | fixed ep12–16 不完整，实际 **ep12 n=1 / 37.98**；全轮峰值 = best saved = **41.64@ep4** | ep4、ep8（冻结 probe 输入）、ep12（last） | 1, 2, 3, 5, 6, 7, 9, 10, 11（9 个） | 5.77 GiB |
+| `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027` | 区间均值 ep12–16 = **38.07**（n=5）；全轮峰值 = **40.07@ep9**（无对应权重）；best saved = **39.50@ep8**；last = **34.81@ep24** | ep8（best saved）、ep24（last） | 2, 4, 6, 10, 12, 14, 16, 18, 20, 22（10 个） | 6.40 GiB |
+| `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` | 区间均值 ep12–16 = **36.96**（n=5）；全轮峰值 = **39.31@ep7**（无对应权重）；best saved = **38.63@ep8**；last = **34.21@ep24** | ep8（best saved）、ep24（last） | 2, 4, 6, 10, 12, 14, 16, 18, 20, 22（10 个） | 6.40 GiB |
+| `dense_head_cached_fresh_c0_g_4e_20261023` | C0 区间均值 ep1–4 = **36.2900**、峰值/best saved = **37.0195@ep4**；G 区间均值 = **34.5201**、峰值/best saved = **35.4333@ep4**；gate FAIL | C0/G ep4、`latest_combined.pth` | `merged_c0_epoch_1..3`、`merged_g_epoch_1..3`（6 个） | 1.37 GiB |
+
+合计 **52 个权重文件 = 33,299,273,123 bytes / 31.012 GiB**。删除前 manifest
+（nlink、类型、大小、mtime_ns、路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261029_tierA_round8.txt`。
+
+删除前复核全部通过：
+
+- 52 个目标均为普通文件、`nlink=1`，无进程持有；
+- 仓库、全部源码快照及 work_dir `.py/.sh` 中无目标绝对路径引用；
+- 无任何符号链接指向待删文件；
+- 5 个 `latest.pth` 在删除后分别正常指向 ep24、ep12、ep12、ep24、ep24。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：五个 run 的 epoch
+集合分别只剩 `{6,16,24}`、`{4,8,9,12}`、`{4,8,12}`、`{8,24}`、`{8,24}`；dense-head
+C0/G 各只剩 ep4；全仓库悬挂链接 **0** 个；在跑 PIDs 2353130、2525457、2607167、
+2607184、2607185、2607186 全部存活。`/data` 可用 **13 GB → 44 GB（98% → 93%）**，
+`work_dirs` 由 190 GB 降至 159 GB。
+
+未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
+experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
