@@ -4,14 +4,14 @@
 set -euo pipefail
 
 ROOT=/home/lurui/workspace/R4Det
-SNAP=/data/lurui/source/r4det_q24e_8269eb3_20261028
+SNAP=/data/lurui/source/r4det_q24e_guard_20261029
 CFG_REL=configs/r4det/TJ4D-R4Det_q_integration_matched24e_n3_bptt0_seed0_20261028.py
-WD=${WD:-/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261028}
+WD=${WD:-/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2}
 TAG=${TAG:-q_integration_matched24e_seed0}
 SEED=${SEED:-0}
 PORT=${PORT:-27413}
 CFG=$SNAP/$CFG_REL
-EXPECTED_COMMIT=8269eb34597586b5543f83ca9c3d399ff100356c
+EXPECTED_COMMIT=78b678dfa5815b403ba8ccb57b236928f1c7af60
 EXPECTED_TREE=$(git -C "$SNAP" rev-parse "$EXPECTED_COMMIT^{tree}" 2>/dev/null || true)
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH

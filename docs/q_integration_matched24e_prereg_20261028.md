@@ -22,8 +22,9 @@ Q-on/Q-off 重排收益？**
 - 基线：`fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`
   （ep12–16 Overall 3D moderate `38.5453`；全轮峰值 `42.1409@ep9`；
   best saved `41.3900@ep18`）。
-- 源码快照：Q integration preflight 的冻结提交
-  `8269eb34597586b5543f83ca9c3d399ff100356c`；该提交在 Doppler action 代码之前，
+- 源码快照：Q integration preflight 提交 `8269eb34597586b5543f83ca9c3d399ff100356c`
+  加数值 guard 修复后的冻结提交 `78b678dfa5815b403ba8ccb57b236928f1c7af60`
+  （tree `c60a9dbe3355572db0d438ab11de791a24b5606b`）；仍早于 Doppler action 代码，
   避免把本 run 与后续结构改动混合。启动时 snapshot/commit/tree/config SHA 全部另存
   run manifest。
 - config：
@@ -37,8 +38,8 @@ Q-on/Q-off 重排收益？**
 - 起点：`checkpoints/pretrained_tj4d.pth`，不加载 Q-only checkpoint。
 - 训练：DDP3 GPU5/6/7，seed0，deterministic，anomaly off，numba-jit evaluator，
   val 每轮 2040 帧，checkpoint interval 2，24e。
-- work_dir：
-  `/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261028`
+- work_dir（修正后正式 attempt 2）：
+  `/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2`
 
 ## 3. 固定读数与对照
 
@@ -86,3 +87,19 @@ seed2 baseline 完成并通过完整性检查后自动启动；Q 24e 运行期�
 checkpoint 用 `--resume-from` 继续 optimizer/epoch，最多 4 次；不得重新从 pretrained
 起跑后拼接曲线。启动脚本、queue watcher、runtime receipts 和 controller log 作为本预注册
 的执行证据。
+
+## 6. 启动前失败与数值 guard 修正（2026-10-29）
+
+- attempt 1：`/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261028`，
+  使用无 guard 的 source `8269eb3`。训练在 ep1 约 100–149 iterations 之间、
+  尚未产生 checkpoint/val 时退出 1。rank0 报
+  `ValueError: nonfinite decoded quality boxes`；rank1/2 随后表现为 DDP loss-key
+  mismatch（同一根因的次生错误）。
+- 根因：无监督早期回归头的部分 background anchor 解码为 nonfinite/degenerate box；
+  Q target helper 对任何这样的行直接 raise，导致单个 rank 中断整个 DDP。
+- 修正：source `78b678d` 只改 Q target guard——`max_bottom_iou3d` 将 nonfinite/
+  非正尺寸的预测行视为无几何质量并返回 0；positive aligned-Q path 过滤无效行，
+  全无效时返回可微零 loss。`aligned_bottom_iou3d` 对显式无效输入仍保持 fail-closed。
+- 该修正发生在任何 checkpoint、validation 或 AP 出现之前，不依据性能结果选轮；
+  attempt 1 的全部日志留在原 work_dir，不进入任何性能表。attempt 2 从 pretrained
+  重新开始，不拼接 attempt 1 的 optimizer 或数据进度。

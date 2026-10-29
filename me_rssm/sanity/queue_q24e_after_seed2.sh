@@ -5,7 +5,7 @@ set -uo pipefail
 
 ROOT=/home/lurui/workspace/R4Det
 SEED2_WD=/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028
-Q_WD=/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261028
+Q_WD=/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2
 RUNNER=$ROOT/me_rssm/sanity/run_q_integration_matched24e_seed0_20261028.sh
 PREREG=$ROOT/docs/q_integration_matched24e_prereg_20261028.md
 LOCK=/data/lurui/work_dirs/.queue_q24e_after_seed2.lock

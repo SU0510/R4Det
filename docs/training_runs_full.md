@@ -30537,3 +30537,37 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - 等 `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` 完整结算并释放 GPU5/6/7。
 - 随后启动 `motion_doppler_action_6e_gate_20261028`，保持继承的 24e cosine 日程，在 ep6 后手动停；用 ep4–6 `n=3` 区间均值对照 matched baseline 同窗口，并记录 ep1–6 全轮峰值（值@epoch）与 best saved。
 - 逐 epoch 检查 action 非恒零、`velocity_bev` 可用率、KL/reconstruction、NaN/OOM 和训练动力学；任何一项越界都先停止归因，不把 gate 扩成 24e 或新结构组合。
+
+## 171. 完整 detector Q integration attempt 1 数值崩溃与 guard 修复；attempt 2 已重启（2026-10-29）
+
+### 171.1 运行事实与失败边界
+
+- **attempt 1**：`/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261028`。
+  预注册 `docs/q_integration_matched24e_prereg_20261028.md`；source `8269eb3`，N3/BPTT0，
+  pretrained 起点，DDP3 GPU5/6/7，seed0，24e cosine，anomaly off。controller
+  `2026-10-28T17:05:10Z START → 17:08:17Z END exit_code=1`。
+- 训练日志已到 ep1 `100/1902` 且该点 total loss/grad norm 有限；随后 rank0 在
+  background quality target 触发 `ValueError: nonfinite decoded quality boxes`。
+  rank1/2 因某一 rank 先退出，随后报 DDP loss-key mismatch（次生错误）。
+- 该 attempt **没有 checkpoint、没有 validation、没有 AP**，因此不能计算区间均值、全轮峰值或
+  best saved，也不能进入任何性能表。完整 `train.log`、runtime receipts 和 controller 保留在原目录。
+
+### 171.2 根因与最小修复
+
+- 根因：早期未收敛回归头会让少量 assigned-background anchor 解码出 nonfinite / 非正尺寸 box；
+  `aligned_bottom_iou3d` 的 fail-closed guard 直接 raise，整个 DDP 被单个 rank 终止。
+- 修复提交 `1cc5b7e`（冻结分支提交 `78b678d`，tree `c60a9dbe…`）：
+  - `max_bottom_iou3d` 对 nonfinite/退化预测行返回 0 geometry quality，不再让单个坏框终止训练；
+  - aligned IoU 的 positive Q path 先过滤无效 pred/target 行；全无效时返回可微零 loss；
+  - `aligned_bottom_iou3d` 对直接传入的无效输入仍保持 fail-closed，避免静默掩盖真实契约错误。
+- 定向测试：`tests/test_anchor3d_true_quality.py` + `tests/test_pre_nms_match_quality.py`
+  在冻结快照上 `40 passed`；固定 config contract PASS。
+
+### 171.3 attempt 2 运行状态
+
+- 新目录：`/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2`；
+  source `78b678dfa5815b403ba8ccb57b236928f1c7af60`（仍早于 Doppler action 代码）。
+- 已从 pretrained 干净启动，未加载 attempt 1 任何状态；DDP3 GPU5/6/7，seed0，24e。
+- 截至本节写入时仍处于 ep1，尚未到 val/AP；后续必须继续监控，不能把 attempt 1 的失败日志
+  与 attempt 2 曲线拼接。
+- 结束后按预注册固定 `epoch_18.pth` 做同 checkpoint Q-off/Q-on，再报告三 seed 基线对照。
