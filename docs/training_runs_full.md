@@ -30607,3 +30607,65 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - 截至本节写入时仍处于 ep1，尚未到 val/AP；后续必须继续监控，不能把 attempt 1 的失败日志
   与 attempt 2 曲线拼接。
 - 结束后按预注册固定 `epoch_18.pth` 做同 checkpoint Q-off/Q-on，再报告三 seed 基线对照。
+
+## 172. PPR 12e 完整结算：ep4 峰值 41.6435，ep8–12 均值 38.4738，ep8/ep12 prior 主判均低于 persistence（2026-10-28，GPU4 单卡）
+
+### 172.1 运行事实与口径
+
+- **work_dir**：`/data/lurui/work_dirs/prior_readout_12e_screen_seed0_20261027`。
+- **config**：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_prior_readout.py`。
+- **臂**：PPR 只替换检测读出为 `feat + 0.05 * Conv3x3(Conv1x1([h_t, mu_p])) / RMS(...)`；KL、逐元素 free-bits、BEV reconstruction 和 BPTT1 保持主线配方。
+- **运行**：GPU4 单卡，seed0，deterministic，anomaly off，bs2×GA2；2026-10-27T20:04Z 起，2026-10-28T20:40Z 正常完成 12e，`epoch_12.pth` 在盘，无 NaN/OOM。
+- 单卡 12e AP 不与三卡 24e 主表横向排名。
+
+### 172.2 完整 Overall 曲线
+
+| epoch | 3D easy | **3D moderate** | 3D hard | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 21.4951 | 21.4951 | 21.4951 | 29.5732 | 31.2146 |
+| 2 | 30.9222 | 30.9222 | 30.9222 | 37.7271 | 39.7899 |
+| 3 | 34.0957 | 34.0957 | 34.0957 | 40.3356 | 40.8389 |
+| 4 | **41.6435** | **41.6435** | **41.6435** | 48.4924 | 49.1505 |
+| 5 | 35.6787 | 35.6787 | 35.6787 | 42.1795 | 45.2193 |
+| 6 | 39.1436 | 39.1436 | 39.1436 | 46.7092 | 47.4056 |
+| 7 | 36.4834 | 36.4834 | 36.4834 | 43.1358 | 44.4936 |
+| 8 | 40.6915 | 40.6915 | 40.6915 | 47.9456 | 47.6265 |
+| 9 | 40.3418 | 40.3418 | 40.3418 | 47.0439 | 47.6135 |
+| 10 | 37.0784 | 37.0784 | 37.0784 | 44.3854 | 45.9475 |
+| 11 | 36.2785 | 36.2785 | 36.2785 | 43.3177 | 46.3025 |
+| 12 | 37.9789 | 37.9789 | 37.9789 | 44.9887 | 46.6718 |
+
+> 本日志的 easy/moderate/hard 三项在当前 evaluator 下逐位相同；上表照录，不另造差异。
+
+### 172.3 统一摘要与曲线判读
+
+- **区间均值**：固定窗口 ep8–12，n=5，`Overall_3D_moderate = 38.47382`。
+- **全轮峰值**：`41.6435 @ep4`。
+- **best saved**：`41.6435 @ep4`；checkpoint 每轮保存。
+- ep4 后没有稳定平台：ep5 回落 −5.9648，ep8 回升到 40.6915，但 ep10–12 再次落到 36–38 区间。
+- 因此该臂不能以 ep4 单点或 ep8 单点替代成熟窗口；正式摘要以 ep8–12 均值和全轮峰值同时记录。
+
+### 172.4 ep8/ep12 冻结 prior 探针
+
+证据：
+
+- `docs/evidence/ppr_prior_prediction_ep8_20261028.json`
+- `docs/evidence/ppr_prior_scale_attribution_ep8_20261028.json`
+- `docs/evidence/ppr_prior_prediction_ep12_20261028.json`
+- `docs/evidence/ppr_prior_scale_attribution_ep12_20261028.json`
+
+协议：128 个 val sequences，calibration/evaluation 64/64 互斥，spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
+
+| checkpoint | prior R² | rival R² | R² gap | win | 裁决 |
+|---:|---:|---:|---:|---:|---|
+| ep8 | 0.3607 | 0.6009 | **−0.2401** | **0.3685** | `PRIOR_BELOW_PERSISTENCE` |
+| ep12 | 0.3382 | 0.5917 | **−0.2535** | **0.3636** | `PRIOR_BELOW_PERSISTENCE` |
+
+- ep12 相对 ep8 没有收窄：R² gap 再降 0.0134，win 再降 0.0049。
+- 这是正式 ep8 主判 + ep12 复核的双负结果；不能把 ep4 的 ratio 改善写成最终机制 PASS。
+- 结论：**PPR-only readout 没有让 prior 稳定超过 persistence**。该臂不进入 24e，不扩 JEPA/multi-step。
+
+### 172.5 下一步
+
+- 已按用户指令启动独立后续臂：**KL-balanced PPR 12e**（保留 PPR 读出；改为 dyn/rep KL balancing + per-cell free-bits；无 next-frame predictor）。
+- 该臂完成后再按预注册决定是否增加 next-frame predictor；不能把 PPR-only、KL-only 和 predictive 三臂的结果混在一起裁决。
