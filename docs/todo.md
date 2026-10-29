@@ -89,21 +89,28 @@
   但 Q-off 相对 seed0 同 epoch 为 `−2.6244/−1.4064`，完整训练中的共享表示损伤抵消收益。
   **NOT RETAINED**；不扩 Q seed。证据
   `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
-- **GPU5/6/7 下一项已排队：Doppler action 6e gate 前置完成，仍被 seed2 阻塞（2026-10-28，GPU6 只读）**：
+- **GPU5/6/7：A11 Car-only rotated-3D IoU 已启动（2026-10-29T15:03:22Z，运行中）**：
+  相对 N3/BPTT0 seed0 baseline 的唯一变量是 `loss_bbox3d.class_weights=[0,0,1,0]`，
+  即只给 Car 正样本加 rotated-3D IoU 回归梯度；DDP3、seed0、24e。config SHA256
+  `e65b70ec…b387a`，源码快照 `4aadf64` / tree `01a819f`，work_dir
+  `/data/lurui/work_dirs/iou3d_caronly_seed0_20261029`。前 200 iterations 健康门 PASS：
+  iter50/100/150/200 的 `loss_bbox3d` 为 `0.3064/0.2852/0.2920/0.2800`（有限、非零），
+  grad norm 为 `12.58/14.54/21.80/25.14`（均 <50），无 NaN/OOM/Traceback；ep1 val 待出。
+  watchdog 已实测写入 ledger，并安装为每 10 分钟运行。正式裁决只看 ep12–16、ep12–18
+  与 ep14/ep16 Car near-miss/TP 机制门，不用单轮或峰值替代。
+- **GPU5/6/7 后续队列：Doppler action 6e gate 前置完成，等待 A11 释放 GPU（2026-10-28，GPU6 只读）**：
   `velocity_bev` 40 sequence / 160 帧探针给出条件性数据信号 PASS：measured-cell fraction 均值
   `0.0088489`，`v_std>0.1` 仅占 measured cells 的 `0.0003479`，不能当 dense mask；raw-point ego
   correction 后 residual 与径向 GT displacement `r=0.83349`，扣帧级 median displacement proxy 后
   `r=0.52246`，支持方向性/径向运动证据，但不支持校准速度。注入 5/5 sanity、RSSM `8 passed`、
   非空/空点云真实 eval forward 均 `5/5`。无 AP、无训练；记录 `docs/training_runs_full.md` §170，
   方案与证据 `docs/motion_injection_proposals_20261028.md`、`docs/evidence/doppler_action_data_probe_20261028.json`。
-  必须等 seed2 完整结算并释放 GPU5/6/7 后再启动 `motion_doppler_action_6e_gate_20261028`。
-- **当前决策闸门：先补 seed，不是从机制实验转向新方法**：
-  A 簇与 C3/A6a 的已结算臂都只有 seed0 配对，而 §167 的 seed 噪声地板显示，现有 A 簇
-  Overall 差值 `−1.06 ~ +0.70` 均落在约 `1σ` 内；seed1 的 Δ5 Overall 仅 `−0.4741`，也说明
-  继续用单一 seed0 基线叠加结构臂会把 seed 波动误判为机制收益。因此当前先完成 seed2，
-  建立可复用的三 seed 测量基线；这是后续 Car@0.5/几何实验的判定前提，不是放弃几何线。
-  闸门：seed2 必须跑满 24e、24×81 AP 有限且三 rank `completed/exit 0`，之后才能汇总三 seed
-  并另行预注册下一结构臂；seed2 完成前不启动 A8/B1/Car@0.5，已预检的 Doppler 6e gate 也只排队等待释放 GPU5/6/7。
+  A11 完成或触发止损释放 GPU5/6/7 后，再启动 `motion_doppler_action_6e_gate_20261028`。
+- **当前决策闸门：三 seed 测量基线已满足，恢复 Car-only 几何隔离臂**：
+  seed0/1/2 均已跑满 24e，ep12–16 Overall 均值为 `37.8594 ± 0.8128`，此前“先补 seed”的
+  阻塞条件已经结束。几何线不是被放弃，而是在三 seed 噪声地板可用后，以 A11 单变量隔离
+  Car@0.5 信号；A11 运行期间不再叠加 A8/B1/C3/Q/Doppler，判定后按预注册分支进入 seed
+  复现、机制审计或 A 簇归档。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。

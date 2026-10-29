@@ -30743,3 +30743,56 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 
 - 已按用户指令启动独立后续臂：**KL-balanced PPR 12e**（保留 PPR 读出；改为 dyn/rep KL balancing + per-cell free-bits；无 next-frame predictor）。
 - 该臂完成后再按预注册决定是否增加 next-frame predictor；不能把 PPR-only、KL-only 和 predictive 三臂的结果混在一起裁决。
+
+## 173. A11 Car-only rotated-3D IoU 24e 已启动：前 200 iterations 健康门 PASS，性能与机制端点待定（2026-10-29，GPU5/6/7）
+
+### 173.1 问题、唯一变量与运行边界
+
+- **目的**：Arm1、A6a、C3 中唯一跨臂同向的 AP 信号是 Car 3D moderate strict；本臂隔离
+  “只给 Car 正样本加 rotated-3D IoU 回归梯度”能否保留 Car@0.5 收益且不伤害保护类/其他类。
+- **唯一研究变量**：`loss_bbox3d.class_weights=[0.0, 0.0, 1.0, 0.0]`。类别顺序为
+  `Pedestrian, Cyclist, Car, Truck`；其余保持 N3/BPTT0/ConcatConv/no2d/noIGDR baseline。
+- **预注册**：`docs/nearmiss_geometry_arm11_caronly_prereg_20261029.md`。
+- **config**：
+  `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_iou3d_caronly_20261029.py`，
+  SHA256 `e65b70ec083291bec3d79056ca85291b1be31fc629fd638be6167865a43b387a`。
+- **冻结源码快照**：`/data/lurui/source/r4det_caronly_4aadf64_20261029`，commit
+  `4aadf64fa80cd5629256492c3a9c4402c71248ed`，tree
+  `01a819f0e3e7a7ee8fdee2dccd0d7c88eac41ce2`；该快照早于 Doppler/Q 相关结构改动。
+- **work_dir**：`/data/lurui/work_dirs/iou3d_caronly_seed0_20261029`。
+- **运行事实**：`2026-10-29T15:03:22Z` 启动，DDP3 GPU5/6/7，seed0，24e cosine，
+  bs2+GA2，deterministic，anomaly off；三个 runtime receipt 均为
+  `status=running / detect_anomaly_effective=false`。工作目录已写 `LAUNCHED`，
+  supervisor/torch launcher/三个 rank 进程均存活。
+- **运维**：复用 `watch_n3_seed1_run.sh` 的通用 watchdog，每 10 分钟检查一次；
+  台账为工作目录下 `night_watch_20261029.md`，首次实测记录
+  `alive | Epoch [1][300/1902]`。`STOPPED_INTENTIONALLY` 时 watchdog 会退出。
+
+### 173.2 启动健康门
+
+前 200 iterations 的日志读数：
+
+| iteration | loss_bbox3d | grad_norm |
+|---:|---:|---:|
+| 50 | 0.3064 | 12.5807 |
+| 100 | 0.2852 | 14.5445 |
+| 150 | 0.2920 | 21.7977 |
+| 200 | 0.2800 | 25.1401 |
+
+- `loss_bbox3d` 全部有限且非零，证明 Car-only class mask 没有把该项静默归零；
+- 四个 grad norm 均 `<50`；
+- 日志未出现 `Traceback / OOM / NaN / Infinity / CUDA error`；
+- GPU5/6/7 实测利用率约 `93% / 97% / 82%`，显存各约 `12.5–13.1 GB`；
+- **ep1 val 尚未产生**，因此预注册的 `Overall_3D_moderate >= 10` 健康门仍待确认。
+
+### 173.3 统一摘要与裁决状态
+
+- **区间均值 ep12–16**：待定（run 尚未到该窗口）。
+- **区间均值 ep12–18**：待定。
+- **全轮峰值**：待定。
+- **best saved**：待定。
+- **机制门**：待 ep14 或 ep16 同 epoch 对 seed0 做 Car near-miss 与 TP 审计；当前没有可替代
+  机制端点的训练内代理指标。
+- 当前只能记录“已启动 + 启动健康门 PASS”，不能写性能结论。正式裁决继续按预注册：
+  双窗口 Car strict `>=+2.0`、Overall `>=+1.0`，Ped/Cyc loose 与 Truck strict 损失分别
+  `<=1.0`，并通过 Car near-miss 下降 `>=20%` 且 TP 增加的机制门。
