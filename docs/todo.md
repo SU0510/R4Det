@@ -67,7 +67,8 @@
   完整记录：`docs/training_runs_full.md` §166、§168；证据 `docs/evidence/c3_mechanism_audit_ep16_20261028.json`。
 - **GPU5/6/7：基线 seed1 校准 24e 已完成并结算（2026-10-27T10:02:51Z → 23:58:28Z，三 rank completed/exit 0）**：
   唯一变量 `seed 1 vs 0`，源码/解析后 config/起点/协议与 seed0 相同；24×81 AP 全部有限，
-  偶数 checkpoint 与 `epoch_24.pth` 全部在盘。ep12–16 Overall 3D moderate
+  运行完成记录为偶数 checkpoint 与 `epoch_24.pth` 全落盘；当前归档实际保留 `[8, 24]`。
+  ep12–16 Overall 3D moderate
   `38.5453 → 38.0713`（`−0.4741`，n=5），ep12–18 `39.2083 → 37.6073`（`−1.6011`，n=7）；
   全轮峰值 `42.1409@ep9 → 40.0658@ep9`，best saved `41.3900@ep18 → 39.5026@ep8`。
   逐类 ep12–16：Car strict `+0.1936`、Truck strict `−2.1950`、Ped loose `+2.7131`、
@@ -75,13 +76,16 @@
   `|Δ5 Cyc loose|=2.6080<4.0`，**不触发 A 簇降级**；seed1 仅作第二样本，不替换/不平均 seed0。
   记录 §168，证据 `docs/evidence/n3_seed1_calibration_20261028.json`。
 - **GPU5/6/7：基线 seed2 24e 已完成（2026-10-28T02:50:43Z → 16:57:59Z）**：
-  唯一变量 `seed 2`，24/24 val、24×81 AP 有限，`epoch_2…24` 与 `epoch_24.pth` 在盘；
+  唯一变量 `seed 2`，24/24 val、24×81 AP 有限；运行完成记录为 `epoch_2…24` 与
+  `epoch_24.pth` 全落盘，当前归档实际保留 `[8, 24]`；
   三 rank 均 `completed / exit 0 / anomaly off`。ep12–16 Overall 3D moderate
   `36.9616`（n=5，逐轮 `37.6545/35.7855/38.6187/36.0503/36.6992`），ep12–18 `36.5211`
   （n=7）；全轮峰值 `39.3082@ep7`，best saved `38.6254@ep8`。逐类 ep12–16：
   Car strict `54.5107`、Truck strict `26.1990`、Ped loose `27.2691`、Cyc loose `39.8677`。
   至此 seed0/1/2 的 ep12–16 主端点均值为 `37.8594 ± 0.8128`（sample std，极差 `1.5837`）。
-  完整三 seed 表与逐类/证据 JSON 尚待回填，不能只用这三个 Overall 数代替完整记录。
+  完整三 seed 表、逐类 mean±std 与 81 项 AP 证据已回填：证据
+  `docs/evidence/n3_three_seed_baseline_20261029.json`、生成器
+  `tools/build_n3_three_seed_baseline_evidence.py`，完整记录 §174。
 - **GPU5/6/7：完整 detector Q integration 已主动停在 ep21 并完成诊断（2026-10-29）**：
   attempt 2 保留 ep1–20 完整 val 与 `epoch_2…20.pth`。ep12–16 Overall 3D moderate
   `38.1499`，相对 seed0 `−0.3954`、相对三 seed 均值 `+0.2905`，候选门 FAIL。
@@ -95,7 +99,8 @@
   `e65b70ec…b387a`，源码快照 `4aadf64` / tree `01a819f`，work_dir
   `/data/lurui/work_dirs/iou3d_caronly_seed0_20261029`。前 200 iterations 健康门 PASS：
   iter50/100/150/200 的 `loss_bbox3d` 为 `0.3064/0.2852/0.2920/0.2800`（有限、非零），
-  grad norm 为 `12.58/14.54/21.80/25.14`（均 <50），无 NaN/OOM/Traceback；ep1 val 待出。
+  grad norm 为 `12.58/14.54/21.80/25.14`（均 <50），无 NaN/OOM/Traceback；ep1 val
+  `18.7092 >= 10`，启动健康门全部 PASS。
   watchdog 已实测写入 ledger，并安装为每 10 分钟运行。正式裁决只看 ep12–16、ep12–18
   与 ep14/ep16 Car near-miss/TP 机制门，不用单轮或峰值替代。
 - **GPU5/6/7 后续队列：Doppler action 6e gate 前置完成，等待 A11 释放 GPU（2026-10-28，GPU6 只读）**：
