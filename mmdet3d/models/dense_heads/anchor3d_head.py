@@ -865,11 +865,23 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 # anchors is per-image; pos_inds are batch-level. All images share same anchor layout, so use modulo.
                 num_anchors_per_img = anchors.size(0)
                 pos_anchors = anchors[pos_inds % num_anchors_per_img]
+                valid_pos_quality = None
                 if self.iou_target_type == 'aligned_iou3d':
-                    from .iou3d_quality import aligned_bottom_iou3d
-                    pos_pred_boxes = self.bbox_coder.decode(pos_anchors, quality_bbox_pred)
-                    pos_gt_boxes = self.bbox_coder.decode(pos_anchors, quality_bbox_targets)
-                    iou_target = aligned_bottom_iou3d(pos_pred_boxes, pos_gt_boxes)
+                    from .iou3d_quality import (
+                        aligned_bottom_iou3d, finite_bottom_box_mask)
+                    pos_pred_boxes = self.bbox_coder.decode(
+                        pos_anchors, quality_bbox_pred)
+                    pos_gt_boxes = self.bbox_coder.decode(
+                        pos_anchors, quality_bbox_targets)
+                    valid_pos_quality = (
+                        finite_bottom_box_mask(pos_pred_boxes) &
+                        finite_bottom_box_mask(pos_gt_boxes))
+                    if valid_pos_quality.any():
+                        iou_target = aligned_bottom_iou3d(
+                            pos_pred_boxes[valid_pos_quality],
+                            pos_gt_boxes[valid_pos_quality])
+                    else:
+                        iou_target = pos_pred_boxes.new_zeros(0)
                 else:
                     # Historical target preserved for exact legacy replay.
                     pos_pred_boxes = self.bbox_coder.decode(pos_anchors, pos_bbox_pred)
@@ -887,8 +899,13 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             else:
                 iou_pred_flat = iou_pred_flat.reshape(-1)
                 pos_iou_pred = iou_pred_flat[pos_inds]
-            loss_iou = F.l1_loss(pos_iou_pred, iou_target, reduction='none')
-            loss_iou = loss_iou.mean()
+            if valid_pos_quality is not None:
+                pos_iou_pred = pos_iou_pred[valid_pos_quality]
+            if iou_target.numel():
+                loss_iou = F.l1_loss(
+                    pos_iou_pred, iou_target, reduction='none').mean()
+            else:
+                loss_iou = iou_pred.sum() * 0
         elif iou_pred is not None:
             # Empty/no-positive batches stay differentiable.  Keep this level's
             # IoU loss present so DDP sees the same loss keys on every rank.

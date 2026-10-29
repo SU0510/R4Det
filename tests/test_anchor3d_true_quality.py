@@ -156,6 +156,16 @@ def test_true_target_sees_height_size_and_yaw():
     a.requires_grad_();assert not aligned_bottom_iou3d(a,b).requires_grad
 
 
+def test_max_quality_isolates_nonfinite_prediction_rows():
+    from mmdet3d.models.dense_heads.iou3d_quality import max_bottom_iou3d
+    target=torch.tensor([[0.,0.,0.,2.,4.,2.,0.]])
+    pred=target.repeat(3,1)
+    pred[1,0]=float('nan')
+    pred[2,3]=0.
+    quality=max_bottom_iou3d(pred,target,chunk_size=1)
+    assert quality.tolist()==pytest.approx([1.,0.,0.])
+
+
 def test_aligned_matches_verified_pairwise_iou():
     spec=importlib.util.spec_from_file_location('_quality_reader_ref',ROOT/'me_rssm/box_query/reader.py')
     reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
