@@ -72,21 +72,17 @@
 | 五 | 低维/机制探针与 MAI/MCI 时代 | 09-25–10-13 | §49–90 | z_t 因果诊断、低维 latent、路线 A/B/C、MAI 三 seed 持平、MCI 立项；候选 A/A2-R/C1/F1 **门控全败**；确立「450iter/ep6 机制门 + AP 止损」双门制度 |
 | 六 | GP-MSF 结构线 | 10-13–10-18 | §91–110 | 七方向审查→GP-MSF 实现与修复（entrypoint/runpy 根因、numba eval 29×）；formal 24e armA（ep16=42.1288，成为后续全部只读诊断的 source）；§107 prior 探针判 PRIOR_BELOW_PERSISTENCE |
 | 七 | 评测协议与候选/后处理审计风暴 | 10-17–10-20 | §111–137 | seed 噪声零假设（窗口有效样本仅 1.3–1.5）；OCGR/box-query 负结果；pre-NMS 全链审计（raw→topK 为最大候选损失 1551 GT；topK 预算非杠杆 ±0.03；legacy quality 重排负）；3D 质量监督修复落地 |
-| 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-28（进行中） | §138–169 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167）；**seed1 实测 Δ5 Overall −0.4741、Cyc loose −2.6080，均低于预注册阈值，不触发 A 簇降级**（§168）；**C3 高度信号被取用但 Cyclist 候选几何恶化，A6a ep14 Car 机制门 FAIL**（§168）；drop-pred（DP-0）三点机制门 FAIL（§160）；MO-1 为 **UNRESOLVED**（§162）；seed2 三 seed 基线已起跑；PPR ep4 探针 ratio 1.123、win 0.399，仍低于 persistence，正式判等 ep8（§169） |
+| 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-29（进行中） | §138–172 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167）；**seed1 实测 Δ5 Overall −0.4741、Cyc loose −2.6080，均低于预注册阈值，不触发 A 簇降级**（§168）；**C3 高度信号被取用但 Cyclist 候选几何恶化，A6a ep14 Car 机制门 FAIL**（§168）；drop-pred（DP-0）三点机制门 FAIL（§160）；MO-1 为 **UNRESOLVED**（§162）；seed2 已完成，三 seed ep12–16 Overall 为 `37.8594 ± 0.8128`；完整 detector Q integration 在 ep21 截断，ep12–16 `38.1499`，同 checkpoint 重排为正但完整训练损伤共享表示，判 NOT RETAINED（§171）；PPR-only 12e ep8/ep12 prior 均低于 persistence（§172） |
 
-**当前快照（2026-10-28）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）；基线 seed0/1 各
-24e 完整，seed1 ep12–16 Overall 3D moderate Δ `−0.4741`、Cyc loose Δ `−2.6080`，均低于
-预注册的 `1.0` / `4.0` 阈值 ⇒ **A 簇既有判读保留，不触发降级**，但 seed1 不替换 seed0、
-也不与之平均（§168）。C3 ep16 高度机制审计显示 Cyclist near-miss 高度误差确实从 `0.28 m`
-降到 `0.20 m`，但 near `−182` / miss `+260` / TP `−78`，说明高度信号被取用而没有转成候选命中；
-A6a ep14 的 Car near 仅降 `7.1%`，预注册 `≥20%` 机制门 **FAIL**，Cyclist 虽提高 per-GT 可达性，
-最终 AP 仍下降（§168）。近失带 A 簇（Arm1/A6a）与 C3 均 NOT RETAINED；`cyc_bbox_branch` 与
-threshold-aware hinge 不启动。最强待集成机制仍是 Q per-class quality 重排（§154–156，+0.45 两
-seed 复现、4e 稳定，集成 preflight 已过 §158）。当前在跑：**基线 seed2 24e**（唯一变量 `seed 2`，
-`2026-10-28T02:50:43Z` 起，预注册 `docs/n3_seed2_replicate_prereg_20261028.md`），用于补齐论文
-主表的三 seed 均值和 std；GPU5/6/7 + cron watchdog。预测线 MO-1 已以 **UNRESOLVED** 收口，
-ep8 尺度归因显示 29.28% 改善不是纯振幅伪影、但仍未超过 persistence，标记 **NOT RETAINED**
-（§162.10）；GPU4 的 PPR 12e 仍在训练，ep4 prior-prediction 探针显示 raw RMSE 比降至 `1.123`、但 win 仅 `0.399`，仍未超过 persistence（§169）。
+**当前快照（2026-10-29）**：matched 主线基线 = N3/no2d_igdr/BPTT0 postfix（§151）。
+seed0/1/2 均跑满 24e；ep12–16 Overall 3D moderate 三 seed 为 `38.5453/38.0713/36.9616`，
+均值 `37.8594 ± 0.8128`（sample std，极差 `1.5837`）。完整三 seed 证据表仍待最终归档。
+C3、A6a、Arm1 均 NOT RETAINED（§164–168）。完整 detector Q integration 在 ep21 主动截断：
+ep12–16 `38.1499`，对 seed0 `−0.3954`、对三 seed 均值 `+0.2905`，候选门 FAIL；
+同 checkpoint Q-on−off 为 ep18 `+0.4773`、ep20 `+0.2927`，但 Q-off 权重相对 seed0 为
+`−2.6244/−1.4064` ⇒ 部署期重排有效，完整训练中的共享表示损伤抵消收益，判 **NOT RETAINED**（§171）。
+预测线 MO-1 为 UNRESOLVED；PPR-only 12e 的 ep8/ep12 prior 均低于 persistence（§172）。
+下一步优先项是已预检的 Doppler action 6e gate；几何线仍需等其结算后另写预注册。
 
 
 ## 分阶段目录（逐节导航）
@@ -30599,14 +30595,92 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - 定向测试：`tests/test_anchor3d_true_quality.py` + `tests/test_pre_nms_match_quality.py`
   在冻结快照上 `40 passed`；固定 config contract PASS。
 
-### 171.3 attempt 2 运行状态
+### 171.3 attempt 2 运行事实、停止边界与完整窗口
 
-- 新目录：`/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2`；
+- **work_dir**：`/data/lurui/work_dirs/q_integration_matched24e_n3_bptt0_seed0_20261029_r2`；
   source `78b678dfa5815b403ba8ccb57b236928f1c7af60`（仍早于 Doppler action 代码）。
-- 已从 pretrained 干净启动，未加载 attempt 1 任何状态；DDP3 GPU5/6/7，seed0，24e。
-- 截至本节写入时仍处于 ep1，尚未到 val/AP；后续必须继续监控，不能把 attempt 1 的失败日志
-  与 attempt 2 曲线拼接。
-- 结束后按预注册固定 `epoch_18.pth` 做同 checkpoint Q-off/Q-on，再报告三 seed 基线对照。
+- **运行**：`2026-10-29T01:29:12Z` 从 pretrained 干净启动，DDP3 GPU5/6/7，seed0，24e cosine，
+  anomaly off，val 每轮 2040 帧，checkpoint interval 2。
+- **停止**：用户在 ep21 `1400/1902` 时要求停止诊断；使用 SIGTERM 终止训练进程组，未产生
+  ep21 val。最后完整 val 为 ep20，最后 checkpoint 为 `epoch_20.pth`；此前的
+  `epoch_2…20.pth` 全部在盘。因此本 run 是**主动截断到 ep20 完整 val**，不是 24e 完成，
+  也不是数值崩溃。
+- 日志无 Traceback/OOM/NaN/Infinity/nonfinite decoded quality box。
+
+### 171.4 全部 Overall moderate 曲线（ep1–20）
+
+| epoch | 3D moderate | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|
+| 1 | 23.2563 | 29.6514 | 28.4015 |
+| 2 | 31.2444 | 36.9649 | 37.6345 |
+| 3 | 34.5359 | 40.5217 | 39.3706 |
+| 4 | 36.4237 | 44.2294 | 44.3092 |
+| 5 | 40.5056 | 47.2569 | 48.5082 |
+| 6 | 38.5848 | 45.5327 | 47.7544 |
+| 7 | 39.0492 | 46.0728 | 45.2791 |
+| 8 | 39.7415 | 45.8389 | 47.5148 |
+| 9 | 39.0235 | 46.7373 | 48.1734 |
+| 10 | 37.3678 | 44.7925 | 46.5740 |
+| 11 | 37.5911 | 44.0389 | 44.2228 |
+| 12 | 36.4585 | 43.0294 | 45.8000 |
+| 13 | 39.6403 | 46.3737 | 48.7244 |
+| 14 | 38.7528 | 44.8865 | 47.5658 |
+| 15 | 38.0545 | 45.2472 | 47.1521 |
+| 16 | 37.8433 | 45.6195 | 48.5238 |
+| 17 | 38.3537 | 44.8341 | 47.2569 |
+| 18 | 39.2429 | 45.5569 | 47.3901 |
+| 19 | 38.7131 | 44.4524 | 47.1439 |
+| 20 | 37.5168 | 43.3111 | 46.4068 |
+
+### 171.5 统一摘要、三 seed 对照与候选门
+
+- **区间均值**：固定 ep12–16，n=5，Overall 3D moderate `38.1499`；ep12–18，n=7，`38.3351`。
+- **全轮峰值**：在已覆盖的 ep1–20 内为 `40.5056@ep5`。由于没有跑满 24e，不能称完整 24e 峰值。
+- **best saved**：已保存偶数 checkpoint 中为 `39.7415@ep8`，仅表示 checkpoint 可用性。
+- 三 seed 基线 ep12–16：seed0 `38.5453`、seed1 `38.0713`、seed2 `36.9616`，
+  均值 `37.8594 ± 0.8128`（sample std，极差 `1.5837`）。
+- Q−seed0 `−0.3954`；Q−seed1 `+0.0786`；Q−seed2 `+1.1882`；Q−三 seed 均值 `+0.2905`。
+- 预注册候选门要求 ep12–16 相对 seed0 `≥ +0.50`，实测 `−0.3954` ⇒ **FAIL**。
+  这个固定窗口已经完整，不会因后续 epoch 改变。
+
+| ep12–16 3D moderate | seed0 | seed1 | seed2 | 三 seed 均值 | Q | Q−seed0 | Q−均值 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Overall | 38.5453 | 38.0713 | 36.9616 | 37.8594 | 38.1499 | −0.3954 | +0.2905 |
+| Car strict | 52.6313 | 52.8250 | 54.5107 | 53.3224 | 53.0228 | +0.3915 | −0.2995 |
+| Truck strict | 27.1600 | 24.9650 | 26.1990 | 26.1080 | 25.7161 | −1.4439 | −0.3919 |
+| Pedestrian loose | 26.9508 | 29.6639 | 27.2691 | 27.9613 | 25.9533 | −0.9975 | −2.0080 |
+| Cyclist loose | 47.4391 | 44.8310 | 39.8677 | 44.0459 | 47.9074 | +0.4683 | +3.8614 |
+
+### 171.6 同 checkpoint Q-off/Q-on 独立评估与机制归因
+
+固定 ep18/ep20 checkpoint，分别关闭/开启 Q score fusion，各跑 2040 帧：
+
+| checkpoint | Q-off 3D | Q-on 3D | Δ Q-on−off | Q-off BEV | Q-on BEV | Q-off 2D | Q-on 2D |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| ep18 | 38.7656 | 39.2429 | **+0.4773** | 45.6547 | 45.5569 | 47.4640 | 47.3901 |
+| ep20 | 37.2241 | 37.5168 | **+0.2927** | 43.2544 | 43.3111 | 46.5125 | 46.4068 |
+
+- 独立 Q-on 与训练内 val 逐位一致：ep18 `39.2429`、ep20 `37.5168`，评估链没有额外漂移。
+- Q-on 的收益主要来自 Car/Truck 3D：ep18 Car `+0.8658`、Truck `+1.1179`；ep20 Car `+0.7273`、
+  Truck `+0.5591`。Ped/Cyc 3D 基本不变（`−0.03～−0.06`），但 Car BEV/2D 同时下降
+  （ep18 `−1.2636/−1.6798`，ep20 `−0.8085/−1.6435`）。
+- 81 项符号并不宽：ep18 仅 `25` 正 / `56` 负，ep20 `32` 正 / `49` 负，平均绝对差
+  `0.654/0.696`。这是窄类别 tradeoff，不是全指标胜利。
+- **真正负提升来自完整训练，不是部署期 Q 融合**：同一 checkpoint Q-off 相对 seed0 同 epoch
+  为 ep18 `−2.6244`、ep20 `−1.4064`；打开 Q 后仍分别落后 seed0 `−2.1471/−1.1137`。
+  即 Q 辅助损失在完整模型训练中改变了共享非 Q 表示，损害大于 Q 部署重排带来的
+  `+0.29～+0.48` 补偿。
+
+### 171.7 裁决与下一步
+
+- **FULL-DETECTOR Q INTEGRATION NOT RETAINED**：候选门 FAIL，且 Q-off checkpoint 已明显落后
+  matched baseline；不做 Q seed1/2 扩展。
+- Q-only 的固定 producer 正信号仍成立（+0.45 一带），但只能作为“部署期质量重排有信号”的
+  机制证据，不能升级为完整训练主线。
+- 若继续 Q，只允许另行预注册“只训练 Q / 对共享特征停止 Q 梯度”的隔离方案；不得直接加
+  loss weight、改类别或换 checkpoint 搜索。
+- 证据：`docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`；重建脚本
+  `tools/build_q_integration_matched24e_evidence.py`。
 
 ## 172. PPR 12e 完整结算：ep4 峰值 41.6435，ep8–12 均值 38.4738，ep8/ep12 prior 主判均低于 persistence（2026-10-28，GPU4 单卡）
 

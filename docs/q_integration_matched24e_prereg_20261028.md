@@ -103,3 +103,17 @@ checkpoint 用 `--resume-from` 继续 optimizer/epoch，最多 4 次；不得重
 - 该修正发生在任何 checkpoint、validation 或 AP 出现之前，不依据性能结果选轮；
   attempt 1 的全部日志留在原 work_dir，不进入任何性能表。attempt 2 从 pretrained
   重新开始，不拼接 attempt 1 的 optimizer 或数据进度。
+
+## 7. attempt 2 结果与截断裁决（2026-10-29）
+
+- 用户在 ep21 `1400/1902` 时要求停止诊断；SIGTERM 后保留 ep1–20 完整 val 与
+  `epoch_2…20.pth`，没有 ep21 val 或 `epoch_24.pth`。
+- 固定 ep12–16 Overall 3D moderate：`38.1499`（n=5）；相对 seed0 `−0.3954`，
+  相对三 seed 均值 `+0.2905`。预注册候选门 `>= +0.50` vs seed0 **FAIL**。
+- 固定 ep18：Q-off `38.7656` → Q-on `39.2429`（`+0.4773`）；
+  固定 ep20：Q-off `37.2241` → Q-on `37.5168`（`+0.2927`）。
+- 同一 checkpoint 的 Q-off 相对 seed0 同 epoch：ep18 `−2.6244`、ep20 `−1.4064`。
+  因此部署期 Q 重排为正，但完整训练中的 Q 辅助梯度损害共享表示，净结果不保留。
+- 裁决：**NOT RETAINED**；不扩 Q seed1/2，不调权重/类别/checkpoint。后续 Q 若要继续，
+  必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
+- 证据：`docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`。

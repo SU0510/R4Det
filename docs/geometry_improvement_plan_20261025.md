@@ -232,10 +232,11 @@ PYTHONPATH=<snapshot> python tools/nearmiss_component_oracle.py --pred <pkl> --c
 **2026-10-29 实际状态（覆盖表内原定日程）**：C3 24e 已结算并完成 ep16 高度机制审计；
 A6a ep14 机制审计与 CPU 逐 GT 判别也已完成。seed1/seed2 均已跑满 24e，seed2 的
 ep12–16 Overall 为 `36.9616`，三 seed 主端点均值为 `37.8594 ± 0.8128`（sample std）；
-完整三 seed 表和证据仍待回填。按用户指令，下一步是完整 detector Q integration matched 24e：
-attempt 1 在 ep1 因 nonfinite decoded Q box 退出（无 checkpoint/val/AP），guard 修复后
-attempt 2（source `78b678d`）已启动；Q 结束后才排 Doppler 6e gate。表中的 10/28 A8、
-10/29 B1 不顺延自动启动；几何线只有在 Q 24e 结算后、按 Car@0.5 线索另写单变量预注册时才可恢复。
+完整三 seed 表和证据仍待回填。完整 detector Q integration matched 24e 在 ep21 主动截断：
+ep12–16 `38.1499`，对 seed0 `−0.3954`、对三 seed 均值 `+0.2905`；同 checkpoint
+Q-on−off 在 ep18/ep20 为 `+0.4773/+0.2927`，但 Q-off 权重仍落后 seed0，判 **NOT RETAINED**。
+下一步可启动已预检的 Doppler 6e gate；几何线只有在其结算后、按 Car@0.5 线索另写单变量
+预注册时才可恢复。表中的 10/28 A8、10/29 B1 不顺延自动启动。
 
 **A1 裁决分支树（10/26 早）**：
 

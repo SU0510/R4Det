@@ -26,6 +26,12 @@ mkdir -p "$WD"
 
 stamp() { date -u +%H:%MZ; }
 
+if [[ -f "$WD/STOPPED_INTENTIONALLY" ]]; then
+    grep -q 'INTENTIONALLY STOPPED' "$LEDGER" 2>/dev/null \
+        || echo "- $(stamp) | INTENTIONALLY STOPPED | watcher exits" >> "$LEDGER"
+    exit 0
+fi
+
 is_alive() {
     "$PGREP" -af "$PROC" | grep -v -e watch_n3_seed1_run.sh -e pgrep \
         | grep -q .

@@ -82,15 +82,13 @@
   Car strict `54.5107`、Truck strict `26.1990`、Ped loose `27.2691`、Cyc loose `39.8677`。
   至此 seed0/1/2 的 ep12–16 主端点均值为 `37.8594 ± 0.8128`（sample std，极差 `1.5837`）。
   完整三 seed 表与逐类/证据 JSON 尚待回填，不能只用这三个 Overall 数代替完整记录。
-- **GPU5/6/7：完整 detector Q integration attempt 2 已启动（2026-10-29T01:29Z）**：
-  seed2 后 attempt 1 在 ep1 约 100–149 iterations 因 nonfinite decoded Q box 退出，
-  无 checkpoint/val/AP。代码 guard 修复后，attempt 2 使用冻结提交 `78b678d`
-  干净重跑：`q_integration_matched24e_n3_bptt0_seed0_20261029_r2`。唯一研究差异是启用
-  `aligned_iou3d` per-class Q、Car/Truck pre-topK/NMS score fusion，其余保持 seed0
-  matched N3/BPTT0 24e 配方；预注册
-  `docs/q_integration_matched24e_prereg_20261028.md`，config SHA `ee75794c…`。
-  结束后先按固定 `epoch_18.pth` 做同 checkpoint Q-off/Q-on，再对照三 seed 基线。
-  Q 24e 未结算前 Doppler 6e gate 不启动。
+- **GPU5/6/7：完整 detector Q integration 已主动停在 ep21 并完成诊断（2026-10-29）**：
+  attempt 2 保留 ep1–20 完整 val 与 `epoch_2…20.pth`。ep12–16 Overall 3D moderate
+  `38.1499`，相对 seed0 `−0.3954`、相对三 seed 均值 `+0.2905`，候选门 FAIL。
+  同 checkpoint 独立评估 Q-on−off：ep18 `+0.4773`、ep20 `+0.2927`，说明部署期重排为正；
+  但 Q-off 相对 seed0 同 epoch 为 `−2.6244/−1.4064`，完整训练中的共享表示损伤抵消收益。
+  **NOT RETAINED**；不扩 Q seed。证据
+  `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 - **GPU5/6/7 下一项已排队：Doppler action 6e gate 前置完成，仍被 seed2 阻塞（2026-10-28，GPU6 只读）**：
   `velocity_bev` 40 sequence / 160 帧探针给出条件性数据信号 PASS：measured-cell fraction 均值
   `0.0088489`，`v_std>0.1` 仅占 measured cells 的 `0.0003479`，不能当 dense mask；raw-point ego
@@ -348,19 +346,18 @@
   结算前不启动新的结构臂。Car@0.5 是三 seed 后唯一允许继续讨论的跨臂同向信号，但必须先另写
   单变量预注册，不能直接把 seed0 上的四臂读数当成 n=3 证明。
 
-### 完整 detector Q integration matched 24e（attempt 2 运行中）
+### 完整 detector Q integration matched 24e（已截断、判负归档）
 
-- [~] **跑 `q_integration_matched24e_n3_bptt0_seed0_20261029_r2`（24e，GPU5/6/7）**：
-  预注册 `docs/q_integration_matched24e_prereg_20261028.md`；只相对 seed0 matched baseline
-  启用 aligned-IoU per-class Q 与 Car/Truck score fusion。attempt 1
-  `q_integration_matched24e_n3_bptt0_seed0_20261028` 在 ep1 约 100–149 iterations 因
-  background anchor 解码出 nonfinite box，Q target guard 主动报错退出；无 checkpoint/val/AP。
-  修复 `1cc5b7e` / 冻结快照提交 `78b678d`：无效 decoded box 不进入 Q target，
-  positive 路径过滤无效行，显式 direct-IoU 输入仍 fail-closed。attempt 2 已从 pretrained
-  干净重跑。主端点 ep12–16 Overall 3D moderate（n=5），并固定 ep18 做同 checkpoint
-  Q-off/Q-on；Q seed replication 只有在候选门通过后才另行预注册。源码仍早于 Doppler 代码。
+- [x] **`q_integration_matched24e_n3_bptt0_seed0_20261029_r2` 诊断完成：NOT RETAINED**：
+  attempt 1 在 ep1 约 100–149 iterations 因 nonfinite decoded Q box 退出；guard 修复后
+  attempt 2 跑至 ep21 时按用户要求停止，保留 ep1–20 val 与 ep2–20 checkpoint。
+  ep12–16 Overall 3D moderate `38.1499`（n=5），对 seed0 `−0.3954`、对三 seed 均值
+  `+0.2905`，候选门 FAIL。固定 ep18/ep20 的同 checkpoint Q-on−off 为 `+0.4773/+0.2927`，
+  但同一 Q-off 权重相对 seed0 `−2.6244/−1.4064`，说明 Q 辅助梯度损伤共享表示。
+  不做 Q seed 扩展；后续若继续 Q，必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
+  证据 `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 
-### Doppler action 注入 gate（实现/探针/预检完成，等待 Q 24e）
+### Doppler action 注入 gate（实现/探针/预检完成，Q 24e 已结束，可另行启动）
 
 - [ ] **跑 `motion_doppler_action_6e_gate_20261028`，在 ep6 后手动停**：使用
   `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，保持继承的
@@ -369,8 +366,8 @@
   在非空 `sample-index 3` 和含空点云 `sample-index 0` 上均 `5/5`；数据探针为条件性信号 PASS
   （`docs/training_runs_full.md` §170）。主读数用 ep4–6 区间均值（实际跨度 `n=3`）对照 matched
   baseline 同窗口，同时记录 ep1–6 全轮峰值（值@epoch）与 best saved；逐 epoch 检查 action 非恒零、
-  `velocity_bev` 可用率、KL/reconstruction、NaN/OOM。**阻塞条件：seed2 后按用户指令优先跑
-  Q integration matched 24e；该 run 未完整结算并释放 GPU5/6/7 前不得启动 Doppler gate。**
+  `velocity_bev` 可用率、KL/reconstruction、NaN/OOM。Q integration 已截断归档并释放
+  GPU5/6/7；Doppler gate 已解除阻塞，但启动前仍需确认当日 GPU 队列与用户优先级。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
