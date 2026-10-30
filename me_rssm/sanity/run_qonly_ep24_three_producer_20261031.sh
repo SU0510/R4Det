@@ -21,6 +21,10 @@ CFG_REL=configs/r4det/TJ4D-R4Det_quality_head_qonly_n3_bptt0_ep24_producer_seed$
 CFG=$SNAP/$CFG_REL
 
 [[ -d "$SNAP" ]] || { echo "missing source snapshot: $SNAP" >&2; exit 1; }
+if [[ ! -e "$SNAP/data" ]]; then
+  ln -s "$ROOT/data" "$SNAP/data"
+  echo "created data symlink: $SNAP/data -> $ROOT/data"
+fi
 [[ -s "$PRODUCER" ]] || { echo "missing producer: $PRODUCER" >&2; exit 1; }
 [[ -s "$CFG" ]] || { echo "missing config: $CFG" >&2; exit 1; }
 mkdir -p "$WD"

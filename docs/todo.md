@@ -385,11 +385,16 @@
   `−5.7783/−6.2032`、Cyc 2D `−5.4705/−5.7645`，说明不是单纯 3D 回归；81 项 AP
   `30正/51负`、`27正/54负`。峰值 `40.7693@ep9` 低于 baseline `42.1409@ep9`。
   证据 `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，记录 §178。
-- [ ] **下一主线的隔离读出预注册（not started）**：暂停共享主干全模型模块搜索；先把已有
-  `Q-only` 正向机制在 seed0/1/2 三个 frozen producer 上按同一 4e recipe 复验。门控要求
-  三 producer Overall 3D 均 `>=0`、均值 `>=+0.20`、Ped/Cyc 与 2D 不破保护线。通过后，
-  再预注册“RSSM latent + candidate quality，仅训练读出器/共享主干停止梯度”的机制升级；
-  在任何隔离读出过门前，不再启动 Doppler/A 簇/组合全模型训练。
+- [x] **Q-only 三 producer 复验已预注册并启动（§179）**：为严格同轮，seed0/1/2 统一固定
+  final `epoch_24.pth`（seed1/2 的 ep18 已被 checkpoint 清理删除，不能混用 ep18/ep24）。
+  源码 snapshot `/data/lurui/source/r4det_qonly_ep24_three_20261031`，commit `d20468a`；
+  Q 训练 seed 固定为 0、4e cosine、只训练 `conv_iou`。GPU5/6/7 各一个 run，`17:23Z` 起跑，
+  首轮均已进入 `Epoch [1][150/5706]`，loss/grad 有限。watchdog 每 5 分钟续跑看护，
+  训练完成后自动做 Q-off/Q-on 并写 81 项 summary。
+  预注册 `docs/qonly_ep24_three_producer_prereg_20261031.md`，记录 §179。
+- [ ] **隔离读出后续（Q-only 过门后才启动）**：三 producer 门要求 Overall 3D 均 `>=0`、
+  均值 `>=+0.20`、Ped/Cyc 与 2D 不破保护线。通过后再预注册“RSSM latent + candidate
+  quality，仅训练读出器/共享主干停止梯度”的机制升级；过门前不启动新的共享主干训练。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

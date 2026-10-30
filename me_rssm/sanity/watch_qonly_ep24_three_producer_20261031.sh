@@ -6,9 +6,9 @@ set -uo pipefail
 ROOT=/home/lurui/workspace/R4Det
 BASE=/data/lurui/work_dirs/qonly_ep24_threeproducer
 SUP=$ROOT/me_rssm/sanity/supervise_qonly_ep24_three_producer_20261031.sh
-LEDGER=$BASE_night_watch_20261031.md
+LEDGER=${BASE}_night_watch_20261031.md
 mkdir -p "$(dirname "$LEDGER")"
-exec 8>"$BASE_watch.lock"
+exec 8>"${BASE}_watch.lock"
 flock -n 8 || exit 0
 stamp() { date -u +%FT%TZ; }
 
@@ -35,3 +35,88 @@ done
 gpu=$(nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader -i 5,6,7 | tr '\n' ';')
 echo "- $(stamp) | GPUs | ${gpu}" >> "$LEDGER"
 exit 0
+
+all_done=true
+for SEED in 0 1 2; do
+  [[ -f "/data/lurui/work_dirs/qonly_ep24_threeproducer_seed${SEED}_eval_20261031/DONE" ]] || all_done=false
+done
+if [[ "$all_done" == true && ! -f "${BASE}_verdict.json" ]]; then
+  /home/lurui/envs/miniforge3/envs/r4det/bin/python - "$BASE" <<'PY'
+import json, os, statistics, sys
+base = sys.argv[1]
+seeds = [0, 1, 2]
+rows = {}
+equiv = {}
+for seed in seeds:
+    eval_dir = f'{base}_seed{seed}_eval_20261031'
+    train_dir = f'{base}_seed{seed}_20261031'
+    rows[seed] = json.load(open(os.path.join(eval_dir, 'summary.json')))
+    equiv[seed] = json.load(open(os.path.join(train_dir, 'checkpoint_equivalence.json')))
+headline_names = list(rows[0]['headline'])
+headline = {}
+for name in headline_names:
+    ds = [float(rows[s]['headline'][name]['delta']) for s in seeds]
+    headline[name] = {
+        'per_producer_delta': {str(s): round(d, 6) for s, d in zip(seeds, ds)},
+        'mean_delta': round(statistics.mean(ds), 6),
+        'min_delta': round(min(ds), 6),
+        'max_delta': round(max(ds), 6),
+        'positive_count': sum(d > 0 for d in ds),
+    }
+all_keys = sorted(rows[0]['all_81_ap'])
+all_81 = {}
+for key in all_keys:
+    ds = [float(rows[s]['all_81_ap'][key]['delta']) for s in seeds]
+    all_81[key] = {
+        'per_producer_delta': {str(s): round(d, 6) for s, d in zip(seeds, ds)},
+        'mean_delta': round(statistics.mean(ds), 6),
+        'min_delta': round(min(ds), 6),
+        'max_delta': round(max(ds), 6),
+    }
+overall = headline['overall_3d_moderate']
+guard_ok = all(headline[k]['min_delta'] >= -0.50 for k in (
+    'pedestrian_3d_moderate_strict', 'cyclist_3d_moderate_strict', 'overall_2d_moderate'))
+params_ok = all(v.get('common_non_quality_tensors_bit_equal') is True and
+                int(v.get('non_quality_tensors_changed', -1)) == 0 for v in equiv.values())
+go = (overall['min_delta'] >= 0.0 and overall['mean_delta'] >= 0.20 and
+      guard_ok and params_ok)
+fail = (overall['mean_delta'] <= 0.0 or overall['min_delta'] < -0.20 or
+        not guard_ok or not params_ok)
+verdict = 'GO' if go else ('FAIL' if fail else 'CONDITIONAL')
+out = {
+    'experiment': 'Q-only frozen-producer ep24 three-producer replication',
+    'producer_seeds': seeds,
+    'quality_training_seed': 0,
+    'headline': headline,
+    'all_81_ap': all_81,
+    'checks': {
+        'guard_ok': guard_ok,
+        'frozen_non_quality_tensors_ok': params_ok,
+        'per_producer_equivalence': {str(s): equiv[s] for s in seeds},
+    },
+    'verdict': verdict,
+}
+with open(base + '_verdict.json', 'w') as f:
+    json.dump(out, f, indent=2, sort_keys=True)
+    f.write('\n')
+lines = ['# Q-only ep24 three-producer verdict', '', f'- verdict: **{verdict}**',
+         f"- Overall 3D mean Δ: **{overall['mean_delta']:+.4f}**",
+         f"- Overall 3D per producer: " + ', '.join(
+             f"seed{s} {overall['per_producer_delta'][str(s)]:+.4f}" for s in seeds),
+         f"- Overall 3D min/max: {overall['min_delta']:+.4f}/{overall['max_delta']:+.4f}",
+         f'- Ped/Cyc/2D guard: {guard_ok}', f'- frozen non-Q tensors: {params_ok}', '',
+         '| metric | seed0 Δ | seed1 Δ | seed2 Δ | mean |', '|---|---:|---:|---:|---:|']
+for name in headline_names:
+    r = headline[name]
+    lines.append(f"| {name} | {r['per_producer_delta']['0']:+.4f} | "
+                 f"{r['per_producer_delta']['1']:+.4f} | {r['per_producer_delta']['2']:+.4f} | "
+                 f"{r['mean_delta']:+.4f} |")
+with open(base + '_verdict.md', 'w') as f:
+    f.write('\n'.join(lines) + '\n')
+print('THREE_PRODUCER_VERDICT', verdict)
+PY
+  if [[ -f "${BASE}_verdict.json" ]]; then
+    echo "- $(stamp) | AGGREGATE_DONE | ${BASE}_verdict.json" >> "$LEDGER"
+    touch "${BASE}_THREE_PRODUCER_DONE"
+  fi
+fi

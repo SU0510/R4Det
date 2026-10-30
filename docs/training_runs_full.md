@@ -31393,10 +31393,11 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
 
 - **立即关闭**：Doppler 不扩 seed、不续 ep24；A 簇不再扫 class/loss weight；不再启动新的
   共享主干全模型模块。把现有负结果写进论文机制分析，而不是继续用训练时长碰运气。
-- **主线候选 1（先做，CPU/单卡）**：把已双 seed 稳定的 Q-only 读出从单 producer 扩到
-  三 producer。固定 seed0/1/2 各自的 `epoch_18.pth`，同一 4e recipe、同一 2040 帧评估、
-  Q-off parity；门控为三个 producer 的 Overall Δ 均 `>=0`、均值 `>=+0.20`，Ped/Cyc 跌幅
-  `<=0.50`，2D 不破 `−0.50`。通过后 Q-only 才能升为正式 baseline 读出。
+- **主线候选 1（先行，已启动）**：把已双 seed 稳定的 Q-only 读出从单 producer 扩到
+  三 producer。seed1/2 的 ep18 权重已被既定清理删除，因此统一切换到三者都在盘的 final
+  `epoch_24.pth`，同一 4e recipe、同一 2040 帧评估、Q-off parity；门控为三个 producer 的
+  Overall Δ 均 `>=0`、均值 `>=+0.20`，Ped/Cyc 跌幅 `<=0.50`，2D 不破 `−0.50`。
+  通过后 Q-only 才能升为正式 baseline 读出。
 - **主线候选 2（Q-only 过门后才做）**：预注册“RSSM latent + candidate quality”隔离读出：
   candidate box/score + RSSM h/z 作为输入，只训练小读出器，对共享 backbone/neck/RSSM/head
   停止梯度；以同框 Q-only 为控制，检验 RSSM 上下文是否在 Q-only 之上继续提升。
@@ -31405,3 +31406,59 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
   baseline seed 噪声 `sd≈0.81`、窗口差值 `sd≈1.3`，必须把“真实小幅收益”与 seed 波动分开。
 - **证据**：`docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，含 81 项
   AP 窗口、完整 headline 曲线、action/KL/recon/grad 动力学与 checkpoint SHA256。
+
+## 179. Q-only ep24 three-producer replication：三卡并行启动（2026-10-30/31，运行中）
+
+### 179.1 问题与预注册
+
+- **问题**：已有 Q-only 正结果固定在同一 seed0 producer；seed0 4e `+0.4275`、seed1 2e
+  `+0.4520` 只证明 Q 训练 seed 可复现。本实验检验 producer 本身换成 seed1/seed2 后，
+  冻结主干的 Q-only 读出是否仍为正。
+- **预注册**：`docs/qonly_ep24_three_producer_prereg_20261031.md`，启动前冻结。
+- **checkpoint 口径修正**：既定 checkpoint 清理后，seed1/seed2 只保留 `epoch_24.pth`；
+  为避免混用 seed0 ep18 与 seed1/2 ep24，本实验三者统一使用 final `epoch_24.pth`。
+  因此它不再是对 §156 ep18 结果的直接复刻，而是严格同轮的三 producer 泛化测试。
+- **冻结配方**：Q 训练 seed 固定 0，4e cosine；只训练
+  `pts_bbox_head.conv_iou.weight/bias`（12,336 参数）；其余 1,125 个共同 tensor 必须
+  与 producer 逐 tensor bit-identical。
+- **评估**：同一 2,040 帧 val split，Q-off/Q-on 同 checkpoint、deterministic、seed0；
+  该 split 已用于训练期 val，不作为独立 test set。
+
+### 179.2 源码、producer 与运行事实
+
+- **source snapshot**：`/data/lurui/source/r4det_qonly_ep24_three_20261031`
+  - commit `d20468a95a14f29f0cec531612278ea7f396c8a5`
+  - tree `e93f7687c054714dccdac6b70a27a423f11ea840`
+- **producer checkpoint / SHA256**：
+  - seed0: `...matched24e_seed0_20261022/epoch_24.pth`, `b7fdfae2…628fed`
+  - seed1: `...matched24e_seed1_20261027/epoch_24.pth`, `17f897f9…8dca1`
+  - seed2: `...matched24e_seed2_20261028/epoch_24.pth`, `80229a73…027cd`
+  - 三者均核验 `meta.epoch=24`、1127 state tensors、全 state finite。
+- **三卡映射**：
+  - seed0→GPU5，port `38731`，launcher PID `890469`，rank PID `890506`
+  - seed1→GPU6，port `38732`，launcher PID `890531`，rank PID `890598`
+  - seed2→GPU7，port `38733`，launcher PID `890590`，rank PID `890618`
+- **启动**：`17:23:24–17:23:28Z` 三个 supervisor 启动训练；首个共同健康阶段均到
+  `Epoch [1][150/5706]`，三卡显存各约 `5.6 GiB` 且均持续计算。
+  - seed0：`loss=0.5520`，`loss_iou=0.1519`，`grad_norm=0.3225`
+  - seed1：`loss=0.5313`，`loss_iou=0.1473`，`grad_norm=0.3325`
+  - seed2：`loss=0.5287`，`loss_iou=0.1542`，`grad_norm=0.3181`
+- **watchdog**：`watch_qonly_ep24_three_producer_20261031.sh` 每 5 分钟 cron；训练死亡时
+  从 latest/最新 epoch checkpoint 续跑，最多 4 次；`epoch_4.pth` + runtime receipt
+  completed 后自动验证冻结 tensor，并在同一 GPU 上串行跑 Q-off/Q-on。
+- **bootstrap recovery**：首次 `17:19Z` 启动发现 source worktree 缺少未纳入 git 的 `data`
+  软链接，均在初始化阶段退出，未产生训练或 checkpoint；原目录已归档为
+  `*_bootstrap_missing_data_20261031`。补 `data -> /home/lurui/workspace/R4Det/data`
+  后于 `17:23Z` 从干净 workdir 重启。
+
+### 179.3 门控与产物
+
+- **GO**：三个 producer Overall 3D Δ 均 `>=0`，三 seed 均值 `>=+0.20`；
+  Ped/Cyc 3D strict 跌幅 `<=0.50`；Overall 2D 不破 `−0.50`；冻结 tensor 全部一致且
+  81 项有限。
+- **CONDITIONAL**：均值为正但 `<+0.20`，或仅一个 producer 在 `[-0.20,0)`；只做归因，
+  不扩 seed。
+- **FAIL**：三 seed 均值 `<=0`、任一 producer `<−0.20`、保护门击穿或参数/数值契约失败。
+- 每个 run 自动落盘 `summary.json`，包含 headline、全部 81 项 Q-off/Q-on/Δ；
+  结束后汇总三 producer 等权均值、最小/最大值与同号数量。
+- 当前尚无 ep4/Q-off/Q-on 结果，不提前写方法结论。
