@@ -251,8 +251,10 @@ IoU-loss 变体；只允许另行预注册结构隔离，或转 B1/C1。证据
 Doppler 6e gate 已完成：ep4–6 Overall `+1.2784` vs seed0（三 seed 上下文 `+1.5509`），
 BEV `+1.1900`、2D `+0.4617`；但 ep5/ep6 连续低于 baseline，峰值低 `0.9201`，
 Cyc loose `−6.5566`。action 六轮全程有效，裁决 **POSITIVE_SIGNAL_BUT_UNSTABLE /
-NOT_RETAINED**；不直接续 24e，下一步先冻结 matched confirmatory protocol。证据
-`docs/evidence/doppler_action_6e_gate_20261030.json`、记录 §176。
+NOT_RETAINED**。已另写 matched confirmatory protocol，并于 `08:36:29Z` 从 `epoch_6.pth`
+续跑继承的 24e cosine；ep18 先按 Overall 双窗口与 Cyc 保护门自动判定。证据
+`docs/evidence/doppler_action_6e_gate_20261030.json`、预注册
+`docs/doppler_action_resume_24e_prereg_20261030.md`、记录 §176–§177。
 表中的 10/28 A8、10/29 B1 不顺延自动启动。
 
 **A1 裁决分支树（10/26 早）**：
@@ -333,6 +335,7 @@ I4 三 seed 终局（21–23 日）→ 消融表组装 + 近失带机制图重�
 | 10/29 | **A11 Car-only IoU 启动** | `2026-10-29T15:03:22Z`；24e DDP3 GPU5/6/7、seed0；前 200 iter 健康门 PASS（`loss_bbox3d` 非零有限，grad norm 12.58–25.14），ep1 val `18.7092` PASS | 待 ep14/ep16 同轮审计 | 唯一变量 `class_weights=[0,0,1,0]`；等 ep12–16/ep12–18 双窗口 + Car near-miss/TP 机制门 |
 | 10/30 | **A11 裁决（ep20 受控停止）** | ep12–16 `38.5453→39.3295`（`+0.7842`）；ep12–18 `39.2083→39.6568`（`+0.4485`）；Car strict `+3.1783/+3.6519`，Truck `+1.5605/+0.6737`，Ped `−0.1367/−1.1194`，Cyc `−1.4652/−1.4121`；峰值 `41.1908@ep17`，best saved `40.6368@ep14` | ep14 同源 replay Overall `+2.8542`、Car `+7.4098`；Car TP `1951→2080`、near `503→461`（`−8.35%`）、miss `528→441` | **AP FAIL + 机制 FAIL → NOT RETAINED**；不扩 seed，A 簇停止加 loss，只允许结构隔离或转 B1/C1 |
 | 10/30 | **Doppler action 6e gate 启动** | `03:52:04Z`，DDP3 GPU5/6/7、seed0；24e cosine/ckpt1 不变，ep6 自动停；首 iter Doppler available `1.0`、action mean/max `0.0009/0.1258`、loss `5.2236`、grad `11.7239` | 待 ep1–6 Doppler stats/KL 诊断 | 主读数 ep4–6 n=3；不扩 24e，不包装成正式结果 |
-| 10/30 | **Doppler 6e 裁决** | ep4–6 `36.7421→38.0206`（`+1.2784`）；三 seed 上下文 `+1.5509`；BEV `+1.1900`、2D `+0.4617`；Car `+1.9039`、Truck `+4.2883`、Ped `+5.4783`、Cyc `−6.5566`；峰值 `39.3100@ep5`，best saved 同点 | action available 六轮 1.0、mean `0.0102–0.0118`、max `2.25–3.44`；无未受控 NaN/OOM | **POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED**；ep5/6 低于 baseline；不扩 seed，先冻结 24e matched confirmatory protocol |
+| 10/30 | **Doppler 6e 裁决** | ep4–6 `36.7421→38.0206`（`+1.2784`）；三 seed 上下文 `+1.5509`；BEV `+1.1900`、2D `+0.4617`；Car `+1.9039`、Truck `+4.2883`、Ped `+5.4783`、Cyc `−6.5566`；峰值 `39.3100@ep5`，best saved 同点 | action available 六轮 1.0、mean `0.0102–0.0118`、max `2.25–3.44`；无未受控 NaN/OOM | **POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED**；ep5/6 低于 baseline；不扩 seed，冻结 24e matched confirmatory protocol |
+| 10/30 | **Doppler ep6→24e confirmation 启动** | `08:36:29Z`，从 `epoch_6.pth`（SHA256 `af8d2940…9f8f`）恢复；日志确认 `resumed epoch 6, iter 11412`，`Epoch [7][50/1902]` 已运行；DDP3 GPU5/6/7、seed0、inherited 24e cosine | ep18 时按冻结协议跑 Overall ep12–16/ep12–18 与 Cyc loose 保护门 | 预注册 `docs/doppler_action_resume_24e_prereg_20261030.md`；watchdog 每 10 分钟；未出结果前不扩 seed |
 
-（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173、§175、§176。）
+（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173、§175–§177。）

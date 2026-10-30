@@ -31206,3 +31206,51 @@ ep18–20 的回落使固定窗口结论仍为 FAIL；这正是不能用峰值�
   `≤2.0` 为观测门）和 ep12–16/ep12–18 主窗口。未冻结前不自动续训。
 - 机制预测导入不可做：matched BPTT0 baseline 的 `epoch_6.pth` 已不在盘；不得用 BPTT1 或
   其他 epoch 冒充同轮审计。
+
+## 177. Doppler action ep6→24e continuation：已从 epoch_6.pth 恢复 inherited cosine（2026-10-30，运行中）
+
+### 177.1 目的与冻结协议
+
+- **目的**：只回答 §176 的 early signal 能否在 matched ep12–16（n=5）与 ep12–18（n=7）
+  窗口稳定保留，而不是把 6e observation 当作正式方法成功。
+- **唯一变量**：继续同一 Doppler action 模型；从 `epoch_6.pth` 恢复，不重跑 ep1–6，
+  不改模型、数据、loss、optimizer、schedule 或 seed。
+- **预注册**：`docs/doppler_action_resume_24e_prereg_20261030.md`（恢复前冻结）。
+- **日程**：继承原 run 的 24e cosine；优化器与 1136 项 state_dict 均随 checkpoint 恢复。
+- **源码快照**：`/data/lurui/source/r4det_doppler_cbf212e_20261030`
+  - commit `cbf212ec86372a7c3b5adbd479215fdd413d50b2`
+  - tree `65a62ef50537a04e75f133d3209e1bc866443394`
+  - config SHA256 `d2ba751d67b46ba415b557fed981a010936e847eb2a80e6f8cc57a6cf067ab85`
+- **恢复点**：`epoch_6.pth`，SHA256
+  `af8d29407781f620bb84ea93771d29d5d39f4ad519e532ddec388932e9199f8f`
+  （已核验 `meta.epoch=6`、optimizer 与 1136 项 state_dict）。
+- **日志隔离**：原 6e 日志 `train.log` 保留；续训写入 `train_resume_ep6_to24.log`；
+  运行清单 `resume_manifest.json`。
+
+### 177.2 启动与首个训练迭代
+
+- controller START：`2026-10-30T08:36:29Z`；work_dir
+  `/data/lurui/work_dirs/motion_doppler_action_6e_gate_20261030`。
+- DDP3 GPU5/6/7、seed0、deterministic、anomaly off、port `27416`。
+- supervisor PID `130984`；torch launcher PID `131357`；ranks
+  `131380/131381/131382`。
+- 日志已确认：
+  - `load checkpoint from local path: .../epoch_6.pth`
+  - `resumed epoch 6, iter 11412`
+  - 首个健康训练记录 `Epoch [7][50/1902]`（`08:37:57Z`）
+- 首个迭代：`stat_doppler_available=1.0000`，action abs mean/max
+  `0.0117/3.4724`，`loss=1.3565`，`grad_norm=5.4616`；无 NaN/OOM。
+- 手动 watchdog PASS，ledger 已记录
+  `alive | last val ep6 | Epoch [7][450/1902]`；续训 cron 已安装为每 10 分钟一次。
+
+### 177.3 ep18 门与结算边界
+
+- 当 ep12–18 完整时，watchdog 计算 Overall ep12–16、ep12–18 对 matched seed0 的 Δ，
+  并检查 Cyclist loose、Pedestrian loose、Truck strict 与 Doppler action 健康。
+- **FAIL STOP**：Overall 任一主窗口 `< +1.0`，或 Cyclist loose 任一窗口损失 `>2.0`，
+  或 action unavailable/恒零/NaN/OOM/非受控崩溃；命中后在 ep18 受控停止。
+- Overall 过门但 Cyc/Ped/Truck 落在 `(1.0,2.0]` 时只标记 CONDITIONAL，不扩 seed，
+  做机制诊断；只有所有 GO 条件满足才进入三 seed 讨论。
+- 当前尚无 ep7+ val 结果，因此不能报告续训性能、不能提前写 PASS，也不能启动 seed1/2。
+- 结算时必须补齐完整逐 epoch 曲线、区间均值、全轮峰值+epoch、best saved、逐类/81 项 AP、
+  BEV/2D、Doppler action/KL/reconstruction/grad 与失败归因。

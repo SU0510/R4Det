@@ -109,11 +109,12 @@
   Doppler action 六轮全程 available=1、mean `0.0102–0.0118`、max `2.25–3.44`，机制接线
   PASS；无未受控 NaN/OOM。因预注册无数值 retention cutoff，不称 formal PASS、不扩 seed、
   不直接接组合。证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
-- **当前决策闸门：Doppler 有 early signal，但先冻结 longer confirmation，不直接续训**：
-  Doppler 在 ep4–6 的 3D 主端点为正、action 机制确实接通，但末两轮低于 baseline、峰值更低，
-  且 Cyc loose `−6.5566`。下一步只能另写 matched confirmatory protocol，明确从
-  `epoch_6.pth` 续到 24e 或重跑 24e、ep12–16/ep12–18 端点及 Cyc 保护门后再启动。
-  A11 仍保持 NOT RETAINED；A 簇不继续扫 IoU class/loss weight。
+- **GPU5/6/7：Doppler ep6→24e matched continuation 已启动（2026-10-30）**：
+  已冻结 `docs/doppler_action_resume_24e_prereg_20261030.md`，从 SHA256
+  `af8d2940…9f8f` 的 `epoch_6.pth` 续跑继承的 24e cosine，不改模型、数据、loss 或 schedule。
+  `08:36:29Z` 启动；日志已确认 checkpoint 载入、`resumed epoch 6, iter 11412`，并从
+  `Epoch [7][50/1902]` 正常训练。ep18 按预注册自动判 Overall 双窗口与 Cyc 保护门；未出结果前
+  不扩 seed。A11 仍保持 NOT RETAINED；A 簇不继续扫 IoU class/loss weight。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -367,14 +368,19 @@
   不做 Q seed 扩展；后续若继续 Q，必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
   证据 `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 
-### Doppler action 注入 gate（6e 已结算：正向 early signal，未保留）
+### Doppler action 注入 gate（6e 已结算；ep6→24e confirmation 进行中）
 
 - [x] **`motion_doppler_action_6e_gate_20261030` 完成**：ep6 val 后 watchdog 正常停车，
   ep1–6 val 与 checkpoint 全齐。ep4–6 Overall `+1.2784` vs seed0（`+1.5509` vs 三 seed
   均值），但 ep5/ep6 连续低于 baseline、峰值低 `0.9201`，Cyc loose `−6.5566`。
   `POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`；不扩 seed，不直接跑组合。
-  下一步必须先冻结从 ep6 续 24e 或重跑 24e 的 matched confirmatory protocol。
   证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
+- [ ] **`motion_doppler_action_6e_gate_20261030` ep6→24e continuation 运行中**：
+  预注册 `docs/doppler_action_resume_24e_prereg_20261030.md` 已冻结；`08:36:29Z` 从
+  `epoch_6.pth` 恢复，DDP3 GPU5/6/7、seed0、inherited 24e cosine。续训日志已显示
+  `load checkpoint`、`resumed epoch 6, iter 11412` 与 `Epoch [7][50/1902]`；
+  watchdog `watch_doppler_action_resume24e.sh` 每 10 分钟检查 ep18 主窗口/Cyc 门。
+  待 ep12–16、ep12–18、逐类 AP、action/KL 与全轮峰值完整后按 §177 结算。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
