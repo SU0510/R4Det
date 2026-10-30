@@ -1975,6 +1975,37 @@ C0/G 各只剩 ep4；全仓库悬挂链接 **0** 个；在跑 PIDs 2353130、252
 未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
 experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
 
+#### 17.5.12 第九轮删除：KL-only PPR / Q integration / A11 Car-only 中间 epoch（2026-10-30，24 个文件，15.37 GiB）
+
+触发原因：用户指令「清掉A」。删除前 `/data` 为 **539 G / 580 G，已用 98%，可用 12 GB**。
+本轮只处理已停止、结论已归档的正式 run 中间权重；不动在跑的 Balanced predictive PPR 12e、
+Doppler action 24e confirmation、外部用户 GPU 0–3 任务，也不动旧 box-query 缓存和预测证据。
+
+| run | 统一口径摘要（Overall 3D moderate） | 保留 | 删除 | 释放 |
+|---|---|---|---|---:|
+| `balanced_prior_readout_12e_screen_seed0_20261028` | fixed ep12–16 不完整，实际 **ep12 n=1 / 38.29**；全轮峰值 = best saved = **39.24@ep9**；last = **38.29@ep12** | ep8、ep12（冻结 probe）、ep9（best saved） | 1–7, 10, 11（9 个） | 5.77 GiB |
+| `q_integration_matched24e_n3_bptt0_seed0_20261029_r2` | 区间均值 ep12–16 = **38.15**（n=5）；全轮峰值 = **40.51@ep5**（无权重）；best saved = **39.74@ep8**；受控停在 ep20，last = **37.52@ep20** | ep8（best saved）、ep18、ep20（Q-off/Q-on 固定评估） | 2, 4, 6, 10, 12, 14, 16（7 个） | 4.48 GiB |
+| `iou3d_caronly_seed0_20261029` | 区间均值 ep12–16 = **39.33**（n=5）；全轮峰值 = **41.19@ep17**（无权重）；best saved = **40.64@ep14**；受控停在 ep20，last = **38.67@ep20** | ep14（best saved / 机制审计）、ep20（last / 停止证据） | 2, 4, 6, 8, 10, 12, 16, 18（8 个） | 5.12 GiB |
+
+合计 **24 个权重文件 = 16,504,583,873 bytes / 15.371 GiB**。删除前 manifest
+（nlink、类型、大小、mtime_ns、路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261030_tierA_round9.txt`。
+
+删除前复核全部通过：
+
+- 24 个目标均为普通文件、`nlink=1`，无进程持有；
+- 仓库、全部源码快照及 work_dir `.py/.sh` 中无目标绝对路径引用；
+- 无任何符号链接指向待删文件；
+- 三个 `latest.pth` 在删除后分别正常指向 ep12、ep20、ep20。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：三个 run 的
+epoch 集合分别只剩 `{8,9,12}`、`{8,18,20}`、`{14,20}`；全仓库悬挂链接 **0** 个；
+在跑 PIDs 3868143、131357、131380、131381、131382 全部存活。`/data` 可用
+**12 GB → 27 GB（98% → 96%）**，`work_dirs` 由 188 GB 降至 172 GB。
+
+未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
+experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
