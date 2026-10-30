@@ -8,7 +8,7 @@ BASE=/data/lurui/work_dirs/qonly_ep24_threeproducer
 SUP=$ROOT/me_rssm/sanity/supervise_qonly_ep24_three_producer_20261031.sh
 LEDGER=${BASE}_night_watch_20261031.md
 mkdir -p "$(dirname "$LEDGER")"
-exec 8>"${BASE}_watch.lock"
+exec 8>"${BASE}_watch_v2.lock"
 flock -n 8 || exit 0
 stamp() { date -u +%FT%TZ; }
 
@@ -24,7 +24,8 @@ for SEED in 0 1 2; do
     state=supervisor_alive
   else
     state=supervisor_relaunch
-    setsid nohup "$SUP" "$SEED" >> "$WD/supervisor.console.log" 2>&1 < /dev/null &
+    setsid nohup "$SUP" "$SEED" >> "$WD/supervisor.console.log" 2>&1 < /dev/null 8>&- &
+
     sleep 2
   fi
   latest=$(readlink "$WD/latest.pth" 2>/dev/null || true)
@@ -34,7 +35,6 @@ done
 
 gpu=$(nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader -i 5,6,7 | tr '\n' ';')
 echo "- $(stamp) | GPUs | ${gpu}" >> "$LEDGER"
-exit 0
 
 all_done=true
 for SEED in 0 1 2; do

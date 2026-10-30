@@ -24,7 +24,7 @@ LOG=$WD/supervisor.log
 MAX_ATTEMPTS=4
 
 mkdir -p "$WD" "$EVAL"
-exec 9>"$WD/.supervisor.lock"
+exec 9>"$WD/.supervisor_v2.lock"
 flock -n 9 || exit 0
 printf '%s\n' $$ > "$WD/supervisor.pid"
 stamp() { date -u +%FT%TZ; }
@@ -77,7 +77,7 @@ launch_training() {
   [[ -z ${ckpt:-} ]] || args=(--resume-from "$ckpt")
   log "TRAIN_LAUNCH attempt=$attempt/$MAX_ATTEMPTS gpu=$GPU resume=${ckpt:-scratch}"
   setsid nohup "$RUN" "$SEED" "$GPU" "$PORT" "${args[@]}" \
-    >> "$WD/train.console.log" 2>&1 < /dev/null &
+    >> "$WD/train.console.log" 2>&1 < /dev/null 9>&- &
   sleep 45
   if training_alive; then
     log "TRAIN_ALIVE attempt=$attempt pid=$(pgrep -f "[t]ools/train_vod_runtime.py.*--work-dir $WD" | head -1)"
