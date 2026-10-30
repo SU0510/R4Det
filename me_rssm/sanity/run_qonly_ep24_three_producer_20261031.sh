@@ -7,7 +7,7 @@ GPU=${2:?}
 PORT=${3:?}
 shift 3
 ROOT=/home/lurui/workspace/R4Det
-SNAP=/data/lurui/source/r4det_qonly_ep24_three_1a8869b_20261031
+SNAP=/data/lurui/source/r4det_qonly_ep24_three_20261031
 BASE=/data/lurui/work_dirs/qonly_ep24_threeproducer
 WD=${BASE}_seed${SEED}_20261031
 
@@ -37,7 +37,7 @@ def sha(path):
         for chunk in iter(lambda: f.read(1024 * 1024), b''):
             h.update(chunk)
     return h.hexdigest()
-snap = '/data/lurui/source/r4det_qonly_ep24_three_1a8869b_20261031'
+snap = '/data/lurui/source/r4det_qonly_ep24_three_20261031'
 data = {
     'created_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
     'purpose': 'three frozen-producer Q-only 4e replication',

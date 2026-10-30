@@ -12,7 +12,7 @@ case "$SEED" in
 esac
 
 ROOT=/home/lurui/workspace/R4Det
-SNAP=/data/lurui/source/r4det_qonly_ep24_three_1a8869b_20261031
+SNAP=/data/lurui/source/r4det_qonly_ep24_three_20261031
 BASE=/data/lurui/work_dirs/qonly_ep24_threeproducer
 WD=${BASE}_seed${SEED}_20261031
 EVAL=${BASE}_seed${SEED}_eval_20261031
