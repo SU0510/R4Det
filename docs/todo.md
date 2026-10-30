@@ -93,29 +93,27 @@
   但 Q-off 相对 seed0 同 epoch 为 `−2.6244/−1.4064`，完整训练中的共享表示损伤抵消收益。
   **NOT RETAINED**；不扩 Q seed。证据
   `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
-- **GPU5/6/7：A11 Car-only rotated-3D IoU 已启动（2026-10-29T15:03:22Z，运行中）**：
-  相对 N3/BPTT0 seed0 baseline 的唯一变量是 `loss_bbox3d.class_weights=[0,0,1,0]`，
-  即只给 Car 正样本加 rotated-3D IoU 回归梯度；DDP3、seed0、24e。config SHA256
-  `e65b70ec…b387a`，源码快照 `4aadf64` / tree `01a819f`，work_dir
-  `/data/lurui/work_dirs/iou3d_caronly_seed0_20261029`。前 200 iterations 健康门 PASS：
-  iter50/100/150/200 的 `loss_bbox3d` 为 `0.3064/0.2852/0.2920/0.2800`（有限、非零），
-  grad norm 为 `12.58/14.54/21.80/25.14`（均 <50），无 NaN/OOM/Traceback；ep1 val
-  `18.7092 >= 10`，启动健康门全部 PASS。
-  watchdog 已实测写入 ledger，并安装为每 10 分钟运行。正式裁决只看 ep12–16、ep12–18
-  与 ep14/ep16 Car near-miss/TP 机制门，不用单轮或峰值替代。
-- **GPU5/6/7 后续队列：Doppler action 6e gate 前置完成，等待 A11 释放 GPU（2026-10-28，GPU6 只读）**：
+- **GPU5/6/7：A11 Car-only rotated-3D IoU 已停在 ep20，裁决 NOT RETAINED（2026-10-29→30）**：
+  ep12–16 Overall `38.5453→39.3295`（`+0.7842`）；ep12–18 `39.2083→39.6568`（`+0.4485`），
+  两窗口均未过 `+1.0` 主门。Car strict `+3.1783/+3.6519` 过门，Truck 无损伤；但 Ped loose
+  ep12–18 `−1.1194`、Cyc loose `−1.4652/−1.4121`，保护门 FAIL。ep14 同源 replay Overall
+  `37.8231→40.6773`、Car `51.2913→58.7011`，说明单点机制确实生效；但 Car near 仅
+  `503→461`（`−8.35%`，未到 `≥20%`），Car TP `1951→2080`。AP 与机制门双 FAIL，不扩
+  seed1/2，不进入组合；证据 `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`，
+  完整记录 §175。
+- **GPU5/6/7 后续队列：Doppler action 6e gate 前置完成，GPU5/6/7 已由 A11 释放（2026-10-28，GPU6 只读）**：
   `velocity_bev` 40 sequence / 160 帧探针给出条件性数据信号 PASS：measured-cell fraction 均值
   `0.0088489`，`v_std>0.1` 仅占 measured cells 的 `0.0003479`，不能当 dense mask；raw-point ego
   correction 后 residual 与径向 GT displacement `r=0.83349`，扣帧级 median displacement proxy 后
   `r=0.52246`，支持方向性/径向运动证据，但不支持校准速度。注入 5/5 sanity、RSSM `8 passed`、
   非空/空点云真实 eval forward 均 `5/5`。无 AP、无训练；记录 `docs/training_runs_full.md` §170，
   方案与证据 `docs/motion_injection_proposals_20261028.md`、`docs/evidence/doppler_action_data_probe_20261028.json`。
-  A11 完成或触发止损释放 GPU5/6/7 后，再启动 `motion_doppler_action_6e_gate_20261028`。
-- **当前决策闸门：三 seed 测量基线已满足，恢复 Car-only 几何隔离臂**：
-  seed0/1/2 均已跑满 24e，ep12–16 Overall 均值为 `37.8594 ± 0.8128`，此前“先补 seed”的
-  阻塞条件已经结束。几何线不是被放弃，而是在三 seed 噪声地板可用后，以 A11 单变量隔离
-  Car@0.5 信号；A11 运行期间不再叠加 A8/B1/C3/Q/Doppler，判定后按预注册分支进入 seed
-  复现、机制审计或 A 簇归档。
+  A11 已结束并释放 GPU5/6/7；若下一轮继续运动/几何主线，可从这里另行启动 6e gate。
+- **当前决策闸门：A11 已结算，A 簇停止继续加 IoU-loss 变体**：
+  A11 证明 Car-only mask 能把 Car strict 提到 `+3.65`（ep12–18）并把 Cyc 损伤相对 A6a
+  大幅缩小，但 Overall 仍只有 `+0.45`，Ped 转为 `−1.12`，且 near-miss 机制门未过。
+  因而不扩 seed、不做 class/loss weight 扫描；只允许另行预注册“结构隔离”实验，
+  或按 B1 assigner / C1 深度监督分支重开。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -664,6 +662,13 @@
 
 ## 已完成
 
+- [x] **2026-10-29→30：A11 Car-only rotated-3D IoU 完成并判负（§175）**：seed0 DDP3，
+  ep20 受控停止。ep12–16 Overall `38.5453→39.3295`（`+0.7842`），ep12–18
+  `39.2083→39.6568`（`+0.4485`）；Car strict `+3.1783/+3.6519` 过门，Truck
+  `+1.5605/+0.6737`；但 Ped loose `−0.1367/−1.1194`、Cyc loose `−1.4652/−1.4121`
+  破坏保护门。ep14 replay Overall `+2.8542`、Car `+7.4098`；Car TP `1951→2080`，
+  near `503→461`（仅 `−8.35%`），机制门 FAIL。证据
+  `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`。
 - [x] **2026-10-26：A6a（类别条件 IoU，Cyc=0）完成，裁决 H3**（自动归档）：ep12–16 `38.1104` vs `38.5453` （`-0.43`，n=5）；ep12–18 `38.1429` vs `39.2083` （`-1.07`，n=7）；全轮峰值 `40.4048@ep14`；best saved `40.4048@ep14`；逐类 ep12–16：Car `+3.11`、Pedestrian `+2.06`、Cyclist `-5.32`、Truck `-1.59`；逐类 ep12–18：Car `+2.95`、Pedestrian `+1.06`、Cyclist `-6.25`、Truck `-2.02`。checkpoints [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]；run 目录 `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026`。**已补记：`docs/training_runs_full.md` §165。**
 
 - [x] **2026-10-25–26：近失带几何 Arm1（全类可微旋转 3D IoU 回归损失）完成并判负**：

@@ -30744,7 +30744,9 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - 已按用户指令启动独立后续臂：**KL-balanced PPR 12e**（保留 PPR 读出；改为 dyn/rep KL balancing + per-cell free-bits；无 next-frame predictor）。
 - 该臂完成后再按预注册决定是否增加 next-frame predictor；不能把 PPR-only、KL-only 和 predictive 三臂的结果混在一起裁决。
 
-## 173. A11 Car-only rotated-3D IoU 24e 已启动：前 200 iterations 健康门 PASS，性能与机制端点待定（2026-10-29，GPU5/6/7）
+## 173. A11 Car-only rotated-3D IoU 启动记录：前 200 iterations 与 ep1 健康门 PASS（最终结果见 §175，2026-10-29，GPU5/6/7）
+
+> 本节仅是启动时快照；该 run 已于 ep20 受控停止，最终双窗口、ep14 replay 与机制裁决见 §175。
 
 ### 173.1 问题、唯一变量与运行边界
 
@@ -30905,3 +30907,149 @@ Cyclist 的 IoU≥0.25 覆盖从 base `1572`（`1014+558`）降到 arm `1472`（
 - 这批数据不保留/否决任何机制臂；它提供解释单 seed 臂效应量的噪声尺度。
   A11 仍按预注册使用同 seed0 配对，三 seed 均值只作上下文；A11 通过 AP 与机制门后，
   才允许另立其 seed1/2 复现。
+
+## 175. A11 Car-only rotated-3D IoU：ep12–16 Overall `+0.7842`、ep12–18 `+0.4485`，Car strict `+3.1783/+3.6519` 但 Overall、Ped/Cyc 保护门与 near-miss 机制门均 FAIL，NOT RETAINED（2026-10-29→30，GPU5/6/7）
+
+### 175.1 运行事实、来源边界与停止决定
+
+- **目的**：只给 Car 正样本保留 rotated-3D IoU 回归梯度，验证能否单独保留 Car@0.5 收益且不伤害 Ped/Cyc/Truck。
+- **唯一研究变量**：`loss_bbox3d.class_weights=[0.0, 0.0, 1.0, 0.0]`；类别顺序
+  `Pedestrian, Cyclist, Car, Truck`。
+- **A11 work_dir**：`/data/lurui/work_dirs/iou3d_caronly_seed0_20261029`
+- **baseline work_dir**：
+  `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022`
+- **config**：
+  `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_iou3d_caronly_20261029.py`，
+  SHA256 `e65b70ec083291bec3d79056ca85291b1be31fc629fd638be6167865a43b387a`。
+- **A11 训练源码**：`4aadf64fa80cd5629256492c3a9c4402c71248ed` / tree
+  `01a819f0e3e7a7ee8fdee2dccd0d7c88eac41ce2`；baseline 训练源码为
+  `b403963099c1f092c95182bc72bbdde9c85e83f1` / tree
+  `a6ae2f0bce276ddda119e01865105180d72e7d44`。ep14 离线对照让两个 checkpoint
+  在同一个 `4aadf64` 推理快照上运行，避免推理代码代际混用；该离线对照不是训练同源声明。
+- **运行**：`2026-10-29T15:03:22Z` 启动，DDP3 GPU5/6/7，seed0，deterministic，
+  anomaly off，bs2+GA2；ep1–20 共 20 个完整 val，每个 81 项 AP 全部有限。
+- **受控停止**：两个固定窗口在 ep18 已完整，Overall `+1.0` 主门、Ped/Cyc 保护门均已失败；
+  ep21–24 不可能改变固定窗口裁决。因此 `2026-10-30T02:52:54Z` 对自有 PGID
+  `3394024` 发送 SIGTERM，停在已落盘的 ep20，并写
+  `STOPPED_INTENTIONALLY` 与 `controlled_stop_reason.json`，防止 watchdog 自动重启。
+  controller 记录 `exit_code=1 / epoch24_present=no`；runtime receipts 因被信号终止仍显示
+  `running`，不能把该 run 写成 24e 正常完成。
+- **checkpoint**：`epoch_2…20.pth` 每个偶数轮均在盘，`epoch_14.pth` 用于机制审计。
+- **证据**：`docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`；生成器
+  `tools/build_a11_caronly_evidence.py`。JSON 保留 81 项 AP 的逐 epoch、逐指标数据及
+  prediction/metric/audit 文件 hash。
+
+### 175.2 预注册双窗口与门裁决
+
+| 指标 | seed0 ep12–16 | A11 ep12–16 | Δ | seed0 ep12–18 | A11 ep12–18 | Δ |
+|---|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5453 | 39.3295 | **+0.7842** | 39.2083 | 39.6568 | **+0.4485** |
+| Overall BEV moderate | 45.9856 | 46.2399 | +0.2544 | 46.2538 | 46.2833 | +0.0295 |
+| Overall 2D moderate | 47.2293 | 47.4543 | +0.2250 | 47.5523 | 47.4852 | −0.0671 |
+| Car 3D moderate strict | 52.6313 | 55.8096 | **+3.1783** | 52.8591 | 56.5109 | **+3.6519** |
+| Truck 3D moderate strict | 27.1600 | 28.7205 | +1.5605 | 28.4243 | 29.0980 | +0.6737 |
+| Pedestrian loose | 26.9508 | 26.8142 | −0.1367 | 27.6332 | 26.5138 | **−1.1194** |
+| Cyclist loose | 47.4391 | 45.9738 | **−1.4652** | 47.9167 | 46.5046 | **−1.4121** |
+
+预注册门逐项：
+
+| 门 | 要求 | 实际 | 裁决 |
+|---|---|---|---|
+| Car strict | 双窗口均 ≥ `+2.0` | `+3.1783/+3.6519` | **PASS** |
+| Overall 3D | 双窗口均 ≥ `+1.0` 且同号 | `+0.7842/+0.4485` | **FAIL** |
+| Ped loose | 双窗口损失均不超过 `1.0` | `−0.1367/−1.1194` | **FAIL** |
+| Cyc loose | 双窗口损失均不超过 `1.0` | `−1.4652/−1.4121` | **FAIL** |
+| Truck strict | 双窗口损失均不超过 `1.0` | `+1.5605/+0.6737` | **PASS** |
+
+- **主性能门：FAIL。** Car 和 Truck 均为正，但四类等权 Overall 被 Ped/Cyc 抵消，且两个窗口
+  都未达到 `+1.0`。
+- ep12–16 的 81 项 AP 中 `36 正 / 45 负`，平均绝对差 `1.4704`；这不是全指标同步提升，
+  而是明显的类别重分配。
+
+### 175.3 完整 Overall 3D moderate 曲线（ep1–20）
+
+| ep | seed0 | A11 | Δ |
+|---:|---:|---:|---:|
+| 1 | 20.2464 | 18.7092 | −1.5372 |
+| 2 | 31.5590 | 32.4723 | +0.9133 |
+| 3 | 34.5431 | 35.8155 | +1.2724 |
+| 4 | 30.1713 | 36.7120 | +6.5407 |
+| 5 | 39.8250 | 36.3699 | −3.4551 |
+| 6 | 40.2301 | 39.0578 | −1.1723 |
+| 7 | 38.6983 | 36.9277 | −1.7706 |
+| 8 | 36.7229 | 38.0950 | +1.3721 |
+| 9 | 42.1409 | 40.4393 | −1.7016 |
+| 10 | 34.4050 | 39.4225 | +5.0175 |
+| 11 | 36.3896 | 38.5002 | +2.1106 |
+| 12 | 37.6926 | 39.2582 | +1.5656 |
+| 13 | 39.7747 | 39.9230 | +0.1483 |
+| 14 | 37.8114 | 40.6368 | +2.8254 |
+| 15 | 38.6112 | 37.2021 | −1.4091 |
+| 16 | 38.8367 | 39.6274 | +0.7907 |
+| 17 | 40.3418 | 41.1908 | +0.8490 |
+| 18 | 41.3900 | 39.7594 | −1.6306 |
+| 19 | 38.8350 | 38.4952 | −0.3398 |
+| 20 | 38.6305 | 38.6724 | +0.0419 |
+
+- **区间均值**：ep12–16 `39.3295`（Δ `+0.7842`，n=5）；ep12–18 `39.6568`
+  （Δ `+0.4485`，n=7）。
+- **全轮峰值（A11 可用 ep1–20）**：`41.1908 @ep17`，该轮无权重；不能替代固定窗口。
+- **best saved（当前盘上）**：`40.6368 @ep14`。
+- baseline 全轮峰值 `42.1409 @ep9`，best saved `41.3900 @ep18`。
+- Complete BEV/2D、7 个 headline metric 与全部 81 项 AP 的 ep1–20 曲线在证据 JSON 中。
+
+### 175.4 ep14 同源独立 replay 与 Car 机制门
+
+ep14 checkpoint 在同一个 `4aadf64` 推理快照上各导出 2040 帧预测：
+
+| 指标 | baseline | A11 | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 37.8231 | 40.6773 | **+2.8542** |
+| Overall BEV moderate | 45.5235 | 47.4750 | +1.9515 |
+| Overall 2D moderate | 46.9809 | 47.0673 | +0.0864 |
+| Car strict | 51.2913 | 58.7011 | **+7.4098** |
+| Truck strict | 23.3377 | 29.7628 | **+6.4251** |
+| Ped loose | 28.5155 | 28.5162 | +0.0007 |
+| Cyc loose | 48.1478 | 45.7292 | −2.4186 |
+
+81 项 AP 为 `43 正 / 38 负`，平均绝对差 `2.3519`。ep14 是强正点，但 ep15、
+ep18–20 的回落使固定窗口结论仍为 FAIL；这正是不能用峰值替代窗口的原因。
+
+**Car per-GT moderate band（canonical `training_old_version` 审计）**
+
+| 指标 | baseline | A11 | Δ |
+|---|---:|---:|---:|
+| Car TP | 1951 | 2080 | **+129** |
+| Car near（0.25–0.5） | 503 | 461 | **−42（−8.35%）** |
+| Car miss（<0.25） | 528 | 441 | −87 |
+| Car rec@0.5 | 0.654 | 0.698 | +4.4 pp |
+| Car rec@0.25 | 0.823 | 0.852 | +2.9 pp |
+
+| 机制门 | 要求 | 实际 | 裁决 |
+|---|---|---|---|
+| Car near-miss 下降 | ≥ `20%` | `8.35%` | **FAIL** |
+| Car TP 增加 | >0 | `+129` | **PASS** |
+| Car 3D strict 增加 | >0 | `+7.4098` | **PASS** |
+
+- **机制门：FAIL。** IoU 训练确实把 42 个 Car near 和 87 个 Car miss 推进到 TP，
+  `top-k k=5` 的 Car TP 预算也从 `1703→1826`（`+123`），所以不是无机制效果；
+  但它没有达到预注册的 near-band `≥20%` 收窄幅度，不能宣称完成 Car 几何门。
+- 旧 A6a 的 567→527 审计与本次 503→461 不能直接横比：本次在 mmdet3d import 前显式启用
+  `training_old_version`，符合当前项目记录铁律；比较 A6a 应重跑同口径审计，不能混用计数。
+
+### 175.5 Cyc/Ped 堵塞位置与 A 簇裁决
+
+- **Cyc**：ep14 per-GT TP 仍 `808→848`（+40），near `677→730`、miss `509→416`；
+  `top-k k=1/3/5` 的 TP 预算为 `+34/+15/+15`。但官方 Cyc loose `48.1478→45.7292`
+  （−2.4186）。base TP 丢失 174 个中 `geoOnly 109 / scoreOnly 11 / both 37 /
+  neither 17`；同时检测数 `n>0.1` 从 `11.32→9.60`。即几何可达性变好，但输出候选数、
+  分数/排序和中高置信框组成恶化，AP 未转正。
+- **Ped**：ep14 AP 持平；固定窗口 ep12–18 loose 却下降 `1.1194`，是 Overall 第二个主要
+  负项。Car-only loss 仍通过共享回归表示产生了跨类副作用。
+- **与 A6a 的定性比较**：A11 ep12–18 把 Cyc loose 损伤从 A6a 的 `−6.25` 缩小到
+  `−1.41`，Car strict 从 `+2.95` 提到 `+3.65`；但 Ped 从 `+1.06` 翻为 `−1.12`，
+  Overall 仍只有 `+0.45`。class mask 减少了 Cyc 附带损伤，但没有把类别 tradeoff 变成净收益。
+- **裁决：NOT RETAINED。** 主性能门与机制门均 FAIL，不启动 A11 seed1/2，也不进入组合。
+- **A 簇决定**：停止继续加 IoU-loss 变体。若继续该方向，只能另行预注册“结构隔离”实验，
+  把 Car 回归梯度与共享 representational capacity 隔离；不能继续扫 class weight / loss
+  weight，也不能用 ep14 峰值换取重判。

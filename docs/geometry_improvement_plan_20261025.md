@@ -101,9 +101,10 @@ PYTHONPATH=<snapshot> python tools/nearmiss_component_oracle.py --pred <pkl> --c
   冲突。微调项，屏幕级验证。
 - **A10 DIoU（中心距惩罚）**（S）。IoU wrapper 加归一化中心距离项（BEV 对角线归一）。
   与 A4 二选一做，预期近似。
-- **A11 Car-only rotated-3D IoU**（F，2026-10-29 已启动）。只给 Car 正样本保留 IoU 回归梯度
-  （`class_weights=[0,0,1,0]`），隔离 Arm1/A6a/C3 中唯一跨臂同向的 Car@0.5 信号；
-  Ped/Cyc/Truck 不进入 `loss_bbox3d`。门见 `docs/nearmiss_geometry_arm11_caronly_prereg_20261029.md`。
+- **A11 Car-only rotated-3D IoU**（F，2026-10-29→30 已结算，NOT RETAINED）。只给 Car 正样本
+  保留 IoU 回归梯度（`class_weights=[0,0,1,0]`）；Car strict 双窗口 `+3.1783/+3.6519`，
+  但 Overall `+0.7842/+0.4485`，Ped/Cyc 保护门与 near-miss `≥20%` 机制门均 FAIL。
+  证据 `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`，记录 §175。
 
 ### B 簇：标签分配（为什么锚框被分成正样本却学不紧）
 
@@ -240,13 +241,14 @@ ep12–16 Overall 为 `36.9616`，三 seed 主端点均值为 `37.8594 ± 0.8128
 完整 detector Q integration matched 24e 在 ep21 主动截断：
 ep12–16 `38.1499`，对 seed0 `−0.3954`、对三 seed 均值 `+0.2905`；同 checkpoint
 Q-on−off 在 ep18/ep20 为 `+0.4773/+0.2927`，但 Q-off 权重仍落后 seed0，判 **NOT RETAINED**。
-三 seed 测量基线现已满足，“先补 seed”闸门结束；几何线按 Car@0.5 线索另写的 **A11
-Car-only rotated-3D IoU** 已于 `2026-10-29T15:03:22Z` 启动（DDP3 GPU5/6/7、seed0、24e），
-唯一变量为 `loss_bbox3d.class_weights=[0,0,1,0]`。前 200 iterations 健康门 PASS：
-`loss_bbox3d` `0.2800–0.3064` 且非零，grad norm `12.58–25.14`（<50），无 NaN/OOM/Traceback；
-ep1 val `18.7092 >= 10`，启动健康门全部 PASS。watchdog 已安装为每 10 分钟检查，台账在 work_dir 的
-`night_watch_20261029.md`。Doppler 6e gate 继续排队，等 A11 结束或止损释放 GPU5/6/7 后再启动。
-表中的 10/28 A8、10/29 B1 不顺延自动启动。
+三 seed 测量基线现已满足，“先补 seed”闸门结束；几何线另写的 **A11 Car-only rotated-3D IoU**
+已完成并判负。A11 于 `2026-10-29T15:03:22Z` 启动，ep20 受控停止：ep12–16 Overall
+`38.5453→39.3295`（`+0.7842`），ep12–18 `39.2083→39.6568`（`+0.4485`）；Car strict
+`+3.1783/+3.6519` 过门，但 Ped/Cyc 保护门与 Car near `≥20%` 机制门均 FAIL。ep14 replay
+Overall `+2.8542`、Car `+7.4098` 只说明单点机制生效，不能替代固定窗口。A 簇停止继续加
+IoU-loss 变体；只允许另行预注册结构隔离，或转 B1/C1。证据
+`docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`、记录 §175。
+Doppler 6e gate 现可启动，但本轮不自动接续；表中的 10/28 A8、10/29 B1 不顺延自动启动。
 
 **A1 裁决分支树（10/26 早）**：
 
@@ -324,5 +326,6 @@ I4 三 seed 终局（21–23 日）→ 消融表组装 + 近失带机制图重�
 | 10/28 | seed1 **校准结算** | ep12–16 Overall `38.5453→38.0713`（Δ **−0.4741**）；Cyc loose `47.4391→44.8310`（Δ **−2.6080**）；峰值 `42.1409@ep9→40.0658@ep9`；best saved `41.3900@ep18→39.5026@ep8` | 不适用（seed 样本，不是机制臂） | 两项均低于预注册 `1.0/4.0` ⇒ **不触发 A 簇降级**；seed1 不替换/不平均 seed0。启动 seed2 补齐三 seed |
 | 10/28 | baseline **seed2 启动** | `2026-10-28T02:50:43Z`，24e DDP3 GPU5/6/7，三 rank 健康起跑 | 不适用 | 唯一变量 `seed 2`；预注册 `docs/n3_seed2_replicate_prereg_20261028.md`；结算前不开新结构臂 |
 | 10/29 | **A11 Car-only IoU 启动** | `2026-10-29T15:03:22Z`；24e DDP3 GPU5/6/7、seed0；前 200 iter 健康门 PASS（`loss_bbox3d` 非零有限，grad norm 12.58–25.14），ep1 val `18.7092` PASS | 待 ep14/ep16 同轮审计 | 唯一变量 `class_weights=[0,0,1,0]`；等 ep12–16/ep12–18 双窗口 + Car near-miss/TP 机制门 |
+| 10/30 | **A11 裁决（ep20 受控停止）** | ep12–16 `38.5453→39.3295`（`+0.7842`）；ep12–18 `39.2083→39.6568`（`+0.4485`）；Car strict `+3.1783/+3.6519`，Truck `+1.5605/+0.6737`，Ped `−0.1367/−1.1194`，Cyc `−1.4652/−1.4121`；峰值 `41.1908@ep17`，best saved `40.6368@ep14` | ep14 同源 replay Overall `+2.8542`、Car `+7.4098`；Car TP `1951→2080`、near `503→461`（`−8.35%`）、miss `528→441` | **AP FAIL + 机制 FAIL → NOT RETAINED**；不扩 seed，A 簇停止加 loss，只允许结构隔离或转 B1/C1 |
 
-（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173。）
+（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173、§175。）
