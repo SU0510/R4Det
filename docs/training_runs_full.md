@@ -31444,8 +31444,10 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
   - seed1：`loss=0.5313`，`loss_iou=0.1473`，`grad_norm=0.3325`
   - seed2：`loss=0.5287`，`loss_iou=0.1542`，`grad_norm=0.3181`
 - **watchdog**：`watch_qonly_ep24_three_producer_20261031.sh` 每 5 分钟 cron；训练死亡时
-  从 latest/最新 epoch checkpoint 续跑，最多 4 次；`epoch_4.pth` + runtime receipt
-  completed 后自动验证冻结 tensor，并在同一 GPU 上串行跑 Q-off/Q-on。
+  从 latest/最新 epoch checkpoint 续跑，最多 4 次；同时扫描 Traceback/NaN/OOM，日志
+  30 分钟无更新则终止并由 supervisor 续跑。`epoch_4.pth` + runtime receipt completed 后
+  自动验证冻结 tensor，并在同一 GPU 上串行跑 Q-off/Q-on；cron `17:35Z` 实跑记录确认接管。
+  评估失败最多自动重试 3 次；三个 summary 齐备后自动写三 producer 汇总与 GO/CONDITIONAL/FAIL 裁决。
 - **bootstrap recovery**：首次 `17:19Z` 启动发现 source worktree 缺少未纳入 git 的 `data`
   软链接，均在初始化阶段退出，未产生训练或 checkpoint；原目录已归档为
   `*_bootstrap_missing_data_20261031`。补 `data -> /home/lurui/workspace/R4Det/data`
