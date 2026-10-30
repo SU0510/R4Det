@@ -101,19 +101,19 @@
   `503→461`（`−8.35%`，未到 `≥20%`），Car TP `1951→2080`。AP 与机制门双 FAIL，不扩
   seed1/2，不进入组合；证据 `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`，
   完整记录 §175。
-- **GPU5/6/7：Doppler action 6e gate 运行中（2026-10-30T03:52:04Z 启动）**：
-  冻结源码 `cbf212e` / tree `65a62ef`，config SHA256 `d2ba751d…ab85`，work_dir
-  `/data/lurui/work_dirs/motion_doppler_action_6e_gate_20261030`。DDP3、seed0、
-  `max_epochs=24` cosine 保持不变、ckpt1；ep6 后自动停车。启动前 config 契约 PASS、
-  Doppler injection `5/5`、radar motion chain PASS、RSSM `8 passed`。首个 iter：
-  `stat_doppler_available=1.0`、action mean/max `0.0009/0.1258`、`measured_frac=0.0073`、
-  `loss=5.2236`、`grad_norm=11.7239`，显存约 `10.2GB/rank`。日志与 runtime receipts 正常，
-  watchdog 已安装为每 10 分钟检查。完整记录 §176。
-- **当前决策闸门：A11 已结算，A 簇停止继续加 IoU-loss 变体**：
-  A11 证明 Car-only mask 能把 Car strict 提到 `+3.65`（ep12–18）并把 Cyc 损伤相对 A6a
-  大幅缩小，但 Overall 仍只有 `+0.45`，Ped 转为 `−1.12`，且 near-miss 机制门未过。
-  因而不扩 seed、不做 class/loss weight 扫描；只允许另行预注册“结构隔离”实验，
-  或按 B1 assigner / C1 深度监督分支重开。
+- **GPU5/6/7：Doppler action 6e gate 已完成，POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED（2026-10-30）**：
+  ep4–6 Overall `38.0206` vs matched seed0 `36.7421`（`+1.2784`，n=3），对三 seed 均值
+  `+1.5509`（3-seed std `0.4374`）；BEV `+1.1900`、2D `+0.4617`。逐类 Car `+1.9039`、
+  Truck `+4.2883`、Ped loose `+5.4783`，但 Cyc loose `−6.5566`。ep4 `+5.8106` 后，
+  ep5/ep6 为 `−0.5150/−1.4603`；ep1–6 峰值 `39.3100@ep5` 低于 baseline `40.2301@ep6`。
+  Doppler action 六轮全程 available=1、mean `0.0102–0.0118`、max `2.25–3.44`，机制接线
+  PASS；无未受控 NaN/OOM。因预注册无数值 retention cutoff，不称 formal PASS、不扩 seed、
+  不直接接组合。证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
+- **当前决策闸门：Doppler 有 early signal，但先冻结 longer confirmation，不直接续训**：
+  Doppler 在 ep4–6 的 3D 主端点为正、action 机制确实接通，但末两轮低于 baseline、峰值更低，
+  且 Cyc loose `−6.5566`。下一步只能另写 matched confirmatory protocol，明确从
+  `epoch_6.pth` 续到 24e 或重跑 24e、ep12–16/ep12–18 端点及 Cyc 保护门后再启动。
+  A11 仍保持 NOT RETAINED；A 簇不继续扫 IoU class/loss weight。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -367,16 +367,14 @@
   不做 Q seed 扩展；后续若继续 Q，必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
   证据 `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 
-### Doppler action 注入 gate（运行中，ep6 后自动停）
+### Doppler action 注入 gate（6e 已结算：正向 early signal，未保留）
 
-- [~] **`motion_doppler_action_6e_gate_20261030` 运行中**：使用
-  `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，
-  保持 24e cosine 与 `checkpoint_config.interval=1`。启动前 config 契约、Doppler injection
-  `5/5`、radar motion chain、RSSM `8 passed` 均 PASS；首 iter Doppler available=1、action
-  非零且 loss/grad 有限。主读数固定 ep4–6（n=3）对 matched baseline 同窗口，同时记录
-  ep1–6 全轮峰值与 best saved；逐 epoch 检查 action 非恒零、velocity 可用率、KL/reconstruction、
-  NaN/OOM。watchdog `me_rssm/sanity/watch_doppler_action_ep6.sh` 到 ep6 后自动终止自有 PGID。
-  完整运行记录 §176。
+- [x] **`motion_doppler_action_6e_gate_20261030` 完成**：ep6 val 后 watchdog 正常停车，
+  ep1–6 val 与 checkpoint 全齐。ep4–6 Overall `+1.2784` vs seed0（`+1.5509` vs 三 seed
+  均值），但 ep5/ep6 连续低于 baseline、峰值低 `0.9201`，Cyc loose `−6.5566`。
+  `POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`；不扩 seed，不直接跑组合。
+  下一步必须先冻结从 ep6 续 24e 或重跑 24e 的 matched confirmatory protocol。
+  证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
@@ -661,6 +659,12 @@
 
 ## 已完成
 
+- [x] **2026-10-30：Doppler action 6e gate 完成（§176）**：ep4–6 Overall
+  `36.7421→38.0206`（`+1.2784`，n=3），三 seed 上下文 `+1.5509`；BEV `+1.1900`、
+  2D `+0.4617`。Car `+1.9039`、Truck `+4.2883`、Ped loose `+5.4783`，Cyc loose `−6.5566`。
+  ep5/ep6 连续低于 baseline，峰值 `39.3100@ep5 < 40.2301@ep6`；action 六轮全程有效但
+  裁决为 `POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`。证据
+  `docs/evidence/doppler_action_6e_gate_20261030.json`。
 - [x] **2026-10-29→30：A11 Car-only rotated-3D IoU 完成并判负（§175）**：seed0 DDP3，
   ep20 受控停止。ep12–16 Overall `38.5453→39.3295`（`+0.7842`），ep12–18
   `39.2083→39.6568`（`+0.4485`）；Car strict `+3.1783/+3.6519` 过门，Truck

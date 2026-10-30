@@ -103,8 +103,8 @@ velocity_map = self.doppler_encoder(
 - [x] 验证 raw canvas `(7,496,432)` 到 feature grid `(7,216,248)` 的映射（单测 + 真实前向）
 - [x] 添加零初始化、缺失输入降级、梯度流与 checkpoint 扩展单测
 - [x] 真实 val 数据诊断：非零占比、速度分布、原始点 ego 拟合、GT 轨迹相关性
-- [ ] 6e gate 实跑（等待 seed2 baseline 结束）
-- [ ] 训练后 action 数值范围、RSSM 分支梯度/状态诊断
+- [x] 6e gate 实跑：ep4–6 Overall `+1.2784` vs seed0，`POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`（§176）
+- [x] 训练后 action 六轮 available=1、mean `0.0102–0.0118`、max `2.25–3.44`；loss/grad 无未受控异常
 
 ---
 
@@ -439,14 +439,16 @@ combined = torch.cat([x, h], dim=1)
 
 ---
 
-## 下一步行动（队列冻结）
+## 6e gate 结果与下一步（2026-10-30）
 
-当前状态不是“继续实现”，而是等待 GPU 队列门：
+1. **6e 已完成**：ep4–6 Overall `38.0206` vs matched seed0 `36.7421`（`+1.2784`），对三 seed
+   均值 `+1.5509`；BEV `+1.1900`、2D `+0.4617`。
+2. **机制接线 PASS**：`velocity_bev` 六轮 available=1，action mean `0.0102–0.0118`、max
+   `2.25–3.44`，排除恒零；无未受控 NaN/OOM。
+3. **未保留**：ep5/ep6 Overall `−0.5150/−1.4603`，ep1–6 峰值 `39.3100@ep5` 低于 baseline
+   `40.2301@ep6`；Cyc loose `−6.5566`，Car strict 仅 `+1.9039`。裁决
+   `POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`。
+4. **下一步**：先冻结新的 matched confirmatory protocol，明确从 `epoch_6.pth` 续 24e 或重跑
+   24e、ep12–16/ep12–18 主窗口与 Cyc 保护门；未冻结前不自动续训、不扩 seed、不接组合。
 
-1. **等待 seed2 baseline 结束**：GPU5/6/7 当前由 `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` 占用；seed2 结算前不启动 Doppler gate。
-2. **启动 6e observation gate**：config 为 `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，预期 run 名 `motion_doppler_action_6e_gate_20261028`。保持继承的 24e cosine 日程，在 ep6 完成后手动停；不得把 `max_epochs` 改成 6。
-3. **主读数**：ep4–6 的 `pts_bbox/KITTI/Overall_3D_moderate` 区间均值（实际跨度 ep4–6，`n=3`）与 matched baseline 同窗口对照；同时写全轮峰值（ep1–6 内最高值 + epoch）和 best saved。6e gate 不存在默认 ep12–16 窗口，不得伪造该口径。
-4. **机制读数**：逐 epoch 记录 `stat_doppler_available`、`stat_doppler_action_abs_mean/max`、`stat_doppler_measured_frac`、`stat_doppler_dynamic_frac`；确认训练后 action 不只是恒零，并检查 RSSM KL/reconstruction 与梯度是否出现异常。
-5. **停止条件**：出现 NaN/OOM、`velocity_bev` 持续不可用、action 始终为零或 AP 训练动力学明显失稳时立即停；6e 读数只用于 gate，不能包装成 24e 正式结果。
-
-**当前结论**：实现、单元/回归检查、真实前向预检与数据质量探针均已完成；唯一未执行项是受 GPU 队列约束的 6e gate。
+证据：`docs/evidence/doppler_action_6e_gate_20261030.json`；完整记录 `docs/training_runs_full.md` §176。

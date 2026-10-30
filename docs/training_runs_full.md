@@ -31054,7 +31054,7 @@ ep18–20 的回落使固定窗口结论仍为 FAIL；这正是不能用峰值�
   把 Car 回归梯度与共享 representational capacity 隔离；不能继续扫 class weight / loss
   weight，也不能用 ep14 峰值换取重判。
 
-## 176. Doppler action 6e gate 已启动：首个 iteration action 非零且有限，ep6 自动停车（2026-10-30，GPU5/6/7）
+## 176. Doppler action 6e gate：ep4–6 Overall +1.2784、三 seed 上下文 +1.5509，action 全程有效但 ep5/6 低于 baseline 且 Cyc −6.5566（2026-10-30，GPU5/6/7）
 
 ### 176.1 目的、唯一变量与冻结来源
 
@@ -31121,3 +31121,88 @@ ep18–20 的回落使固定窗口结论仍为 FAIL；这正是不能用峰值�
 - 逐 epoch 必须记录 Doppler action/stats、KL/reconstruction、loss、grad、NaN/OOM；
   出现 action 持续为零、velocity 持续不可用或训练动力学失稳时立即停止归因。
 - 当前性能与机制裁决均待 ep6；本 run 不得包装成 24e 正式结果。
+
+### 176.4 最终运行边界与统一摘要
+
+- **完成边界**：ep1–6 val 全部完成，6×81 项 AP 全部有限，`epoch_1…6.pth` 全部在盘。
+  watchdog 于 `2026-10-30T07:30:01Z` 对自有 PGID `4130084` 发送 SIGTERM；controller
+  记录 `exit_code=1 / epoch6_present=yes / epoch24_present=no`。runtime receipts 因受信号终止
+  仍显示 `running`，不能写成正常 24e 完成。
+- watchdog 每 10 分钟运行，实际在 ep6 val 落盘后、ep7 已训练约 400 iter 时才触发；ep7 无 val、
+  无 checkpoint，不进入任何统计。ep6 checkpoint 与 val 不受影响。
+- **区间均值（主读数）**：ep4–6 `Overall_3D_moderate = 38.0206` vs matched seed0
+  `36.7421`，**Δ `+1.2784`**（n=3）。
+- **三 seed 上下文**：seed0/1/2 的 ep4–6 Overall 为
+  `36.7421 / 36.7017 / 35.9652`，均值 `36.4697 ± 0.4374`；Doppler 相对三 seed 均值
+  **`+1.5509`（约 +3.55 sample σ）**。这是 early signal，不是 24e 正式增益。
+- **全轮峰值（ep1–6）**：Doppler `39.3100 @ep5`；baseline `40.2301 @ep6`，Doppler
+  低 `0.9201`。Doppler 峰值对应 `epoch_5.pth`。
+- **best saved（ep1–6）**：Doppler `39.3100 @ep5`；baseline `40.2301 @ep6`。
+- 预注册没有给出 6e 的数值 retention cutoff，因此不得写成 formal method PASS；本节按
+  “观察结果 + 机制接线 + 稳定性/逐类风险”裁决。
+
+### 176.5 ep4–6 逐指标与逐类结果
+
+| 指标 | Doppler ep4–6 | seed0 ep4–6 | Δ | 说明 |
+|---|---:|---:|---:|---|
+| Overall 3D moderate | **38.0206** | 36.7421 | **+1.2784** | 主端点为正 |
+| Overall BEV moderate | 44.9994 | 43.8094 | +1.1900 | 同向，但小于 3D |
+| Overall 2D moderate | 45.7319 | 45.2702 | +0.4617 | 弱正 |
+| Car 3D moderate strict | 55.0117 | 53.1078 | +1.9039 | 未到常见 `+2` 量级 |
+| Truck 3D moderate strict | 25.4989 | 21.2106 | **+4.2883** | 主要正项 |
+| Pedestrian 3D moderate loose | 27.4544 | 21.9761 | **+5.4783** | 第二正项 |
+| Cyclist 3D moderate loose | 44.1172 | 50.6738 | **−6.5566** | 主要负项 |
+
+- ep4–6 的 81 项 AP 为 `52 正 / 29 负`，平均绝对差 `3.2557`；不是全指标一致改善。
+- Cyc loose 在 ep3–6 连续为负（`−6.4016/−6.9720/−7.3609/−5.3369`），不是单轮点。
+- 3D/BEV 正、2D 接近持平，说明收益不是单纯 2D 分类/排序漂移；但类别重分配明显。
+
+### 176.6 完整 ep1–6 Overall 曲线
+
+| ep | Doppler 3D | seed0 3D | Δ | Doppler BEV | seed0 BEV | Δ |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 23.6404 | 20.2464 | +3.3940 | 29.9077 | 27.7101 | +2.1976 |
+| 2 | 29.9486 | 31.5590 | −1.6104 | 37.0142 | 38.9086 | −1.8944 |
+| 3 | 32.0038 | 34.5431 | −2.5393 | 38.3052 | 41.1151 | −2.8099 |
+| 4 | 35.9819 | 30.1713 | **+5.8106** | 43.0298 | 36.7080 | **+6.3218** |
+| 5 | 39.3100 | 39.8250 | **−0.5150** | 46.5440 | 47.1508 | −0.6068 |
+| 6 | 38.7698 | 40.2301 | **−1.4603** | 45.4244 | 47.5694 | −2.1450 |
+
+- 区间均值为正主要来自 ep4 的 `+5.8106`；ep5/ep6 连续为负，ep1 也为正。时间稳定性弱。
+- 不能用 ep4 单点或 ep4–6 的正均值掩盖峰值低于 baseline、最后两轮低于 baseline 的事实。
+- 完整 7 个 headline metric、81 项 AP 的 ep1–6 数据在证据 JSON 中。
+
+### 176.7 Doppler action / 训练机制读数
+
+| ep | action mean | action max | measured frac | dynamic frac | KL eff | recon | grad |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.0102 | 2.7508 | 0.0074 | 0.0014 | 20.3216 | 0.0067 | 10.9731 |
+| 2 | 0.0118 | 2.8233 | 0.0075 | 0.0015 | 1.0294 | 0.0060 | 8.5186 |
+| 3 | 0.0115 | 2.2548 | 0.0075 | 0.0014 | 1.0079 | 0.0048 | 8.1055 |
+| 4 | 0.0117 | 2.6612 | 0.0074 | 0.0013 | 1.0347 | 0.0052 | 6.8314 |
+| 5 | 0.0117 | 2.8307 | 0.0077 | 0.0014 | 1.0038 | 0.0048 | 6.1669 |
+| 6 | 0.0118 | 3.4427 | 0.0076 | 0.0014 | 1.0019 | 0.0041 | 5.7556 |
+
+- `stat_doppler_available=1.0` 六轮全程；action mean 稳定在 `0.0102–0.0118`，max
+  `2.2548–3.4427`，排除“action 永远为零”的接线失败。
+- `measured_frac` 约 `0.7%`、`dynamic_frac` 约 `0.14%`，与 §170 的极稀疏数据探针一致；
+  当前 action 确实由稀疏 occupancy/local velocity canvas 驱动。
+- ep1 的 KL effective 尖峰 `20.3216` 在 ep2 回落到 `1.03`，与历史短训瞬态一致；
+  loss/grad 无 NaN/OOM/非受控异常。唯一的 Traceback 是 watchdog 发送 SIGTERM 后
+  torch elastic 的 `SignalException`，不是训练数值失败。
+
+### 176.8 裁决与下一步
+
+- **机制接线**：PASS。Doppler 数据可用、action 非恒零、梯度/损失有限。
+- **AP 方向**：POSITIVE。ep4–6 对 matched seed0 `+1.2784`，对三 seed 均值 `+1.5509`。
+- **时间稳定性**：WEAK。只有 ep4 明显正向，ep5/ep6 连续低于 baseline；ep1–6 峰值反而低于
+  baseline `0.9201`。
+- **类别鲁棒性**：WARN/FAIL。Truck/Ped 大涨，但 Cyc loose `−6.5566`；Car strict `+1.9039`
+  也未达到常见 `+2` 量级。不能把 Overall 正均值解释成全类别 motion 收益。
+- **裁决：POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED。** 6e observation 提供了值得继续验证的
+  early signal，但不构成 24e 方法 PASS，不扩 seed，也不直接接组合。
+- **下一步必须先冻结新的 matched confirmatory protocol**：明确是允许从 `epoch_6.pth`
+  续到 24e，还是重跑新的 24e；同时预定义 Cyc 保护门（建议 strict `≤1.0` 为硬门，loose
+  `≤2.0` 为观测门）和 ep12–16/ep12–18 主窗口。未冻结前不自动续训。
+- 机制预测导入不可做：matched BPTT0 baseline 的 `epoch_6.pth` 已不在盘；不得用 BPTT1 或
+  其他 epoch 冒充同轮审计。
