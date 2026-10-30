@@ -16,21 +16,55 @@ for SEED in 0 1 2; do
   WD=${BASE}_seed${SEED}_20261031
   EVAL=${BASE}_seed${SEED}_eval_20261031
   mkdir -p "$WD" "$EVAL"
+  fatal=''
   if [[ -f "$EVAL/DONE" ]]; then
     state=done
-  elif [[ -f "$WD/FAILED" || -f "$EVAL/FAILED" ]]; then
+  elif [[ -f "$WD/FAILED" ]]; then
     state=failed
   elif pgrep -f "[s]upervise_qonly_ep24_three_producer_20261031.sh $SEED" >/dev/null 2>&1; then
     state=supervisor_alive
+  elif [[ -f "$EVAL/FAILED" ]]; then
+    count=$(cat "$EVAL/.retry_count" 2>/dev/null || echo 0)
+    count=$((count + 1))
+    printf '%s\n' "$count" > "$EVAL/.retry_count"
+    if (( count > 3 )); then
+      state=eval_failed_permanent
+    else
+      mv "$EVAL/FAILED" "$EVAL/FAILED.attempt${count}.$(stamp | tr -d ':Z-')"
+      state=eval_retry_relaunch
+      setsid nohup "$SUP" "$SEED" >> "$WD/supervisor.console.log" 2>&1 < /dev/null 8>&- &
+      sleep 2
+    fi
   else
     state=supervisor_relaunch
     setsid nohup "$SUP" "$SEED" >> "$WD/supervisor.console.log" 2>&1 < /dev/null 8>&- &
-
     sleep 2
   fi
   latest=$(readlink "$WD/latest.pth" 2>/dev/null || true)
   step=$(grep -oE 'Epoch \[[0-9]+\]\[[0-9]+/5706\]' "$WD"/2026*.log 2>/dev/null | tail -1 || true)
-  echo "- $(stamp) | seed${SEED} | ${state} | step=${step:-none} | latest=${latest:-none}" >> "$LEDGER"
+  if [[ "$state" == supervisor_alive && -n "$step" ]]; then
+    logfile=$(ls -1t "$WD"/2026*.log 2>/dev/null | head -1 || true)
+    fatal=$(tail -n 200000 "$logfile" 2>/dev/null | grep -Ei 'Traceback|RuntimeError|AssertionError|CUDA out of memory|loss: nan|grad_norm: nan' | tail -1 || true)
+    mtime=$(stat -c %Y "$logfile" 2>/dev/null || echo 0)
+    now=$(date +%s)
+    if [[ -n "$fatal" ]]; then
+      launcher=$(pgrep -f "[t]orch.distributed.launch.*--work-dir $WD" | head -1 || true)
+      if [[ -n ${launcher:-} ]]; then
+        pgid=$(ps -o pgid= -p "$launcher" | tr -d ' ')
+        [[ -z ${pgid:-} ]] || kill -TERM -- "-$pgid" 2>/dev/null || true
+      fi
+      state="watchdog_kill_fatal"
+      fatal=$(printf '%s' "$fatal" | cut -c1-160)
+    elif (( mtime > 0 && now - mtime > 1800 )); then
+      launcher=$(pgrep -f "[t]orch.distributed.launch.*--work-dir $WD" | head -1 || true)
+      if [[ -n ${launcher:-} ]]; then
+        pgid=$(ps -o pgid= -p "$launcher" | tr -d ' ')
+        [[ -z ${pgid:-} ]] || kill -TERM -- "-$pgid" 2>/dev/null || true
+      fi
+      state="watchdog_kill_idle30m"
+    fi
+  fi
+  echo "- $(stamp) | seed${SEED} | ${state} | step=${step:-none} | latest=${latest:-none}${fatal:+ | fatal=$fatal}" >> "$LEDGER"
 done
 
 gpu=$(nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader -i 5,6,7 | tr '\n' ';')
