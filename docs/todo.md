@@ -109,12 +109,15 @@
   Doppler action 六轮全程 available=1、mean `0.0102–0.0118`、max `2.25–3.44`，机制接线
   PASS；无未受控 NaN/OOM。因预注册无数值 retention cutoff，不称 formal PASS、不扩 seed、
   不直接接组合。证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
-- **GPU5/6/7：Doppler ep6→24e matched continuation 已启动（2026-10-30）**：
-  已冻结 `docs/doppler_action_resume_24e_prereg_20261030.md`，从 SHA256
-  `af8d2940…9f8f` 的 `epoch_6.pth` 续跑继承的 24e cosine，不改模型、数据、loss 或 schedule。
-  `08:36:29Z` 启动；日志已确认 checkpoint 载入、`resumed epoch 6, iter 11412`，并从
-  `Epoch [7][50/1902]` 正常训练。ep18 按预注册自动判 Overall 双窗口与 Cyc 保护门；未出结果前
-  不扩 seed。A11 仍保持 NOT RETAINED；A 簇不继续扫 IoU class/loss weight。
+- **GPU5/6/7：Doppler ep6→24e continuation 已按预注册 ep18 FAIL STOP / NOT RETAINED（2026-10-30）**：
+  ep12–16 Overall `−1.3923`、ep12–18 `−2.0756`；Cyc loose `−5.6568/−6.0669`，
+  在 3D/BEV/2D 三口径均同时下降约 5.5–6.2 AP。Car 仅 `+0.1008/+0.2833`；
+  81 项 AP 两窗口 `30正/51负`、`27正/54负`，不是全局噪声。action 健康但幅值从 ep6
+  `0.0114` 增至 ep18 `0.0191`，与 Overall/Cyc 后期恶化呈负相关（描述性 `−0.56/−0.66`）。
+  不扩 seed、不续 ep24、不接组合；证据
+  `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，记录 §178。
+  **策略闸门**：暂停继续在共享主干上叠新模块。下一步优先把唯一双 seed 稳定的正信号
+  `Q-only` 从单 producer 验证到 seed0/1/2 三个 frozen producer，再决定是否升级正式方法。
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
@@ -368,19 +371,25 @@
   不做 Q seed 扩展；后续若继续 Q，必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
   证据 `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 
-### Doppler action 注入 gate（6e 已结算；ep6→24e confirmation 进行中）
+### Doppler action 注入 gate（ep18 confirmation 已 FAIL，冻结关闭）
 
 - [x] **`motion_doppler_action_6e_gate_20261030` 完成**：ep6 val 后 watchdog 正常停车，
   ep1–6 val 与 checkpoint 全齐。ep4–6 Overall `+1.2784` vs seed0（`+1.5509` vs 三 seed
   均值），但 ep5/ep6 连续低于 baseline、峰值低 `0.9201`，Cyc loose `−6.5566`。
   `POSITIVE_SIGNAL_BUT_UNSTABLE / NOT_RETAINED`；不扩 seed，不直接跑组合。
   证据 `docs/evidence/doppler_action_6e_gate_20261030.json`，记录 §176。
-- [ ] **`motion_doppler_action_6e_gate_20261030` ep6→24e continuation 运行中**：
-  预注册 `docs/doppler_action_resume_24e_prereg_20261030.md` 已冻结；`08:36:29Z` 从
-  `epoch_6.pth` 恢复，DDP3 GPU5/6/7、seed0、inherited 24e cosine。续训日志已显示
-  `load checkpoint`、`resumed epoch 6, iter 11412` 与 `Epoch [7][50/1902]`；
-  watchdog `watch_doppler_action_resume24e.sh` 每 10 分钟检查 ep18 主窗口/Cyc 门。
-  待 ep12–16、ep12–18、逐类 AP、action/KL 与全轮峰值完整后按 §177 结算。
+- [x] **`motion_doppler_action_6e_gate_20261030` ep6→24e confirmation 已结算：FAIL / NOT RETAINED**：
+  `08:36:29Z` 从 `epoch_6.pth` 恢复，`16:00:02Z` 在 ep18 完整窗口后受控停止；
+  ep12–16 Overall `37.1530` 对 seed0 `38.5453`（`−1.3923`），ep12–18
+  `37.1328` 对 `39.2083`（`−2.0756`）。Cyc loose `−5.6568/−6.0669`，且 Cyc BEV
+  `−5.7783/−6.2032`、Cyc 2D `−5.4705/−5.7645`，说明不是单纯 3D 回归；81 项 AP
+  `30正/51负`、`27正/54负`。峰值 `40.7693@ep9` 低于 baseline `42.1409@ep9`。
+  证据 `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，记录 §178。
+- [ ] **下一主线的隔离读出预注册（not started）**：暂停共享主干全模型模块搜索；先把已有
+  `Q-only` 正向机制在 seed0/1/2 三个 frozen producer 上按同一 4e recipe 复验。门控要求
+  三 producer Overall 3D 均 `>=0`、均值 `>=+0.20`、Ped/Cyc 与 2D 不破保护线。通过后，
+  再预注册“RSSM latent + candidate quality，仅训练读出器/共享主干停止梯度”的机制升级；
+  在任何隔离读出过门前，不再启动 Doppler/A 簇/组合全模型训练。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
@@ -665,6 +674,11 @@
 
 ## 已完成
 
+- [x] **2026-10-30：Doppler ep6→24e confirmation 在 ep18 FAIL STOP（§178）**：ep12–16
+  Overall `38.5453→37.1530`（`−1.3923`），ep12–18 `39.2083→37.1328`（`−2.0756`）；
+  Cyc loose `−5.6568/−6.0669`，且 Cyc BEV/2D 同幅恶化；峰值 `40.7693@ep9 < 42.1409@ep9`。
+  action available=1、非零且数值健康，但 action 幅值持续增长时指标反向，裁决
+  `NOT RETAINED`。证据 `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`。
 - [x] **2026-10-30：Doppler action 6e gate 完成（§176）**：ep4–6 Overall
   `36.7421→38.0206`（`+1.2784`，n=3），三 seed 上下文 `+1.5509`；BEV `+1.1900`、
   2D `+0.4617`。Car `+1.9039`、Truck `+4.2883`、Ped loose `+5.4783`，Cyc loose `−6.5566`。
