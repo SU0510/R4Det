@@ -101,14 +101,14 @@
   `503→461`（`−8.35%`，未到 `≥20%`），Car TP `1951→2080`。AP 与机制门双 FAIL，不扩
   seed1/2，不进入组合；证据 `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`，
   完整记录 §175。
-- **GPU5/6/7 后续队列：Doppler action 6e gate 前置完成，GPU5/6/7 已由 A11 释放（2026-10-28，GPU6 只读）**：
-  `velocity_bev` 40 sequence / 160 帧探针给出条件性数据信号 PASS：measured-cell fraction 均值
-  `0.0088489`，`v_std>0.1` 仅占 measured cells 的 `0.0003479`，不能当 dense mask；raw-point ego
-  correction 后 residual 与径向 GT displacement `r=0.83349`，扣帧级 median displacement proxy 后
-  `r=0.52246`，支持方向性/径向运动证据，但不支持校准速度。注入 5/5 sanity、RSSM `8 passed`、
-  非空/空点云真实 eval forward 均 `5/5`。无 AP、无训练；记录 `docs/training_runs_full.md` §170，
-  方案与证据 `docs/motion_injection_proposals_20261028.md`、`docs/evidence/doppler_action_data_probe_20261028.json`。
-  A11 已结束并释放 GPU5/6/7；若下一轮继续运动/几何主线，可从这里另行启动 6e gate。
+- **GPU5/6/7：Doppler action 6e gate 运行中（2026-10-30T03:52:04Z 启动）**：
+  冻结源码 `cbf212e` / tree `65a62ef`，config SHA256 `d2ba751d…ab85`，work_dir
+  `/data/lurui/work_dirs/motion_doppler_action_6e_gate_20261030`。DDP3、seed0、
+  `max_epochs=24` cosine 保持不变、ckpt1；ep6 后自动停车。启动前 config 契约 PASS、
+  Doppler injection `5/5`、radar motion chain PASS、RSSM `8 passed`。首个 iter：
+  `stat_doppler_available=1.0`、action mean/max `0.0009/0.1258`、`measured_frac=0.0073`、
+  `loss=5.2236`、`grad_norm=11.7239`，显存约 `10.2GB/rank`。日志与 runtime receipts 正常，
+  watchdog 已安装为每 10 分钟检查。完整记录 §176。
 - **当前决策闸门：A11 已结算，A 簇停止继续加 IoU-loss 变体**：
   A11 证明 Car-only mask 能把 Car strict 提到 `+3.65`（ep12–18）并把 Cyc 损伤相对 A6a
   大幅缩小，但 Overall 仍只有 `+0.45`，Ped 转为 `−1.12`，且 near-miss 机制门未过。
@@ -367,17 +367,16 @@
   不做 Q seed 扩展；后续若继续 Q，必须另写“只训练 Q / 共享特征停止 Q 梯度”的隔离预注册。
   证据 `docs/evidence/q_integration_matched24e_stop_ep20_20261029.json`，记录 §171。
 
-### Doppler action 注入 gate（实现/探针/预检完成，Q 24e 已结束，可另行启动）
+### Doppler action 注入 gate（运行中，ep6 后自动停）
 
-- [ ] **跑 `motion_doppler_action_6e_gate_20261028`，在 ep6 后手动停**：使用
-  `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，保持继承的
-  24e cosine 日程与 `checkpoint_config.interval=1`，不能把 `max_epochs` 改成 6。前置已完成：
-  Doppler encoder/checkpoint 扩展/零回退已有 5 组 sanity，RSSM 回归 `8 passed`；真实 eval forward
-  在非空 `sample-index 3` 和含空点云 `sample-index 0` 上均 `5/5`；数据探针为条件性信号 PASS
-  （`docs/training_runs_full.md` §170）。主读数用 ep4–6 区间均值（实际跨度 `n=3`）对照 matched
-  baseline 同窗口，同时记录 ep1–6 全轮峰值（值@epoch）与 best saved；逐 epoch 检查 action 非恒零、
-  `velocity_bev` 可用率、KL/reconstruction、NaN/OOM。Q integration 已截断归档并释放
-  GPU5/6/7；Doppler gate 已解除阻塞，但启动前仍需确认当日 GPU 队列与用户优先级。
+- [~] **`motion_doppler_action_6e_gate_20261030` 运行中**：使用
+  `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，
+  保持 24e cosine 与 `checkpoint_config.interval=1`。启动前 config 契约、Doppler injection
+  `5/5`、radar motion chain、RSSM `8 passed` 均 PASS；首 iter Doppler available=1、action
+  非零且 loss/grad 有限。主读数固定 ep4–6（n=3）对 matched baseline 同窗口，同时记录
+  ep1–6 全轮峰值与 best saved；逐 epoch 检查 action 非恒零、velocity 可用率、KL/reconstruction、
+  NaN/OOM。watchdog `me_rssm/sanity/watch_doppler_action_ep6.sh` 到 ep6 后自动终止自有 PGID。
+  完整运行记录 §176。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

@@ -31053,3 +31053,71 @@ ep18–20 的回落使固定窗口结论仍为 FAIL；这正是不能用峰值�
 - **A 簇决定**：停止继续加 IoU-loss 变体。若继续该方向，只能另行预注册“结构隔离”实验，
   把 Car 回归梯度与共享 representational capacity 隔离；不能继续扫 class weight / loss
   weight，也不能用 ep14 峰值换取重判。
+
+## 176. Doppler action 6e gate 已启动：首个 iteration action 非零且有限，ep6 自动停车（2026-10-30，GPU5/6/7）
+
+### 176.1 目的、唯一变量与冻结来源
+
+- **目的**：检验 radar `velocity_bev` 经零初始化 Doppler encoder 生成 2 通道 action、注入
+  N3/BPTT0 RSSM ConvGRU transition 后，能否在 ep4–6 最小观察窗口改善 Overall 3D moderate。
+- **唯一建模变量**：`RadarPillarFeatureNetMotion` 发布 7 通道 `velocity_bev`；
+  `MotionAlignedRSSMFusion` 通过 `7→16→2` 的零初始化 Doppler encoder 把 action 注入
+  ConvGRU transition。其余继承 N3/BPTT0/ConcatConv/no2d/noIGDR 配方。
+- **源码快照**：`/data/lurui/source/r4det_doppler_cbf212e_20261030`
+  - commit `cbf212ec86372a7c3b5adbd479215fdd413d50b2`
+  - tree `65a62ef50537a04e75f133d3209e1bc866443394`
+  - `mmdet3d/models/fusion_layers/rssm_fusion.py` SHA256
+    `d92522fc8fbf2f7e8d4b5fa148138dca1f19ee087bcccfae492703a7a823d1f6`
+- **config**：
+  `configs/r4det/TJ4D-R4Det_motion_doppler_action_N3_bptt0_6e_gate_20261028.py`，
+  SHA256 `d2ba751d67b46ba415b557fed981a010936e847eb2a80e6f8cc57a6cf067ab85`。
+- **起点**：`checkpoints/pretrained_tj4d.pth`，SHA256
+  `5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b`。
+- **日程边界**：`runner.max_epochs=24` 保持不变，cosine LR 轨迹与 baseline 对齐；
+  `checkpoint_config.interval=1`。本 run 不是 6e 训练日程，只是在 ep6 后受控停车。
+
+### 176.2 启动前复验与运行事实
+
+- config 解析 PASS：N3、BPTT0、seq_len 3、bs2+GA2、val bs4、24e cosine、ckpt1、
+  `use_doppler_action=True`、`action_dim=2`、`doppler_channels=7`。
+- Doppler injection sanity `5/5` PASS：网格映射、初始化严格零 action、参数开销、
+  action→ConvGRU 梯度链、缺失/畸形输入回退、action-free checkpoint 扩展。
+- radar motion chain PASS；RSSM 定向回归 `8 passed`。
+- **运行**：`2026-10-30T03:52:04Z` 启动，DDP3 GPU5/6/7，seed0，deterministic，
+  anomaly off，port `27416`。
+  - supervisor PID `4129807`
+  - torch launcher PID/PGID `4130084`
+  - ranks `4130093/4130094/4130095`
+  - work_dir `/data/lurui/work_dirs/motion_doppler_action_6e_gate_20261030`
+- 三个 runtime receipt 均为 `status=running / detect_anomaly_effective=false`；训练日志显示
+  `workflow: [('train', 1)], max: 24 epochs`。
+- **watchdog**：`me_rssm/sanity/watch_doppler_action_ep6.sh` 已安装到每 10 分钟 cron。
+  它检查 val ep6 与 `epoch_6.pth`，满足后向自有 torch launcher PGID 发 SIGTERM，并写
+  `EP6_GATE_READY`；早退时最多从 latest/epoch checkpoint 续跑 4 次。
+
+首个 `Epoch [1][50/1902]` 读数：
+
+| 字段 | 值 |
+|---|---:|
+| `stat_doppler_available` | 1.0000 |
+| `stat_doppler_action_abs_mean` | 0.0009 |
+| `stat_doppler_action_abs_max` | 0.1258 |
+| `stat_doppler_measured_frac` | 0.0073 |
+| `stat_doppler_dynamic_frac` | 0.0013 |
+| `loss` | 5.2236 |
+| `grad_norm` | 11.7239 |
+
+- `velocity_bev` 已真实可用，action 不再是初始化恒零；loss 与 grad 有限，首轮显存约
+  `10.2 GB/rank`。iter250 仍为 `available=1.0`，action mean/max `0.0049/1.4463`，
+  `loss=2.5610`、`grad_norm=20.2307`，说明 action 已持续参与前向且未数值失稳。
+- 这些只是接线/健康读数，不构成 AP 或机制收益证据。
+
+### 176.3 统一读数与判定口径
+
+- **区间均值**：固定 `ep4–6`，n=3，对照 matched N3/BPTT0 seed0 baseline 同窗口。
+- **全轮峰值**：ep1–6 内最高 Overall 3D moderate + epoch。
+- **best saved**：ep1–6 当前保存 checkpoint 中的最高点，只表示可用性。
+- 6e gate 不存在默认 ep12–16 窗口，不得伪造该窗口。
+- 逐 epoch 必须记录 Doppler action/stats、KL/reconstruction、loss、grad、NaN/OOM；
+  出现 action 持续为零、velocity 持续不可用或训练动力学失稳时立即停止归因。
+- 当前性能与机制裁决均待 ep6；本 run 不得包装成 24e 正式结果。

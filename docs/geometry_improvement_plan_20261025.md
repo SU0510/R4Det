@@ -248,7 +248,10 @@ Q-on−off 在 ep18/ep20 为 `+0.4773/+0.2927`，但 Q-off 权重仍落后 seed0
 Overall `+2.8542`、Car `+7.4098` 只说明单点机制生效，不能替代固定窗口。A 簇停止继续加
 IoU-loss 变体；只允许另行预注册结构隔离，或转 B1/C1。证据
 `docs/evidence/n3_arm11_caronly_iou_seed0_stop_ep20_20261030.json`、记录 §175。
-Doppler 6e gate 现可启动，但本轮不自动接续；表中的 10/28 A8、10/29 B1 不顺延自动启动。
+Doppler 6e gate 已于 `2026-10-30T03:52:04Z` 启动：冻结 source `cbf212e`，保持 24e cosine、
+ckpt1，DDP3 GPU5/6/7、seed0，到 ep6 自动停车。首 iter `stat_doppler_available=1.0`、
+action mean/max `0.0009/0.1258`、`loss=5.2236`、`grad_norm=11.7239`；记录 §176。
+表中的 10/28 A8、10/29 B1 不顺延自动启动。
 
 **A1 裁决分支树（10/26 早）**：
 
@@ -327,5 +330,6 @@ I4 三 seed 终局（21–23 日）→ 消融表组装 + 近失带机制图重�
 | 10/28 | baseline **seed2 启动** | `2026-10-28T02:50:43Z`，24e DDP3 GPU5/6/7，三 rank 健康起跑 | 不适用 | 唯一变量 `seed 2`；预注册 `docs/n3_seed2_replicate_prereg_20261028.md`；结算前不开新结构臂 |
 | 10/29 | **A11 Car-only IoU 启动** | `2026-10-29T15:03:22Z`；24e DDP3 GPU5/6/7、seed0；前 200 iter 健康门 PASS（`loss_bbox3d` 非零有限，grad norm 12.58–25.14），ep1 val `18.7092` PASS | 待 ep14/ep16 同轮审计 | 唯一变量 `class_weights=[0,0,1,0]`；等 ep12–16/ep12–18 双窗口 + Car near-miss/TP 机制门 |
 | 10/30 | **A11 裁决（ep20 受控停止）** | ep12–16 `38.5453→39.3295`（`+0.7842`）；ep12–18 `39.2083→39.6568`（`+0.4485`）；Car strict `+3.1783/+3.6519`，Truck `+1.5605/+0.6737`，Ped `−0.1367/−1.1194`，Cyc `−1.4652/−1.4121`；峰值 `41.1908@ep17`，best saved `40.6368@ep14` | ep14 同源 replay Overall `+2.8542`、Car `+7.4098`；Car TP `1951→2080`、near `503→461`（`−8.35%`）、miss `528→441` | **AP FAIL + 机制 FAIL → NOT RETAINED**；不扩 seed，A 簇停止加 loss，只允许结构隔离或转 B1/C1 |
+| 10/30 | **Doppler action 6e gate 启动** | `03:52:04Z`，DDP3 GPU5/6/7、seed0；24e cosine/ckpt1 不变，ep6 自动停；首 iter Doppler available `1.0`、action mean/max `0.0009/0.1258`、loss `5.2236`、grad `11.7239` | 待 ep1–6 Doppler stats/KL 诊断 | 主读数 ep4–6 n=3；不扩 24e，不包装成正式结果 |
 
-（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173、§175。）
+（后续每日继续按统一四件套续写；完整明细见 `docs/training_runs_full.md` §173、§175、§176。）
