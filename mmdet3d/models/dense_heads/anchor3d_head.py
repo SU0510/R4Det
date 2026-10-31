@@ -707,9 +707,18 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 'rssm_quality_context channel mismatch: '
                 f'{context.shape[1]} != {self.rssm_quality_channels}')
         if context.shape[-2:] != feat.shape[-2:]:
-            raise ValueError(
-                'rssm_quality_context spatial mismatch: '
-                f'{tuple(context.shape[-2:])} != {tuple(feat.shape[-2:])}')
+            # The detector transposes BEV from the fusion convention
+            # (H=216, W=248) to the anchor-head convention (H=248, W=216)
+            # after the RSSM forward. Accept only that exact canonical
+            # transpose; any other spatial mismatch still fails closed.
+            if (context.shape[-2] == feat.shape[-1]
+                    and context.shape[-1] == feat.shape[-2]):
+                context = context.transpose(-2, -1).contiguous()
+            else:
+                raise ValueError(
+                    'rssm_quality_context spatial mismatch: '
+                    f'{tuple(context.shape[-2:])} != '
+                    f'{tuple(feat.shape[-2:])}')
         context = context.detach().to(device=feat.device, dtype=feat.dtype)
         if self.rssm_quality_context_mode == 'zero':
             context = torch.zeros_like(context)

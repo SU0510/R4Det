@@ -64,6 +64,30 @@ def test_zero_init_rssm_residual_preserves_qonly_function():
     assert torch.equal(base._iou_preds[0], rssm._iou_preds[0])
 
 
+def test_fusion_to_head_transpose_is_canonical_and_context_stays_detached():
+    ModalityContext.clear()
+    head = make_head(
+        rssm_quality=True,
+        rssm_quality_channels=6,
+        rssm_quality_hidden_channels=8)
+    ctx = _context(h=2, w=3)
+    ModalityContext.set('rssm_quality_context', ctx)
+    feat = torch.randn(1, 4, 3, 2)
+    with torch.no_grad():
+        torch.nn.init.normal_(head.rssm_quality_proj[-1].weight, std=0.1)
+        torch.nn.init.normal_(head.rssm_quality_proj[-1].bias, std=0.1)
+    logits = head._quality_score_logits(feat)
+    expected = head.conv_iou(feat) + head.rssm_quality_proj(
+        ctx.detach().transpose(-2, -1).contiguous())
+    assert torch.allclose(logits, expected)
+    logits.sum().backward()
+    assert ctx.grad is None
+
+    ModalityContext.set('rssm_quality_context', torch.randn(1, 6, 2, 4))
+    with pytest.raises(ValueError, match='spatial mismatch'):
+        head._quality_score_logits(feat)
+
+
 def test_rssm_context_is_detached_but_projection_receives_gradient():
     ModalityContext.clear()
     head = make_head(
