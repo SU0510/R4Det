@@ -31510,3 +31510,127 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
   `data/`，配置解析相对路径时在初始化阶段失败。run script 现已自动创建
   `SNAP/data -> /home/lurui/workspace/R4Det/data`；首次失败目录保留为
   `*_bootstrap_missing_data_20261031`，未产生训练 checkpoint。
+
+
+## 180. KL-balanced PPR + next-frame predictor 12e：窗口 `38.2343`、峰值 `40.6411@ep4`，ep8/ep12 prior 仍低于 persistence，NOT RETAINED（2026-10-29→31，GPU4 单卡）
+
+### 180.1 问题、单变量与运行事实
+
+- **问题**：在 KL-only balanced PPR 基础上显式加入下一帧潜在特征预测，能否让
+  prior 从当前帧 `h_t` 中学到未来信息，并至少不破坏检测主任务。
+- **单变量**：相对 KL-only balanced PPR，只增加
+  `g([h_t, mu_p]) -> e_{t+1}` 与
+  `smooth_l1(e_hat, sg(e_{t+1}))`，`pred_weight=1.0`；PPR 读出、N4/BPTT1、
+  `beta_dyn=1.0`、`beta_rep=0.1`、per-cell free-bits=1.0、检测头和数据均不变。
+  未加入 observation dropping、JEPA、EMA target 或 multi-step rollout。
+- **预注册**：`docs/balanced_predictive_prior_readout_prereg_20261029.md`。
+- **work_dir**：
+  `/data/lurui/work_dirs/balanced_predictive_prior_readout_12e_screen_seed0_20261029`。
+- **config**：
+  `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_prior_readout_nextpred.py`，
+  SHA256 `17687a846423f77b4a99aa8bc0102da1050725530e6783ea218e239e878eaf0d`。
+- **运行**：GPU4 单卡，seed0，deterministic，anomaly off，bs2×GA2；
+  `2026-10-29T22:48:46Z → 2026-10-31T00:28:26Z`。runtime receipt
+  `status=completed / exit_code=0`；12/12 个 val 完成，每轮 81/81 项 AP 有限；
+  `epoch_1…12.pth` 全在盘，`latest.pth -> epoch_12.pth`。
+- **对照**：KL-only balanced PPR
+  `/data/lurui/work_dirs/balanced_prior_readout_12e_screen_seed0_20261028`；
+  同 GPU4 单卡、12e、seed0 协议。该臂与 PPR-only 的机制探针证据分别为
+  `docs/evidence/balanced_kl_ppr_prior_prediction_ep{8,12}_20261029.json` 与
+  `docs/evidence/balanced_kl_ppr_scale_attribution_ep{8,12}_20261029.json`。
+
+### 180.2 完整 Overall 曲线
+
+| epoch | 3D moderate | BEV moderate | 2D moderate |
+|---:|---:|---:|---:|
+| 1 | 31.8414 | 38.5579 | 40.1730 |
+| 2 | 33.1717 | 40.7672 | 42.5663 |
+| 3 | 33.1686 | 40.4562 | 40.5532 |
+| 4 | **40.6411** | **47.6584** | **48.4806** |
+| 5 | 38.0814 | 45.9412 | 48.0043 |
+| 6 | 37.6950 | 46.8579 | 48.0154 |
+| 7 | 36.3015 | 43.5413 | 45.9614 |
+| 8 | 39.2236 | 47.1488 | 48.0702 |
+| 9 | 39.3450 | 46.5463 | 47.3356 |
+| 10 | 37.5884 | 45.5236 | 47.2375 |
+| 11 | 37.3460 | 44.4058 | 46.3620 |
+| 12 | 37.6686 | 45.1259 | 46.7990 |
+
+- **区间均值（ep8–12，n=5）**：Overall 3D `38.2343`、BEV `45.7501`、2D `47.1609`。
+- **全轮峰值**：Overall 3D `40.6411@ep4`、BEV `47.6584@ep4`、2D `48.4806@ep4`。
+- **best saved**：`40.6411@ep4`（`epoch_4.pth`）；last 为 `37.6686@ep12`。
+- ep4 后没有稳定平台：ep5–7 连续回落至 `36.3015`，ep8–9 反弹至
+  `39.22/39.35`，ep10–12 又回到 `37.35–37.67`。不能以 ep4 峰值代表成熟性能。
+
+### 180.3 与 KL-only 的固定窗口对照
+
+| ep8–12 指标 | KL-only | + next-frame predictor | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 38.1337 | **38.2343** | **+0.1006** |
+| Overall BEV moderate | 44.8464 | 45.7501 | +0.9037 |
+| Overall 2D moderate | 45.0947 | 47.1609 | +2.0662 |
+| Car 3D strict | 50.2459 | 49.3863 | −0.8596 |
+| Truck 3D strict | 30.9053 | 27.7648 | −3.1405 |
+| Pedestrian 3D loose | 30.2140 | 30.8586 | +0.6446 |
+| Cyclist 3D loose | 41.1697 | 44.9274 | +3.7577 |
+
+- 五轮逐 epoch Overall Δ（predictive − KL-only）为
+  `+0.2963/+0.1037/+0.8314/−0.1094/−0.6190`，仅 3/5 为正，均值 `+0.1006`。
+- 全轮峰值 `39.2413@ep9 → 40.6411@ep4` 名义 `+1.3998`，但两臂峰值均在训练前段，
+  且 predictive 的 last `37.6686` 低于 KL-only `38.2876`（`−0.6190`）。
+- 相对 PPR-only 的 ep8–12 `38.4738`，本臂低 `−0.2395`；峰值低 `−1.0024`。
+  因而 next-frame predictor 没有在两个上游 PPR 对照上形成复现的 AP 增量。
+- 单卡 12e AP 只作同协议 screen 自比，不进入三卡 24e 主表，也不据此宣称正式方法收益。
+
+### 180.4 预注册 ep8/ep12 机制探针
+
+协议与 KL-only 一致：128 个 val sequences，calibration/evaluation `64/64` 互斥，
+spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
+
+| checkpoint | prior R² | rival R² | R² gap | calibrated gap | win | 裁决 |
+|---:|---:|---:|---:|---:|---:|---|
+| ep8 | 0.7023 | 0.7824 | **−0.0801** | −0.0833 | **0.3482** | `PRIOR_BELOW_PERSISTENCE` |
+| ep12 | 0.6997 | 0.7744 | **−0.0746** | −0.0736 | **0.3610** | `PRIOR_BELOW_PERSISTENCE` |
+
+- two-step 复核同样失败：ep8 gap `−0.0634`（win `0.3954`），ep12 gap `−0.0706`
+  （win `0.3976`）。
+- same-frame 仍判 `PRIOR_BEATS_PERSISTENCE`（ep8/ep12 win `0.7535/0.7535`），但 prior 与
+  目标共享 `h_t`，只能作 sanity，不能作为未来预测能力证据。
+- 尺度归因未触发振幅护栏：next-frame 主格 target specific variance 为
+  `0.0860/0.0697`，低于 KL-only 的 `0.1737/0.1437`，也低于 `2×N4=0.1152`。
+- 尺度归因后仍输：prior/rival raw RMSE ratio `1.1696/1.1536`，affine-calibrated
+  `1.1810/1.1568`，channel-macro normalized `1.1661/1.1504`；不是纯 latent 振幅伪影。
+- 证据：
+  `docs/evidence/balanced_predictive_ppr_prior_prediction_ep8_20261031.json`、
+  `docs/evidence/balanced_predictive_ppr_prior_prediction_ep12_20261031.json`、
+  `docs/evidence/balanced_predictive_ppr_scale_attribution_ep8_20261031.json`、
+  `docs/evidence/balanced_predictive_ppr_scale_attribution_ep12_20261031.json`。
+
+### 180.5 训练动力学与机制归因
+
+- predictor 的 epoch-end `stat_pred_loss` 从 ep1 `0.0565` 降到 ep4 `0.0033`，
+  ep8–12 为 `0.0021/0.0023/0.0017/0.0020/0.0044`；说明该辅助损失确实被优化，
+  但低预测损失没有转化为 prior 对 `posterior_now` 的胜率。
+- PPR 残差 RMS 全程固定在 `0.0500`，raw projection RMS 从 `7.4992` 降到 `2.8002`；
+  readout ratio 从 `0.0684` 升到 `0.0807`，未出现读出塌缩或非有限值。
+- balanced KL effective 从 ep1 瞬态 `69.1378` 收敛到 ep12 `0.0142`；
+  clamped ratio 从 `0/0` 单调升到 `0.4302`，训练 loss/grad 全程有限。
+- **归因**：`g([h_t,mu_p])` 对平滑后的下一帧 `e_{t+1}` 可以降低训练目标，
+  但 prior 本身仍不如 persistence；这说明额外 predictor 学到的是目标空间中的
+  平滑/回归解，没有把未来信息写回 `mu_p`，也没有改变 prior 到 persistence 的排序。
+  在 PPR 读出固定 RMS 的情况下，AP 侧只留下早期峰值和类别重分配：
+  Truck `−3.1405`、Car `−0.8596` 被 Cyc `+3.7577`、Ped `+0.6446` 抵消，Overall 仅
+  `+0.1006`。
+
+### 180.6 裁决与下一步
+
+- **S0 / AP guard**：PASS。训练正常完成、预测项有限且非零、AP 峰值 `40.6411 >= 35.0`。
+- **M1**：FAIL。ep8 主判与 ep12 复核均为 `PRIOR_BELOW_PERSISTENCE`，two-step 不反转；
+  尺度归因未发现可救的振幅伪影。
+- **最终裁决：NOT RETAINED。** 不启动 24e，不扩 JEPA/multi-step，
+  不扫 `pred_weight` 网格；predictive PPR 线到此关闭。
+- 该臂相对 KL-only 的 AP 窗口差 `+0.1006` 远低于同协议可分辨量级，
+  只能作为“辅助预测可优化但不改善 prior 排序”的机制证据，不能写方法收益。
+- 下一步按 §179 的唯一稳定正信号走：冻结共享 detector，只在候选 quality 读出中
+  接入 RSSM `h/z`，并保持所有共享特征停止梯度；同框 Q-only `+0.6630`
+  是三 producer 控制臂。

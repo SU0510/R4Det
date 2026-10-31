@@ -118,6 +118,18 @@
   `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，记录 §178。
   **策略闸门**：暂停继续在共享主干上叠新模块。下一步优先把唯一双 seed 稳定的正信号
   `Q-only` 从单 producer 验证到 seed0/1/2 三个 frozen producer，再决定是否升级正式方法。
+
+- **GPU4：KL-balanced PPR + next-frame predictor 12e 已完成，M1 FAIL / NOT RETAINED（2026-10-31）**：
+  `2026-10-29T22:48:46Z → 2026-10-31T00:28:26Z`，runtime `completed / exit 0`，
+  12/12 val 与每轮 81/81 AP 有限。ep8–12 Overall 3D `38.2343`（KL-only `38.1337`，
+  Δ `+0.1006`，n=5），全轮峰值 `40.6411@ep4`，last `37.6686@ep12`。
+  ep8/ep12 next-frame 主判均 `PRIOR_BELOW_PERSISTENCE`：R² gap
+  `−0.0801/−0.0746`、win `0.3482/0.3610`；two-step 同为负。target variance
+  `0.0860/0.0697` 未触发振幅护栏，raw/calibrated/channel-macro RMSE ratio 仍为
+  `1.17/1.15` 一带。训练侧 `stat_pred_loss` 已降到 `0.0017–0.0044`，说明 predictor
+  能优化平滑目标，但没有把未来信息写回 prior。该线不扩 24e、不接 JEPA/multi-step，
+  完整记录 §180；证据 `docs/evidence/balanced_predictive_ppr_*_20261031.json`。
+
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
