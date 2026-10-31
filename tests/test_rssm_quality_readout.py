@@ -171,6 +171,53 @@ def test_context_modes_are_explicit_and_missing_context_fails_closed():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason='needs CUDA deform conv')
+def test_candidate_local_context_concatenates_detached_detector_feature():
+    ModalityContext.clear()
+    head = make_head(
+        rssm_quality=True,
+        rssm_quality_channels=6,
+        rssm_quality_hidden_channels=8,
+        rssm_quality_use_local_context=True).eval()
+    ctx = _context()
+    ModalityContext.set('rssm_quality_context', ctx)
+    feat = torch.randn(1, 4, 2, 3, requires_grad=True)
+    with torch.no_grad():
+        head.conv_iou.weight.zero_()
+        head.conv_iou.bias.zero_()
+        torch.nn.init.normal_(head.rssm_quality_proj[-1].weight, std=0.1)
+    logits = head._quality_score_logits(feat)
+    expected = head.conv_iou(feat) + head.rssm_quality_proj(
+        torch.cat((feat.detach(), ctx.detach()), dim=1))
+    assert torch.allclose(logits, expected)
+    logits.sum().backward()
+    assert feat.grad is None or torch.count_nonzero(feat.grad) == 0
+    assert ctx.grad is None
+    assert head.rssm_quality_proj[-1].weight.grad is not None
+
+
+def test_local_context_zero_mode_keeps_only_detector_feature_path():
+    ModalityContext.clear()
+    head = make_head(
+        rssm_quality=True,
+        rssm_quality_channels=6,
+        rssm_quality_hidden_channels=8,
+        rssm_quality_context_mode='zero',
+        rssm_quality_use_local_context=True).eval()
+    ctx = _context()
+    ModalityContext.set('rssm_quality_context', ctx)
+    feat = torch.randn(1, 4, 2, 3)
+    with torch.no_grad():
+        torch.nn.init.normal_(head.rssm_quality_proj[-1].weight, std=0.1)
+    logits = head._quality_score_logits(feat)
+    expected = head.conv_iou(feat) + head.rssm_quality_proj(
+        torch.cat((feat.detach(), torch.zeros_like(ctx.detach())), dim=1))
+    assert torch.allclose(logits, expected)
+
+    with pytest.raises(ValueError, match='requires rssm_quality'):
+        make_head(rssm_quality_use_local_context=True)
+
+
+
 def test_motion_aligned_publishes_detached_h_z_context():
     from mmdet3d.models.fusion_layers.rssm_fusion import MotionAlignedRSSMFusion
 

@@ -108,6 +108,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  rssm_quality_hidden_channels=64,
                  rssm_quality_context_mode='real',
                  rssm_quality_residual_bias=True,
+                 rssm_quality_use_local_context=False,
                  **kwargs):
         super().__init__(init_cfg=init_cfg)
         self.in_channels = in_channels
@@ -159,6 +160,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if not isinstance(rssm_quality_residual_bias, bool):
             raise ValueError('rssm_quality_residual_bias must be boolean')
         self.rssm_quality_residual_bias = rssm_quality_residual_bias
+        if not isinstance(rssm_quality_use_local_context, bool):
+            raise ValueError(
+                'rssm_quality_use_local_context must be boolean')
+        self.rssm_quality_use_local_context = (
+            rssm_quality_use_local_context)
         if self.rssm_quality:
             if (not self.use_iou_branch
                     or iou_target_type != 'aligned_iou3d'
@@ -174,6 +180,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     'real', 'zero', 'shift'):
                 raise ValueError(
                     'rssm_quality_context_mode must be real, zero, or shift')
+        elif self.rssm_quality_use_local_context:
+            raise ValueError(
+                'rssm_quality_use_local_context requires rssm_quality=True')
         if iou_target_type == 'aligned_iou3d':
             # New-mode checkpoints record actual exposure to the new target.
             # This counts supervised batches, NOT successful optimizer steps.
@@ -446,9 +455,12 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             self.conv_iou = nn.Conv2d(
                 self.feat_channels, self.quality_channels, 1)
             if self.rssm_quality:
+                residual_in_channels = self.rssm_quality_channels
+                if self.rssm_quality_use_local_context:
+                    residual_in_channels += self.feat_channels
                 self.rssm_quality_proj = nn.Sequential(
                     nn.Conv2d(
-                        self.rssm_quality_channels,
+                        residual_in_channels,
                         self.rssm_quality_hidden_channels,
                         1,
                         bias=False),
@@ -694,7 +706,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         The residual branch is zero-initialized, so ``rssm_quality=True``
         starts from the exact Q-only function. RSSM h/z never receive gradient
-        through this readout; only the projection and ``conv_iou`` train.
+        through this readout; only the projection and ``conv_iou`` train.  With
+        ``rssm_quality_use_local_context`` the candidate-local detector feature
+        is detached and concatenated before the zero-initialized residual; this
+        keeps the residual a candidate consumer rather than a global re-readout.
         """
         logits = self.conv_iou(feat)
         if not self.rssm_quality:
@@ -732,6 +747,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         elif self.rssm_quality_context_mode == 'shift':
             shifts = (context.shape[-2] // 2, context.shape[-1] // 2)
             context = torch.roll(context, shifts=shifts, dims=(-2, -1))
+        if self.rssm_quality_use_local_context:
+            context = torch.cat((feat.detach(), context), dim=1)
         return logits + self.rssm_quality_proj(context)
 
     def forward(self, feats, cls_logit_residual=None):
