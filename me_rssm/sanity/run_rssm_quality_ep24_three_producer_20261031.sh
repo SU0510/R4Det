@@ -2,7 +2,7 @@
 # Launch one frozen-producer detached-RSSM quality replication on an isolated GPU.
 set -euo pipefail
 
-SEED=${1:?usage: run_qonly_ep24_three_producer_20261031.sh <0|1|2> <gpu> <port> [--resume-from CKPT]}
+SEED=${1:?usage: run_rssm_quality_ep24_three_producer_20261031.sh <0|1|2> <gpu> <port> [--resume-from CKPT]}
 GPU=${2:?}
 PORT=${3:?}
 shift 3

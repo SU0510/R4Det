@@ -3,7 +3,7 @@
 # verify frozen non-Q tensors, then run Q-off/Q-on evaluation on the same GPU.
 set -uo pipefail
 
-SEED=${1:?usage: supervise_qonly_ep24_three_producer_20261031.sh <0|1|2>}
+SEED=${1:?usage: supervise_rssm_quality_ep24_three_producer_20261031.sh <0|1|2>}
 case "$SEED" in
   0) GPU=5; PORT=38731; PRODUCER=/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth ;;
   1) GPU=6; PORT=38732; PRODUCER=/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/epoch_24.pth ;;
@@ -16,7 +16,7 @@ SNAP=/data/lurui/source/r4det_rssm_quality_ep24_three_20261031
 BASE=/data/lurui/work_dirs/rssm_quality_ep24_threeproducer
 WD=${BASE}_seed${SEED}_20261031
 EVAL=${BASE}_seed${SEED}_eval_20261031
-RUN=$ROOT/me_rssm/sanity/run_qonly_ep24_three_producer_20261031.sh
+RUN=$ROOT/me_rssm/sanity/run_rssm_quality_ep24_three_producer_20261031.sh
 CFG_REL=configs/r4det/TJ4D-R4Det_rssm_quality_n3_bptt0_ep24_producer_seed${SEED}_4e_20261031.py
 CFG=$SNAP/$CFG_REL
 PY=/home/lurui/envs/miniforge3/envs/r4det/bin/python
