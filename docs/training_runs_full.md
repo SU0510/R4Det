@@ -84,8 +84,10 @@ ep12–16 `38.1499`，对 seed0 `−0.3954`、对三 seed 均值 `+0.2905`，候
 预测线 MO-1 为 UNRESOLVED；PPR-only 12e 的 ep8/ep12 prior 均低于 persistence（§172）。
 Doppler 6e early signal 的 ep6→24e confirmation 已在 ep18 FAIL STOP：Overall
 `−1.3923/−2.0756`，Cyc 三口径同步下降约 5.5–6.2 AP，判 **NOT RETAINED**（§178）。
-下一步暂停共享主干模块搜索：先把双 seed 稳定的 Q-only 读出扩到 seed0/1/2 三个 frozen
-producer；过门后才预注册 detached RSSM-latent candidate quality 读出。
+Q-only ep24 三 producer 复验已完成并判 **GO**：Overall 3D Δ
+`+0.5933/+0.4698/+0.9258`（均值 `+0.6630`，3/3 正），BEV 也 3/3 正；1,125 个非 Q tensor
+全部逐 tensor 不变。81 项均值 `35正/46负`，收益集中于 Truck/Car strict，不是全指标胜利（§179）。
+下一步预注册 detached RSSM-latent candidate-quality 读出，以该 Q-only 为控制。
 
 
 ## 分阶段目录（逐节导航）
@@ -31407,7 +31409,7 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
 - **证据**：`docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，含 81 项
   AP 窗口、完整 headline 曲线、action/KL/recon/grad 动力学与 checkpoint SHA256。
 
-## 179. Q-only ep24 three-producer replication：三卡并行启动（2026-10-30/31，运行中）
+## 179. Q-only ep24 three-producer replication：三 producer Overall 3D 全部为正，均值 +0.6630，GO（2026-10-30/31，GPU5/6/7）
 
 ### 179.1 问题与预注册
 
@@ -31461,6 +31463,50 @@ Cyc 在 3D、BEV、2D 三处同时下降约 5.5–6.2 AP，幅度几乎一致。
 - **CONDITIONAL**：均值为正但 `<+0.20`，或仅一个 producer 在 `[-0.20,0)`；只做归因，
   不扩 seed。
 - **FAIL**：三 seed 均值 `<=0`、任一 producer `<−0.20`、保护门击穿或参数/数值契约失败。
-- 每个 run 自动落盘 `summary.json`，包含 headline、全部 81 项 Q-off/Q-on/Δ；
-  结束后汇总三 producer 等权均值、最小/最大值与同号数量。
-- 当前尚无 ep4/Q-off/Q-on 结果，不提前写方法结论。
+### 179.4 最终结果与 GO 裁决
+
+三个 run 均为 `status=completed / exit_code=0 / detect_anomaly_effective=false`：
+
+| producer seed | train finished | Q-off→Q-on Overall 3D Δ | Overall BEV Δ | Overall 2D Δ |
+|---:|---|---:|---:|---:|
+| 0 | `2026-10-30T22:11:55Z` | **+0.5933** | +0.6794 | +0.1793 |
+| 1 | `2026-10-30T22:04:55Z` | **+0.4698** | +0.2699 | −0.0599 |
+| 2 | `2026-10-30T22:05:58Z` | **+0.9258** | +0.7710 | −0.0386 |
+| **mean** |  | **+0.6630** | **+0.5734** | **+0.0269** |
+
+| 类别 3D moderate strict Δ | seed0 | seed1 | seed2 | mean | 正项 |
+|---|---:|---:|---:|---:|---:|
+| Car | +0.7874 | −0.4564 | +1.1101 | **+0.4804** | 2/3 |
+| Truck | +1.8472 | +2.5891 | +2.7373 | **+2.3912** | 3/3 |
+| Pedestrian | −0.0011 | +0.0107 | +0.0143 | +0.0080 | 2/3 |
+| Cyclist | −0.0427 | −0.0514 | −0.0295 | −0.0412 | 0/3 |
+
+- **GO**：Overall 3D 三 seed 全部 `>=0`，均值 `+0.6630 >= +0.20`；
+  Ped/Cyc 最小 Δ 分别为 `−0.0011/−0.0514`，未破 `−0.50`；Overall 2D 最小
+  `−0.0599`，未破 `−0.50`。
+- **参数隔离**：seed0/1/2 分别有 1,125 个共同非 Q tensor，changed 均为 0；
+  只改变 `conv_iou.weight/bias` 与 `_iou3d_supervised_batches` 状态。
+- **不是全指标胜利**：81 项按三 seed 等权均值为 `35 正 / 46 负`，mean Δ `+0.2130`；
+  Car 2D `0/6` 正、Car BEV/3D loose 多为负。收益主要是 Truck strict 和 Car strict 3D；
+  必须同时报告这种阈值与类别非均匀性。
+- **81 项扩展按 producer**：seed0 `33正/48负`、seed1 `25正/56负`、seed2 `36正/45负`。
+
+### 179.5 解释、边界与下一步
+
+- **这是目前唯一跨 producer seed 稳定为正的检测端机制**：Overall 3D/BEV 均 3/3 正；
+  相比 Doppler 全模型续训 `−2.0756` 和完整 Q integration `−0.3954`，说明“冻结共享表示、
+  只训练候选 quality 读出”是关键隔离条件。
+- **有效性来自同框 pre-topK/NMS 重排**：Q-off/Q-on 使用同一 Q checkpoint，Q-off 不执行
+  quality fusion；唯一变化是融合分，因而不是重新训练 backbone 或框回归的结果。
+- **不能外推为独立 test 或大胜**：评估仍是训练期使用过的 2,040 帧 val split；
+  Overall 3D 均值 `+0.6630`，不是“大幅提升”；Car 2D/loose 几何和 46/81 均值回退必须在论文报告。
+- **下一步**：预注册“RSSM latent + candidate quality”隔离读出。候选输入加入 RSSM `h/z`，
+  共享 detector 全部停止梯度，只训练小读出器；同框 Q-only `+0.6630` 为控制。新臂必须在
+  三 producer 上超过该控制并守住 Ped/Cyc/2D，才允许进入论文主方法。
+- **证据**：`docs/evidence/qonly_ep24_three_producer_20261031.json`，包含三 run config/
+  checkpoint/eval SHA256、runtime receipt、全部 81 项逐 producer 与均值、GO 检查。
+- **data symlink 根因**：`/data/lurui/source/...` 是 git worktree，只包含 tracked 源码；
+  workspace 的 `data/TJ4D -> /data/TJ4D` 是未纳入 git 的本地软链接，因此新 worktree 没有
+  `data/`，配置解析相对路径时在初始化阶段失败。run script 现已自动创建
+  `SNAP/data -> /home/lurui/workspace/R4Det/data`；首次失败目录保留为
+  `*_bootstrap_missing_data_20261031`，未产生训练 checkpoint。

@@ -385,16 +385,16 @@
   `−5.7783/−6.2032`、Cyc 2D `−5.4705/−5.7645`，说明不是单纯 3D 回归；81 项 AP
   `30正/51负`、`27正/54负`。峰值 `40.7693@ep9` 低于 baseline `42.1409@ep9`。
   证据 `docs/evidence/doppler_action_resume24e_ep18_fail_20261030.json`，记录 §178。
-- [x] **Q-only 三 producer 复验已预注册并启动（§179）**：为严格同轮，seed0/1/2 统一固定
-  final `epoch_24.pth`（seed1/2 的 ep18 已被 checkpoint 清理删除，不能混用 ep18/ep24）。
-  源码 snapshot `/data/lurui/source/r4det_qonly_ep24_three_20261031`，commit `d20468a`；
-  Q 训练 seed 固定为 0、4e cosine、只训练 `conv_iou`。GPU5/6/7 各一个 run，`17:23Z` 起跑，
-  首轮均已进入 `Epoch [1][150/5706]`，loss/grad 有限。watchdog 每 5 分钟续跑看护，
-  训练完成后自动做 Q-off/Q-on 并写 81 项 summary。
-  预注册 `docs/qonly_ep24_three_producer_prereg_20261031.md`，记录 §179。
-- [ ] **隔离读出后续（Q-only 过门后才启动）**：三 producer 门要求 Overall 3D 均 `>=0`、
-  均值 `>=+0.20`、Ped/Cyc 与 2D 不破保护线。通过后再预注册“RSSM latent + candidate
-  quality，仅训练读出器/共享主干停止梯度”的机制升级；过门前不启动新的共享主干训练。
+- [x] **Q-only ep24 三 producer 复验完成：GO（§179）**：GPU5/6/7 三 run 均正常 exit 0，
+  Q 训练 seed 固定 0、4e cosine；三个 checkpoint 的 1,125 个共同非 Q tensor 全部与
+  producer 逐 tensor bit-identical。Overall 3D moderate Δ `+0.5933/+0.4698/+0.9258`，
+  **均值 `+0.6630`，3/3 为正**；Overall BEV `+0.5734` 也为 3/3 正。Truck strict
+  `+2.3912`（3/3 正），Car strict `+0.4804`（2/3 正，seed1 `−0.4564`）；Ped `+0.0080`、
+  Cyc strict `−0.0412`，保护门 PASS。81 项按三 seed 均值 `35正/46负`，Car loose/2D 有回退，
+  不能写成全指标胜利。证据 `docs/evidence/qonly_ep24_three_producer_20261031.json`。
+- [ ] **下一项：RSSM candidate-quality 隔离读出（Q-only control 已建立）**：预注册
+  “RSSM latent + candidate quality，仅训练读出器/共享主干停止梯度”，以同框 Q-only 为控制；
+  必须超过 Q-only 的 `+0.6630` 三 producer 均值并守住 Ped/Cyc/2D，才进入论文主方法。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 
@@ -679,6 +679,12 @@
 
 ## 已完成
 
+- [x] **2026-10-31：Q-only ep24 三 producer 复验 GO（§179）**：Overall 3D moderate Δ
+  `+0.5933/+0.4698/+0.9258`，均值 `+0.6630`、3/3 正；Overall BEV 均值 `+0.5734`、
+  3/3 正。Truck strict 均值为 `+2.3912`，Car `+0.4804`（seed1 `−0.4564`）；
+  Ped `+0.0080`、Cyc strict `−0.0412`，保护门 PASS。三个 checkpoint 的 1,125 个非 Q
+  tensor 全部 bit-identical；81 项按 seed 均值 `35正/46负`，不称全指标胜利。证据
+  `docs/evidence/qonly_ep24_three_producer_20261031.json`。
 - [x] **2026-10-30：Doppler ep6→24e confirmation 在 ep18 FAIL STOP（§178）**：ep12–16
   Overall `38.5453→37.1530`（`−1.3923`），ep12–18 `39.2083→37.1328`（`−2.0756`）；
   Cyc loose `−5.6568/−6.0669`，且 Cyc BEV/2D 同幅恶化；峰值 `40.7693@ep9 < 42.1409@ep9`。
