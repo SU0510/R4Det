@@ -31723,3 +31723,53 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   4e 不存在默认 ep12–16 窗口，训练曲线摘要须显式写实际 ep1–4 跨度。
 - 训练结束后由 watchdog 自动评估；本记录将在 verdict 产生后补充结果并更新
   `docs/todo.md` 的结果 gate，不以启动状态替代结算。
+
+## 182. A-4 oracle future posterior ceiling：弱正信号，只授权 12e 机制筛选（2026-10-31）
+
+### 182.1 问题与协议
+
+- **问题**：如果当前帧检测器能在不改变当前 BEV 特征和 GT 的前提下看到一部分
+  `t+1` posterior，AP 是否还有可利用的未来信息上界？
+- **性质**：只读、不可部署的反事实探针。它不是 predictor，也不是模型性能；
+  未来帧只用于构造 oracle latent，当前帧检测头和 GT 保持完全不变。
+- **checkpoint**：matched N3/BPTT0
+  `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth`。
+- **干预**：按逆序重放 val，缓存紧邻下一帧的 `z_{t+1}`，执行
+  `z_oracle = z_t + alpha * (z_{t+1} - z_t)`，再走原 `output_proj(z)`。
+- **配对**：2040 个 val 样本中 2029 个 `image_idx` 连续，配对率
+  `99.4608%`；非连续边界回退到 deployed `z_t`。
+- **完整性**：所有 arm 完成后 model state SHA 与运行前一致，无参数或 buffer 更新。
+- **绝对 AP 口径**：冻结源码回放的 reference Overall 3D moderate 为 `39.0068`；
+  训练日志中的 `41.39` 不能被拿来和本探针混算，本探针只使用 paired delta。
+
+### 182.2 alpha sweep
+
+| alpha | Overall 3D Δ | Car strict Δ | Truck strict Δ | Ped loose Δ | Cyc loose Δ | oracle feature Δ RMS |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1.00 | **−14.4487** | −17.5984 | −10.4688 | −11.9911 | −17.7365 | 0.12748 |
+| 0.50 | +0.0045 | −0.9861 | +1.2803 | +0.1140 | −0.3902 | 0.06374 |
+| 0.30 | +0.7128 | +1.0355 | +1.1027 | +0.7586 | −0.0454 | 0.03824 |
+| **0.25** | **+0.7605** | **+1.3383** | +0.8168 | +0.8761 | +0.0110 | 0.03187 |
+| 0.20 | +0.4229 | +1.0653 | +0.4013 | +0.2002 | +0.0248 | 0.02550 |
+
+- `alpha=1.0` 直接替换当前 posterior 会灾难性下降，说明未来 latent 不能原样替换；
+  信息存在于少量 `(z_{t+1}-z_t)` 增量中。
+- 在本次已测网格中 `alpha=0.25` 最高：Overall 3D `+0.7605`，Car/Truck/Ped
+  同向为正，Cyc 基本持平 `+0.0110`。这是 oracle 上界探针，不是可部署收益。
+- `alpha=0.25` 在冻结源码 `b403963` 下逐位复现同一结果；该探针不使用训练曲线，
+  因而本节没有区间均值、全轮峰值或 best saved 的适用对象。
+
+### 182.3 裁决与边界
+
+- **门控**：高于 cheap gate `+0.30`，低于 strong gate `+1.5`，判
+  **WEAK_POSITIVE**。
+- **允许**：只授权一次 12e、单变量的可部署 residual-predictor 机制筛选。
+- **禁止**：不据此启动 24e；不再扫 `pred_weight`；不回到全局绝对
+  `e_{t+1}` prediction、JEPA 或 multi-step。
+- **下一步的严格改法**：预测 `Delta z_{t+1}=z_{t+1}-z_t`，把固定
+  `alpha=0.25` 的预测增量送入检测 readout；目标 stop-gradient，零初始化末层，
+  序列边界清空 buffer。若机制门不过，停止该预测方向，转 next-frame foreground
+  mask，而不是改权重继续拟合同一失败因果链。
+
+证据：`docs/evidence/a4_oracle_future_ep18_seed0_20261031.json`；原始产物位于
+`/data/lurui/work_dirs/oracle_future_a4_*_seed0_20261031`。
