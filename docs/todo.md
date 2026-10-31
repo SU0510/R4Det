@@ -32,7 +32,7 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-10-29 UTC 更新）
+## 近期运行状态（2026-10-31 UTC 更新）
 
 - **GPU4：旧 PPR 12e 已完成，ep8/ep12 机制门均为负（2026-10-28）**：
   `next_frame/frame2` raw specific RMSE ratio `1.12330`（95% CI `[1.10850, 1.12361, 1.14168]`），
@@ -138,6 +138,12 @@
   才值得接检测。报告 `docs/next_step_potential_investigation_20261031.md`。
   下一步只允许先写 **F1 = Q-only + detached h/z candidate quality** 的 mini 预注册，
   不启动全局 RSSM 或新的端到端 24e。
+- **GPU5/6/7：detached RSSM candidate-quality 4e 三 producer 运行中（2026-10-31T02:42Z 启动）**：
+  三个 producer 分别固定 seed0/1/2 的 `epoch_24.pth`，Q 训练 seed=0；只训练
+  `conv_iou` 与 `rssm_quality_proj` 共 48,224 参数，RSSM `h/z` context 强制 detach。
+  启动首轮已到 `Epoch [1][200/5706]`，loss/grad finite，GPU5/6/7 各约 5.2 GiB。
+  预注册 `docs/rssm_quality_readout_prereg_20261031.md`，启动记录 §181；cron 每 5 分钟
+  续跑并在训练完成后自动执行 qoff/zero/shift/real 四路评估。
 
 
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
@@ -414,9 +420,16 @@
   `+2.3912`（3/3 正），Car strict `+0.4804`（2/3 正，seed1 `−0.4564`）；Ped `+0.0080`、
   Cyc strict `−0.0412`，保护门 PASS。81 项按三 seed 均值 `35正/46负`，Car loose/2D 有回退，
   不能写成全指标胜利。证据 `docs/evidence/qonly_ep24_three_producer_20261031.json`。
-- [ ] **下一项：RSSM candidate-quality 隔离读出（Q-only control 已建立）**：预注册
-  “RSSM latent + candidate quality，仅训练读出器/共享主干停止梯度”，以同框 Q-only 为控制；
-  必须超过 Q-only 的 `+0.6630` 三 producer 均值并守住 Ped/Cyc/2D，才进入论文主方法。
+- [x] **RSSM candidate-quality 预注册与三 producer 启动（2026-10-31，§181）**：
+  `docs/rssm_quality_readout_prereg_20261031.md` 已在开跑前冻结；源码 `e8849c9`，
+  GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
+  fusion `(216,248)` 与 head `(248,216)` 的规范转置缺失而快速失败；修复只接受这一种
+  精确转置、其他空间错配继续 fail closed，定向测试 `5 passed`，失败目录已归档。
+- [ ] **RSSM candidate-quality 结果 gate（三 producer 4e + 四路部署读数）**：训练完成后
+  对同一 ep4 checkpoint 自动比较 qoff / zero / shift / real；`real−zero` Overall 3D
+  三 seed 均值须 `>=+0.10` 且至少 2/3 正，`real−shift >=+0.05` 且至少 2/3 正，
+  Ped/Cyc/2D 保护门与冻结 tensor 逐位一致门均须 PASS。只有再满足 `real−qoff`
+  三 seed 均值超过 Q-only `+0.6630` 且 3/3 非负，才可升级论文主方法。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

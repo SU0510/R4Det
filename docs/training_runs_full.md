@@ -31634,3 +31634,92 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
 - 下一步按 §179 的唯一稳定正信号走：冻结共享 detector，只在候选 quality 读出中
   接入 RSSM `h/z`，并保持所有共享特征停止梯度；同框 Q-only `+0.6630`
   是三 producer 控制臂。
+
+
+## 181. Detached RSSM-context candidate-quality readout：三 frozen producer 4e 已启动（2026-10-31，GPU5/6/7，运行中）
+
+### 181.1 问题与唯一增量
+
+- **问题**：在 §179 已通过的 Q-only 同框重排之上，额外读取 RSSM 当前帧的
+  `h_t/z_t`，能否提高候选 quality，而不是通过重新训练 detector 获得 AP 变化？
+- **唯一机制增量**：`MotionAlignedRSSMFusion` 发布
+  `cat([h_t.detach(), z_t.detach()])`；`Anchor3DHead` 新增
+  `rssm_quality_proj: 512→64→48`，其最后 1×1 conv zero-init，并把投影残差加到
+  `conv_iou` logits。RSSM context 和全部共享 producer 均不接收该读出器的梯度。
+- **控制关系**：原 Q-only `conv_iou: 256→48`、per-class aligned rotated-3D IoU
+  监督、Car/Truck quality fusion、producer checkpoint 和数据均保持不变。零初始化时
+  real context 与 Q-only 函数严格一致。
+
+### 181.2 冻结配方与源码事实
+
+- **预注册**：`docs/rssm_quality_readout_prereg_20261031.md`，在正式启动前冻结；
+  不根据 AP 结果回调 hidden size、context mode、学习率或 epoch。
+- **源码快照**：`/data/lurui/source/r4det_rssm_quality_ep24_three_20261031`；
+  三个 run 的 manifest 均为 commit `e8849c96ba0903fbf189e45ea5846d0d730230c7`、
+  tree `eb062854a2471cbb12690e5638ac2a864b2ba1a5`。
+- **producer**：
+  - seed0：`fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth`；
+  - seed1：`fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/epoch_24.pth`；
+  - seed2：`fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/epoch_24.pth`。
+- **训练预算**：Q 训练 seed 固定 0，4e cosine，DDP world size 1，deterministic，
+  anomaly off；GPU 映射 seed0→5、seed1→6、seed2→7。可训练参数共 48,224：
+  `conv_iou.weight/bias` 12,336、`rssm_quality_proj.0.weight` 32,768、
+  `rssm_quality_proj.2.weight/bias` 3,120；其余参数 `requires_grad=False`。
+- **config SHA256**：seed0 `058c3fee462fade386d2cd5b1783ea71aedf26f484132f910be14ad751336203`，
+  seed1 `d2481fdf44248381ea4ddd9a801f66525f8cd4201b2fc5fc345db3610cc9fd25`，
+  seed2 `4def9010b9365226956c934c04b51e51125b3efb7fa4a0afe91e144a8366b694`。
+- **四路部署读数**：同一 ep4 checkpoint 依次评估
+  `qoff`（关闭 Q fusion）、`zero`（零 context）、`shift`（半图 roll 空间控制）、
+  `real`（真实 detached `h/z`）。主机制比较 `real−zero`，空间控制
+  `real−shift`，总收益 `real−qoff`。
+
+### 181.3 首次启动失败与修复
+
+- **首轮现象**：三个 run 在 ep1 前均快速失败，GPU5/6/7 回到空闲；日志报
+  `rssm_quality_context spatial mismatch: (216, 248) != (248, 216)`。
+- **根因**：RSSM fusion 在 BEV `(H=216,W=248)` 约定下发布 context，
+  detector 随后把特征转置为 anchor-head `(H=248,W=216)` 约定；读出器最初只接受
+  完全相同的空间尺寸，遗漏了这条既有的规范转置。
+- **修复**：`_quality_score_logits` 现在只接受 `context` 与 `feat` 的**精确互换**
+  并执行一次 transpose；其他任何空间错配仍 fail closed。新增生产方向转置、
+  context detach、非工业尺寸拒绝的定向测试。
+- **验证与归档**：`tests/test_rssm_quality_readout.py` **5 passed**；
+  `git diff --check` PASS；修复 commit `e8849c9`。修复前四个失败尝试保留在
+  `rssm_quality_ep24_threeproducer_seed{0,1,2}_spatial_mismatch_20261031`，
+  未产生 checkpoint，也未覆盖 Q-only 结果。
+- **重启**：快照同步到 `e8849c9` 后于 `2026-10-31T02:42Z` 重新启动三个
+  supervisor；旧目录未混入新 run。
+
+### 181.4 启动健康事实与自动监督
+
+- 三个 runtime receipt 均为 `status=running`、`detect_anomaly_effective=false`；
+  launch manifest 的 source commit/tree、config SHA256、producer checkpoint SHA256
+  均已写入各自 work_dir。
+- 手动 watch 在 `2026-10-31T02:44:59Z` 记录三个 seed 均为
+  `supervisor_alive`、`Epoch [1][200/5706]`；GPU5/6/7 各约 5,284 MiB，
+  loss/grad 有限，训练速度约 0.64 s/iter（不含启动预热）。
+- 已安装每 5 分钟 cron：
+  `me_rssm/sanity/watch_rssm_quality_ep24_three_producer_20261031.sh`。
+  watchdog 会在训练死亡时续跑，在 NaN/OOM/Traceback 或 30 分钟无日志时终止，
+  训练完成后先做非 Q tensor bit-equivalence 检查，再串行执行四路评估并生成
+  `/data/lurui/work_dirs/rssm_quality_ep24_threeproducer_verdict.{json,md}`。
+
+### 181.5 预注册门控
+
+- **MECHANISM_GO**：`real−zero` Overall 3D 三 seed 均值 `>= +0.10` 且至少 2/3 正；
+  `real−shift >= +0.05` 且至少 2/3 正；Ped/Cyc strict 与 Overall 2D 保护门 PASS；
+  1,125 个非 Q tensor 全部 bit-identical；81 项均有限。
+- **METHOD_GO**：在 MECHANISM_GO 上，`real−qoff` Overall 3D 均值
+  `>= Q-only +0.6630`，且 3/3 producer 均 `>= 0`。
+- **PARTIAL / FAIL**：机制增量不足或方向混合为 PARTIAL；`real−zero <= 0`、
+  保护门击穿、冻结 tensor 漂移或数值失败为 FAIL。不得用同一 val split 冒充 test。
+
+### 181.6 当前结算状态（待完成）
+
+- 目前仅有训练启动与首轮健康事实，**不是最终结果**；还没有任何四路 AP 或
+  `real−zero` 读数，不能提前宣称机制有效。
+- 完成时必须补齐三 seed 的逐 epoch 训练曲线、实际跨度均值与样本数、
+  全轮峰值+epoch、best saved、四路评估的 81 项逐类别 AP、冻结判据和最终裁决；
+  4e 不存在默认 ep12–16 窗口，训练曲线摘要须显式写实际 ep1–4 跨度。
+- 训练结束后由 watchdog 自动评估；本记录将在 verdict 产生后补充结果并更新
+  `docs/todo.md` 的结果 gate，不以启动状态替代结算。
