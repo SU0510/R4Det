@@ -1,0 +1,20 @@
+_base_ = './TJ4D-R4Det_quality_head_qonly_n3_bptt0_ep24_producer_seed0_4e_20261031.py'
+
+# Two-stage additive readout: freeze the full Q-only checkpoint (including
+# conv_iou), then train only a zero-initialized, bias-free RSSM residual.
+# The source checkpoint is the matched Q-only readout, not the raw producer.
+load_from = (
+    '/data/lurui/work_dirs/'
+    'qonly_ep24_threeproducer_seed0_20261031/'
+    'epoch_4.pth')
+
+model = dict(
+    quality_head_only=True,
+    quality_trainable_prefixes=('pts_bbox_head.rssm_quality_proj',),
+    temporal_fusion=dict(publish_quality_context=True),
+    pts_bbox_head=dict(
+        rssm_quality=True,
+        rssm_quality_channels=512,
+        rssm_quality_hidden_channels=64,
+        rssm_quality_context_mode='real',
+        rssm_quality_residual_bias=False))

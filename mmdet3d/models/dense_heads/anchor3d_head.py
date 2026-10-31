@@ -107,6 +107,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  rssm_quality_channels=512,
                  rssm_quality_hidden_channels=64,
                  rssm_quality_context_mode='real',
+                 rssm_quality_residual_bias=True,
                  **kwargs):
         super().__init__(init_cfg=init_cfg)
         self.in_channels = in_channels
@@ -155,6 +156,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         self.rssm_quality_hidden_channels = int(
             rssm_quality_hidden_channels)
         self.rssm_quality_context_mode = rssm_quality_context_mode
+        if not isinstance(rssm_quality_residual_bias, bool):
+            raise ValueError('rssm_quality_residual_bias must be boolean')
+        self.rssm_quality_residual_bias = rssm_quality_residual_bias
         if self.rssm_quality:
             if (not self.use_iou_branch
                     or iou_target_type != 'aligned_iou3d'
@@ -452,10 +456,12 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     nn.Conv2d(
                         self.rssm_quality_hidden_channels,
                         self.quality_channels,
-                        1),
+                        1,
+                        bias=self.rssm_quality_residual_bias),
                 )
                 nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
-                nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
+                if self.rssm_quality_proj[-1].bias is not None:
+                    nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
         # --- Truck-specific regression branches ---
         # Both branches only touch Truck anchor channels in the bbox output.
@@ -593,7 +599,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             nn.init.constant_(self.ocgr_conv[-1].bias, 0.0)
         if self.rssm_quality:
             nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
-            nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
+            if self.rssm_quality_proj[-1].bias is not None:
+                nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
     def forward_single(self, x, cls_logit_residual=None):
         """Forward function on a single-scale feature map.

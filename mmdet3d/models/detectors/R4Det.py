@@ -441,6 +441,7 @@ class R4Det(MVXFasterRCNN):
                  rssm_bptt_steps=1,
                  dense_head_only=False,
                  quality_head_only=False,
+                 quality_trainable_prefixes=None,
                  ped_stage1=False,
                  ped_stage2_dim=False,
                  ped_stage2_delta=False,
@@ -526,6 +527,23 @@ class R4Det(MVXFasterRCNN):
             raise ValueError('dense_head_only and quality_head_only are exclusive')
         self.dense_head_only = dense_head_only
         self.quality_head_only = quality_head_only
+        explicit_quality_prefixes = quality_trainable_prefixes is not None
+        if quality_trainable_prefixes is None:
+            quality_trainable_prefixes = (
+                'pts_bbox_head.conv_iou',
+                'pts_bbox_head.rssm_quality_proj')
+        elif isinstance(quality_trainable_prefixes, str):
+            quality_trainable_prefixes = (quality_trainable_prefixes, )
+        quality_trainable_prefixes = tuple(quality_trainable_prefixes)
+        if (not quality_trainable_prefixes
+                or any(not isinstance(prefix, str) or not prefix
+                       for prefix in quality_trainable_prefixes)):
+            raise ValueError(
+                'quality_trainable_prefixes must be a non-empty sequence '
+                'of non-empty module prefixes')
+        self.quality_trainable_prefixes = quality_trainable_prefixes
+        self._quality_trainable_prefixes_explicit = (
+            explicit_quality_prefixes)
         self.ped_stage1 = ped_stage1
         self.ped_stage2_dim = ped_stage2_dim
         self.ped_stage2_delta = ped_stage2_delta
@@ -875,17 +893,27 @@ class R4Det(MVXFasterRCNN):
         """Freeze every parameter except the quality readout subtree.
 
         Quality screening must not alter boxes, labels, class scores, or any
-        producer feature. Trainable prefixes are the local Q convolution and
-        the optional detached-RSSM projection; all other modules stay in eval
-        mode.
+        producer feature. Trainable prefixes default to the local Q convolution
+        plus the optional detached-RSSM projection, and can be restricted by
+        ``quality_trainable_prefixes`` for a frozen-Q-only additive screen; all
+        other modules stay in eval mode.
         """
-        trainable_prefixes = (
-            'pts_bbox_head.conv_iou',
-            'pts_bbox_head.rssm_quality_proj')
+        trainable_prefixes = getattr(
+            self, 'quality_trainable_prefixes',
+            ('pts_bbox_head.conv_iou',
+             'pts_bbox_head.rssm_quality_proj'))
+        prefix_hits = set()
         for name, param in self.named_parameters():
-            param.requires_grad = any(
-                name == prefix or name.startswith(prefix + '.')
-                for prefix in trainable_prefixes)
+            hits = [prefix for prefix in trainable_prefixes
+                    if name == prefix or name.startswith(prefix + '.')]
+            prefix_hits.update(hits)
+            param.requires_grad = bool(hits)
+        missing = set(trainable_prefixes) - prefix_hits
+        if missing and getattr(
+                self, '_quality_trainable_prefixes_explicit', False):
+            raise ValueError(
+                'quality trainable prefixes matched no parameters: '
+                f'{sorted(missing)}')
 
         self._frozen_eval_modules = []
         for name, module in self.named_modules():

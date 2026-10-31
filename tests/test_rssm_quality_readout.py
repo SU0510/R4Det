@@ -64,6 +64,32 @@ def test_zero_init_rssm_residual_preserves_qonly_function():
     assert torch.equal(base._iou_preds[0], rssm._iou_preds[0])
 
 
+def test_bias_free_residual_makes_zero_context_exact_qonly():
+    ModalityContext.clear()
+    base = make_head().eval()
+    head = make_head(
+        rssm_quality=True,
+        rssm_quality_channels=6,
+        rssm_quality_hidden_channels=8,
+        rssm_quality_context_mode='zero',
+        rssm_quality_residual_bias=False).eval()
+    head.conv_iou.load_state_dict(base.conv_iou.state_dict())
+    assert head.rssm_quality_proj[-1].bias is None
+    with torch.no_grad():
+        torch.nn.init.normal_(head.rssm_quality_proj[-1].weight, std=0.1)
+    feat = torch.randn(1, 4, 2, 3)
+    ModalityContext.set('rssm_quality_context', _context())
+    base([feat])
+    head([feat])
+    assert torch.equal(base._iou_preds[0], head._iou_preds[0])
+
+    with pytest.raises(ValueError, match='residual_bias'):
+        make_head(
+            rssm_quality=True,
+            rssm_quality_channels=6,
+            rssm_quality_residual_bias='invalid')
+
+
 def test_fusion_to_head_transpose_is_canonical_and_context_stays_detached():
     ModalityContext.clear()
     head = make_head(
