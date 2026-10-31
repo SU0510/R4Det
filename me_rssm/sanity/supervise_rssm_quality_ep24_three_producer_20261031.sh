@@ -155,19 +155,20 @@ PY
 }
 
 run_eval() {
-  local name=$1 fusion=$2 out=$EVAL/$1 ckpt=$WD/epoch_4.pth
+  local name=$1 fusion=$2 context_mode=${3:-real} out=$EVAL/$1 ckpt=$WD/epoch_4.pth
   if [[ -s $out/result.json && -s $out/predictions.pkl ]] && result_valid "$out/result.json"; then
     log "EVAL_SKIP name=$name existing_valid=true"
     return 0
   fi
   mkdir -p "$out"
-  log "EVAL_START name=$name gpu=$GPU fusion=$fusion"
+  log "EVAL_START name=$name gpu=$GPU fusion=$fusion context_mode=$context_mode"
   env CUDA_VISIBLE_DEVICES="$GPU" NATTEN_LOG_LEVEL=critical \
     OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 \
     "$PY" -u tools/test_vod.py \
       --config "$CFG" --checkpoint "$ckpt" \
       --launcher none --gpu-id 0 --eval bbox --deterministic --seed 0 \
       --cfg-options model.pts_bbox_head.iou_score_fusion="$fusion" \
+        model.pts_bbox_head.rssm_quality_context_mode="$context_mode" \
         data.test_dataloader.samples_per_gpu=4 data.test_dataloader.workers_per_gpu=2 \
       --out "$out/predictions.pkl" --saveoutput "$out/result.json" \
       >> "$out/eval.log" 2>&1
