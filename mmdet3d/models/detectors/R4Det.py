@@ -872,31 +872,39 @@ class R4Det(MVXFasterRCNN):
             module.training = False
 
     def _freeze_for_quality_head_only(self):
-        """Freeze every parameter except the dense quality convolution.
+        """Freeze every parameter except the quality readout subtree.
 
         Quality screening must not alter boxes, labels, class scores, or any
-        producer feature. The only trainable parameter subtree is
-        ``pts_bbox_head.conv_iou``; all other modules stay in eval mode.
+        producer feature. Trainable prefixes are the local Q convolution and
+        the optional detached-RSSM projection; all other modules stay in eval
+        mode.
         """
-        trainable_prefix = 'pts_bbox_head.conv_iou'
+        trainable_prefixes = (
+            'pts_bbox_head.conv_iou',
+            'pts_bbox_head.rssm_quality_proj')
         for name, param in self.named_parameters():
-            param.requires_grad = (
-                name == trainable_prefix or
-                name.startswith(trainable_prefix + '.'))
+            param.requires_grad = any(
+                name == prefix or name.startswith(prefix + '.')
+                for prefix in trainable_prefixes)
 
         self._frozen_eval_modules = []
         for name, module in self.named_modules():
             if name in ('', 'pts_bbox_head'):
                 continue
-            if name == trainable_prefix or name.startswith(trainable_prefix + '.'):
+            if any(name == prefix or name.startswith(prefix + '.')
+                   for prefix in trainable_prefixes):
                 continue
             self._frozen_eval_modules.append(module)
         for module in self._frozen_eval_modules:
             module.training = False
-        quality_module = self
-        for part in trainable_prefix.split('.'):
-            quality_module = getattr(quality_module, part)
-        quality_module.training = True
+        for prefix in trainable_prefixes:
+            quality_module = self
+            try:
+                for part in prefix.split('.'):
+                    quality_module = getattr(quality_module, part)
+            except AttributeError:
+                continue
+            quality_module.training = True
 
     def _freeze_for_ped_stage1(self):
         """Stage-1 isolation freeze.

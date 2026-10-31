@@ -103,6 +103,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  iou_geometry_samples=0,
                  iou_score_fusion=False,
                  iou_score_classes=None,
+                 rssm_quality=False,
+                 rssm_quality_channels=512,
+                 rssm_quality_hidden_channels=64,
+                 rssm_quality_context_mode='real',
                  **kwargs):
         super().__init__(init_cfg=init_cfg)
         self.in_channels = in_channels
@@ -146,6 +150,26 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         self.iou_geometry_samples = iou_geometry_samples
         self.iou_score_fusion = iou_score_fusion
         self.iou_score_classes = iou_score_classes
+        self.rssm_quality = bool(rssm_quality)
+        self.rssm_quality_channels = int(rssm_quality_channels)
+        self.rssm_quality_hidden_channels = int(
+            rssm_quality_hidden_channels)
+        self.rssm_quality_context_mode = rssm_quality_context_mode
+        if self.rssm_quality:
+            if (not self.use_iou_branch
+                    or iou_target_type != 'aligned_iou3d'
+                    or not iou_per_class):
+                raise ValueError(
+                    'rssm_quality requires per-class aligned_iou3d quality')
+            if self.rssm_quality_channels <= 0:
+                raise ValueError('rssm_quality_channels must be positive')
+            if self.rssm_quality_hidden_channels <= 0:
+                raise ValueError(
+                    'rssm_quality_hidden_channels must be positive')
+            if self.rssm_quality_context_mode not in (
+                    'real', 'zero', 'shift'):
+                raise ValueError(
+                    'rssm_quality_context_mode must be real, zero, or shift')
         if iou_target_type == 'aligned_iou3d':
             # New-mode checkpoints record actual exposure to the new target.
             # This counts supervised batches, NOT successful optimizer steps.
@@ -411,10 +435,27 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if self.use_direction_classifier:
             self.conv_dir_cls = nn.Conv2d(self.feat_channels,
                                           self.num_anchors * 2, 1)
+        self.quality_channels = None
         if self.use_iou_branch:
-            quality_channels = self.num_anchors * (
+            self.quality_channels = self.num_anchors * (
                 self.num_classes if self.iou_per_class else 1)
-            self.conv_iou = nn.Conv2d(self.feat_channels, quality_channels, 1)
+            self.conv_iou = nn.Conv2d(
+                self.feat_channels, self.quality_channels, 1)
+            if self.rssm_quality:
+                self.rssm_quality_proj = nn.Sequential(
+                    nn.Conv2d(
+                        self.rssm_quality_channels,
+                        self.rssm_quality_hidden_channels,
+                        1,
+                        bias=False),
+                    nn.ReLU(inplace=True),
+                    nn.Conv2d(
+                        self.rssm_quality_hidden_channels,
+                        self.quality_channels,
+                        1),
+                )
+                nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
+                nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
         # --- Truck-specific regression branches ---
         # Both branches only touch Truck anchor channels in the bbox output.
@@ -550,6 +591,9 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if self.ocgr_refine:
             nn.init.constant_(self.ocgr_conv[-1].weight, 0.0)
             nn.init.constant_(self.ocgr_conv[-1].bias, 0.0)
+        if self.rssm_quality:
+            nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
+            nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
     def forward_single(self, x, cls_logit_residual=None):
         """Forward function on a single-scale feature map.
@@ -638,6 +682,42 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         return cls_score, bbox_pred, dir_cls_preds
 
+    def _quality_score_logits(self, feat):
+        """Combine local BEV quality with an optional detached RSSM context.
+
+        The residual branch is zero-initialized, so ``rssm_quality=True``
+        starts from the exact Q-only function. RSSM h/z never receive gradient
+        through this readout; only the projection and ``conv_iou`` train.
+        """
+        logits = self.conv_iou(feat)
+        if not self.rssm_quality:
+            return logits
+        from me_rssm.modality_bus import ModalityContext
+        context = ModalityContext.get('rssm_quality_context')
+        if context is None:
+            raise RuntimeError(
+                'rssm_quality=True requires rssm_quality_context from the '
+                'temporal fusion forward')
+        if context.dim() != 4 or context.shape[0] != feat.shape[0]:
+            raise ValueError(
+                'rssm_quality_context batch/layout mismatch: '
+                f'context={tuple(context.shape)}, feat={tuple(feat.shape)}')
+        if context.shape[1] != self.rssm_quality_channels:
+            raise ValueError(
+                'rssm_quality_context channel mismatch: '
+                f'{context.shape[1]} != {self.rssm_quality_channels}')
+        if context.shape[-2:] != feat.shape[-2:]:
+            raise ValueError(
+                'rssm_quality_context spatial mismatch: '
+                f'{tuple(context.shape[-2:])} != {tuple(feat.shape[-2:])}')
+        context = context.detach().to(device=feat.device, dtype=feat.dtype)
+        if self.rssm_quality_context_mode == 'zero':
+            context = torch.zeros_like(context)
+        elif self.rssm_quality_context_mode == 'shift':
+            shifts = (context.shape[-2] // 2, context.shape[-1] // 2)
+            context = torch.roll(context, shifts=shifts, dims=(-2, -1))
+        return logits + self.rssm_quality_proj(context)
+
     def forward(self, feats, cls_logit_residual=None):
         """Forward pass.
 
@@ -659,7 +739,8 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             first_feat = feats[0]
 
         if self.use_iou_branch:
-            self._iou_preds = [self.conv_iou(f).sigmoid() for f in feats]
+            self._iou_preds = [
+                self._quality_score_logits(f).sigmoid() for f in feats]
 
         if cls_logit_residual is None:
             residuals = [None] * len(feats)

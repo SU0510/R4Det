@@ -554,6 +554,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_z_state=True,
         use_doppler_action=False,
         doppler_channels=7,
+        publish_quality_context=False,
         init_cfg=None
     ):
         if use_doppler_action and action_dim <= 0:
@@ -567,6 +568,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self.align_z_state = align_z_state
         self.use_doppler_action = use_doppler_action
         self.doppler_channels = doppler_channels
+        self.publish_quality_context = bool(publish_quality_context)
         self.doppler_encoder = None  # Created after super().__init__()
 
         # Parent sets up: encoder, transition, prior, posterior, decoder,
@@ -882,6 +884,12 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
         else:
             z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+
+        if self.publish_quality_context:
+            from me_rssm.modality_bus import ModalityContext
+            ModalityContext.set(
+                'rssm_quality_context',
+                torch.cat([h_t.detach(), z_t.detach()], dim=1))
 
         # ---- 6. KL divergence -------------------------------------------
         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
