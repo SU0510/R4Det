@@ -138,12 +138,14 @@
   才值得接检测。报告 `docs/next_step_potential_investigation_20261031.md`。
   下一步只允许先写 **F1 = Q-only + detached h/z candidate quality** 的 mini 预注册，
   不启动全局 RSSM 或新的端到端 24e。
-- **GPU5/6/7：detached RSSM candidate-quality 4e 三 producer 运行中（2026-10-31T02:42Z 启动）**：
-  三个 producer 分别固定 seed0/1/2 的 `epoch_24.pth`，Q 训练 seed=0；只训练
-  `conv_iou` 与 `rssm_quality_proj` 共 48,224 参数，RSSM `h/z` context 强制 detach。
-  启动首轮已到 `Epoch [1][200/5706]`，loss/grad finite，GPU5/6/7 各约 5.2 GiB。
-  预注册 `docs/rssm_quality_readout_prereg_20261031.md`，启动记录 §181；cron 每 5 分钟
-  续跑并在训练完成后自动执行 qoff/zero/shift/real 四路评估。
+- **GPU5/6/7：detached RSSM candidate-quality 4e 三 producer 已完成（2026-10-31）**：
+  三个 run 均 `completed / exit 0 / anomaly off`，1,125 个非 Q tensor 全部逐位一致。
+  首轮四路评估因 supervisor 漏传 `rssm_quality_context_mode`，zero/shift/real 实际都跑成
+  real，得到无效 FAIL；修复提交 `d3d31d4` 后重评。正确结果为 **MECHANISM_GO / NOT METHOD_GO**：
+  `real−zero Overall 3D = +0.5350`（3/3 正），`real−shift = +18.3772`（3/3 正），
+  但 `real−qoff = +0.5339` 低于 Q-only 控制 `+0.6630`，三 producer 分别低
+  `0.2391/0.0230/0.1250`。记录 §181，证据
+  `docs/evidence/rssm_quality_ep4_three_producer_20261031.json`。
 
 
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
@@ -425,16 +427,21 @@
   GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
   fusion `(216,248)` 与 head `(248,216)` 的规范转置缺失而快速失败；修复只接受这一种
   精确转置、其他空间错配继续 fail closed，定向测试 `5 passed`，失败目录已归档。
-- [x] **RSSM candidate-quality 结果 gate（三 producer 4e + 四路部署读数，§181.6）**：
-  预注册 **FAIL**。三 seed `real−zero=0`、`real−shift=0`，且 `real/zero/shift`
-  result SHA 在每个 seed 内完全相同；`+0.5339` 的 `real−qoff` 全部来自 Q-only
-  `conv_iou`，低于 Q-only 控制 `+0.6630`。投影权重非零但未改变部署输出，故结果应
-  解释为 consumer 路径未生效的 `UNRESOLVED`，不能写成 RSSM state 无用。证据
-  `docs/evidence/rssm_quality_ep24_threeproducer_verdict_20261031.json`。
-- [ ] **RSSM-context consumer 端到端接线归因**：对同一 ep4 checkpoint 做 non-zero
-  context 注入，逐步比较 fusion context RMS、`_quality_score_logits` 扰动、
-  `_iou_preds` 扰动、pre-topK score 和最终 boxes；必须定位 real/zero/shift 结果哈希
-  相同的原因，修复后另立预注册，不再直接长训或扫 hidden size。
+- [x] **RSSM candidate-quality 结果 gate（三 producer 4e + 四路部署读数，§181）**：
+  正确裁决 **MECHANISM_GO / NOT METHOD_GO**。`real−zero Overall 3D`
+  `+0.4104/+0.7729/+0.4218`，均值 `+0.5350`，3/3 正；`real−shift` 均值
+  `+18.3772`，空间错配会破坏 Car/Truck quality。`real−qoff`
+  `+0.3542/+0.4468/+0.8008`，均值 `+0.5339`，但低于 Q-only `+0.6630`
+  且 3/3 均低于各自配对控制，故不得升级主方法。81 项中 real−qoff 仅
+  `26/26/28` 为正，Overall 2D 均值 `−0.1868`。
+- [x] **评估 harness 的 context-mode 漏传已修复并重评**：首轮 `zero/shift/real`
+  三路 result SHA 在每个 seed 内完全相同；根因是 supervisor `run_eval` 忽略第三参数，
+  未把 `rssm_quality_context_mode` 传入 `--cfg-options`。提交 `d3d31d4` 后重新执行
+  3×4 路评估，旧目录/verdict 全部归档为 `*_wrong_context_mode_20261031`，81 项均有限。
+- [ ] **下一项：两阶段 bias-free RSSM residual（待预注册）**：冻结 §179 Q-only
+  读出，只训练零初始化且无最终 bias 的 `rssm_quality_proj`，避免当前联合训练及
+  重复 `conv_iou.bias` 对局部 Q 的干扰；仍用 real/zero/shift 与 Q-only 加法控制，
+  必须超过 Q-only 且守住 Ped/Cyc/2D。不得先扫 hidden size、学习率或 epoch。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

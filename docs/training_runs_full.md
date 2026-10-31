@@ -31636,7 +31636,7 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   是三 producer 控制臂。
 
 
-## 181. Detached RSSM-context candidate-quality readout：三 frozen producer 4e 完成，预注册 FAIL（2026-10-31，GPU5/6/7）
+## 181. Detached RSSM-context candidate-quality readout：MECHANISM_GO / NOT METHOD_GO（2026-10-31，GPU5/6/7）
 
 ### 181.1 问题与唯一增量
 
@@ -31692,9 +31692,9 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
 
 ### 181.4 启动健康事实与自动监督
 
-- 三个 runtime receipt 均为 `status=running`、`detect_anomaly_effective=false`；
+- 启动时三个 runtime receipt 均为 `status=running`、`detect_anomaly_effective=false`；
   launch manifest 的 source commit/tree、config SHA256、producer checkpoint SHA256
-  均已写入各自 work_dir。
+  均已写入各自 work_dir。最终完成状态见 §181.7。
 - 手动 watch 在 `2026-10-31T02:44:59Z` 记录三个 seed 均为
   `supervisor_alive`、`Epoch [1][200/5706]`；GPU5/6/7 各约 5,284 MiB，
   loss/grad 有限，训练速度约 0.64 s/iter（不含启动预热）。
@@ -31703,6 +31703,7 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   watchdog 会在训练死亡时续跑，在 NaN/OOM/Traceback 或 30 分钟无日志时终止，
   训练完成后先做非 Q tensor bit-equivalence 检查，再串行执行四路评估并生成
   `/data/lurui/work_dirs/rssm_quality_ep24_threeproducer_verdict.{json,md}`。
+  任务完成后该条 cron 已移除，避免空转。
 
 ### 181.5 预注册门控
 
@@ -31714,37 +31715,111 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
 - **PARTIAL / FAIL**：机制增量不足或方向混合为 PARTIAL；`real−zero <= 0`、
   保护门击穿、冻结 tensor 漂移或数值失败为 FAIL。不得用同一 val split 冒充 test。
 
-### 181.6 结算结果：FAIL，RSSM context 在部署输出中未形成任何变化
+### 181.6 首轮评估 harness 错误与重评
 
-- 三个 run 均完成 ep1–4；最终训练 loss `0.8509/0.8484/0.8333`、grad norm
-  `0.2146/0.2043/0.2164`，GPU5/6/7 各 `6,558 MiB`，无 NaN/OOM。1,125 个共同
-  非 Q tensor 全部与 producer bit-identical；四路评估 81 项均有限。
-- 该 4e screen 只在最终 ep4 做四路评估，没有逐 epoch val AP。因此`ep12–16`
-  固定窗口、全轮 AP 峰值和 best saved 对本实验不适用；完整 loss/grad 曲线保留在三个
-  work_dir 的 `train.console.log` 与日志 JSON 中。
+- **错误现象**：08:00 UTC 的首轮 verdict 为 `FAIL`，且每个 seed 的
+  `zero/shift/real` 三路 `result.json` SHA256 完全相同；41 行汇总曾据此误判为
+  “RSSM context 没有进入部署输出”。
+- **真实根因**：supervisor 的 `run_eval(name, fusion, context_mode)` 只读取前两个
+  参数，未把第三个参数写入 `--cfg-options`。因此 `zero/shift/real` 实际都使用 config
+  默认值 `rssm_quality_context_mode='real'`，三路是同一评估被重复执行，不是 context
+  接线或 checkpoint 失败。
+- **修复**：commit `d3d31d4` 将
+  `model.pts_bbox_head.rssm_quality_context_mode="$context_mode"` 传入评估；
+  `bash -n` PASS。旧目录与旧的错误 verdict 保留为
+  `*_eval_wrong_context_mode_20261031` / `*_verdict_wrong_context_mode_20261031.*`，
+  未覆盖原始产物。
+- **重评**：2026-10-31T08:50:24Z 起重新执行 3 producer × 4 路；三 seed 在
+  09:16:10–09:16:21Z 全部完成。qoff 结果与首轮逐字节相同；zero/shift/real
+  得到不同的 result/prediction SHA，证明 mode override 已真正生效。
+- **纠正**：前述“context 未改变部署输出”的结论撤销。正确结果见 §181.8。
 
-| producer seed | qoff | zero | shift | real | real−zero | real−shift | real−qoff |
+### 181.7 训练完成、区间均值与全轮峰值
+
+- 三个 runtime receipt 均为 `completed / exit_code=0 /
+  detect_anomaly_effective=false`。运行区间分别为
+  `02:41:59→07:24:11Z`、`02:42:01→07:25:44Z`、`02:42:03→07:27:56Z`；
+  最终训练 loss `0.8509/0.8484/0.8333`、grad norm
+  `0.2146/0.2043/0.2164`，无 NaN/OOM。1,125 个共同非 Q tensor 全部 bit-identical。
+- 4e 没有默认 ep12–16 窗口；按统一口径显式记录实际 **ep1–4（n=4）区间均值**。
+  训练期 val 为 config 默认 `real` 读数，三个 producer 不直接横向比较。
+
+| seed | epoch 1 | epoch 2 | epoch 3 | epoch 4 | ep1–4 均值 | 全轮峰值 | best saved |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 | 37.7956 | 38.1498 | 38.1498 | 38.1498 | 0.0000 | 0.0000 | +0.3542 |
-| 1 | 34.8116 | 35.2584 | 35.2584 | 35.2584 | 0.0000 | 0.0000 | +0.4468 |
-| 2 | 34.2083 | 35.0091 | 35.0091 | 35.0091 | 0.0000 | 0.0000 | +0.8008 |
-| **mean** | — | — | — | — | **0.0000** | **0.0000** | **+0.5339** |
+| 0 Overall 3D | 38.3308 | 38.2273 | 38.1610 | 38.1498 | **38.2172** | **38.3308@ep1** | 38.3308@ep1 |
+| 1 Overall 3D | 35.2298 | 35.2095 | 35.2979 | 35.2584 | **35.2489** | **35.2979@ep3** | 35.2979@ep3 |
+| 2 Overall 3D | 35.1650 | 35.0709 | 35.1300 | 35.0091 | **35.0938** | **35.1650@ep1** | 35.1650@ep1 |
+| **三 seed 等权** | 36.2419 | 36.1692 | 36.1963 | 36.1391 | **36.1866** | 36.2646（seed 峰值均值） | — |
 
-- `real`、`zero`、`shift` 在每个 seed 内不只是 AP 相同，而是 result SHA256 完全相同：
-  seed0 `72d40708…`、seed1 `70831203…`、seed2 `f6513a02…`。checkpoint 中
-  `rssm_quality_proj` 参数非零，说明训练参数确实更新；因此问题不在“zero-init 未训练”，
-  而是部署时 context 投影没有改变最终检测输出。
-- 相对 qoff 的 `+0.5339` 与 `zero−qoff` 完全相同，故这点增益只能归因于
-  Q-only `conv_iou` 路径，不能归因于 RSSM `h/z`。它也比 §179 Q-only 三 seed
-  控制 `+0.6630` 低 `0.1291`。
-- Ped/Cyc/2D 保护门 PASS、冻结 tensor 门 PASS，但主机制门 `real−zero >= +0.10`
-  和空间控制门 `real−shift >= +0.05` 均为 `0`，预注册裁决 **FAIL**。
-- **解释边界**：本结果不能写成“RSSM state 对候选质量无用”。当前更像 consumer
-  路径没有真正消费有效的非零 context，或 context 在部署前被清零/绕过；在定位前，
-  该实验对 RSSM 信息价值是 `UNRESOLVED`。下一步必须先做端到端 context→IoU logit→
-  final score 的扰动/相等性探针，禁止直接换 hidden size、加大训练轮数或换 quality 标签。
-- 证据：`docs/evidence/rssm_quality_ep24_threeproducer_verdict_20261031.json`；
-  原始汇总：`/data/lurui/work_dirs/rssm_quality_ep24_threeproducer_verdict.{json,md}`。
+| seed | ep4 Overall BEV | ep4 Overall 2D | ep4 Car strict | ep4 Truck strict | ep4 Ped strict | ep4 Cyc strict |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 43.8224 | 46.5467 | 50.8721 | 31.4803 | 0.1022 | 25.4398 |
+| 1 | 42.4872 | 46.0401 | 49.2445 | 24.4731 | 0.1376 | 22.8078 |
+| 2 | 41.2315 | 44.6839 | 51.9420 | 26.2686 | 0.1159 | 24.2660 |
+
+- Overall 3D 的 ep1–4 轨迹为 seed0 `38.3308→38.1498`、seed1
+  `35.2298→35.2584`、seed2 `35.1650→35.0091`；没有出现持续上升，收益集中在
+  ep1–3 的平台。完整逐 epoch 三口径曲线和逐类指标见 evidence JSON。
+
+### 181.8 四路部署读数与 Q-only 对照
+
+| seed | qoff | zero | shift | real | real−zero | real−shift | real−qoff |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 37.7956 | 37.7394 | 18.8785 | 38.1498 | **+0.4104** | +19.2713 | +0.3542 |
+| 1 | 34.8116 | 34.4855 | 17.6630 | 35.2584 | **+0.7729** | +17.5954 | +0.4468 |
+| 2 | 34.2083 | 34.5873 | 16.7441 | 35.0091 | **+0.4218** | +18.2650 | +0.8008 |
+| **mean** | — | — | — | — | **+0.5350** | **+18.3772** | **+0.5339** |
+
+- 四路 12 个 result 均含 81/81 finite AP；每个 seed 的 Q-off `result.json`
+  SHA256 与 §179 Q-only control 的 qoff result 完全一致。
+- `real−zero` 三 seed 全正，均值 `+0.5350`，通过主机制门；Overall BEV
+  `+0.1273`、Overall 2D `+0.0685`。按类别 strict，Truck `+0.8498`、Cyclist
+  `+0.1139`、Car `+0.0235`、Pedestrian `−0.0065`。
+- `real−shift` 三 seed 全正且均值 `+18.3772`。shift 将 Overall 3D 从
+  `38.15/35.26/35.01` 压到 `18.88/17.66/16.74`，Car strict 仅约 `2.6/0.6/2.6`、
+  Truck strict 约 `2.5`；说明有效 context 必须保持空间对应，但该控制破坏性较强，
+  只能支持“空间错配显著有害”，不能单独证明语义预测能力。
+- `real−qoff` 三 seed 全正，均值 `+0.5339`，但低于 §179 Q-only 控制
+  `+0.6630`，均值差 `−0.1291`；逐 producer 差为
+  `−0.2391/−0.0230/−0.1250`。因此**总方法未通过**，RSSM residual 没有超过
+  单纯 Q-only 读出。
+- 81 项均值并不均匀：`real−zero` 每个 seed 为 `53/59/52` 正（共 81 项），
+  但 81 项 mean delta 仅 `−0.0574/+0.0729/+0.0016`；`real−qoff` 仅
+  `26/26/28` 正，Overall 2D 均值 `−0.1868`。收益集中在 Overall 3D/Truck strict，
+  不能写成全指标胜利。
+- Ped/Cyc/2D 保护门与冻结 non-Q tensor 门均 PASS。预注册最终状态为
+  **`MECHANISM_GO` 但 `NOT METHOD_GO`**；按方法线判 **NOT RETAINED**。
+
+### 181.9 机制归因与边界
+
+- 正确的四路读数支持一个有限结论：detached RSSM `h/z` 含有可用的候选质量信息，
+  因为 real context 在三个 producer 上都优于 zero context，且空间 roll 会摧毁
+  Car/Truck 质量。这比“RSSM 完全无用”更强，但不等价于可部署增益。
+- 方法失败不是主干漂移：producer 的全部非 Q tensor 逐位不变，四路评估共用同一
+  ep4 checkpoint。差异只能在 `conv_iou + rssm_quality_proj + score fusion`。
+- 一个已证实的设计混杂是：`conv_iou.bias` 与 `rssm_quality_proj.2.bias` 都从零开始，
+  由于两条路径共享同一 logit 通道，梯度相同；三个 seed 的 ep4 两者逐元素完全相等。
+  zero 模式因此不是“无 RSSM residual 的 Q-only 函数”，而是带有重复全局 bias 的读出。
+  这使 `zero−qoff` 均值 `−0.0011` 且方向混合，也说明当前联合训练没有干净地实现
+  “Q-only + additive RSSM residual”的方法假设。
+- 该臂只验证 4e、单 Q 训练 seed、三个 frozen producer；val split 已用于训练期评估，
+  不是独立 test。不能外推为最终论文主结果。
+
+### 181.10 裁决与下一步
+
+- **裁决：`MECHANISM_GO / NOT METHOD_GO`；方法线 `NOT RETAINED`。**
+  保留“detached RSSM context 对候选质量有空间特异信息”的机制证据；不保留当前
+  联合训练读出作为主方法。
+- **唯一下一步候选（需先预注册）**：固定 §179 Q-only checkpoint，只训练零初始化、
+  无最终 bias 的 `rssm_quality_proj`，让 zero 模式严格退化为 Q-only，再比较
+  real/zero/shift 与 Q-only 加法收益。若 additive residual 不能超过 Q-only 且守住
+  Ped/Cyc/2D，则关闭该 consumer 线。
+- 不先扫 hidden size、学习率、epoch、context 通道或 quality 标签；这些都属于在已知
+  设计混杂上的二次调参，不能回答机制问题。
+- **证据**：`docs/evidence/rssm_quality_ep4_three_producer_20261031.json`，包含
+  四路 result/prediction SHA256、全部 81 项逐 producer Delta、逐 epoch 曲线、
+  runtime receipt、冻结等价性、错误首评归档和参数诊断；原始汇总位于
+  `/data/lurui/work_dirs/rssm_quality_ep24_threeproducer_verdict.{json,md}`。
 
 ## 182. A-4 oracle future posterior ceiling：弱正信号，只授权 12e 机制筛选（2026-10-31）
 
