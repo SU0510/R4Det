@@ -31773,3 +31773,53 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
 
 证据：`docs/evidence/a4_oracle_future_ep18_seed0_20261031.json`；原始产物位于
 `/data/lurui/work_dirs/oracle_future_a4_*_seed0_20261031`。
+
+## 183. Posterior-delta readout：S0 PASS，GPU4 12e 已启动（2026-10-31）
+
+### 183.1 实现与单变量边界
+
+- A-4 只证明 oracle 小步长增量有弱正信号，因此本臂没有继续做全局绝对
+  `e_{t+1}` prediction，也没有直接加 flow warp；后者会一次引入第二个未验证变量。
+- 唯一机制变量：预测 `delta_hat_t=g([h_t,mu_p_t])`，固定
+  `z_future_hat_t=z_t+0.25*delta_hat_t`，走标准
+  `feat+output_proj(z_future_hat_t)` 检测读出。
+- 损失：`SmoothL1(delta_hat_t, sg(z_{t+1}-z_t))`，`delta_weight=1.0`。
+- 父类绝对 next-frame observation predictor 显式关闭（`pred_weight=0`）；无 PPR、
+  JEPA、EMA target、foreground mask 或 multi-step。
+- history burn-in 的 `h_t/mu_p_t/z_t` 只以 detached 形式缓存；到下一个
+  grad-enabled frame 才重跑 predictor 对 detached posterior delta 计损失，
+  避免历史 backbone 图常驻，同时确保 predictor 不是“只有 loss 数字、没有梯度”。
+- 末层零初始化，step 0 与父类标准 `output_proj(z_t)` 读出逐位一致；序列边界和
+  invalid sample 清空缓存。
+
+### 183.2 S0 实数据 smoke
+
+| iter | total loss | grad norm | delta loss | pred RMS | target RMS | readout z-shift RMS | feature Δ RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 8.5444 | 22.5885 | 0.0809 | 0.0211 | 0.4211 | 0.0066 | 0.0088 |
+| 100 | 4.9925 | 16.7434 | 0.0534 | 0.0267 | 0.3412 | 0.0086 | 0.0122 |
+
+- 100 iter normal exit，runtime receipt `completed/exit 0`，
+  `detect_anomaly_effective=false`；GPU4 `18,448 MiB`，约 `1.316 s/iter`。
+- `stat_delta_valid_transitions=1.98`，接近 batch 2 的有效上限；target、prediction
+  和 readout 改变量均非零且 finite。
+- checkpoint 中零初始化末层已更新为非零：末层 weight abs mean
+  `6.2491e-4`、bias abs mean `5.5288e-4`，排除只接线未训练。
+- 定向测试 **10 passed**；S0 裁决 **PASS**。
+
+### 183.3 启动事实与当前结算状态
+
+- 预注册：`docs/posterior_delta_readout_prereg_20261031.md`；冻结 commit
+  `8e9d92a`，model/config SHA 分别以 watcher 启停时校验。
+- config：
+  `TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_posterior_delta_readout_20261031.py`。
+- work_dir：
+  `/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031`。
+- watchdog 于 `2026-10-31T04:58:41Z` 启动，GPU4 单卡；首次 `[1][50/5706]` 为
+  `1.384 s/iter`、memory `18,440 MiB`，随后 `[1][100/5706]` 为
+  `1.209 s/iter`、memory `18,448 MiB`，loss/grad finite。
+- 当前只是训练启动和 S0，不是方法结果；必须等 ep8/ep12 delta probe、完整 AP guard、
+  全轮曲线与逐类拆解后才能裁决。wall-clock ETA 约 1 天（日志估计
+  `1 day 0:37` 至 ep1 后段）。
+
+证据：`docs/evidence/posterior_delta_readout_smoke_100it_20261031.json`。
