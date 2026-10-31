@@ -130,6 +130,16 @@
   能优化平滑目标，但没有把未来信息写回 prior。该线不扩 24e、不接 JEPA/multi-step，
   完整记录 §180；证据 `docs/evidence/balanced_predictive_ppr_*_20261031.json`。
 
+- **下一步潜力调查已完成（2026-10-31，只读）**：五类因果链修复中，
+  **冻结 detector 后的候选级 detached RSSM state consumer** 潜力最高；直接依据是
+  Q-only 三 producer Overall 3D `+0.6630`、3/3 为正且仅改变 Q 参数，以及 Car 3D
+  近失配 `70.3%` BEV 已过线、z oracle `62.9%`。全局 posterior 增量只建议做探针，
+  h-free predictor 仅作消融；predicted future 只有在候选级、低维、detached 消费时
+  才值得接检测。报告 `docs/next_step_potential_investigation_20261031.md`。
+  下一步只允许先写 **F1 = Q-only + detached h/z candidate quality** 的 mini 预注册，
+  不启动全局 RSSM 或新的端到端 24e。
+
+
 - **GPU4：Drop-Pred 12e 机制筛查已完成并判 FAIL（2026-10-26T17:39:25Z 正常退出，exit 0）**：
   观测丢弃 p=0.25 + KL 平衡（dyn 1.0/rep 0.1，free bits 0.5）+ innovation 预测的三项
   bundle，目标激活 prior 的真实预测能力（§107 线：现役 prior 输给 persistence）。
