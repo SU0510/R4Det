@@ -425,11 +425,16 @@
   GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
   fusion `(216,248)` 与 head `(248,216)` 的规范转置缺失而快速失败；修复只接受这一种
   精确转置、其他空间错配继续 fail closed，定向测试 `5 passed`，失败目录已归档。
-- [ ] **RSSM candidate-quality 结果 gate（三 producer 4e + 四路部署读数）**：训练完成后
-  对同一 ep4 checkpoint 自动比较 qoff / zero / shift / real；`real−zero` Overall 3D
-  三 seed 均值须 `>=+0.10` 且至少 2/3 正，`real−shift >=+0.05` 且至少 2/3 正，
-  Ped/Cyc/2D 保护门与冻结 tensor 逐位一致门均须 PASS。只有再满足 `real−qoff`
-  三 seed 均值超过 Q-only `+0.6630` 且 3/3 非负，才可升级论文主方法。
+- [x] **RSSM candidate-quality 结果 gate（三 producer 4e + 四路部署读数，§181.6）**：
+  预注册 **FAIL**。三 seed `real−zero=0`、`real−shift=0`，且 `real/zero/shift`
+  result SHA 在每个 seed 内完全相同；`+0.5339` 的 `real−qoff` 全部来自 Q-only
+  `conv_iou`，低于 Q-only 控制 `+0.6630`。投影权重非零但未改变部署输出，故结果应
+  解释为 consumer 路径未生效的 `UNRESOLVED`，不能写成 RSSM state 无用。证据
+  `docs/evidence/rssm_quality_ep24_threeproducer_verdict_20261031.json`。
+- [ ] **RSSM-context consumer 端到端接线归因**：对同一 ep4 checkpoint 做 non-zero
+  context 注入，逐步比较 fusion context RMS、`_quality_score_logits` 扰动、
+  `_iou_preds` 扰动、pre-topK score 和最终 boxes；必须定位 real/zero/shift 结果哈希
+  相同的原因，修复后另立预注册，不再直接长训或扫 hidden size。
 
 ### Dense-head corrected G matched 实验（4e 已执行并否决；待低学习率 schedule calibration）
 

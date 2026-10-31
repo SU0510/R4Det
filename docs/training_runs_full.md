@@ -31636,7 +31636,7 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   是三 producer 控制臂。
 
 
-## 181. Detached RSSM-context candidate-quality readout：三 frozen producer 4e 已启动（2026-10-31，GPU5/6/7，运行中）
+## 181. Detached RSSM-context candidate-quality readout：三 frozen producer 4e 完成，预注册 FAIL（2026-10-31，GPU5/6/7）
 
 ### 181.1 问题与唯一增量
 
@@ -31714,15 +31714,37 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
 - **PARTIAL / FAIL**：机制增量不足或方向混合为 PARTIAL；`real−zero <= 0`、
   保护门击穿、冻结 tensor 漂移或数值失败为 FAIL。不得用同一 val split 冒充 test。
 
-### 181.6 当前结算状态（待完成）
+### 181.6 结算结果：FAIL，RSSM context 在部署输出中未形成任何变化
 
-- 目前仅有训练启动与首轮健康事实，**不是最终结果**；还没有任何四路 AP 或
-  `real−zero` 读数，不能提前宣称机制有效。
-- 完成时必须补齐三 seed 的逐 epoch 训练曲线、实际跨度均值与样本数、
-  全轮峰值+epoch、best saved、四路评估的 81 项逐类别 AP、冻结判据和最终裁决；
-  4e 不存在默认 ep12–16 窗口，训练曲线摘要须显式写实际 ep1–4 跨度。
-- 训练结束后由 watchdog 自动评估；本记录将在 verdict 产生后补充结果并更新
-  `docs/todo.md` 的结果 gate，不以启动状态替代结算。
+- 三个 run 均完成 ep1–4；最终训练 loss `0.8509/0.8484/0.8333`、grad norm
+  `0.2146/0.2043/0.2164`，GPU5/6/7 各 `6,558 MiB`，无 NaN/OOM。1,125 个共同
+  非 Q tensor 全部与 producer bit-identical；四路评估 81 项均有限。
+- 该 4e screen 只在最终 ep4 做四路评估，没有逐 epoch val AP。因此`ep12–16`
+  固定窗口、全轮 AP 峰值和 best saved 对本实验不适用；完整 loss/grad 曲线保留在三个
+  work_dir 的 `train.console.log` 与日志 JSON 中。
+
+| producer seed | qoff | zero | shift | real | real−zero | real−shift | real−qoff |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 37.7956 | 38.1498 | 38.1498 | 38.1498 | 0.0000 | 0.0000 | +0.3542 |
+| 1 | 34.8116 | 35.2584 | 35.2584 | 35.2584 | 0.0000 | 0.0000 | +0.4468 |
+| 2 | 34.2083 | 35.0091 | 35.0091 | 35.0091 | 0.0000 | 0.0000 | +0.8008 |
+| **mean** | — | — | — | — | **0.0000** | **0.0000** | **+0.5339** |
+
+- `real`、`zero`、`shift` 在每个 seed 内不只是 AP 相同，而是 result SHA256 完全相同：
+  seed0 `72d40708…`、seed1 `70831203…`、seed2 `f6513a02…`。checkpoint 中
+  `rssm_quality_proj` 参数非零，说明训练参数确实更新；因此问题不在“zero-init 未训练”，
+  而是部署时 context 投影没有改变最终检测输出。
+- 相对 qoff 的 `+0.5339` 与 `zero−qoff` 完全相同，故这点增益只能归因于
+  Q-only `conv_iou` 路径，不能归因于 RSSM `h/z`。它也比 §179 Q-only 三 seed
+  控制 `+0.6630` 低 `0.1291`。
+- Ped/Cyc/2D 保护门 PASS、冻结 tensor 门 PASS，但主机制门 `real−zero >= +0.10`
+  和空间控制门 `real−shift >= +0.05` 均为 `0`，预注册裁决 **FAIL**。
+- **解释边界**：本结果不能写成“RSSM state 对候选质量无用”。当前更像 consumer
+  路径没有真正消费有效的非零 context，或 context 在部署前被清零/绕过；在定位前，
+  该实验对 RSSM 信息价值是 `UNRESOLVED`。下一步必须先做端到端 context→IoU logit→
+  final score 的扰动/相等性探针，禁止直接换 hidden size、加大训练轮数或换 quality 标签。
+- 证据：`docs/evidence/rssm_quality_ep24_threeproducer_verdict_20261031.json`；
+  原始汇总：`/data/lurui/work_dirs/rssm_quality_ep24_threeproducer_verdict.{json,md}`。
 
 ## 182. A-4 oracle future posterior ceiling：弱正信号，只授权 12e 机制筛选（2026-10-31）
 
