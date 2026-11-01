@@ -31919,6 +31919,22 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   全轮曲线与逐类拆解后才能裁决。wall-clock ETA 约 1 天（日志估计
   `1 day 0:37` 至 ep1 后段）。
 
+### 183.4 运行中断与 ep8 续跑（2026-11-01）
+
+- 主训练进程在 `2026-11-01T00:07:03Z` 的 ep9 `2950/5706` 之后停止输出；日志没有
+  Traceback/OOM 记录。最后完整 checkpoint 是 `epoch_8.pth`，partial ep9 未落盘。
+- 现场核对：原 PID `1952511` 已不存在，但 GPU4 仍显示其 CUDA context 占用
+  `21,542 MiB`；同进程组残留一个孤儿 Python worker PID `3544088`，watchdog
+  PID `1952485` 也已退出。GPU4 utilization 为 0，确认不是仍在正常训练。
+- `2026-11-01T02:23Z` 清理孤儿 worker 后，GPU4 显存从 `21,554 MiB` 释放到
+  `7 MiB`。随后重启 watchdog PID `3967917`，从 `epoch_8.pth` 正常续跑，
+  新训练 PID 为 `3967935`。
+- 续跑已确认进入 ep9：`2026-11-01T02:24:51Z` 记录
+  `Epoch [9][50/5706]`，loss `0.8323`、grad norm `7.0361`、memory `18,437 MiB`；
+  配置/模型冻结 SHA 与预注册一致。
+- 这次中断只损失 ep9 的 2950 iterations；ep1–8 的 checkpoint 和 AP 曲线完整保留。
+  后续 ep9–12 仍按原 12e cosine schedule 从 ep8 state 继续，不改变实验口径。
+
 证据：`docs/evidence/posterior_delta_readout_smoke_100it_20261031.json`。
 
 ## 184. 前景门控增强载体三探针（P0-1/2/3）：H_fg 否定，门控交付单调损失（2026-10-31）
