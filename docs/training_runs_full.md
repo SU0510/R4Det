@@ -31920,3 +31920,385 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   `1 day 0:37` 至 ep1 后段）。
 
 证据：`docs/evidence/posterior_delta_readout_smoke_100it_20261031.json`。
+
+## 184. 前景门控增强载体三探针（P0-1/2/3）：H_fg 否定，门控交付单调损失（2026-10-31）
+
+### 184.1 问题与协议
+
+用户提案（2026-10-31）：RSSM 预测前景变化 → 仅在前景位置加门控（必要时 FiLM）→
+与当前 feat_bev 组合，对"历史推断的可能前景位置"做特征增强。启动前预注册三个
+只读探针回答三个前提：prior 是否有前景局部预测优势（P0-1）、fg 门控交付
+oracle 未来信息是否保留 AP 增益（P0-2）、是否存在推理期可用的门控源与前景
+是否真的在动（P0-3）。
+
+- checkpoint：matched N3/BPTT0 post-fix seed0 `epoch_18.pth`（与 §182 A-4 同源），
+  config `TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`。
+- P0-1（GPU6）：192 序列（142 有效配对行），继承 `probe_prior_prediction.py` 的
+  next_frame 轴 metric 口径（specific R²、win-rate，margin 0.02/0.55），按 GT BEV
+  mask（`generate_bev_mask`，occ_threshold=0.3，与 FRPN 监督同口径）分层：
+  a_union / a_both / a_new / a_gone / bg / cyc（cyclist 框），latent 与 readout
+  双空间。stride 4 / 8。
+- P0-2（GPU5）：A-4 协议扩展，`output = feat + output_proj(z_t) +
+  G·(output_proj(z_t+α(z_{t+1}-z_t)) - output_proj(z_t))`，α=0.25 固定。五臂：
+  `nogate`(G≡1，须精确复现 A-4 recorded future 39.7673，wiring 校验) / `gt_cur`
+  / `gt_next`(t+1 帧 GT mask，即"完美下一帧前景预测门") / `gt_cur_dil4`(膨胀4格)
+  / `frpn_former05`(sigmoid(bev_mask_logit_former)>0.5，部署可用)。2040 帧，
+  反序配对，state SHA 校验不变。
+- P0-3（GPU7）：全量 2040 帧，FRPN former mask 质量（recall/precision @
+  0.3/0.5/0.7 + softAP）、GT mask 帧间 IoU 与新增/消失单元占比、逐类框位移
+  （旋转 BEV IoU + 中心距离）。
+- 探针脚本：`me_rssm/sanity/probe_fg_stratified_prediction.py`、
+  `probe_fg_gated_oracle.py`、`probe_fg_gate_source.py`、`fg_probe_common.py`；
+  全部 source SHA 落盘 report.json。无训练、无权重修改。
+
+### 184.2 P0-1 结果：prior 无前景局部优势，前景方差份额仅 ~3%
+
+next_frame 轴（target=μ_q(t+1)，rival=posterior_now=μ_q(t)），frame 1，
+rows=142（eval split）：
+
+| stratum | n_cells | r2 prior | r2 persist | win-rate | var_share | 判定 |
+|---|---:|---:|---:|---:|---:|---|
+| a_union | 3751 | 0.5502 | 0.6301 | 0.4396 | 2.78% | BELOW |
+| a_both | 2596 | 0.5832 | 0.6616 | 0.4355 | 2.02% | BELOW |
+| a_new | 563 | 0.5001 | 0.5756 | 0.4491 | 0.40% | BELOW |
+| a_gone | 592 | 0.4201 | 0.5129 | 0.4483 | 0.36% | BELOW |
+| bg | 471665 | 0.3664 | 0.4670 | 0.4318 | 97.22% | BELOW |
+| cyc | 196 | 0.5772 | 0.6817 | 0.4160 | 0.13% | BELOW |
+
+readout 空间（output_proj 面向检测的视角）同构：win-rate 全层 0.373–0.442，
+全部 BELOW（a_union 0.6870 vs 0.7385，a_new 0.6046 vs 0.6520，cyc 0.6714 vs
+0.7669）。
+
+**机制归因**：(a) 稀释假设证伪——prior 的劣势在前景层（win 0.416–0.449）与
+背景层（0.4318）几乎一致，是全局性预测质量失败，不是被 99.7% 背景稀释的
+局部优势；(b) 杠杆限制——fg 层（0.27% 面积）只承载 2.78% 的目标特异方差，
+cyclist 仅 0.13%，即使 fg 层预测完美对 latent 总方差的影响也有限。
+
+### 184.3 P0-2 结果：门控交付单调损失，前景单元是 oracle 增量的负贡献位置
+
+reference = A-4 replay recorded 39.0068；wiring check：`nogate` 39.7673 与
+A-4 recorded future **逐位一致**（tolerance 1e-4），门控通路未改变基线行为。
+
+| gate | gate_frac | Overall 3D mod | Δ vs ref | incr vs nogate |
+|---|---:|---:|---:|---:|
+| nogate (G≡1) | 1.0 | 39.7673 | +0.7605 | 0 |
+| frpn_former05 | 0.53% | 39.7579 | +0.7511 | **−0.0094** |
+| gt_cur_dil4 | 2.35% | 39.5245 | +0.5177 | −0.2428 |
+| gt_cur | 0.69% | 39.2891 | +0.2823 | −0.4782 |
+| gt_next | 0.69% | 39.1797 | +0.1729 | **−0.5876** |
+
+**机制归因**：(a) 剂量-响应单调——门控越贴合 GT 前景损失越大，oracle 未来
+信息的 AP 增益是空间弥散的，不集中在前景；(b) 方向性反直觉——**完美下一帧
+前景门（gt_next）是最差门**：在"前景将出现的位置"注入未来残差比在"前景当前
+位置"更有害，前景单元恰是时序残差与 head 幅值契约（§104.38/39 Case B）冲突
+最尖锐的检测关键细胞；(c) frpn_former05 以 0.53 recall 的预测 mask 保留 99%
+增益且面积小于 GT mask，说明有效细胞不是 GT 前景细胞——这不是"前景门控"
+的成功，恰恰证明门控本身不必要（G≡1 已最优，任何收紧都是损失）。
+
+### 184.4 P0-3 结果：前景在动，但部署门控源 recall 不足
+
+- FRPN former：softAP 0.6458；@0.5 recall 0.5346 / precision 0.6975；对
+  **下一帧** GT mask 的 recall 0.5190。
+- GT 前景帧间：mask IoU mean 0.7016 / median 0.7188；新增单元 15.41%、消失
+  15.45%、persistent 69.14%。
+- 逐类框位移（2029 配对）：Car 1.038m（IoU_max 0.686）、Truck 1.247m（0.722）、
+  Cyclist 0.538m（0.629）、Ped 0.764m（IoU_max 仅 0.253，行人足印小、位移即出框）。
+
+**机制归因**：前景运动真实且显著（0.5–1.2m/帧间隔），"预测前景变化"与"沿用
+当前前景"是可区分命题；但现成推理期门控源（FRPN）@0.5 只覆盖 53% 前景，作为
+"前景增强门"的覆盖不足。
+
+### 184.5 裁决与边界
+
+- **H_fg（前景局部预测优势）否定**：P0-1 全层 BELOW，预注册 margin 下无一通过。
+- **fg 门控特征增强载体否定**：P0-2 显示即使 oracle 级未来信息，fg 门控交付也
+  损失 25–78% 增益，gt_next（理想预测门）最差；任何学习型预测器经同一门控
+  载体交付的天花板被压到 +0.17–0.28，低于不门控的 +0.76。用户提案的
+  "前景门控（+FiLM）+feat_bev 组合增强"路线不启动训练。
+- **对 §183 fallback 的边界修订**：todo 中 posterior-delta 失败后的 fallback
+  "next-frame foreground mask"，其"作为特征增强门"的用法被本节否定；前景
+  mask 预测仅可作为 head/candidate 级辅助信号继续讨论（与
+  `docs/next_step_potential_investigation_20261031.md` 的 candidate-level
+  结论一致），并需另行预注册。
+- 本节为只读探针（零训练），不产生训练曲线口径；P0-2 的 AP 为配对回放口径
+  （reference 39.0068，非训练日志 41.39），仅增量可比。
+- 未动 GPU4 的 posterior-delta 12e 训练；探针用 GPU5/6/7，与训练零竞争。
+
+证据：`docs/evidence/fg_stratified_prediction_ep18_seed0_20261031.json`、
+`docs/evidence/fg_gated_oracle_ep18_seed0_20261031.json`、
+`docs/evidence/fg_gate_source_ep18_seed0_20261031.json`。
+
+### 184.6 补充：反门控两臂（同日补测，交付几何问题闭合）
+
+§184.3 的剂量-响应引出一个未测的反向假设：若前景单元是 oracle 残差的负贡献
+位置，则"在非前景处注入"（G=1−GT mask）应优于全弥散。补测两臂（同 checkpoint
+/协议，GPU5/6，--arms 单臂运行，nogate 复用 §184.3 已校验值）：
+
+| gate | gate_frac | Overall 3D mod | Δ vs ref |
+|---|---:|---:|---:|
+| anti_gt_next（除"未来前景"外全注入） | 99.31% | 39.6216 | +0.6148 |
+| anti_gt_cur（除"当前前景"外全注入） | 99.31% | 39.4583 | +0.4515 |
+
+两臂均低于 nogate（+0.7605）。**七个空间配置中 G≡1 严格最优**：
+nogate +0.7605 > frpn@0.5 +0.7511 > anti_gt_next +0.6148 > gt_cur_dil4
++0.5177 > anti_gt_cur +0.4515 > gt_cur +0.2823 > gt_next +0.1729。
+
+**机制归因修正**：§184.3 中 gt_cur 臂 +0.28 不能解读为"fg 单元在全弥散注入内
+贡献为负"——anti_gt_cur（去掉 fg 注入）同样损失 0.31。oracle 增量在 fg 与
+非 fg 单元的贡献是互补的、不可分的（AP 非线性耦合），任何空间选择性——正向
+门控、反向门控、当前或未来——都破坏价值。交付几何结论：**未修改的全弥散
+读出契约就是最优交付通道**，这为 §183 的无门控设计提供了完整辩护。
+
+证据：`docs/evidence/fg_gated_oracle_anticur_ep18_seed0_20261031.json`、
+`docs/evidence/fg_gated_oracle_antinext_ep18_seed0_20261031.json`。
+
+## 185. Additive bias-free RSSM residual on frozen Q-only：`real−zero +0.0918` 未过机制门，Overall 2D 保护门击穿，FAIL（2026-10-31，GPU5/6/7）
+
+### 185.1 问题、单变量与冻结边界
+
+- **问题**：§181 联合训练受 `conv_iou.bias` 与 residual bias 共享重复全局 bias 污染；本臂在完全冻结 Q-only 的条件下，只训练无最终 bias 的 `rssm_quality_proj: 512→64→48`，检验 detached RSSM `h/z` 能否在 Q-only 之上提供 additive candidate-quality 增量。
+- **唯一可训练变量**：`pts_bbox_head.rssm_quality_proj.0.weight` 32,768 + `rssm_quality_proj.2.weight` 3,072，合计 35,840；`conv_iou`、producer、RSSM、检测/分类/回归全部冻结并保持 eval。
+- **起点/协议**：三个 §179 Q-only producer `epoch_4.pth`；4e cosine、lr `5e-4`、AdamW、GA2、seed0、deterministic、anomaly off；GPU5/6/7 各一 producer。launch source `81c8520` 的上一提交 `b1726a1`；预注册 `docs/rssm_quality_additive_prereg_20261031.md`。
+- **目录**：`/data/lurui/work_dirs/rssm_quality_additive_ep24_threeproducer_seed{0,1,2}_20261031`；四路评估目录同名加 `_eval_20261031`。
+
+### 185.2 运行与 S0
+
+- 三 seed 于 `2026-10-31T12:22Z` 起跑，`17:13–17:18Z` 正常完成 ep4；三个 runtime receipt 均 `completed/exit 0/anomaly off`。
+- checkpoint equivalence 三 seed 均 PASS：1127 个共同非 residual tensor 逐位相同、changed=0、`conv_iou.weight/bias` 逐位保留；仅 `_iou3d_supervised_batches` 与两个 `rssm_quality_proj` 权重不同。
+- `zero` 与 §179 Q-only 的 81 项 AP 最大绝对差 **0.000000**，三 seed 全部严格复现 Q-only；排除 zero 模式与接线伪影。
+- 四路 `qoff/zero/shift/real` 各 2040 帧，81/81 AP finite；训练与评估无未受控 NaN/OOM。
+
+### 185.3 统一摘要与门裁决
+
+- **区间均值**：训练曲线只有 ep1–4（n=4，非默认 ep12–16），real 模式 Overall 3D moderate 为 seed0 `38.5188`、seed1 `35.3300`、seed2 `35.1416`。
+- **全轮峰值**：仅 ep1–4，seed0 `38.5596@ep1`、seed1 `35.4219@ep1`、seed2 `35.2181@ep4`；这不是成熟 24e 峰值。
+- **机制主读数 `real−zero` Overall 3D**：seed0 `+0.1614`、seed1 `+0.0299`、seed2 `+0.0840`，均值 **`+0.0918`**，3/3 为正，但低于预注册 `+0.10` 门。
+- **空间控制 `real−shift`**：`+17.4345/+17.1956/+18.0716`，均值 `+17.5672`，3/3 正；证明空间对应关系有效。
+- **总部署读数 `real−qoff`**：`+0.7547/+0.4997/+1.0098`，均值 `+0.7547`，3/3 正；但其中单纯 Q-only `zero−qoff` 已为 `+0.5933/+0.4698/+0.9258`，均值 `+0.6630`。
+- **保护门 FAIL**：`real−zero` Overall 2D 为 `−0.5802/−0.5313/−0.3848`，前两个 seed 超过 `−0.50` 下限；Overall BEV 也三 seed 全负，均值 `−0.2529`。
+- **裁决：FAIL / NOT RETAINED**。主机制均值差 `0.0082` 未过门，同时 2D/BEV 保护失败；按预注册关闭 additive global-RSSM consumer 线，不扫 hidden size、lr、epoch 或 context channel。
+
+| `real−zero` headline | seed0 | seed1 | seed2 | mean |
+|---|---:|---:|---:|---:|
+| Overall 3D moderate | +0.1614 | +0.0299 | +0.0840 | **+0.0918** |
+| Overall BEV moderate | −0.3527 | −0.0947 | −0.3113 | **−0.2529** |
+| Overall 2D moderate | −0.5802 | −0.5313 | −0.3848 | **−0.4988** |
+| Car 3D strict | +0.0159 | +0.5157 | −0.1906 | +0.1137 |
+| Truck 3D strict | +0.3857 | −0.5773 | +0.3655 | +0.0580 |
+| Ped 3D strict | +0.0041 | −0.0094 | −0.0085 | −0.0046 |
+| Cyc 3D strict | +0.0566 | +0.0602 | +0.0381 | +0.0516 |
+
+### 185.4 逐 epoch training-val real 曲线
+
+| ep | seed0 real | seed1 real | seed2 real |
+|---:|---:|---:|---:|
+| 1 | 38.5596 | 35.4219 | 35.1091 |
+| 2 | 38.4928 | 35.2761 | 35.0449 |
+| 3 | 38.4726 | 35.3108 | 35.1945 |
+| 4 | 38.5503 | 35.3113 | 35.2181 |
+
+- seed0 在 ep1 获得最大增量后基本走平；seed1 也以 ep1 为峰值；seed2 最后小幅回升。没有跨 seed 同相位的持续上升，这与 4e 末部署读数只比 zero 高 `+0.0918` 一致。
+- 该曲线是 consumer 训练期 val，不是 §179 Q-only 固定 checkpoint 的四路部署结果；最终裁决只使用同 checkpoint 的 `real−zero`。
+
+### 185.5 机制归因与下一步
+
+- zero 严格复现 Q-only、frozen tensors 逐位不变，说明差异确实来自 RSSM residual 本身，而非 producer、Q、BN 或评估漂移。
+- residual 的 Overall 3D 增量为正且 3/3 同向，但幅度低于机制门；同时 BEV/2D 出现系统性负迁移。由于 Q-only 已带来 `+0.6630`，额外 RSSM 增量没有把总收益显著抬高，反而缩小了多口径安全边界。
+- 这是 **机制弱信号 + 交付保护失败**，不是接线失败；不能把 `real−qoff +0.7547` 写成 RSSM 收益，因为 Q-only 单独已经解释其中 `+0.6630`。
+- **下一步**：按 `docs/next_step_potential_investigation_20261031.md` 转 candidate-local F1，只把 residual 输入从全局 RSSM map 改为 detached `[anchor_feat,h,z]`，保持 Q-only、候选、topK、NMS、producer 与训练预算不变；预注册 `docs/rssm_quality_candidate_local_prereg_20261031.md`。若 F1 的 `real−zero` 仍失败，则关闭 RSSM state consumer 线。
+
+证据：`docs/evidence/rssm_quality_additive_ep24_threeproducer_20261031.json`；原始 verdict：`/data/lurui/work_dirs/rssm_quality_additive_ep24_threeproducer_verdict.{json,md}`。
+
+## 186. Candidate-local RSSM residual F1：空间控制有效，但未超过 Q-only（2026-10-31）
+
+### 186.1 问题、实现与单变量边界
+
+§185 的 global additive residual 在 frozen Q-only 上只得到 `real−zero +0.0918`，
+且 2D/BEV 保护失败。本臂保持同一三 producer、同一 Q-only 起点与同一 4e budget，
+只把 RSSM 的消费位置改成候选局部：
+
+```text
+residual_anchor = g([detach(anchor_feat), detach(h_t), detach(z_t)])
+quality_logits  = frozen Q-only logits + residual_anchor
+```
+
+- producer seeds：0/1/2；起点分别为 §179 Q-only `epoch_4.pth`；
+- 唯一可训练参数：`pts_bbox_head.rssm_quality_proj.*`（`4+512→64→48`，35,840 参数）；
+- `conv_iou`、producer、RSSM、box/class/direction/geometry 全部冻结并 eval；
+- 4e cosine、AdamW lr `5e-4`、betas `(0.95,0.99)`、GA2、detect anomaly off；
+- GPU5/6/7 各一个 producer；四路部署 `qoff/zero/shift/real`，2040 帧；
+- 预注册：`docs/rssm_quality_candidate_local_prereg_20261031.md`；
+- source commit `81c8520`，config SHA `0b5b8b15…`。
+
+实现与冻结等价门 PASS：三 seed 的 1,127 个共同非 residual tensor 逐位相同，
+`conv_iou.weight/bias` 逐位保留，changed keys 只有
+`_iou3d_supervised_batches` 与两个 residual 权重。三 seed 均正常完成 ep4，
+runtime receipt `completed/exit 0/anomaly off`。
+
+需要注意：`zero` 在本臂不是 Q-only，而是“保留候选 detector-feature residual、将
+RSSM context 置零”的 local-only control。因此 `real−qoff` 不能直接解释为完整
+consumer 相对外部 Q-only 的收益；正式总读数必须用 `real−qonly`。
+
+### 186.2 统一摘要与门裁决
+
+- **区间均值**：训练只有 ep1–4（n=4，非默认 ep12–16）：real 模式 Overall 3D
+  seed0 `38.2596`、seed1 `35.1855`、seed2 `34.9382`。
+- **全轮峰值**：同样只有 ep1–4：seed0 `38.4330@ep1`、seed1 `35.2780@ep4`、
+  seed2 `35.0080@ep3`。这不是成熟 24e 峰值。
+
+以下为同 checkpoint 2040 帧四路部署：
+
+| `real−zero` headline | seed0 | seed1 | seed2 | mean |
+|---|---:|---:|---:|---:|
+| Overall 3D moderate | −0.0566 | +0.3189 | −0.1645 | **+0.0326** |
+| Overall BEV moderate | −0.1371 | −0.0905 | −0.2361 | **−0.1546** |
+| Overall 2D moderate | −0.2565 | −0.1447 | +0.1173 | **−0.0946** |
+| Car 3D strict | +0.1555 | +0.4059 | −0.0500 | +0.1705 |
+| Truck 3D strict | −0.6140 | +0.5385 | −0.7773 | −0.2843 |
+| Ped 3D strict | +0.0019 | −0.0104 | −0.0101 | −0.0062 |
+| Cyc 3D strict | +0.0518 | +0.1094 | +0.0357 | +0.0656 |
+
+- **空间控制 PASS**：`real−shift` Overall 3D 为 `+2.8609/+2.6575/+7.9170`，
+  均值 `+4.4785`，3/3 为正；说明真实同位置 RSSM context 与随机空间错位 context
+  有清晰差异。
+- **保护门 PASS**：Ped/Cyc 3D strict 与 Overall 2D 的单 seed 最差幅度都在 `−0.50`
+  以内。
+- **机制主门 FAIL**：`real−zero` Overall 3D 均值只有 `+0.0326 < +0.10`，
+  且仅 seed1 为正（1/3）。因此不能把空间控制通过解释成 RSSM 局部因果增量通过。
+
+### 186.3 外部 Q-only 总收益：三 seed 全负
+
+初次 aggregator 曾把 METHOD total 错接到本臂自己的 `real−qoff`；watcher 已修正为
+对 §179 external Q-only 计算 `real−qonly`，旧 verdict 以 `.pre_real_qonly` 保留。
+
+| `real−qonly` | seed0 | seed1 | seed2 | mean |
+|---|---:|---:|---:|---:|
+| Overall 3D moderate | −0.1407 | −0.0034 | −0.2025 | **−0.1155** |
+| Overall BEV moderate | −0.5778 | −0.4531 | −0.5511 | **−0.5273** |
+| Overall 2D moderate | −0.2590 | −0.3775 | −0.2019 | **−0.2795** |
+| Truck 3D strict | −0.7532 | −0.9337 | −0.9785 | **−0.8885** |
+
+而 local-only `zero−qonly` Overall 3D 均值为 `−0.1481`，三 seed 全负；即仅增加
+候选 detector-feature consumer、不给 RSSM context 已经开始损伤 Q-only。真实的
+`real` context 只把该损伤收回到均值 `−0.1155`，没有恢复外部 Q-only 水平。
+
+`real−qoff` 的 `+0.5474`（3/3 正）不能作为方法收益：其中 `zero−qoff` 已有
+`+0.5148`，且外部 Q-only 本身相对 qoff 有 §179 的 `+0.6630`。这是 control
+定义差异，不是 RSSM 增量。
+
+### 186.4 逐 epoch training-val real 曲线
+
+| ep | seed0 real | seed1 real | seed2 real |
+|---:|---:|---:|---:|
+| 1 | 38.4330 | 35.1661 | 34.9533 |
+| 2 | 38.2077 | 35.1157 | 34.8599 |
+| 3 | 38.1494 | 35.1823 | 35.0080 |
+| 4 | 38.2482 | 35.2780 | 34.9316 |
+
+四轮均没有跨 seed 同相位的持续上升：seed0 从 ep1 后回落，seed2 在 ep4 回落，
+seed1 直到 ep4 才超过 ep1 0.1119。该训练期 val 只用于动力学/健康检查，最终门控
+仍以同 checkpoint 的四路部署为准。
+
+### 186.5 机制归因与下一步
+
+- 候选局部载体没有重复 §185 的 2D/BEV 大幅保护击穿，说明把 context 限制在候选
+  位置、detach detector/RSSM 确实改善了优化隔离；`real−shift +4.4785` 也说明
+  residual 对 state 的空间对应关系敏感。
+- 但“局部化”只解决了安全性，没有让 RSSM 相对 local-only 提供稳定 AP 增量：
+  `real−zero` 仅 1/3 正、均值 +0.0326；同时完整 consumer 相对 external Q-only
+  三 seed 全负，BEV 均值 `−0.5273`、Truck strict `−0.8885`。
+- 裁决：**PARTIAL / NOT RETAINED**。机制不足且外部 Q-only 总收益为负；按预注册
+  关闭 candidate-local RSSM state consumer 线，不再扫 pooling、通道数、lr、epoch、
+  context mode 或 future target。
+- 不把 `real−shift` 的较大差值写成 AP 收益；它只证明 residual 使用了有空间意义的
+  state，而不是 state 有用到足以超过已有 Q-only detector feature。
+- **下一步**：RSSM state consumer 线到此关闭，转回 geometry plan 中尚未执行的
+  config-only 正交臂 A8（z/height 定向 code weight），使用 matched N3/BPTT0 24e
+  和独立预注册。
+
+证据：`docs/evidence/rssm_quality_candidate_local_ep24_threeproducer_20261031.json`；
+原始 verdict：`/data/lurui/work_dirs/rssm_quality_candidate_local_ep24_threeproducer_verdict.{json,md}`。
+
+## 187. Posterior-delta predictor ep8 M1 FAIL：停止 12e，关闭全局预测线（2026-11-01）
+
+### 187.1 结算对象与运行事实
+
+- 预注册：`docs/posterior_delta_readout_prereg_20261031.md`；
+- source commit：`11430ced6464379e4b47bedba4f1101c075d5cc6`；
+- config SHA：`518594c5…`；model SHA：`92f55887…`；
+- GPU4 单卡、seed0、N4/BPTT1、alpha `0.25`、delta weight `1.0`；
+- 训练从 `2026-10-31T04:58:41Z` 到 ep8，最后一条训练日志
+  `2026-11-01T00:07:03Z`；ep8 checkpoint 已落盘，ep9 尚未完整完成；
+- 运行时 loss/grad 全程 finite，S0 已 PASS；本次不是接线/OOM/NaN 失败。
+
+ep8 只读 delta probe 使用逆序 val 重放，2040 帧中 2029 对可配对；
+`state_sha_unchanged=true`，说明探针没有修改模型 state。
+
+### 187.2 M1 读数与裁决
+
+| metric | ep8 |
+|---|---:|
+| `ratio` | **2.1919** |
+| `cosine_mean` | 0.0110 |
+| `cosine_median` | 0.0027 |
+| `future_win` | **0.0153** |
+| `target_rms` | 0.0967 |
+| `pred_rms` | 0.1890 |
+| `readout_delta_rms_mean` | 0.1647 |
+
+预注册：
+
+- PASS：`ratio <= 0.90` 且 `future_win >= 0.55`；
+- PARTIAL：`ratio <= 1.00` 或 `future_win >= 0.50`；
+- 其它 FAIL。
+
+本臂 `ratio=2.1919`、`future_win=0.0153`，不仅未过 PASS，连 PARTIAL 单条件也
+没有达到。预测增量相对 persistence 的误差扩大到 **2.19×**，平均余弦接近 0，
+未来配对胜率仅 **1.53%**。裁决 **FAIL**。
+
+### 187.3 训练曲线（仅作退出前完整性记录）
+
+Overall 3D moderate / BEV moderate / 2D moderate：
+
+| ep | 3D | BEV | 2D |
+|---:|---:|---:|---:|
+| 1 | 22.0714 | 28.1404 | 29.2517 |
+| 2 | 29.9808 | 35.8954 | 36.6877 |
+| 3 | 32.7934 | 41.6838 | 42.8492 |
+| 4 | 37.6479 | 44.8473 | 46.4651 |
+| 5 | 37.7460 | 44.0731 | 46.9757 |
+| 6 | 36.0818 | 44.1732 | 45.5940 |
+| 7 | 34.6619 | 41.4794 | 45.2290 |
+| 8 | **39.6587** | **47.4270** | 46.7783 |
+
+- **区间均值**：ep1–8（n=8，非默认 ep12–16）Overall 3D `33.8302`；
+- **全轮峰值**：`39.6587 @ ep8`（只在已运行的 8 轮内，不代表 12e 完成）；
+- 曲线波动较大，但即使 ep8 AP 训练 val 回升，也不能覆盖机制探针的 FAIL；预注册
+  明确禁止用训练侧 `delta_pred_loss` 或单轮 AP 替代 future prediction gate。
+
+### 187.4 停止决策与机制归因
+
+探针完成并判定 FAIL 后，按预注册“立即关闭全局 posterior-delta predictor 线”
+停止训练，而不是继续 ep9–12。未生成 ep9/ep12 checkpoint，后续没有 AP claim。
+
+机制归因：
+
+- A-4 oracle 的未来增量信息是真实的弱正向信号，但当前 `g([h_t,mu_p_t])` 学到的
+  不是可部署的增量方向：预测范数是 target 的 `1.96×`，方向和逐样本排序均接近
+  无信息。
+- 训练 loss 下降不能证明学到了 future information；persistence 是更强 baseline。
+  该失败与 §184 的前景门控探针、§185/§186 的 RSSM consumer 失败共同指向：
+  当前 RSSM state 对未来可部署残差没有稳定可利用的预测力。
+- 按预注册不扫 `delta_alpha`、`delta_weight`、`pred_weight`，不改成绝对 future
+  feature、JEPA、multi-step 或 flow warp；也不把“stop-gradient/零初始化接线
+  正确”误写成方法有效。
+
+### 187.5 下一步
+
+全局 posterior-delta 线与 candidate-local RSSM state consumer 线均关闭。回到
+`docs/geometry_improvement_plan_20261025.md` 的 geometry 队列，执行尚未跑的
+A8（z/height 定向 code weight，config-only、matched N3/BPTT0 24e、seed0），
+按独立预注册 `docs/geometry_arm_a8_code_weight_z_h_prereg_20261101.md` 结算。
+
+证据：`docs/evidence/posterior_delta_readout_ep8_fail_20261101.json`；原始 probe：
+`/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031/delta_probe_ep8/report.json`。
