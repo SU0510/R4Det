@@ -32534,3 +32534,42 @@ AP GO 要求两个窗口 Overall 3D 均相对 matched seed0 至少 `+1.0`。A8 �
   不能覆盖主门与保护门的 FAIL。
 
 证据：`docs/evidence/a8_code_weight_z_h_ep24_20261101.json`。
+
+
+### 189.6 ep16/ep18 近失带机制审计（2026-11-01 补完）
+
+在两块空闲 GPU 上分别导出 A8 ep16/ep18 的 2040 帧预测，并运行与 baseline ep16
+同源的 `nearmiss_geometry_audit.py`。ep16 baseline 使用冻结 `b403963` snapshot 的
+matched checkpoint；两套 dump/audit 均正常完成。A8 ep16/ep18 source 为 `e3263f3`，
+config SHA `ffccedce…`，artifact SHA 已落盘。
+
+| class | metric | baseline ep16 | A8 ep16 | Δ |
+|---|---|---:|---:|---:|
+| Car | TP / near / miss | 1914 / 573 / 495 | 2039 / 521 / 422 | +125 / −52 / −73 |
+| Car | rec@0.5 | 0.642 | 0.684 | +0.042 |
+| Car | near `|Δz|` / `|Δh|` (m) | 0.45 / 0.20 | 0.50 / 0.23 | **+0.05 / +0.03** |
+| Cyclist | TP / near / miss | 1014 / 558 / 422 | 1150 / 456 / 388 | +136 / −102 / −34 |
+| Cyclist | rec@0.5 | 0.509 | 0.577 | +0.068 |
+| Cyclist | near `|Δz|` / `|Δh|` (m) | 0.18 / 0.28 | 0.24 / 0.20 | +0.06 / **−0.08** |
+| Truck | TP / near / miss | 392 / 188 / 234 | 343 / 247 / 224 | −49 / +59 / −10 |
+| Truck | rec@0.5 | 0.482 | 0.421 | −0.061 |
+| Truck | near `|Δz|` / `|Δh|` (m) | 1.78 / 0.14 | 1.78 / 0.10 | 0.00 / −0.04 |
+| Pedestrian | TP / near / miss | 72 / 432 / 459 | 67 / 414 / 482 | −5 / −18 / +23 |
+| Pedestrian | near `|Δh|` / size err | 0.11 m / 26.27% | 0.08 m / 24.79% | −0.03 m / −1.48 pp |
+
+机制归因：
+
+- **A8 的预期 z/h 机制没有被验证**。Car strict 两窗口约 `+5.5`，但 Car near-band
+  的 `|Δz|` 与 `|Δh|` 都变差；AP 增益更符合候选可达性与高 IoU 框恢复
+  （TP `+125`、near `−52`、miss `−73`），不是目标几何分量收紧。
+- Cyclist 的高度中位误差确实 `0.28→0.20 m`，是唯一与 A8 假设同向的主要分量；
+  但其 strict `+3.95/+3.72` 与 loose `−2.81/−3.26` 的反向分裂说明高 IoU 框增加、
+  0.25–0.5 边际框被挤出 loose 带。
+- Truck strict `−3.70/−4.31` 不是由更差的近失带几何解释：`|Δz|` 不变、
+  `|Δh|` 与 size error 略好，但 TP `−49`、near `+59`；损失发生在候选可达性/
+  分数/类别位置。整体仍是强烈类别零和。
+- 结论不变：**AP_GO_FAIL / NOT RETAINED**。不扩 seed、不扫 2.5/3.0 权重，也不拆
+  Car-only 或只加 z/只加 h；A 簇“继续加回归权重”关闭。
+
+机制证据：`docs/evidence/geometry_a8_code_weight_z_h_24e_seed0_20261101.json`；
+原始 audit：`/data/lurui/work_dirs/a8_mechanism_audit_20261101/`。
