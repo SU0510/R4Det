@@ -263,6 +263,54 @@ S-9 transformer 状态、D-2 乱序负控、A-7 新生目标线性探针、X-3/X
   e_t 对应 cell，看 posterior 是否退化到 prior（即观测是否真的在被使用）——
   探针效度 E 系列的空间版补充。
 
+## 15. Dreamer-gap predictive RSSM registry（2026-11-01）
+
+> 本节登记的是 **新的 predictive-RSSM 载体路线**，不是重新启动已经关闭的
+> `posterior-delta + 外挂 predictor` 线。登记不等于自动开跑；每次只能选一个
+> WM 臂，先写预注册，再按机制门决定是否继续。
+
+### 15.1 先固定事实边界
+
+- 现役主线和 `PosteriorDeltaReadoutRSSMFusion` 的检测读出使用
+  `z_t=mu_q`（后验）；delta 臂是 `z_t + alpha * delta_hat`，不是纯 prior 读出。
+- PPR / `BalancedPriorReadoutRSSMFusion` 确实把 `[h_t, mu_p]` 接到检测读出，
+  但 ep12 prior 仍低于 persistence：prior R² `0.7392` vs persistence `0.7745`，
+  win `0.423`。因此“把 prior 接到 readout”与“prior 本身可预测未来”是两件事。
+- `MotionAlignedRSSMFusion` 的 deformable alignment 使用当前帧 `feat_t` 对齐历史
+  `h/z`，随后才生成 `mu_p`。这不是严格的 prior，存在当前观测泄漏。
+- 在完整当前帧检测里，posterior 天然强于 prior；如果没有缺失观测、遮挡、延迟、
+  未来帧或候选运动消费者，prior 只能做辅助正则，不能单独支撑方法收益。
+
+### 15.2 注册队列（按潜力与信息量排序，不按实现难度排序）
+
+| 排序 | ID | 路线 | 首要假设 | 第一道机制门 | 成本/依赖 |
+|---:|---|---|---|---|---|
+| 0 | **WM-0** | prior-use / frame-drop 零训练底数 | 现有 prior 在丢失当前观测时是否有任何可用信息 | `k=0/1/2` 丢帧 AP、prior vs persistence、h=1/h=2 均报告 | 只读；先于所有训练 |
+| 1 | **WM-1** | 去泄漏的严格 prior | 当前帧只能进 posterior，不能先经 deformable alignment 改写 transition | prior 在 h=1 超过 persistence，h=2 不反转；same-frame 只做 sanity | 12e；依赖 WM-0 |
+| 2 | **WM-2** | 紧凑、动作条件化世界状态 | 全 BEV `256×248×216` 不适合作为 Dreamer 式动力学状态；应使用前景/候选 token 或 16×16×32 compact state，并输入 ego velocity/Doppler action | compact prior 先在 latent probe 过 persistence，再允许接检测 | 代码 + 100-iter smoke + 12e；依赖 WM-0，WM-1 优先 |
+| 3 | **WM-3** | prior-only 多步 rollout | 单步预测只能学平滑；必须从 `mu_p` 连续生成 h=1/2/3 状态并与未来 posterior 对齐 | h=1 超过 persistence，h=2/3 不塌缩为常数或 persistence | 优先叠加在 WM-1/WM-2 胜者上，不单独先跑 |
+| 4 | **WM-4** | prior 的实际消费者 | 只有在缺失/遮挡/延迟/未来帧/候选运动场景中，prior 才能对任务产生正收益 | 指定场景 AP/保持率或未来预测指标；普通全观测 AP 只作保护门 | 评测/任务改造；依赖 WM-1/2 |
+| 5 | **WM-5** | Dreamer-faithful carrier 组合 | categorical + unimix、action、长窗口 full BPTT、每步 latent loss 是一个完整语义包，不应继续拆成孤立超参网格 | 先通过 WM-2/WM-3；否则登记为负结果 | 高成本；仅 WM-2 有正信号后启动 |
+
+### 15.3 尝试顺序与止损
+
+1. 先做 **WM-0**；如果 prior 连缺观测场景都没有可测价值，不要直接上紧凑状态或长 BPTT。
+2. 优先做 **WM-1**，因为它用最小结构回答“当前帧泄漏是不是根因”。
+3. WM-1 若仍失败，转 **WM-2**；WM-2 必须先过 latent probe，不能先用检测 AP 代替机制门。
+4. 只有单步 prior 过门后，才做 **WM-3**；多步失败时不能靠降低 prediction loss 或增加 predictor 权重救。
+5. **WM-4** 是预测线的真正应用验收；普通全观测检测 AP 不单独算预测能力成功。
+6. **WM-5** 只在 WM-2/WM-3 已有 PASS/PARTIAL⁺ 时作为载体忠实化复现，不先跑 categorical/BPTT 网格。
+7. 所有 WM 臂统一记录：固定全量 2040 帧 val、区间均值、全轮峰值、best saved、
+   h=1/2/3 的 prior/persistence R² 与 win、state hash、AP 保护门和逐 epoch 诊断。
+
+### 15.4 明确不再重复的负结果
+
+- 继续在当前 `[h_t,mu_p]` 外加 predictor 并扫 `pred_weight`、`delta_weight`、
+  `delta_alpha`；
+- 只换单步绝对 future feature / JEPA / flow 目标，不同时修 state 因果结构；
+- 只在 full-BEV 空间 latent 上调 free-bits、BPTT1 或 MLP 宽度；
+- 把 PPR readout 的 AP 或 same-frame prior R² 当作未来预测能力。
+
 ## 12. 执行日志（每天 3 行：做了/杀了/下一步）
 
 （空，待填）
