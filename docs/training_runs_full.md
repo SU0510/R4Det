@@ -2011,6 +2011,38 @@ epoch 集合分别只剩 `{8,9,12}`、`{8,18,20}`、`{14,20}`；全仓库悬挂�
 未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
 experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
 
+#### 17.5.13 第十轮删除：Doppler continuation / predictive PPR / posterior-delta / quality 探针中间 epoch（2026-11-01，66 个文件，27.13 GiB）
+
+触发原因：用户指令「清掉A」。删除前 `/data` 为 **521 G / 580 G，已用 95%，可用 30 GB**。
+本轮只处理已停止、结论已归档的正式 run 与 4e 冻结 producer 探针中间权重；不动在跑的
+A8 code-weight RSSM 24e、WM-1 strict PPR 12e 及外部用户 GPU 0–3 任务。
+
+| 对象 | 统一口径摘要（Overall 3D moderate） | 保留 | 删除 | 释放 |
+|---|---|---|---|---:|
+| `motion_doppler_action_6e_gate_20261030` | 区间均值 ep12–16 = **37.15**（n=5）；全轮峰值 = best saved = **40.77@ep9**；受控停在 ep18，last = **37.15@ep18** | ep5（6e 峰值）、ep6（续训源）、ep9（best saved）、ep18（last） | 14 个 | 8.96 GiB |
+| `balanced_predictive_prior_readout_12e_screen_seed0_20261029` | fixed ep12–16 不完整，实际 **ep12 n=1 / 37.67**；全轮峰值 = best saved = **40.64@ep4**；last = **37.67@ep12** | ep4（best saved）、ep8、ep12（冻结 probe / last） | 9 个 | 5.86 GiB |
+| `posterior_delta_readout_12e_screen_seed0_20261031` | 实际仅覆盖 ep1–8；峰值 = best saved = last = **39.66@ep8**；M1 FAIL 后停止 | ep8（probe / best saved / last） | 7 个 | 4.57 GiB |
+| 12 个 `{qonly,rssm_quality,additive,candidate_local}_ep24_threeproducer_seed{0,1,2}_20261031` 目录 | 4e frozen-producer 诊断；正式 evidence 全部固定使用各目录 ep4 | 每个目录 ep4（12 个） | 每个目录 ep1–3，共 36 个 | 7.73 GiB |
+
+合计 **66 个权重文件 = 29,126,672,924 bytes / 27.126 GiB**。删除前 manifest
+（nlink、类型、大小、mtime_ns、路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261101_tierA_round10.txt`。
+
+删除前复核全部通过：
+
+- 66 个目标均为普通文件、`nlink=1`，无进程持有；
+- 仓库、全部源码快照及 work_dir `.py/.sh` 中无目标绝对路径引用；
+- 无任何符号链接指向待删文件；
+- 15 个 `latest.pth`（3 个正式 run + 12 个 threeproducer）均指向保留的 last epoch。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：三个正式 run 的
+epoch 集合分别只剩 `{5,6,9,18}`、`{4,8,12}`、`{8}`；12 个 threeproducer 目录均只剩 ep4；
+全仓库悬挂链接 **0** 个；在跑 PIDs 3718438、3718457、3718458、3718459、324906、832930
+全部存活。`/data` 可用 **30 GB → 57 GB（95% → 90%）**，`work_dirs` 由 211 GB 降至 183 GB。
+
+未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
+experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
