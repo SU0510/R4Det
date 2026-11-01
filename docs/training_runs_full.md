@@ -32444,3 +32444,93 @@ k1 相对 k0：
 
 证据：`docs/evidence/wm0_prior_frame_drop_missing_obs_ep12_20261101.json`；运行目录：
 `/data/lurui/work_dirs/wm0_prior_use_20261101/missing_obs_ep12_k{0,1,2}`。
+
+## 189. Geometry A8 z/height code-weight 24e：AP GO FAIL，不扩 seed（2026-11-01）
+
+### 189.1 运行事实与唯一变量
+
+- **预注册**：`docs/geometry_arm_a8_code_weight_z_h_prereg_20261101.md`；
+- **唯一变量**：`model.train_cfg.pts.code_weight=[2.0,2.0,2.0,1.0,1.0,2.0,1.0]`，7 码顺序
+  `[x,y,z,w,l,h,yaw_residual]`；其余 data/model/optimizer/seed/24e/N3/BPTT0 与
+  matched mainline 一致；
+- **source**：commit `e3263f3097228fca5ab50e4ef31a685116320e60`，tree
+  `094e34bab3df5d9cf733ad4074b9fc82bb176ded`；
+- **config SHA**：`ffccedce04b2211843d9340b7499585efa8fb0e8ebe1472ea9595dff4dca2641`；
+- **运行**：GPU5/6/7 DDP3，seed0，deterministic，anomaly off；
+  `2026-11-01T00:19:21Z → 2026-11-01T14:39:11Z`，runtime-fixed controller
+  `exit_code=0`；
+- **work_dir**：`/data/lurui/work_dirs/a8_code_weight_z_h_seed0_20261101`；
+- **产物**：epoch 1–24 共 24 次 val；每轮 81/81 AP finite；`epoch_24.pth` 已落盘，
+  checkpoint interval=2；912 条 train log 的 `loss_bbox` 全部 finite。
+
+### 189.2 区间均值、峰值与 best saved
+
+| metric | A8 ep12–16 (n=5) | matched seed0 | Δ | A8 ep12–18 (n=7) | matched seed0 | Δ |
+|---|---:|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 38.5528 | 38.5453 | **+0.0075** | 38.8882 | 39.2083 | **−0.3202** |
+| Overall BEV moderate | 45.9649 | 45.9856 | −0.0207 | 46.1366 | 46.2538 | −0.1173 |
+| Overall 2D moderate | 47.0884 | 47.2293 | −0.1409 | 47.1683 | 47.5523 | −0.3840 |
+
+- **全轮峰值**：Overall 3D/BEV/2D `41.4264/49.1672/48.7355 @ ep9`；
+- **best saved**：Overall 3D `40.0420 @ ep14`；checkpoint 每 2e 保存，ep9 未单独落盘；
+- 末五轮 ep20–24 Overall 3D/BEV/2D 均值 `38.6313/45.6368/47.2562`，相对
+  ep12–16 仅 3D `+0.0785`、BEV `−0.3281`、2D `+0.1678`，没有形成后程抬升。
+
+### 189.3 预注册 gate
+
+AP GO 要求两个窗口 Overall 3D 均相对 matched seed0 至少 `+1.0`。A8 实际为
+`+0.0075` 和 `−0.3202`，**主门两个窗口全部 FAIL**。
+
+保护门（相对下降不得低于 `−1.0`）：
+
+| metric | ep12–16 Δ | ep12–18 Δ | 结果 |
+|---|---:|---:|---|
+| Pedestrian 3D moderate loose | +0.8755 | +0.7659 | PASS |
+| Cyclist 3D moderate loose | **−2.8146** | **−3.2647** | **FAIL** |
+| Overall 2D moderate | −0.1409 | −0.3840 | PASS |
+| Overall BEV moderate | −0.0207 | −0.1173 | PASS |
+
+即便主门不参与，Cyclist loose 已在两个窗口击穿保护门；Pedestrian loose 的局部改善
+不足以抵消 Cyclist 回退。裁决 **`AP_GO_FAIL`，NOT RETAINED**。
+
+### 189.4 完整逐 epoch Overall 曲线
+
+| ep | 3D | BEV | 2D |
+|---:|---:|---:|---:|
+| 1 | 18.9834 | 26.2158 | 25.7848 |
+| 2 | 28.0329 | 34.5179 | 32.9457 |
+| 3 | 34.5775 | 40.6085 | 38.8338 |
+| 4 | 33.2690 | 40.5402 | 39.7108 |
+| 5 | 36.2468 | 42.0639 | 42.3509 |
+| 6 | 35.8485 | 43.2703 | 43.8083 |
+| 7 | 36.2485 | 44.3990 | 42.4143 |
+| 8 | 37.2275 | 44.8034 | 45.9202 |
+| 9 | 41.4264 | 49.1672 | 48.7355 |
+| 10 | 39.9397 | 46.6936 | 46.7709 |
+| 11 | 37.8327 | 44.6719 | 46.1730 |
+| 12 | 37.7832 | 45.5263 | 45.7661 |
+| 13 | 38.2541 | 44.4744 | 46.1823 |
+| 14 | 40.0420 | 48.1328 | 47.5170 |
+| 15 | 37.9331 | 45.1335 | 47.4575 |
+| 16 | 38.7518 | 46.5576 | 48.5191 |
+| 17 | 39.6031 | 46.2894 | 46.7699 |
+| 18 | 39.8499 | 46.8420 | 47.9661 |
+| 19 | 38.9597 | 46.2697 | 47.4702 |
+| 20 | 38.4014 | 45.3904 | 47.0536 |
+| 21 | 38.3976 | 45.6218 | 47.3612 |
+| 22 | 39.1651 | 45.7300 | 47.4158 |
+| 23 | 38.2364 | 45.6007 | 47.0346 |
+| 24 | 38.9558 | 45.8410 | 47.4158 |
+
+### 189.5 机制诊断与后续边界
+
+- 训练侧 `loss_bbox` epoch 均值从 ep1 `1.3179` 单调降至 ep24 `0.2279`，全程 finite；
+  没有 NaN/OOM/契约错误；
+- 但 bbox loss 下降没有转化为 held-out AP：ep9 的单点峰值 `41.4264` 未复现，
+  ep12–18 均值仍低于 matched mainline，且 Cyclist loose 明显回退；
+- 因此不能把 ep9 单点或 bbox loss 下降写成 A8 有效。该 config-only 假设在当前预算与
+  matched protocol 下关闭，不扫 `2.5/3.0` 权重、不只加 z/h，也不扩 seed；
+- 预注册要求的 ep16/ep18 近失带几何审计仍可作解释性补充，但只能解释失败轨迹，
+  不能覆盖主门与保护门的 FAIL。
+
+证据：`docs/evidence/a8_code_weight_z_h_ep24_20261101.json`。
