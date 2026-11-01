@@ -31919,21 +31919,23 @@ spatial stride 8，主判轴 `next_frame/frame2`，rival=`posterior_now`。
   全轮曲线与逐类拆解后才能裁决。wall-clock ETA 约 1 天（日志估计
   `1 day 0:37` 至 ep1 后段）。
 
-### 183.4 运行中断与 ep8 续跑（2026-11-01）
+### 183.4 ep8 FAIL 停止与误续跑纠正（2026-11-01）
 
-- 主训练进程在 `2026-11-01T00:07:03Z` 的 ep9 `2950/5706` 之后停止输出；日志没有
-  Traceback/OOM 记录。最后完整 checkpoint 是 `epoch_8.pth`，partial ep9 未落盘。
-- 现场核对：原 PID `1952511` 已不存在，但 GPU4 仍显示其 CUDA context 占用
-  `21,542 MiB`；同进程组残留一个孤儿 Python worker PID `3544088`，watchdog
-  PID `1952485` 也已退出。GPU4 utilization 为 0，确认不是仍在正常训练。
-- `2026-11-01T02:23Z` 清理孤儿 worker 后，GPU4 显存从 `21,554 MiB` 释放到
-  `7 MiB`。随后重启 watchdog PID `3967917`，从 `epoch_8.pth` 正常续跑，
-  新训练 PID 为 `3967935`。
-- 续跑已确认进入 ep9：`2026-11-01T02:24:51Z` 记录
-  `Epoch [9][50/5706]`，loss `0.8323`、grad norm `7.0361`、memory `18,437 MiB`；
-  配置/模型冻结 SHA 与预注册一致。
-- 这次中断只损失 ep9 的 2950 iterations；ep1–8 的 checkpoint 和 AP 曲线完整保留。
-  后续 ep9–12 仍按原 12e cosine schedule 从 ep8 state 继续，不改变实验口径。
+- ep8 delta probe 于 `2026-11-01T00:05:43Z` 完成并判 M1 FAIL
+  （`ratio=2.1919`、`future_win=0.0153`）；按预注册应停止 ep9–12。
+  训练最后一条日志为 `00:07:03Z` 的 ep9 `2950/5706`，没有 Traceback/OOM/NaN；
+  这是 **FAIL 后的主动停止，不是硬件或接线故障**。
+- 单卡脚本 `watch_posterior_delta_readout_12e_20261031.sh` 本身不含 probe 解析、
+  FAIL 判定或 kill 逻辑；它只会检查进程和 epoch12 后做重启。因此停止动作来自该
+  简单 watchdog 之外的外部实验控制/操作流程，具体信号未写入训练日志。
+- 停止后原 PID `1952511` 消失，但 GPU4 仍显示其 CUDA context `21,542 MiB`；
+  同进程组残留孤儿 worker PID `3544088`，原 watchdog 也已退出。这是停止后的
+  清理残留，不是停止原因。
+- `02:23Z` 的状态检查误把这个残留当成普通崩溃，在没有先核对 §187 已判
+  **M1 FAIL / STOP** 的情况下错误地从 ep8 重启了一次。该误续跑在 `02:47Z`
+  被发现并立即终止；ep9 没有生成 checkpoint，也没有新增 val/AP 或机制读数。
+- 当前 canonical 结果仍为 §187 的 `FAIL / NOT RETAINED`：只承认 ep1–8，
+  不承认误续跑的 ep9 中间日志。GPU4 已释放；后续不恢复 posterior-delta 线。
 
 证据：`docs/evidence/posterior_delta_readout_smoke_100it_20261031.json`。
 

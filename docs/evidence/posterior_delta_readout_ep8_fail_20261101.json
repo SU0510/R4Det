@@ -49,7 +49,17 @@
     "last_train_log_at_utc": "2026-11-01T00:07:03Z",
     "started_at_utc": "2026-10-31T04:58:41Z",
     "stop_reason": "preregistered ep8 M1 FAIL requires immediate line closure",
+    "stop_actor": "external experiment-control/operator action outside the simple bash watchdog",
+    "simple_watchdog_can_kill_on_fail": false,
     "stopped_after_epoch": 8
+  },
+  "operations_correction": {
+    "incident": "After the intentional FAIL stop, an orphan worker retained the CUDA context and a later status check mistakenly restarted from epoch_8.",
+    "restart_started_at_utc": "2026-11-01T02:23:18Z",
+    "restart_stopped_at_utc": "2026-11-01T02:47:00Z",
+    "epoch_9_checkpoint_created": false,
+    "new_val_or_probe_created": false,
+    "canonical_result_unchanged": true
   },
   "training_val_overall_2d_moderate": {
     "1": 29.2517,
