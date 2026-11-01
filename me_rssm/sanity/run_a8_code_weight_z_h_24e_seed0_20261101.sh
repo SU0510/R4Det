@@ -4,16 +4,16 @@
 set -euo pipefail
 
 ROOT=/home/lurui/workspace/R4Det
-SNAP=/data/lurui/source/r4det_a8_afb1a13_20261101
+SNAP=/data/lurui/source/r4det_a8_e3263f3_20261101
 CFG_REL=configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_code_weight_z_h_20261101.py
 WD=${WD:-/data/lurui/work_dirs/a8_code_weight_z_h_seed0_20261101}
 TAG=${TAG:-a8_code_weight_z_h_seed0}
 SEED=${SEED:-0}
 PORT=${PORT:-27416}
 CFG=$SNAP/$CFG_REL
-EXPECTED_COMMIT=afb1a13
-EXPECTED_TREE=98af4a8e660f99856bed1a52513e63f1673c9497
-EXPECTED_CFG_SHA=a739469dd5e326a47067ca441851239a2753cc46cf555d5dcff0a97166c7ad0f
+EXPECTED_COMMIT=e3263f3
+EXPECTED_TREE=094e34bab3df5d9cf733ad4074b9fc82bb176ded
+EXPECTED_CFG_SHA=ffccedce04b2211843d9340b7499585efa8fb0e8ebe1472ea9595dff4dca2641
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 export CUDA_HOME=/usr/local/cuda-11.8
@@ -70,7 +70,11 @@ assert not bool(getattr(cfg.model, 'quality_head_only', False))
 assert not bool(getattr(cfg.model, 'dense_head_only', False))
 assert not bool(cfg.model.get('temporal_fusion', {}).get('use_doppler_action', False))
 
-expected = [2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 1.0, 1.0]
+from mmdet3d.core.bbox.coders.delta_xyzwhlr_bbox_coder import (
+    DeltaXYZWLHRBBoxCoder,
+)
+expected = [2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 1.0]
+assert DeltaXYZWLHRBBoxCoder().code_size == 7
 assert [float(x) for x in cfg.model.train_cfg.pts.code_weight] == expected
 assert [float(x) for x in cfg.get('code_weights')] == [2.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 
