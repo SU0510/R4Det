@@ -114,9 +114,56 @@ for comp in comparison_names:
             'max_delta': round(max(ds), 6),
         }
     aggregate[comp] = {'headline': headline, 'all_81_ap': all_81}
+
+# The preregistered total comparison is candidate consumer versus the external
+# Q-only reference, not versus its own Q-off ablation.
+headline_keys = {
+    'overall_3d_moderate': 'pts_bbox/KITTI/Overall_3D_moderate',
+    'overall_bev_moderate': 'pts_bbox/KITTI/Overall_BEV_moderate',
+    'overall_2d_moderate': 'pts_bbox/KITTI/Overall_2D_moderate',
+    'car_3d_moderate_strict': 'pts_bbox/KITTI/Car_3D_moderate_strict',
+    'truck_3d_moderate_strict': 'pts_bbox/KITTI/Truck_3D_moderate_strict',
+    'pedestrian_3d_moderate_strict': 'pts_bbox/KITTI/Pedestrian_3D_moderate_strict',
+    'cyclist_3d_moderate_strict': 'pts_bbox/KITTI/Cyclist_3D_moderate_strict',
+}
+qonly_results = {}
+real_results = {}
+for seed in seeds:
+    qonly_results[seed] = json.load(open(
+        f'/data/lurui/work_dirs/qonly_ep24_threeproducer_seed{seed}_eval_20261031/'
+        f'{seed}_qon/result.json'))
+    real_results[seed] = json.load(open(
+        f'{base}_seed{seed}_eval_20261031/{seed}_real/result.json'))
+real_vs_qonly_headline = {}
+for name, key in headline_keys.items():
+    ds = [float(real_results[s][key]) - float(qonly_results[s][key])
+          for s in seeds]
+    real_vs_qonly_headline[name] = {
+        'per_producer_delta': {str(s): round(d, 6) for s, d in zip(seeds, ds)},
+        'mean_delta': round(statistics.mean(ds), 6),
+        'min_delta': round(min(ds), 6),
+        'max_delta': round(max(ds), 6),
+        'positive_count': sum(d > 0 for d in ds),
+    }
+real_vs_qonly_all = {}
+for key in sorted(qonly_results[0]):
+    if not key.startswith('pts_bbox/KITTI/'):
+        continue
+    ds = [float(real_results[s][key]) - float(qonly_results[s][key])
+          for s in seeds]
+    real_vs_qonly_all[key] = {
+        'per_producer_delta': {str(s): round(d, 6) for s, d in zip(seeds, ds)},
+        'mean_delta': round(statistics.mean(ds), 6),
+        'min_delta': round(min(ds), 6),
+        'max_delta': round(max(ds), 6),
+    }
+aggregate['real_vs_qonly'] = {
+    'headline': real_vs_qonly_headline,
+    'all_81_ap': real_vs_qonly_all,
+}
 incremental = aggregate['real_vs_zero']['headline']['overall_3d_moderate']
 spatial = aggregate['real_vs_shift']['headline']['overall_3d_moderate']
-total = aggregate['real_vs_qoff']['headline']['overall_3d_moderate']
+total = aggregate['real_vs_qonly']['headline']['overall_3d_moderate']
 guard_ok = all(aggregate['real_vs_zero']['headline'][k]['min_delta'] >= -0.50 for k in (
     'pedestrian_3d_moderate_strict', 'cyclist_3d_moderate_strict', 'overall_2d_moderate'))
 params_ok = all(v.get('common_frozen_tensors_bit_equal') is True and
@@ -129,8 +176,8 @@ mechanism_go = (incremental['mean_delta'] >= 0.10 and
                 spatial['positive_count'] >= 2 and guard_ok and params_ok)
 method_go = (mechanism_go and incremental['mean_delta'] >= 0.20 and
              incremental['positive_count'] == 3 and
-             local_only['mean_delta'] >= 0.20 and
-             local_only['positive_count'] >= 2)
+             total['mean_delta'] >= 0.20 and
+             total['positive_count'] >= 2)
 fail = (incremental['mean_delta'] <= 0.0 or not guard_ok or not params_ok)
 verdict = 'METHOD_GO' if method_go else (
     'MECHANISM_GO' if mechanism_go else ('FAIL' if fail else 'PARTIAL'))
