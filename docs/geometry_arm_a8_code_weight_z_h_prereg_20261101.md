@@ -33,7 +33,7 @@ Q/RSSM、loss scale 或 evaluator。
 
 - config：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_code_weight_z_h_20261101.py`；
 - GPU5/6/7 DDP3、seed0、deterministic、anomaly off；
-- 24e、checkpoint every 1e、runtime-fixed entrypoint、numba-jit evaluator；
+- 24e、checkpoint every 2e、runtime-fixed entrypoint、numba-jit evaluator；
 - work_dir：`/data/lurui/work_dirs/a8_code_weight_z_h_seed0_20261101`；
 - 训练启动前必须验证 resolved diff 恰好只有上述一个字段，source snapshot
   commit/tree 与 runtime source SHA 一致。
