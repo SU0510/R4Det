@@ -13,17 +13,23 @@ depth `+1.33` 与 height `+1.53` Overall headroom。
 活性配置字段必须是：
 
 ```python
-model.train_cfg.pts.code_weight = [2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 1.0, 1.0]
+model.train_cfg.pts.code_weight = [2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 1.0]
 ```
 
 代码审计确认 `Anchor3DHead.loss` 实际读取单数
 `self.train_cfg.get('code_weight', None)`，并乘到 positive-box SmoothL1 权重；
-父配置顶层的无消费 `code_weights` 变量不是本臂的活性路径。bbox coder、head
-组装与 `DeltaXYZWLHRBBoxCoder.decode` 共同确认 8 码顺序为：
+父配置顶层的无消费 `code_weights` 变量不是本臂的活性路径。`Anchor3DHead`
+的 SmoothL1 回归张量是 7 码；朝向由独立的 direction-classification loss 监督。
+`DeltaXYZWLHRBBoxCoder` 与 head 组装确认本臂活性顺序为：
 
 ```text
-[x, y, z, w, l, h, sin(yaw), cos(yaw)]
+[x, y, z, w, l, h, yaw_residual]
 ```
+
+首次 launch 曾把父配置的无消费 8 元向量误接到活性字段，并在第一个 iteration
+以 `tensor a (7) vs tensor b (8)` 失败；该次没有权重/val 产物，失败目录保留为
+`a8_code_weight_z_h_seed0_20261101_contract_fail_8code`。修复后 launcher 必须
+实例化 coder 并断言 `code_size == 7`，同时保留 resolved-diff-only 检查。
 
 除了该 `code_weight`，相对 matched N3/BPTT0 config 不允许任何 resolved-config
 diff。不改变数据、模型结构、seed、优化器、24e cosine、bs2+GA2、assigner、
