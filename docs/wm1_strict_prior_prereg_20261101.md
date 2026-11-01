@@ -65,6 +65,58 @@ FAIL：h=1 仍 `PRIOR_BELOW_PERSISTENCE`，或 h=2 明显反转。
 AP guard：ep8/ep12 `Overall_3D_moderate` finite，ep8 或 ep12 至少一个 ≥35.0；AP
 只作 guard，不用 PPR AP 替代机制门。
 
+### 4.1 M1-H：时序依赖与 state-transplant 门（ep12，无训练）
+
+预测能力和“历史状态是否被检测路径使用”是两个正交问题。ep12 还必须用
+`me_rssm/sanity/probe_history_necessity.py` 在固定全量 2040 帧 val、
+`samples_per_gpu=4` 下跑以下臂：
+
+- `reference`、`identity`；
+- `current_only`（强干预参照）；
+- `shuffle_history`（历史特征换成 batch 内其它有效样本）；
+- `reverse_history`（历史内容不变，只反转顺序）；
+- `transplant_h`、`transplant_z`、`transplant_hz`（当前帧 `F_t` 保持不变，只把
+  当前 step 的 donor `h/z` 状态换成 batch 内其它有效历史；禁止 donor=自己）。
+
+H0 接线门：
+
+- `identity` 与 `reference` 的 prediction SHA 必须 bit-exact；
+- 运行前后 model `state_sha` 不变，源码 SHA 不变；
+- transplant 的非自身 donor 比例 ≥99%，null donor 行必须单独计数；
+- 上述任一失败，M1-H 无效，不得解释 AP。
+
+H1/H2 机制门（只看全 val AP，不拿 head-L2 阈值作准入；§104.37 已证明 head-L2
+变化幅度会和 AP 方向脱钩）：
+
+- H1 `ORDER_DEPENDENT`：`reverse_history` 或 `shuffle_history` 的
+  `abs(ΔOverall_3D_moderate) >= 0.5`；
+- H2 `STATE_DEPENDENT`：`transplant_h`、`transplant_z`、`transplant_hz` 中至少一个的
+  `abs(ΔOverall_3D_moderate) >= 0.5`；
+- 两个门都过为 `TEMPORAL_DEPENDENCE_PASS`，一个过为 `PARTIAL`，都不过为 `FAIL`；
+- 同时报告 BEV/2D、逐类别、AP 变化符号和非自身 donor 比例；若 H1 为正增益，只能
+  写 `dependent`，不能写 `history beneficial`。
+
+`current_only` 只能作为“移除全部历史”的强参照，不能代替 H1/H2。最终 M1 组合口径：
+
+- `M1_FULL_PASS`：prediction PASS + temporal dependence PASS + AP guard PASS；
+- `M1_PRED_ONLY`：prediction PASS，但 temporal dependence PARTIAL/FAIL；
+- `M1_DEPENDENCE_ONLY`：temporal dependence PASS，但 prediction FAIL/PARTIAL；
+- `M1_FAIL`：两个机制门均失败。
+
+固定运行命令（不得加 `--limit`）：
+
+```bash
+CUDA_VISIBLE_DEVICES=4 python me_rssm/sanity/probe_history_necessity.py \
+  --config configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_strict_prior_readout_20261101.py \
+  --checkpoint /data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/epoch_12.pth \
+  --out-dir /data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/history_necessity_ep12_20261101 \
+  --arms reference,identity,current_only,shuffle_history,reverse_history,transplant_h,transplant_z,transplant_hz \
+  --samples-per-gpu 4 --workers 2
+python me_rssm/sanity/summarize_wm1_history_probe.py \
+  --report /data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/history_necessity_ep12_20261101/report.json \
+  --out /data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/history_necessity_ep12_verdict_20261101.json
+```
+
 ## 5. 对照口径
 
 历史 leaky KL-balanced PPR：
@@ -77,6 +129,7 @@ AP guard：ep8/ep12 `Overall_3D_moderate` finite，ep8 或 ep12 至少一个 ≥
 本臂结算必须同时报告：
 
 - ep8/ep12 prior probe；
+- ep12 全量 M1-H history/order/state-transplant 电池；
 - PPR frame-drop k=0/1/2（复用 `eval_prior_frame_drop.py`，如果严格 prior 的 k=1 仍有
   当前 residual bypass，报告中必须注明这是 PPR residual 而非纯 prior feature）；
 - AP 曲线、类别拆解、PPR residual RMS/ratio、训练 loss/grad；
@@ -85,9 +138,10 @@ AP guard：ep8/ep12 `Overall_3D_moderate` finite，ep8 或 ep12 至少一个 ≥
 ## 6. 停止与后续
 
 - S0 失败：修复后重跑，不进入 12e；
-- M1 FAIL：关闭 strict-transition 这条最小改动，不扫 predictor 权重；
-- M1 PARTIAL：允许一次归因，不扩 24e；
-- M1 PASS：才允许在 GPU4 规划 WM-2 compact state 或 WM-3 multi-step rollout；
+- `M1_FAIL`：关闭 strict-transition 这条最小改动，不扫 predictor 权重；
+- `M1_PRED_ONLY`：不能把 AP 或历史依赖误写成预测能力，不扩 24e；
+- `M1_DEPENDENCE_ONLY`：说明 RSSM 被使用但没有形成可预测状态，不扩 future predictor；
+- `M1_FULL_PASS`：才允许在 GPU4 规划 WM-2 compact state 或 WM-3 multi-step rollout；
 - 任何结果都不能把 PPR readout 中保留的 `feat_t` 残差误写成严格 prior 输出；
   本臂的机制主判只认 prior-vs-persistence probe。
 
