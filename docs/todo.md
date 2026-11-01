@@ -32,7 +32,18 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-10-31 UTC 更新）
+## 近期运行状态（2026-11-01 UTC 更新）
+
+- **GPU5/6/7：阶段 0 收尾完成（只读，无训练/无网络改动）**：Q-only pre-NMS
+  producer seed0/1/2 与 matched Q-off 全部 2040 帧完成，各 21 次 parity、模型状态前后一致；
+  Q-only 1125 个非 Q tensor 逐位不变，Q-off/Q-on raw max IoU 对 26751 个 GT 最大差 `0.0`。
+  Q-only Overall 3D Δ `+0.5933/+0.4698/+0.9258`（均值 `+0.6630`）只经 candidate selection、
+  NMS 与 `max_num`，不是 raw geometry 增益。corrected N3 历史电池三 seed：current-only
+  Overall 3D Δ 均值 `−10.2382`、history-shuffle `−3.4067`、reverse-time `−1.4269`，
+  identity 三 seed bit-exact，故 recurrent history 仍被使用；但 corrected matched GRU 仍缺失，
+  **RSSM-specific value 维持 UNRESOLVED**。阶段 0 关闭，不添加新模块；下一步只补 matched
+  GRU/deterministic-latent。证据 `docs/evidence/phase0_stage0_completion_20261101.json`，
+  记录 §190。
 
 - **GPU4：旧 PPR 12e 已完成，ep8/ep12 机制门均为负（2026-10-28）**：
   `next_frame/frame2` raw specific RMSE ratio `1.12330`（95% CI `[1.10850, 1.12361, 1.14168]`），

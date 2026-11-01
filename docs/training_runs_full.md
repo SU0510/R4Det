@@ -32573,3 +32573,117 @@ config SHA `ffccedce…`，artifact SHA 已落盘。
 
 机制证据：`docs/evidence/geometry_a8_code_weight_z_h_24e_seed0_20261101.json`；
 原始 audit：`/data/lurui/work_dirs/a8_mechanism_audit_20261101/`。
+
+### 190. 阶段 0 收尾：corrected N3 的 Q-only 候选选择审计与 3-seed 历史反事实（2026-11-01，GPU 5/6/7）
+
+#### 190.1 目的与边界
+
+本阶段只做只读推理、候选 replay 与机制核对，不训练、不改网络、不启动新结构臂。回答两个问题：
+
+1. corrected N3/BPTT0 中，历史状态是否仍然因果参与检测；
+2. 当前 Q-only 正增益来自几何修正，还是候选分数/离散选择。
+
+本阶段不回答“RSSM 是否优于 matched GRU”。corrected dataflow 下严格匹配 GRU 仍不存在，故一切 RSSM-specific claim 继续 **UNRESOLVED**。
+
+统一口径：本阶段没有新训练 val epoch，因此无新的 ep12–16 区间均值或全轮峰值；逐臂 AP 是 full-val 冻结 checkpoint 读数，不与训练曲线混用。
+
+#### 190.2 运行事实与实现修复
+
+- 物理 GPU：5/6/7；未占用 GPU 0–4。
+- Q-only pre-NMS：producer seed0/1/2 各 1 个 Q-on 审计，加上已有 seed0 Q-off 与补跑 seed1/2 Q-off，共 6 份 full-val report。
+- 每份 report：2040 帧、21 次 wrapped/unwrapped parity、`state_digest_before == state_digest_after`、exit 0。
+- 历史电池：3 seed full val；identity 与 reference prediction SHA 逐位一致。
+- Q-only 三 producer 的 1125 个非 Q tensor 与各自 producer checkpoint 逐位相等；仅 `conv_iou.weight/bias` 与 supervised-batch counter 改变。该比较来自已有 `checkpoint_equivalence.json`。
+- 修复 `tools/audit_pre_nms_recall.py`：原工具硬拒绝 `iou_score_fusion`，导致 Q-only 无法审计；现按部署路径在 `nms_pre` 之前复现 per-class sqrt(Q·cls) fusion。Q-off 路径不变。
+- 回归：`tests/test_audit_pre_nms_recall.py` 12 passed；Q-only smoke 8 帧完成，parity 通过。
+- 证据：`docs/evidence/phase0_stage0_completion_20261101.json`；原始目录为 `/data/lurui/work_dirs/phase0_pre_nms_*_20261101/` 与 `/data/lurui/work_dirs/phase0_history_n3_seed*_20261101/`。
+
+#### 190.3 Q-only 因果链：原始几何完全不变，选择改变
+
+对每个 producer、全部 8917 个有效 GT 比较 Q-off/Q-on 的 raw-stage max IoU：
+
+- 三 producer 合计 **0 / 26751** 个 GT 的 raw max IoU 改变；
+- 三 producer 的最大绝对差均为 **0.0**；
+- raw candidate count 均为 642816，pre-NMS 均为 1000，post 均为 300。
+
+因此 Q-only 的 AP 变化不可能来自 raw box regression；它只能来自 score fusion 之后的候选排序、NMS 与公共 `max_num`。
+
+Q-on 相对 Q-off 的 exclusive geometry-loss count 均值（三 producer）：
+
+| stage | ALL Δ | Car Δ | Cyclist Δ | Pedestrian Δ | Truck Δ |
+|---|---:|---:|---:|---:|---:|
+| raw → pre-NMS | **+108.7** | −91.0 | **+163.3** | **+54.0** | −17.7 |
+| pre-NMS → score eligible | 0 | 0 | 0 | 0 | 0 |
+| score eligible → after NMS | **−105.3** | −102.3 | +1.0 | −1.7 | −2.3 |
+| after NMS → post max_num | **−47.3** | −37.7 | −6.0 | −3.3 | −0.3 |
+
+解释：
+
+- Q-on 让 Car/Truck 更多进入 top-k，但把 Cyclist/Pedestrian 挤出 top-k；raw→pre-NMS 总损失反而增加 108.7 GT。
+- Q-on 随后显著减少 NMS 与公共 `max_num` 损失，说明最终 AP 增益来自“进入后处理后的候选组成与排序”，不是原始几何变好。
+- 最终 retained-post GT 的类别变化三 producer 均值：Car **+231.0**、Truck **+20.3**、Cyclist **−158.3**、Pedestrian **−49.0**；ALL **+44.0**。类别间不是守恒关系。
+
+三 producer Q-only deployed-final Overall 3D Δ：
+
+`+0.5933 / +0.4698 / +0.9258`，均值 **+0.6630**，sample std 0.2358。
+
+注意：quality training seed 固定为 0，三格是 producer replication，不是三个独立 Q training seed。
+
+#### 190.4 deployed-final boxes×scores 四格 replay
+
+CPU replay 的 Overall 3D 四格 interaction：
+
+| seed | qoff | qoff boxes + qon scores | qon boxes + qoff scores | qon | total Δ | interaction |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 37.7956 | 37.8874 | 37.6611 | 38.3889 | +0.5933 | +0.6360 |
+| 1 | 34.8116 | 34.5230 | 34.6010 | 35.2814 | +0.4698 | +0.9690 |
+| 2 | 34.2083 | 34.1748 | 34.4673 | 35.1341 | +0.9258 | +0.7003 |
+
+单换 scores 或单换 boxes 均不能复现 Q-only 收益，交互项为 `+0.6360/+0.9690/+0.7003`。这证明 boxes 与 scores 通过候选匹配、NMS 和最终预算耦合，不能把 Q-only 增益写成独立几何贡献或独立 calibration 贡献。
+
+公共候选预算也发生类别重分配：Q-on 相对 Q-off 的逐帧平均候选数变化为 Car `+39.79`、Truck `+33.55`、Cyclist `−57.51`、Pedestrian `−20.29`。这是候选竞争的直接证据。
+
+#### 190.5 corrected N3 历史反事实：三 seed
+
+冻结 checkpoint：corrected N3/BPTT0 `epoch_24.pth`，seed0/1/2。reference Overall 3D：
+
+`37.7956 / 34.8116 / 34.2083`。
+
+identity 三 seed 均 bit-exact。N=3 只有两个 history frame，因此任意非平凡的 time-order shuffle 在本题中就是 reverse；不再另造名义不同但等价的臂。
+
+Overall 3D 相对同 seed reference：
+
+| arm | seed0 Δ | seed1 Δ | seed2 Δ | mean | sample std |
+|---|---:|---:|---:|---:|---:|
+| current_only | −11.5205 | −11.3043 | −7.8899 | **−10.2382** | 2.0366 |
+| shuffle_history | −3.8960 | −3.1642 | −3.1599 | **−3.4067** | 0.4238 |
+| reverse_history | −1.6850 | −1.4936 | −1.1022 | **−1.4269** | 0.2971 |
+
+其余 seed0 扩展臂：
+
+| arm | Overall 3D Δ | BEV Δ | 2D Δ | Car Δ | Truck Δ | Ped Δ | Cyc Δ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prior_only | −4.6088 | −3.3317 | −2.3351 | −6.8670 | −1.8645 | −5.8931 | −3.8108 |
+| zero_z | −27.8514 | −26.8924 | −31.6450 | −42.1793 | −25.7981 | −17.3008 | −26.1276 |
+| direct_only | −27.6141 | −26.7307 | −31.4117 | −42.0250 | −25.7939 | −16.8151 | −25.8227 |
+| hist_last1 | **+0.3306** | +0.7833 | −0.1977 | +0.6420 | −3.0481 | +1.0350 | +2.6931 |
+
+`shuffle_history` 的 feature L2/ref 仅 `0.0890/0.0925/0.0972`，却造成 `−3.41` Overall 3D；小幅特异变化足以改变离散检测结果。这再次说明 feature L2 不能替代 AP 级机制检验。
+
+#### 190.6 机制判断
+
+1. **历史机制仍然存在。** corrected N3 三 seed 中，去掉历史、打乱历史内容、反转历史顺序均造成稳定负向影响；identity 排除了探针污染。该结论只证明 recurrent history 被使用，不证明 RSSM 随机 latent 必需。
+2. **RSSM 独特性仍未证明。** 当前没有 corrected matched GRU/deterministic-latent 对照；旧数据流 `+1.7084` 不可迁移。下一步必须补同 seed、同 config/dataflow/budget 的 GRU 与 deterministic latent，而不是继续加 RSSM 模块。
+3. **Q-only 的正增益是离散选择收益。** raw geometry 逐位不变，增益只能来自 Q-fusion 后的 candidate ranking / NMS / max_num；类别间是 Car/Truck 对 Cyclist/Ped 的候选重分配。
+4. **整体瓶颈不是纯几何，也不是纯选择。** Q-only 证明当前可用正增量在 selection；但 Cyclist/Ped 的 retained-post GT 净损失和既有 geometry-only 失配说明几何上限仍在。未得到 pre-NMS 证据前，不能把 post-NMS 的 geometry-only 直接解释成 raw box 几何缺陷。
+5. **candidate-shuffle 对 global additive state 是恒等操作。** 若所有候选共享同一 `Z_t`，置换候选不会改变注入值；需要 candidate-local message 才有可识别性。已有 candidate-local `shift` 是空间平移，不是干净 identity-free permutation，不能单独承担强因果 claim。
+
+#### 190.7 裁决与下一步
+
+阶段 0 **CLOSED**。
+
+- 不新增网络模块；
+- 不把 Q-only `+0.6630` 算成 RSSM 增益；
+- 不把历史反事实结果算成 RSSM-specific 优势；
+- 下一步仅执行 corrected matched GRU / deterministic-latent 对照；
+- 在 selection 方向，优先做固定 candidate identity 的 ranking、NMS、top-k、max_num 分离实验，不再调 Q 的分数融合超参。
