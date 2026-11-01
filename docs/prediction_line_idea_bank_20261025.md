@@ -292,6 +292,11 @@ S-9 transformer 状态、D-2 乱序负控、A-7 新生目标线性探针、X-3/X
 | 4 | **WM-4** | prior 的实际消费者 | 只有在缺失/遮挡/延迟/未来帧/候选运动场景中，prior 才能对任务产生正收益 | 指定场景 AP/保持率或未来预测指标；普通全观测 AP 只作保护门 | 评测/任务改造；依赖 WM-1/2 |
 | 5 | **WM-5** | Dreamer-faithful carrier 组合 | categorical + unimix、action、长窗口 full BPTT、每步 latent loss 是一个完整语义包，不应继续拆成孤立超参网格 | 先通过 WM-2/WM-3；否则登记为负结果 | 高成本；仅 WM-2 有正信号后启动 |
 
+**状态（2026-11-01）**：WM-0 已完成，`missing_obs` ep12 k1 的 Overall 3D 保持率
+`0.8261`，但 BEV/2D 保护门击穿，且 latent h=1/h=2 仍低于 persistence；裁决
+`PRIOR_USE_PARTIAL`。因此下一项是 WM-1，不是 WM-2。证据
+`docs/evidence/wm0_prior_frame_drop_missing_obs_ep12_20261101.json`。
+
 ### 15.3 尝试顺序与止损
 
 1. 先做 **WM-0**；如果 prior 连缺观测场景都没有可测价值，不要直接上紧凑状态或长 BPTT。

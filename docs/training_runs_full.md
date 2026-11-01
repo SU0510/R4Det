@@ -32320,3 +32320,95 @@ A8（z/height 定向 code weight，config-only、matched N3/BPTT0 24e、seed0）
 
 证据：`docs/evidence/posterior_delta_readout_ep8_fail_20261101.json`；原始 probe：
 `/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031/delta_probe_ep8/report.json`。
+
+## 188. WM-0 prior-use frame-drop 零训练底数：k=1 保持 82.61% Overall 3D，但 BEV/2D 保护门击穿，PRIOR_USE_PARTIAL（2026-11-01，GPU4）
+
+### 188.1 问题与协议
+
+- **问题**：当前 RSSM prior 路径在检测任务中到底有多少可用信息？把当前帧 posterior
+  替换为 prior、并移除当前 `feat` 残差旁路后，检测还能保留多少？
+- **预注册**：`docs/wm0_prior_frame_drop_prereg_20261101.md`；
+- **工具**：`me_rssm/sanity/eval_prior_frame_drop.py`，通过 process-local hook 复用
+  `tools/test_vod.py`；不修改 checkpoint/config，不更新参数；
+- **对象**：`missing_obs` ep12
+  - config：`/data/lurui/work_dirs/missing_obs_12e_screen_seed0_20261026/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_missing_obs.py`
+  - config SHA：`28bc639bc2897acd8c0a057e8f27d8cb60dd71a030a5688f2ac8087577d9a807`
+  - checkpoint：`/data/lurui/work_dirs/missing_obs_12e_screen_seed0_20261026/epoch_12.pth`
+  - checkpoint SHA：`2dfea1fcea92c8cbd20daffe33b863fe2b469a9d7ae2f7e9c84b856978553931`
+- **模式**：
+  - k=0：正常 posterior；
+  - k=1：当前 posterior→prior，并从输出中移除当前 `feat` 残差；
+  - k=2：k=1，且最近一帧历史 posterior→prior。
+- **边界**：现有 `MotionAlignedRSSMFusion` 仍在 ConvGRU 前用当前 `feat_t` 做
+  deformable alignment，因此这是 **prior-readout + current-alignment** 诊断，
+  不是严格无观测泄漏的 Dreamer prior；后者留给 WM-1。
+- **口径**：完整 2040 帧 val，batch=1，deterministic，GPU4；三组均 81/81 AP finite。
+  这是零训练诊断，不产生训练区间均值/全轮峰值，不进入训练 AP 排名。
+
+### 188.2 Overall AP
+
+| k | Overall 3D moderate | Overall BEV moderate | Overall 2D moderate | 说明 |
+|---:|---:|---:|---:|---|
+| 0 | **38.0655** | **44.3208** | **45.1729** | 正常 posterior；训练期 val 为 38.0753，差 0.0098 |
+| 1 | **31.4454** | 41.4704 | 41.1381 | 当前 posterior→prior，保持率 **82.61%** |
+| 2 | **32.1010** | 41.0439 | 41.4981 | 当前 + 最近历史 prior，保持率 **84.33%** |
+
+k1 相对 k0：
+
+- Overall 3D `−6.6201`；
+- Overall BEV `−2.8504`；
+- Overall 2D `−4.0348`；
+- 预注册判据：3D 保持率 `0.8261 ≥ 0.75`，但 BEV/2D 均低于 `−1.0`，因此
+  **`PRIOR_USE_PARTIAL`，不是 STRONG**。
+
+### 188.3 逐类与 hook 事实
+
+| 指标 | k=0 | k=1 | k=2 |
+|---|---:|---:|---:|
+| Pedestrian 3D moderate strict | 0.0593 | 0.2535 | 0.1556 |
+| Pedestrian 3D moderate loose | 27.4492 | 21.9294 | 21.9717 |
+| Cyclist 3D moderate strict | 22.1546 | 16.9112 | 15.7654 |
+| Cyclist 3D moderate loose | 41.8633 | 36.1486 | 36.6010 |
+| Car 3D moderate strict | 52.0081 | 40.8509 | 42.0407 |
+| Car 3D moderate loose | 72.7914 | 71.3985 | 71.4151 |
+| Truck 3D moderate strict | 30.9415 | 26.8528 | 27.7905 |
+| Truck 3D moderate loose | 52.0175 | 48.4711 | 48.6745 |
+
+- k1 hook：current calls `2040`，current prior calls `2040`，fallback `13`；
+  history prior calls `0`。
+- k2 hook：current prior calls `2040`，history prior calls `2007`；current fallback `13`。
+- 13 个 fallback 对应最后历史帧无效的早期序列；没有把 fallback 样本从 AP 分母中删除。
+- k1 对 loose 几何的保持明显强于 strict：Car loose `72.7914→71.3985`，而 Car strict
+  `52.0081→40.8509`；Truck loose `52.0175→48.4711`，Truck strict
+  `30.9415→26.8528`。说明 prior 路径保留了粗场景/粗框信息，但细定位明显退化。
+- k2 的 3D 略高于 k1、BEV 略低于 k1。去除最近历史 posterior 后没有单调下降，
+  说明当前帧 alignment 仍是主要载体，最近历史 posterior 不是唯一或主导的信息来源。
+
+### 188.4 与既有 latent prediction probe 的关系
+
+同一 `missing_obs` ep12 的既有 prior-prediction 探针仍为：
+
+- h=1：prior `r2=0.8994`，posterior-now `0.9512`，gap `−0.0518`，win `0.3506`，
+  判 `PRIOR_BELOW_PERSISTENCE`；
+- h=2：gap `−0.2248`，win `0.4245`，判 `PRIOR_BELOW_PERSISTENCE`；
+- same-frame 虽高于 persistence，但 prior 与 target 共享 `h_t`，只能算 sanity。
+
+因此 WM-0 的含义必须分成两层：
+
+1. **prior readout 不是空的**：移除当前残差后，3D 仍保留 82.61%，说明当前 prior
+   路径确实携带大量当前场景结构；
+2. **它不是已验证的未来预测器**：latent h=1/h=2 都输给 persistence，且当前
+   deformable alignment 仍使用当前帧。82.61% 不能解释成“未来预测带来了 82.61% AP”。
+
+### 188.5 裁决与下一步
+
+- **裁决：`PRIOR_USE_PARTIAL / NOT METHOD GO`**。
+- 不启动 WM-2，也不把本结果包装成严格 prior 或未来预测证据。
+- 下一步唯一优先项是 **WM-1：去当前帧泄漏的严格 prior**：
+  `h_t=f(h_{t-1},z_{t-1},a_{t-1})`，当前帧只能进入 posterior，再做同样的
+  frame-drop 与 h=1/h=2 探针。
+- WM-1 仍优先于 compact state；只有严格 prior 在 h=1 超过 persistence，才允许讨论
+  WM-2 compact state 或 WM-3 multi-step rollout。
+
+证据：`docs/evidence/wm0_prior_frame_drop_missing_obs_ep12_20261101.json`；运行目录：
+`/data/lurui/work_dirs/wm0_prior_use_20261101/missing_obs_ep12_k{0,1,2}`。
