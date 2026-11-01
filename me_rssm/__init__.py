@@ -28,6 +28,7 @@ from .balanced_prior_readout_rssm import (
     KLBalancedPriorReadoutRSSMFusion)
 from .balanced_predictive_prior_readout_rssm import (
     BalancedPredictivePriorReadoutRSSMFusion)
+from .strict_prior_readout_rssm import StrictPriorReadoutRSSMFusion
 from .posterior_delta_readout_rssm import PosteriorDeltaReadoutRSSMFusion
 from .evidence_field_rssm import EvidenceFieldInnovationRSSMFusion
 from .ego_warp_rssm import EgoWarpEvidenceFieldRSSMFusion
@@ -50,6 +51,7 @@ __all__ = [
     'PredictivePriorReadoutRSSMFusion',
     'KLBalancedPriorReadoutRSSMFusion',
     'BalancedPredictivePriorReadoutRSSMFusion',
+    'StrictPriorReadoutRSSMFusion',
     'PosteriorDeltaReadoutRSSMFusion',
     'EvidenceFieldInnovationRSSMFusion',
     'EgoWarpEvidenceFieldRSSMFusion',
