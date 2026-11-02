@@ -32910,3 +32910,57 @@ action/warp？**
 
 证据：`docs/evidence/lagged_ego_motion_probe_20261102.json`；历史 DC-RSSM-2
 见 §68.9i/§68.9j 与 `docs/evidence` 中对应 work_dir 产物；WM-1 见 §191。
+
+## 193. WM-2 compact action-conditioned RSSM：S0 PASS，12e 已启动（2026-11-02，GPU4）
+
+### 193.1 设计与预注册
+
+WM-2 新增一条与检测头解耦的 compact world model：
+
+```text
+e_t = compact_encoder(stopgrad(F_t))                  # 16 x 16 x 32
+h_t = ConvGRU([z_{t-1}, a_{t-1}], h_{t-1})            # no deformable align
+mu_p(t) = prior(h_t)
+mu_q(t) = posterior(h_t, e_t)
+```
+
+`a_{t-1}` 是上一帧 robust Doppler ego velocity；当前帧 action 只缓存给下一帧。
+compact 分支输出检测特征时逐位返回原 `F_t`，世界模型 loss 从 detached feature
+进入，不会反向修改检测 backbone。预注册：
+`docs/wm2_compact_action_rssm_prereg_20261102.md`。
+
+### 193.2 S0 100-iter smoke
+
+- config：`me_rssm/sanity/wm2_compact_action_smoke_100iter.py`；
+- work_dir：`/data/lurui/work_dirs/wm2_compact_action_smoke_gpu4_20261102`；
+- GPU4，单卡，seed 0，deterministic，anomaly off；
+- `2026-11-02T10:13:48Z → 10:15:39Z`，receipt `completed / exit 0`；
+- 100 iter，首/末日志共 2 个 train 记录点；末点 `0.98 s/iter`、`4617 MiB`；
+- 单测：`me_rssm/sanity/test_compact_action_rssm.py` **4 passed**，
+  覆盖检测输出逐位恒等、滞后 action、reset、未来预测到 prior/action encoder 的梯度、
+  无 canvas 时 zero-action fallback。
+
+| iter | loss | grad | latent | action solved | recon | future | pred RMS | target RMS | prior std | clamped |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 4.4704 | 15.33 | 0.2908 | 1.0000 | 0.8564 | 0.1244 | 0.1130 | 0.5612 | 0.3159 | 0.5139 |
+| 100 | 3.8942 | 12.03 | 0.2098 | 0.9850 | 0.5677 | 0.1033 | 0.2512 | 0.5732 | 0.3513 | 0.6305 |
+
+S0 门全部 PASS：receipt/有限 loss、action solve `≥0.95`、recon/future target/pred
+非零、prior/action encoder 有梯度、检测输出恒等。证据
+`docs/evidence/wm2_compact_action_smoke_100it_20261102.json`。
+
+### 193.3 12e 运行
+
+- work_dir：`/data/lurui/work_dirs/wm2_compact_action_12e_seed0_20261102`；
+- config：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_wm2_compact_action_20261102.py`；
+- 2026-11-02T10:24:18Z 启动，GPU4 单卡，seed 0，deterministic，anomaly off；
+- 12e，5706 iter/epoch，checkpoint interval 4，仅保存 ep4/ep8/ep12；
+- 启动后 iter600 约 `0.92 s/iter`、`4622 MiB`，ETA 约 17h24m；
+- ep1 iter600：recon `0.0504`、future `0.0374`、pred/target RMS
+  `0.3510/0.4243`，action solved `1.0000`，loss/grad 有限；
+- 当前没有 AP val 点，故区间均值、全轮峰值与 best saved 尚不适用。
+
+训练结束后，队列
+`me_rssm/sanity/queue_wm2_compact_probes_after_12e.sh` 会在 GPU4 自动依次运行
+ep4/ep8/ep12 冻结 latent probe（128 sequence，64/64 split）。只有 M2-1 PASS
+才允许进入检测 consumer；PARTIAL/FAIL 按预注册止损。
