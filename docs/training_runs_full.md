@@ -32819,3 +32819,94 @@ ep12 全量 2040 帧、batch4、8 arms；identity bit-exact；3 个 transplant a
 `docs/evidence/wm1_prior_prediction_ep12_20261102.json`、
 `docs/evidence/wm1_frame_drop_ep12_20261102.json`、
 `docs/evidence/wm1_history_dependence_ep12_20261102.json`。
+
+## 192. Lagged ego-motion causal-action audit：t-1 与 t 的 Doppler 解算几乎相同，空间 causal-warp 不构成独立新变量（2026-11-02，CPU 只读）
+
+### 192.1 问题与历史边界
+
+WM-1 已证明当前帧 `feat_t` 参与的 RSSM deformable align 是历史
+leaky prior 强 AP 的主要载体，但不是可预测 prior。一个自然的补救是：
+
+```text
+h_t = ConvGRU(warp_a(h_{t-1}), warp_a(z_{t-1}), a_{t-1})
+q_t = posterior(h_t, e_t)
+```
+
+其中 `a_{t-1}` 只能来自上一帧，不能使用当前帧 Doppler。启动任何 12e 前，先回答
+一个更便宜的问题：**把当前帧 Doppler ego 解算换成 t-1 的解算，是否真的会改变
+action/warp？**
+
+这条线并非完全空白。历史 `DC-RSSM-2` 已实现 analytic pose-free ego-warp，
+但它是 **当前帧 Doppler ego 解算 + 之后仍保留 current-feature deformable align**
+的 MCI bundle，不是 strict prior。若 t-1 与 t 的 ego 解算几乎相同，那么在其上再跑
+一个“lagged action”12e 只会改变极小项，不能解决原失败机制。
+
+### 192.2 协议与运行事实
+
+- 脚本：`me_rssm/sanity/probe_lagged_ego_motion.py`；
+- 数据：TJ4D val 的 160 个等间隔 sequence，共 640 帧；
+- 每帧走真实 `RadarPillarFeatureNetMotion -> PointPillarsScatterMotion` 7 通道
+  velocity canvas，并复用 DC-RSSM-2 的 robust static-cell ego 解算；
+- 配对：只在同一 sequence 内、前后两帧都成功解算且无空帧时计入；共 477 个 pair；
+- 设备：CPU；无 checkpoint、无模型训练、无 AP，故本节的区间均值/全轮峰值/best saved
+  均不适用；
+- 冻结门见脚本顶部：PASS 要求 solve rate ≥0.95、vector error 中位 ≤0.10 m/s、
+  q90 ≤0.30 m/s、angle q90 ≤5°。
+
+### 192.3 结果：`LAG_ACTION_PASS`
+
+| 指标 | mean | median | q90 | max |
+|---|---:|---:|---:|---:|
+| solve rate | **0.9953**（637/640） | — | — | — |
+| ego velocity vector error (m/s) | 0.0151 | **0.0106** | **0.0329** | 0.1275 |
+| speed error (m/s) | 0.0125 | 0.0087 | 0.0281 | 0.1271 |
+| relative vector error | 0.744% | 0.542% | 1.602% | 5.967% |
+| angle error (deg) | 0.152 | 0.070 | **0.315** | 3.365 |
+| displacement error @dt=0.1 s (m) | 0.00151 | 0.00106 | **0.00329** | 0.01275 |
+
+- 速度相关 `0.99976`、vx 相关 `0.99976`；vy 相关 `0.598` 是因为横向速度接近零、
+  方差很小，但绝对 vector error 仍只有厘米级以下。
+- q90 的位移误差 `0.00329 m`，而 BEV cell 约 `0.279 m (x) / 0.367 m (y)`；
+  滞后一帧造成的 warp 差异约为 **0.01 个格子**。
+- 3 个空 canvas、0 个有 canvas 但解算失败；配对缺失来自空帧/序列边界。
+
+裁决：**t-1 的 Doppler ego 解算可以作为因果 action，但这不构成新的有效信息源。**
+它和当前帧解算在实际 warp 尺度上几乎不可区分。
+
+### 192.4 与 DC-RSSM-2 的关系
+
+历史 DC-RSSM-2（`EgoWarpEvidenceFieldRSSMFusion`）已经给 L1 analytic ego-warp
+做过 24e、ep16 结算：
+
+- ep12–16 Overall 3D `38.5345` vs 同 seed baseline `39.2809`，`−0.7464`；
+- 全轮峰值 `41.1838 @ ep8`；
+- Ped loose `−6.3493`，Car/Truck 为正、Ped/Cyc 受损的家族零和形态；
+- L1 toggle 机制门 PASS：learned vs 0 在 8/10 clip 降低静态格残差；
+- learned warp 仅施加 **0.058 m/frame = full displacement 的 12.93%**；
+  forced-1.0 只有 **5/10** clip 改善；
+- 这不是 strict prior：当前帧 Doppler 解算和 current-feature deformable align 都还在。
+
+结合 §192.3，当前帧 Doppler 与 t-1 Doppler 的差异远小于 `0.01` cell，因此
+“把 DC-RSSM-2 改成严格滞后 action”不足以解释或修复其 AP 失败。真正被检验并失败的是：
+
+1. spatial state 上的 analytic ego-warp 本身，在旧 MCI carrier 上没有兑现 AP；
+2. learned warp 倾向停在亚格子小尺度；
+3. 更强 forced warp 也不稳定（5/10）；
+4. WM-1 已显示去掉 current-feature align 后，prior-only 路径严重坍缩。
+
+### 192.5 裁决与下一步
+
+不启动 “strict prior + lagged Doppler warp + no deform align” 的 12e 单臂：
+
+- lagged vs current action 已被证明近似恒等，不是独立变量；
+- spatial warp 本身已有 DC-RSSM-2 的 24e 负结果；
+- 组合臂仍要同时承担 WM-1 的 strict-prior 失败和 DC-RSSM-2 的 warp 失败；
+- 继续跑它只会得到不可归因的第三个负结果。
+
+空间 analytic warp 线到此关闭。下一步若继续 predictive RSSM，应转向
+**compact/candidate-token action-conditioned state**；不再在 full-BEV `h/z` 上
+尝试 current/lagged Doppler warp、align groups/kernel 或 current-feature deform align 的
+尺度网格。
+
+证据：`docs/evidence/lagged_ego_motion_probe_20261102.json`；历史 DC-RSSM-2
+见 §68.9i/§68.9j 与 `docs/evidence` 中对应 work_dir 产物；WM-1 见 §191。

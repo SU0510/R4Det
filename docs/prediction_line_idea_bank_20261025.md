@@ -319,6 +319,9 @@ ep8/ep12 h=1/h=2 仍为 `PRIOR_BELOW_PERSISTENCE`，strict frame-drop k1 Overall
 - 只换单步绝对 future feature / JEPA / flow 目标，不同时修 state 因果结构；
 - 只在 full-BEV 空间 latent 上调 free-bits、BPTT1 或 MLP 宽度；
 - 把 PPR readout 的 AP 或 same-frame prior R² 当作未来预测能力。
+- 把 DC-RSSM-2 的 current-frame Doppler ego-warp 改成 t-1 lagged action 当作新机制：
+  640 帧实测 t-1/t 的 ego solve 位移差 q90 仅 `0.00329 m`，约 0.01 个 BEV cell；
+  且 DC-RSSM-2 的 spatial warp 已有 24e 负 AP 结果（§192）。
 
 ## 12. 执行日志（每天 3 行：做了/杀了/下一步）
 
