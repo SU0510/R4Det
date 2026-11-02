@@ -2043,6 +2043,45 @@ epoch 集合分别只剩 `{5,6,9,18}`、`{4,8,12}`、`{8}`；12 个 threeproduce
 未动：box-query screen cache 约 20.55 GiB、hypothesis verifier cache 约 3.71 GiB（仍被正式
 experiment JSON / audit 工具引用）、预测 pickle、SWA pilot、历史分支权重及在跑 run。
 
+#### 17.5.14 第十一轮删除：A8 code-weight / WM-1 strict PPR 中间 epoch（2026-11-02，17 个文件，10.747 GiB）
+
+触发原因：用户指令「A档先清掉，C档确定都没用了吗」。删除前 `/data` 为
+**545 G / 580 G，已用 99%，可用 5.6 GB**。本轮只处理已停止、联合结论已归档的正式 run
+中间权重；C 档 payload 仅复核、本轮未删；不动在跑的 matched GRU seed1 24e、WM-2 compact
+action 12e 及外部用户 GPU 0–3 任务。
+
+| run | 统一口径摘要（Overall 3D moderate） | 保留 | 删除 | 释放 |
+|---|---|---|---|---:|
+| `a8_code_weight_z_h_seed0_20261101` | 区间均值 ep12–16 = **38.55**（n=5）；全轮峰值 = **41.43@ep9**（无对应权重）；best saved = **40.04@ep14**；last = **38.96@ep24** | ep14（best saved）、ep16/ep18（机制审计固定输入）、ep24（last） | 2, 4, 6, 8, 10, 12, 20, 22（8 个） | 5.12 GiB |
+| `wm1_strict_prior_readout_12e_seed0_20261101` | fixed ep12–16 不完整，实际 **ep12 n=1 / 35.85**；全轮峰值 = best saved = **37.29@ep9**；last = **35.85@ep12** | ep8/ep12（冻结 probe 输入）、ep9（best saved） | 1–7, 10, 11（9 个） | 5.63 GiB |
+
+合计 **17 个权重文件 = 11,539,991,350 bytes / 10.747 GiB**。删除前 manifest
+（类型、nlink、大小、进程占用与路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261102_tierA_round11.txt`。
+
+删除前复核全部通过：
+
+- 17 个目标均为普通文件、`nlink=1`，无进程持有；
+- 仓库、源码快照及 work_dir `.py/.sh` 中无待删目标的精确路径引用；
+- 两个 `latest.pth` 均指向保留的 last epoch（A8 ep24、WM-1 ep12）；
+- A8 ep16/ep18 仍由 `me_rssm/sanity/run_a8_mechanism_audit_20261101.sh` 使用，WM-1
+  ep8/ep9/ep12 分别保留为冻结 probe 输入、saved peak 与 last。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：A8 仅剩
+`{14,16,18,24}`，WM-1 仅剩 `{8,9,12}`；全仓库悬挂链接 **0** 个；在跑 matched GRU seed1
+与 WM-2 compact action 训练进程全部存活。`/data` 可用 **5.6 GB → 17 GB（99% → 98%）**，
+`work_dirs` 约由 232 GB 降至 222 GB。
+
+同轮复核 C 档：5 个已完成 history-necessity 输出目录中共有 **41 个**
+`stored_features.pt` / `stored_head_vectors.pt`，合计 **27,944,799,241 bytes /
+26.026 GiB**；均为普通文件、`nlink=1`、无符号链接、无进程持有。对应 `report.json`
+状态为 `full_val_complete`（4 个）或 `smoke_complete_no_ap`（1 个），且
+`feature_level` 已完整覆盖各非 reference arm（分别为 8/8、4/4、4/4、8/8、7/7），
+`predictions.pkl`、`summary.json`、`ap.json` 与 report/verdict 均保留。该 payload 不参与
+训练或正式评估，唯一用途是 history-necessity probe 以 `--resume` 重建 paired
+feature/head L2；Phase-0 已关闭且 WM-1 已判定 `M1_DEPENDENCE_ONLY`，因此属于低风险可删，
+但本轮未执行 C 删除。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
