@@ -32687,3 +32687,135 @@ Overall 3D 相对同 seed reference：
 - 不把历史反事实结果算成 RSSM-specific 优势；
 - 下一步仅执行 corrected matched GRU / deterministic-latent 对照；
 - 在 selection 方向，优先做固定 candidate identity 的 ranking、NMS、top-k、max_num 分离实验，不再调 Q 的分数融合超参。
+
+## 191. WM-1 严格因果 prior + PPR 12e：M1_DEPENDENCE_ONLY，历史 state 被使用但 prior 仍不可预测（2026-11-02，GPU4）
+
+### 191.1 运行事实与单变量
+
+- **预注册**：`docs/wm1_strict_prior_prereg_20261101.md`；
+- **唯一结构变量**：相对 matched balanced-PPR control，只把
+  `KLBalancedPriorReadoutRSSMFusion → StrictPriorReadoutRSSMFusion`；
+  ConvGRU 前不再用当前 `feat_t` deform-align `h/z`，alignment 参数从 state dict 移除；
+- **保持不变**：posterior、balanced KL、per-cell free-bits、PPR readout、N4、BPTT1、
+  data、optimizer、12e cosine、KL ramp；
+- **config**：`configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_strict_prior_readout_20261101.py`；
+  SHA `9644d360cef0e65a497757cddbec7373b7c61f22bc40a434a80890d7b563be72`；
+- **model source SHA**：`43c1f47efe3e3203569ed7d5fec183434d738ca5f7fe72d8e805036f2fb45c96`；
+- **work_dir**：`/data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101`；
+- **运行**：GPU4 单卡，seed0，deterministic，anomaly off；runtime receipt
+  `completed / exit 0`；`2026-11-01T05:06:32Z → 2026-11-02T03:44:10Z`；
+- **产物**：epoch 1–12 全落盘；每轮 81/81 AP finite；ep8 checkpoint SHA
+  `b4fb843d02ed92941d7a9622f5f85e9b19fb60409f75cbb1c2ec6ffad112372f`；
+  ep12 SHA `92f1f25c95fe4441de66f27f69d8a3e7be731a47276fdf09af99b4d3478b56e3`。
+
+### 191.2 训练 AP 曲线与统一口径
+
+| ep | Overall 3D moderate | Overall BEV moderate | Overall 2D moderate |
+|---:|---:|---:|---:|
+| 1 | 22.6577 | 31.0334 | 32.5173 |
+| 2 | 28.4692 | 34.6154 | 37.4385 |
+| 3 | 34.8919 | 42.4494 | 43.5612 |
+| 4 | 35.1472 | 43.0493 | 45.2275 |
+| 5 | 37.1194 | 43.0314 | 46.3120 |
+| 6 | 35.8886 | 43.5056 | 45.2968 |
+| 7 | 33.4531 | 39.5766 | 42.0063 |
+| 8 | 37.1005 | 44.6821 | 45.2521 |
+| 9 | 37.2917 | 44.2523 | 44.6720 |
+| 10 | 34.8235 | 42.0308 | 44.4187 |
+| 11 | 35.0554 | 42.0070 | 44.2165 |
+| 12 | 35.8494 | 42.9216 | 44.2980 |
+
+- **区间均值**：ep8–12（实际 12e run 的末五轮，`n=5`）Overall 3D/BEV/2D
+  `36.0241/43.1788/44.5715`；
+- **全轮峰值**：3D `37.2917 @ ep9`、BEV `44.6821 @ ep8`、2D `46.3120 @ ep5`；
+- **best saved**：3D/全指标峰值对应 checkpoint 均可保存；3D best saved
+  `37.2917 @ ep9`；
+- 相对历史 leaky KL-balanced PPR：ep8 `38.9273/45.9293/45.5291`，本臂下降
+  `1.8268/1.2472/0.2770`；ep12 `38.2876/44.7561/44.9301`，本臂下降
+  `2.4382/1.8345/0.6321`；
+- AP guard：ep8 `37.1005`、ep12 `35.8494`，均 ≥35.0，**PASS**。但 AP guard
+  不能替代 prior prediction 机制门。
+
+### 191.3 h=1/h=2 prior-vs-persistence：FAIL
+
+`probe_prior_prediction.py` 使用 128 个均匀序列、64/64 calibration/evaluation、
+spatial stride 8；两 ckpt 的 `state_sha_unchanged=true`。
+
+| ckpt | horizon | prior specific R² | persistence R² | gap | prior win | verdict |
+|---|---:|---:|---:|---:|---:|---|
+| ep8 | h=1 | 0.5595 | 0.6998 | **−0.1403** | 0.3466 | PRIOR_BELOW_PERSISTENCE |
+| ep8 | h=2 | 0.0904 | 0.2549 | **−0.1645** | 0.4233 | PRIOR_BELOW_PERSISTENCE |
+| ep12 | h=1 | 0.5824 | 0.7020 | **−0.1197** | 0.3555 | PRIOR_BELOW_PERSISTENCE |
+| ep12 | h=2 | 0.1084 | 0.2547 | **−0.1463** | 0.4319 | PRIOR_BELOW_PERSISTENCE |
+
+same-frame 在 ep8 为 `PRIOR_MIXED`、ep12 为 `PRIOR_BEATS_PERSISTENCE`，但 prior 与
+target 共享 `h_t`，只能作 sanity，不能改成未来预测成功。严格去泄漏后，h=1/h=2
+仍稳定输给 posterior persistence；**prediction gate FAIL**。
+
+### 191.4 strict frame-drop：prior-only readout 严重坍缩
+
+ep12 全量 2040 帧、batch=1；k1 当前 posterior→prior 并移除当前 `feat` bypass；
+k2 再把最近历史 posterior→prior。13 个 early-sequence fallback 保留在分母中。
+
+| k | Overall 3D | Overall BEV | Overall 2D | 说明 |
+|---:|---:|---:|---:|---|
+| 0 | 35.8019 | 42.8652 | 44.3672 | normal posterior |
+| 1 | **13.4535** | **27.7075** | **23.8938** | 3D retention **37.58%**，BEV `−15.1577`，2D `−20.4734` |
+| 2 | 11.5303 | 23.5117 | 24.2696 | 3D retention **32.21%**，BEV `−19.3535` |
+
+相对 leaky WM-0 ep12 的 k1 3D retention `82.61%`，strict k1 只剩 `37.58%`。这说明
+历史版本 82.61% 的主要载体确实是 current-feature alignment/current residual，
+而不是可预测 prior。k2 继续下降，prior-only 路径已判 `PRIOR_USE_CLOSED`。
+
+注意：首次运行生成的 report 仍带有 WM-0 旧 strictness 文案；已修正 evaluator 的
+`current_feat_excluded_from_prior` 元数据逻辑，并保留 `.pre_strictness_fix.json`
+备份后只校正元数据，AP/prediction/hook 计数未改，随后重新生成 summary。
+
+### 191.5 M1-H history/order/state-transplant：TEMPORAL_DEPENDENCE_PASS
+
+ep12 全量 2040 帧、batch4、8 arms；identity bit-exact；3 个 transplant arm 共
+6120 行，6117 行使用非自身 donor（99.95%），各 1 个 null donor 保留原 state。
+
+| arm | Overall 3D | Δ3D | ΔBEV | Δ2D |
+|---|---:|---:|---:|---:|
+| reference / identity | 35.8494 | 0.0000 | 0.0000 | 0.0000 |
+| current_only | 24.5445 | −11.3049 | −11.6382 | −12.6987 |
+| shuffle_history | 30.3712 | −5.4782 | −5.7111 | −2.6498 |
+| reverse_history | 31.1587 | −4.6907 | −5.0929 | −3.6109 |
+| transplant_h | 34.6118 | −1.2376 | −1.5919 | −0.6809 |
+| transplant_z | 32.2072 | −3.6422 | −3.7379 | −1.4107 |
+| transplant_hz | 30.4391 | −5.4103 | −5.9189 | −1.6625 |
+
+按预注册：
+
+- H1 order：`reverse_history` 和 `shuffle_history` 均超过 `0.5` AP，**PASS**；
+- H2 state：三个 transplant 均超过 `0.5` AP，**PASS**；
+- 总判 `TEMPORAL_DEPENDENCE_PASS`，且方向为 history beneficial（干预均伤害 AP）。
+
+这与 prediction FAIL 不矛盾：RSSM 的 `h/z` 确实被检测路径因果使用，但当前 state
+不能从历史预测下一步 posterior，不能把“state 有用”写成“world model 会预测”。
+
+### 191.6 组合裁决与下一步
+
+预注册组合为 prediction FAIL + temporal dependence PASS + AP guard PASS：
+
+> **`M1_DEPENDENCE_ONLY`**
+
+结论：
+
+1. 当前帧 deformable leak 是历史 leaky prior readout 强 AP 的主要来源；严格隔离后
+   prior-only readout 和 h=1/h=2 forecast 都失败。
+2. RSSM state 并非完全未使用：history content/order 和 h/z transplant 均造成
+   4.69–5.48 / 1.24–5.41 AP 的显著下降。但其作用是不可预测的 recurrent context，
+   不是已验证的未来 latent dynamics。
+3. 按预注册，本结果不授权 WM-2/WM-3 自动续跑，不扫 predictor/target/weight，
+   也不扩 24e。WM-2 若仍要做，必须另行预注册并明确“state dependence without
+   prior forecast”如何支持其独立假设。
+4. 预测支线本轮到此关闭；后续回到 matched GRU/deterministic-latent 对照与已有
+   Phase 1 实验，不再用当前 PPR readout AP 包装预测能力。
+
+证据：`docs/evidence/wm1_strict_prior_ep12_20261102.json`、
+`docs/evidence/wm1_prior_prediction_ep8_20261102.json`、
+`docs/evidence/wm1_prior_prediction_ep12_20261102.json`、
+`docs/evidence/wm1_frame_drop_ep12_20261102.json`、
+`docs/evidence/wm1_history_dependence_ep12_20261102.json`。

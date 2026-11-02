@@ -21,10 +21,10 @@ Drop semantics
     Early sequences with invalid history may not have that frame available;
     the report records the observed drop counts.
 
-This is a deliberately conservative first WM-0 baseline, not a strict
-Dreamer prior test: the existing MotionAlignedRSSM still uses the current
-feature to deform-align its recurrent state before producing ``mu_p``.  The
-strict no-current-feature-leak test is WM-1.
+For the original MotionAlignedRSSM this remains a deliberately conservative
+WM-0 baseline: current feat still deform-aligns the recurrent state before
+``mu_p``.  For ``StrictPriorReadoutRSSMFusion`` the transition/prior boundary is
+strict; the report's ``hook_stats.strictness`` records which case was run.
 
 Usage:
   CUDA_VISIBLE_DEVICES=4 python me_rssm/sanity/eval_prior_frame_drop.py \
@@ -55,6 +55,16 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def _strictness_label(fusion):
+    if getattr(fusion, 'current_feat_excluded_from_prior', False):
+        return (
+            'strict: current feat is excluded from the recurrent transition '
+            'and prior; frame-drop k=1/2 also removes the current feat bypass')
+    return (
+        'diagnostic only: current feat still participates in '
+        'MotionAlignedRSSM deform alignment')
+
+
 class PriorDropInstaller:
     """Install process-local prior-drop hooks around a built R4Det model."""
 
@@ -81,9 +91,7 @@ class PriorDropInstaller:
             semantics=(
                 'current posterior replaced by prior and residual feat removed'
                 if self.drop_count else 'normal posterior evaluation'),
-            strictness=(
-                'diagnostic only: current feat still participates in '
-                'MotionAlignedRSSM deform alignment'),
+            strictness=_strictness_label(self.fusion),
         )
 
     def install(self):

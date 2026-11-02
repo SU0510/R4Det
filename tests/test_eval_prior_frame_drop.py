@@ -93,5 +93,13 @@ class PriorDropInstallerTest(unittest.TestCase):
         self.assertEqual(installer.stats['sequences_started'], 2)
 
 
+    def test_strict_prior_metadata_is_truthful(self):
+        model = DummyDetector()
+        model.temporal_fusion.current_feat_excluded_from_prior = True
+        stats = PriorDropInstaller(model, 1).stats
+        self.assertIn('strict: current feat is excluded', stats['strictness'])
+        self.assertNotIn('still participates', stats['strictness'])
+
+
 if __name__ == '__main__':
     unittest.main()

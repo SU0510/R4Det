@@ -292,16 +292,20 @@ S-9 transformer 状态、D-2 乱序负控、A-7 新生目标线性探针、X-3/X
 | 4 | **WM-4** | prior 的实际消费者 | 只有在缺失/遮挡/延迟/未来帧/候选运动场景中，prior 才能对任务产生正收益 | 指定场景 AP/保持率或未来预测指标；普通全观测 AP 只作保护门 | 评测/任务改造；依赖 WM-1/2 |
 | 5 | **WM-5** | Dreamer-faithful carrier 组合 | categorical + unimix、action、长窗口 full BPTT、每步 latent loss 是一个完整语义包，不应继续拆成孤立超参网格 | 先通过 WM-2/WM-3；否则登记为负结果 | 高成本；仅 WM-2 有正信号后启动 |
 
-**状态（2026-11-01）**：WM-0 已完成，`missing_obs` ep12 k1 的 Overall 3D 保持率
-`0.8261`，但 BEV/2D 保护门击穿，且 latent h=1/h=2 仍低于 persistence；裁决
-`PRIOR_USE_PARTIAL`。因此下一项是 WM-1，不是 WM-2。证据
-`docs/evidence/wm0_prior_frame_drop_missing_obs_ep12_20261101.json`。
+**状态（2026-11-02）**：WM-0 为 `PRIOR_USE_PARTIAL`；WM-1 strict 12e 已完成，
+ep8/ep12 h=1/h=2 仍为 `PRIOR_BELOW_PERSISTENCE`，strict frame-drop k1 Overall 3D
+保持率仅 `0.3758`；但全量 M1-H 的 history shuffle/reverse 与 h/z transplant 均显著
+降 AP，判 `M1_DEPENDENCE_ONLY`。即 state 被因果使用，但不是可预测 prior。证据
+`docs/evidence/wm1_strict_prior_ep12_20261102.json`。该结果不自动授权 WM-2/WM-3；
+如继续 compact world state，必须另立预注册和独立假设。
 
 ### 15.3 尝试顺序与止损
 
 1. 先做 **WM-0**；如果 prior 连缺观测场景都没有可测价值，不要直接上紧凑状态或长 BPTT。
 2. 优先做 **WM-1**，因为它用最小结构回答“当前帧泄漏是不是根因”。
-3. WM-1 若仍失败，转 **WM-2**；WM-2 必须先过 latent probe，不能先用检测 AP 代替机制门。
+3. WM-1 prediction FAIL 已关闭 strict prior/PPR 这条最小改动线；不得自动转 WM-2 或
+   靠调 predictor 权重救援。若另立 WM-2，必须先给出独立预注册，并先过 compact
+   latent probe，不能先用检测 AP 代替机制门。
 4. 只有单步 prior 过门后，才做 **WM-3**；多步失败时不能靠降低 prediction loss 或增加 predictor 权重救。
 5. **WM-4** 是预测线的真正应用验收；普通全观测检测 AP 不单独算预测能力成功。
 6. **WM-5** 只在 WM-2/WM-3 已有 PASS/PARTIAL⁺ 时作为载体忠实化复现，不先跑 categorical/BPTT 网格。

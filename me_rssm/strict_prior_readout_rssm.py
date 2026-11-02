@@ -34,6 +34,8 @@ from .balanced_prior_readout_rssm import KLBalancedPriorReadoutRSSMFusion
 class StrictPriorReadoutRSSMFusion(KLBalancedPriorReadoutRSSMFusion):
     """KL-balanced PPR with no current-feature path into the prior transition."""
 
+    current_feat_excluded_from_prior = True
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # The parent's identity-warp implementation is deliberately bypassed.

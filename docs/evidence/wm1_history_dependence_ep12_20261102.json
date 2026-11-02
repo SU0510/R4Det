@@ -1,0 +1,35 @@
+{
+  "bev_ap_deltas": {
+    "reverse_history": -5.0929,
+    "shuffle_history": -5.711099999999995,
+    "transplant_h": -1.5918999999999954,
+    "transplant_hz": -5.918900000000001,
+    "transplant_z": -3.7378999999999962
+  },
+  "checks": {
+    "donor_fraction_pass": true,
+    "full_val_complete": true,
+    "history_beneficial": true,
+    "identity_bit_exact": true,
+    "order_dependent": true,
+    "state_dependent": true
+  },
+  "donor_fraction_non_self": 0.9995098039215686,
+  "donor_rows_attempted": 6120,
+  "donor_rows_non_self": 6117,
+  "note": "AP magnitude is the preregistered dependence gate. head/feature L2 is diagnostic only because historical \u00a7104.37 showed that L2 magnitude can be anti-correlated with AP direction. A positive order delta is dependent, not evidence of history benefit.",
+  "order_ap_deltas_overall_3d": {
+    "reverse_history": -4.690700000000003,
+    "shuffle_history": -5.478200000000001
+  },
+  "state_ap_deltas_overall_3d": {
+    "transplant_h": -1.2376000000000005,
+    "transplant_hz": -5.410300000000003,
+    "transplant_z": -3.6422000000000025
+  },
+  "thresholds": {
+    "min_non_self_donor_fraction": 0.99,
+    "primary_abs_ap_delta": 0.5
+  },
+  "verdict": "TEMPORAL_DEPENDENCE_PASS"
+}
