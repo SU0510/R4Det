@@ -33084,9 +33084,35 @@ S0 门全部 PASS：receipt/有限 loss、action solve `≥0.95`、recon/future 
 - 启动后 iter600 约 `0.92 s/iter`、`4622 MiB`，ETA 约 17h24m；
 - ep1 iter600：recon `0.0504`、future `0.0374`、pred/target RMS
   `0.3510/0.4243`，action solved `1.0000`，loss/grad 有限；
-- 当前没有 AP val 点，故区间均值、全轮峰值与 best saved 尚不适用。
+- ep4 val（`2026-11-02T16:38:15Z`）：Overall 3D moderate `34.2020`、
+  BEV moderate `41.1207`、2D moderate `41.7994`；3D easy/hard
+  `36.9908/33.2000`。Overall 构成项为 Car strict `45.7662`、
+  Truck strict `17.8827`、Ped loose `25.4020`、Cyc loose `47.7570`。
+  AP 保护门只在 ep8/ep12 判定，ep4 不据此提前止损。
+- 12e 尚未完成，故区间均值、全轮峰值与 best saved 仍不适用。
+
+#### 193.3.1 ep4 冻结 latent probe：M2-1 PASS
+
+- checkpoint：`epoch_4.pth`，sha256 `4d6e3fa103716ca9e379aeebfa63f2339bf264e5b3f876a835ec98cf1d143fe9`；
+- config sha256 `0c0ead3193503bf65d85aabf5fded34d0ca2891cdd821f3632ec11344fbbd7e0`；
+- probe sha256 `5b03982c5379c29b3923a755aa43ed3498fe54215a49c51977fdf05e09a4e7cf`；
+- 冻结协议、只读、GPU4、worker 1，elapsed `44.71 s`。首次请求 128 条等距
+  val sequence 时仅 127 条含合法 `t+1`，未放宽门限；改为请求 129 条后得到
+  128 条 usable，仍为 calibration/evaluation `64/64`、各 `192` 个 pair；
+- primary h=1：prior specific R2 `0.63238`，persistence `−7.91174`，
+  gap `8.54412`；element win `0.84830`；raw RMSE ratio `0.21796`；
+- affine-calibrated：prior R2 `0.93325`，persistence `0.49255`，
+  gap `0.44071`，calibrated RMSE ratio `0.36268`；
+- 冻结阈值 PASS（gap `>0.02` 且 win `≥0.55`），**verdict `PASS`**；
+- 泄漏审计：`future_pred(t)` 由当前 `z_t/h_t/action_t` 先推进
+  `h_hat(t+1)` 再经 `prior_mu` 生成；目标为 `mu_q(t+1)`，未读取未来帧
+  特征。probe 前后 state SHA 均为 `30b03252828d630c2924279dcf481215bdaaa67f36819a2af16210e806c25e35`，
+  权重未改变。
+- 证据：`docs/evidence/wm2_compact_world_prediction_ep4_20261102.json`。
+  该结果只证明 ep4 单步 latent prediction 首次实质性超过 persistence；
+  ep8/ep12 仍需按预注册复验，AP 保护门也尚未结算，因此暂不启动 consumer。
 
 训练结束后，队列
 `me_rssm/sanity/queue_wm2_compact_probes_after_12e.sh` 会在 GPU4 自动依次运行
-ep4/ep8/ep12 冻结 latent probe（128 sequence，64/64 split）。只有 M2-1 PASS
-才允许进入检测 consumer；PARTIAL/FAIL 按预注册止损。
+ep4/ep8/ep12 冻结 latent probe（128 sequence，64/64 split）。ep4 已手动完成；
+只有 M2-1 全阶段 PASS 才允许进入检测 consumer，PARTIAL/FAIL 按预注册止损。
