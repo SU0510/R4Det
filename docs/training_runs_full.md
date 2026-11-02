@@ -2127,6 +2127,48 @@ summary、report 或 verdict。
 `/data` 可用 **16 GB → 42 GB（98% → 93%）**，`work_dirs` 约由 222 GB 降至
 196 GB。C 档清理至此完成。
 
+#### 17.5.16 第十二轮删除：已完成 run 的非论文可视化与无正式引用 smoke 权重（2026-11-02，23,197 个文件，11.528 GiB）
+
+触发原因：用户询问「还有什么能清的，为什么我的 workdir 这么大」并确认执行低风险档。删除前
+`/data` 为 **509 G / 580 G，已用 93%，可用 42 GB**；`work_dirs` 约 196 GB。全库盘点显示
+主要占用为 `.pth` 143.74 GiB / 336 个、`.pt` cache 26.95 GiB、`.pkl` predictions
+13.92 GiB、`.png` 8.84 GiB。
+
+本轮只清理两类无性能含义、结论已落盘的产物：
+
+| 类别 | 规则 | 删除量 | 释放 |
+|---|---|---:|---:|
+| 自动可视化 | 已完成 run 的 `figures_path/**/*.png`，排除活动 run 与文件名含 `paper` 的图 | 23,188 张 | 5.837 GiB |
+| smoke 权重 | 无正式 evidence 精确引用的 9 个 `iter_100.pth` | 9 个权重 / 6.110 GB | 5.691 GiB |
+| smoke 链接 | 上述 9 个权重各自的 `latest.pth` | 9 个符号链接 | 0 |
+
+合计 **23,197 个路径 = 23,188 张 PNG + 9 个权重 + 9 个链接**；
+payload **12,377,728,834 bytes / 11.528 GiB**。清单：
+`/data/lurui/work_dirs/cleanup_manifest_20261102_low_risk_round12.txt`。
+
+删除前复核全部通过：
+
+- 23,197 个目标均为普通文件或预期符号链接；文件 `nlink=1`；
+- 分批 `fuser` 检查无进程持有；
+- 无其他符号链接指向待删文件；
+- 仓库与 `/data/lurui/source` 中无 9 个 smoke 权重的精确路径引用；
+- 保留活动 matched GRU seed1、WM-2 compact action，以及全部 `*paper*.png`；
+- 保留两个被正式 evidence JSON 精确引用的 smoke checkpoint：
+  `q_integration_preflight_n3_bptt0_100it_20261025_r2/iter_100.pth` 与
+  `rssm_quality_additive_smoke100_seed0_20261031_r2/iter_100.pth`。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：
+
+- manifest 中 23,197 个候选残留 **0**；
+- 删除时登记的 6,217 张 paper/活动 run 图保留；`iter_100.pth` 仅剩上述 2 个正式引用；
+- 全 work_dirs 悬挂链接 **0** 个；
+- matched GRU seed1 的 launcher/3 workers 与 WM-2 compact action manager 均存活；
+  WM-2 worker 在清理期间发生正常重启，新 worker 继续训练，未受影响。
+
+`/data` 可用 **42 GB → 53 GB（93% → 91%）**，`work_dirs` 约由 196 GB 降至 185 GB。
+下一档待确认项仍是约 26 GiB 的 box-query / hypothesis feature cache，以及历史预测 pickle；
+本轮未动。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
