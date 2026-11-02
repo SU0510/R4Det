@@ -2082,6 +2082,51 @@ action 12e 及外部用户 GPU 0–3 任务。
 feature/head L2；Phase-0 已关闭且 WM-1 已判定 `M1_DEPENDENCE_ONLY`，因此属于低风险可删，
 但本轮未执行 C 删除。
 
+#### 17.5.15 第十一轮 C 档删除：history-necessity paired-feature payload（2026-11-02，41 个文件，26.026 GiB）
+
+触发原因：在 §17.5.14 完成证据核验后，用户确认「应该也获得了足够的证据了吧，可以把这些产物删掉了」。
+本轮仅删除 5 个已关闭 history-necessity probe 输出目录中的
+`stored_features.pt` / `stored_head_vectors.pt`，不删除任何 checkpoint、prediction、AP、
+summary、report 或 verdict。
+
+删除前 `/data` 为 **535 G / 580 G，已用 98%，可用 16 GB**。目标共
+**41 个文件 = 27,944,799,241 bytes / 26.026 GiB**，分布为：
+
+| 输出目录 | 文件数 | payload 性质 |
+|---|---:|---|
+| `phase0_history_n3_seed0_20261101` | 10 | 9 个 arm feature payload + reference head vectors |
+| `phase0_history_n3_seed1_20261101` | 6 | 5 个 arm feature payload + reference head vectors |
+| `phase0_history_n3_seed2_20261101` | 6 | 5 个 arm feature payload + reference head vectors |
+| `phase0_history_n3_seed0_smoke_20261101` | 10 | wiring smoke 的 paired diagnostic payload |
+| `wm1_strict_prior_readout_12e_seed0_20261101/history_necessity_ep12_20261102` | 9 | 8 个 arm feature payload + reference head vectors |
+
+删除前 manifest（类型、nlink、大小、路径）：
+`/data/lurui/work_dirs/cleanup_manifest_20261102_tierC_round11.txt`。
+
+删除前复核全部通过：
+
+- 41 个目标均为普通文件、`nlink=1`，无进程持有；
+- work_dirs 中无任何符号链接指向目标文件；
+- 5 个 `report.json` 状态为 `full_val_complete`（4 个）或
+  `smoke_complete_no_ap`（1 个），且 `feature_level` 分别完整覆盖
+  8/8、4/4、4/4、8/8、7/7 个非 reference arm；
+- 既有结论已归档：Phase-0 corrected N3 三 seed 判
+  `HISTORY_USED_ON_3SEED; RSSM_SPECIFICITY_UNRESOLVED_WITHOUT_MATCHED_GRU`；
+  WM-1 ep12 判 `M1_DEPENDENCE_ONLY`。该 payload 不参与训练/正式评估，仅用于
+  已关闭 probe 以 `--resume` 重建 paired feature/head L2。
+
+删除采用 manifest 显式路径 + Python `os.remove`，未用通配删除。删除后复验：
+
+- 5 个目录中的 `stored_features.pt` / `stored_head_vectors.pt` 均为 **0 个**；
+- 105 个 preserved 文件（`predictions.pkl`、`summary.json`、`ap.json`、
+  `report.json` 与 WM-1 verdict）的大小和 mtime 全部未变；
+- 全 work_dirs 悬挂链接 **0** 个；
+- 在跑 matched GRU seed1 与 WM-2 compact action 训练 PIDs
+  2463006、2463016–2463018、2940578、3210100 全部存活。
+
+`/data` 可用 **16 GB → 42 GB（98% → 93%）**，`work_dirs` 约由 222 GB 降至
+196 GB。C 档清理至此完成。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
