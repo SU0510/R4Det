@@ -33546,3 +33546,123 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 ### 196.4 下一步：Ped-only frozen quality head
 
 Stage A 已关闭 offline candidate-cache reranker 路线。已启动 `docs/ped_quality_qonly_prereg_20261103.md` 的 Stage B：保持 corrected N3/BPTT0 producer 和检测头冻结，只训练 `pts_bbox_head.conv_iou` 的 4e per-anchor aligned-IoU quality head；唯一配置变化是 `iou_score_classes=[0]`（Pedestrian），其余完全复用已验证的 Q-only 4e 配方。该实验训练中，尚无完整 epoch/AP；不能提前写成结果。
+
+
+---
+
+## 197. matched-GRU Q-only 4e 三 producer AP screen：Overall 3D 均值 +0.2074，但 Overall 2D 击穿保护门，GATE_FAIL / NOT_DEPLOYED（2026-11-03，GPU5/6/7）
+
+### 197.1 问题、预注册与冻结配方
+
+- **问题**：在 matched-GRU ep24 producer 上复用已 GO 的 RSSM Q-only 配方，回答两件事：
+  1. GRU+Q 自身是否跨三个 producer 稳定提升 Overall 3D moderate；
+  2. GRU+Q 是否优于已有 RSSM+Q 工程基座。
+- **预注册**：`docs/gru_qonly_ep24_three_producer_prereg_20261103.md`，在训练和评估前冻结。
+- **producer**：matched corrected-dataflow GRU `seed0/1/2` 的 `epoch_24.pth`，权重冻结。
+- **唯一训练变量**：只训练 `pts_bbox_head.conv_iou.weight/bias`；Q training seed 固定 0，
+  4e cosine。其余 tensor 必须与各自 producer 逐位相同。
+- **固定评估**：同一 checkpoint、同一 2,040 帧 TJ4D val split、deterministic seed0、
+  public `nms_pre=1000`、per-class NMS、`max_num=300`；Q-off 与 Q-on 串行运行。
+  该 split 已用于训练期 val，不是独立 test set。
+- **源码**：snapshot `/data/lurui/source/r4det_qonly_gru_ep24_20261103`，commit
+  `d20468a95a14f29f0cec531612278ea7f396c8a5`，tree
+  `e93f7687c054714dccdac6b70a27a423f11ea840`。
+
+### 197.2 运行事实与契约
+
+| producer seed | GPU | train receipt | Q checkpoint | 非 Q tensor 等价 |
+|---:|---:|---|---|---|
+| 0 | 5 | `completed / exit0 / anomaly off` | `epoch_4.pth` | 1,106/1,106 bit-identical |
+| 1 | 6 | `completed / exit0 / anomaly off` | `epoch_4.pth` | 1,106/1,106 bit-identical |
+| 2 | 7 | `completed / exit0 / anomaly off` | `epoch_4.pth` | 1,106/1,106 bit-identical |
+
+- 三个 run 均有 4/4 epoch checkpoint、`TRAIN_DONE`、同 checkpoint `0_qoff/0_qon`、
+  `1_qoff/1_qon`、`2_qoff/2_qon` 与 `ALL_DONE`。
+- 三个 checkpoint 的改变仅限 `conv_iou.weight/bias` 与
+  `_iou3d_supervised_batches`；非 Q tensor changed 均为 0。
+- 六次评估均有 `result.json`、`predictions.pkl`、`SHA256SUMS` 和 eval log；81 项 AP finite。
+
+### 197.3 完整训练期曲线
+
+主指标 `pts_bbox/KITTI/Overall_3D_moderate` 的逐 epoch Q-on val 曲线：
+
+| producer seed | ep1 | ep2 | ep3 | ep4 |
+|---:|---:|---:|---:|---:|
+| 0 | 36.0442 | 35.9998 | 35.9775 | 36.0297 |
+| 1 | 37.8241 | 37.6426 | 37.5557 | 37.5612 |
+| 2 | 37.3420 | 37.2310 | 37.2257 | 37.2032 |
+
+完整 3D/BEV/2D 逐 epoch 数据、所有 81 项逐 producer 读数与源日志哈希均在证据 JSON。
+
+### 197.4 固定 ep4 Q-off → Q-on 结果
+
+| producer seed | Overall 3D Q-off | Overall 3D Q-on | Overall 3D Δ | Overall BEV Δ | Overall 2D Δ |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 35.9873 | 36.0297 | **+0.0424** | +0.0220 | −0.3504 |
+| 1 | 37.3543 | 37.5612 | **+0.2069** | −0.1297 | **−0.6924** |
+| 2 | 36.8303 | 37.2032 | **+0.3729** | −0.1466 | **−0.8141** |
+| **mean** |  |  | **+0.2074** | **−0.0848** | **−0.6190** |
+
+- Overall 3D 三 seed 均正，sample std `0.1653`，df=2 95% t CI
+  `[−0.0712,+0.4860]`。均值刚过 `+0.20`，但区间跨 0，属于弱且不稳定的正向信号。
+- Overall BEV 仅 seed0 正；Overall 2D 三 seed 全负，seed1/2 分别击穿预注册
+  `−0.50` 保护门。
+
+| 类别 3D moderate strict Δ | seed0 | seed1 | seed2 | mean | 正项 |
+|---|---:|---:|---:|---:|---:|
+| Car | −1.9003 | +0.1245 | +0.1964 | **−0.5265** | 2/3 |
+| Truck | +2.3330 | +0.8355 | +1.4187 | **+1.5291** | 3/3 |
+| Pedestrian | −0.0130 | −0.0101 | −0.0063 | −0.0098 | 0/3 |
+| Cyclist | +0.0111 | −0.0093 | −0.0055 | −0.0012 | 1/3 |
+
+- Overall 3D 的表观增益由 Truck strict 承载；Car strict 均值反而为负，seed0 单点
+  `−1.9003`。
+- 81 项按三 seed 等权：mean Δ `−0.2505`、`16正/65负`。逐 producer 分别为
+  seed0 `19正/62负`、seed1 `16正/65负`、seed2 `19正/61负`。
+- 因此不能写成“GRU+Q 普遍提升 AP”；它只是一个由 Truck 主导、总体 81 项偏负的
+  candidate-score 变化。
+
+### 197.5 预注册门与架构对照
+
+GRU+Q deployment gate：
+
+| 门 | 结果 |
+|---|---|
+| 三 producer Overall 3D Δ 均非负 | PASS |
+| 三 seed Overall 3D 均值 ≥ `+0.20` | PASS（`+0.2074`，边际） |
+| Ped/Cyc 3D strict 单项跌幅 ≤ `0.50` | PASS |
+| Overall 2D 任一 producer 跌幅 ≤ `0.50` | **FAIL**（seed1 `−0.6924`、seed2 `−0.8141`） |
+| 非 Q tensor 逐位相同 | PASS |
+| 81 项 AP finite | PASS |
+
+**裁决：GATE_FAIL / NOT_DEPLOYED。** 不因 Overall 3D 为正而忽略 2D 保护门击穿，
+也不追加 seed 搜索或挑 seed。
+
+架构对照使用同一 Q 配方和 evaluator，统计单位为三个 producer：
+
+| Overall 3D moderate Δ | seed0 | seed1 | seed2 | mean | sample std | df=2 95% t CI |
+|---|---:|---:|---:|---:|---:|---:|
+| GRU+Q | +0.0424 | +0.2069 | +0.3729 | +0.2074 | 0.1653 | [−0.0712,+0.4860] |
+| RSSM+Q | +0.5933 | +0.4698 | +0.9258 | +0.6630 | 0.2358 | 见 §179 |
+| **RSSM−GRU** | **+0.5509** | **+0.2629** | **+0.5529** | **+0.4556** | 0.1669 | **[+0.1743,+0.7369]** |
+
+- RSSM+Q 在三个 producer 上均高于 GRU+Q，且其 Overall 2D 保护门为 PASS。
+- 按预注册架构选择规则，**RSSM+Q 保持当前更优的工程基座**；GRU+Q 不进入部署。
+- 该结论只说明匹配 Q 读出条件下的工程选择，不证明 RSSM latent recurrence 有独特机制收益；
+  Q-only 仍只改变 pre-topK/NMS 候选排序，不修复 raw geometry。
+
+### 197.6 结论、边界与下一步
+
+1. GRU+Q 的 Overall 3D 信号方向为正但很弱，95% CI 跨 0，且 Overall 2D 在两个 seed
+   击穿保护门；不能部署，更不能作为主方法 AP 提升。
+2. 81 项总体偏负、收益集中于 Truck；若继续分析，只应做只读的 2D 保护门/Truck-Car
+   竞争归因，不自动扫 fusion 权重、lr、epoch 或追加 seed。
+3. 现有三 producer 证据下，RSSM+Q 仍优于 GRU+Q；但这是 candidate selection 的工程结论，
+   不是 RSSM-specific 机制结论。
+4. 论文若仍需 RSSM 机制闭合，deterministic-latent 同结构对照仍独立待办；不得用本实验替代。
+5. **证据**：`docs/evidence/qonly_gru_ep24_three_producer_20261103.json`，包含三 run manifest、
+   runtime receipt、checkpoint/日志/评估 SHA256、Q-off/Q-on 全部 81 项、三 seed 聚合、
+   预注册门与 RSSM+Q 架构对照。
+6. **统一记录口径**：固定 4e frozen-producer readout，区间均值 **not applicable**；
+   全轮峰值 **not applicable**；best saved **not applicable**。正文 `+0.2074` 是固定 ep4
+   三 producer 的 Q-on−off 均值，不是 ep12–16 区间均值，也不是训练峰值。

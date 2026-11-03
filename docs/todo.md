@@ -61,12 +61,17 @@
   `docs/evidence/phase1_history_battery_comparison_ep24_20261103.json`。
   **不新增 recurrent/readout 模块；AP 优先路径转向已 GO 的 Q-only 与 GRU+Q/RSSM+Q 同配方对照。**
 
-- **GPU5/6/7：matched-GRU Q-only 4e 三 producer AP screen 运行中（2026-11-03）**：
-  预注册 `docs/gru_qonly_ep24_three_producer_prereg_20261103.md`。固定 matched GRU
-  seed0/1/2 ep24 producer，Q training seed 0、4e；只训练 `conv_iou.weight/bias`，其余
-  tensor 必须与 producer 逐位相同。seed0/1/2 分别在 GPU5/6/7，首轮 100–250 iter 已观测，
-  loss finite；结束后自动做同 checkpoint Q-off/Q-on 2040 帧评估。对照为已 GO 的
-  RSSM+Q `+0.5933/+0.4698/+0.9258`（均值 `+0.6630`）。训练中，尚无新 AP 结论。
+- **GPU5/6/7：matched-GRU Q-only 4e 三 producer AP screen 已完成，GATE_FAIL / NOT_DEPLOYED（2026-11-03）**：
+  预注册 `docs/gru_qonly_ep24_three_producer_prereg_20261103.md`。三 run 均
+  `completed/exit0/anomaly off`，各 1,106 个共同非 Q tensor 与 matched-GRU ep24 producer
+  逐位相同。同 checkpoint Q-off→Q-on Overall 3D moderate Δ
+  `+0.0424/+0.2069/+0.3729`，均值 `+0.2074`（95% t CI `[−0.0712,+0.4860]`），3/3 为正；
+  但 Overall 2D moderate Δ 为 `−0.3504/−0.6924/−0.8141`，seed1/2 击穿 `−0.50` 保护门，
+  故 GRU+Q 不可部署。81 项三 seed 均值仅 `16正/65负`，3D 收益由 Truck strict
+  `+1.5291` 承载，Car strict 均值 `−0.5265`。架构对照 RSSM+Q−GRU+Q 为
+  `+0.5509/+0.2629/+0.5529`，均值 `+0.4556`，95% t CI `[+0.1743,+0.7369]`，3/3 同向；
+  RSSM+Q 保持更优工程基座，但这仍是候选选择收益，不是 RSSM 机制证明。
+  记录 §197，证据 `docs/evidence/qonly_gru_ep24_three_producer_20261103.json`。
 
 - **GPU5/6/7：阶段1 matched GRU 三 seed 最终结算 UNRESOLVED（2026-11-03）**：
   直接复核原始 logs/receipts，RSSM/GRU 三 run 均 24/24 val 完成，epoch24 checkpoint 存在，
@@ -479,6 +484,13 @@
   `+2.3912`（3/3 正），Car strict `+0.4804`（2/3 正，seed1 `−0.4564`）；Ped `+0.0080`、
   Cyc strict `−0.0412`，保护门 PASS。81 项按三 seed 均值 `35正/46负`，Car loose/2D 有回退，
   不能写成全指标胜利。证据 `docs/evidence/qonly_ep24_three_producer_20261031.json`。
+- [x] **matched-GRU Q-only ep24 三 producer AP screen 完成：GATE_FAIL / NOT_DEPLOYED（2026-11-03，§197）**：
+  三 run 均正常完成，1,106 个共同非 Q tensor 逐位不变。Q-on−off Overall 3D moderate
+  `+0.0424/+0.2069/+0.3729`（均值 `+0.2074`，3/3 正），但 Overall 2D
+  `−0.3504/−0.6924/−0.8141`，seed1/2 击穿 `−0.50` 保护门；81 项三 seed 均值
+  `16正/65负`。RSSM+Q−GRU+Q Overall 3D 为 `+0.5509/+0.2629/+0.5529`，均值
+  `+0.4556`、95% CI `[+0.1743,+0.7369]`，RSSM+Q 保持更优工程基座。
+  证据 `docs/evidence/qonly_gru_ep24_three_producer_20261103.json`。
 - [x] **RSSM candidate-quality 预注册与三 producer 启动（2026-10-31，§181）**：
   `docs/rssm_quality_readout_prereg_20261031.md` 已在开跑前冻结；源码 `e8849c9`，
   GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
