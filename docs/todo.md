@@ -5,6 +5,22 @@
 > 移入时的原始记录与出处、不再作为待办；如与训练记录冲突，以 `docs/training_runs_full.md` 为准
 > （统一记录口径见该文件顶部）。
 
+## 论文主线推进（2026-11-04：证据门先于结构）
+
+方案：`docs/rssm_paper_research_reset_20261104.md`；本轮审计与完整曲线见训练记录 §201。
+现有主窗口 RSSM−GRU `−0.12978`，仍 UNRESOLVED；不要把扩 seed 当新机制实验。
+
+- [ ] **DL-0 启动前契约**：复用 `DeterministicMotionAlignedLatentFusion`，冻结同结构
+  deterministic 对照；先核验共享 tensor 初始化、无效 history/sample mask、重建 loss 与
+  KL hook 移除边界。草案不是已运行实验，不直接启动 24e，不干扰现有 GPU5/6/7 队列。
+- [ ] **概率职责同结构对照**：契约通过后先 seed0 完整 24e；最终判断至少 seed0/1/2。
+  prior/std/sampling/KL 一起移除属于概率包对照，不写成 sampling 单变量；通过才拆分。
+- [ ] **全文近邻与独立确认协议**：完成 CRT-Fusion / RCBEVDet++ / CVFusion /
+  Sparse4D-Radar / SGDet3D++ 全文及概率 tracking/object-state 近邻检索；审查预训练来源、
+  scene-disjoint train development/confirmation 和 VoD 验证方案，避免继续自适应过拟合同一 val。
+- [ ] **条件立项对象几何 belief**：仅在概率条件增益成立后预注册任务接地的对象目标与
+  训练过的直接 geometry consumer；机制与 AP 双门不过，不叠新模块，不重复失败 ridge carrier。
+
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 
 任何新训练启动前必须同时满足下面两条；缺一条即视为**配方不合规**，结论不得与既有曲线直接混拼，偏离必须在 `docs/training_runs_full.md` 对应该 run 的节内显式标注。
@@ -815,6 +831,11 @@
   C 最小臂已实测（FAIL，§86/§87）；B/D 尚未正式验证；匹配消融与多 seed 均未做。
 
 ## 已完成
+
+- [x] **论文机制重审与六 run 原始证据审计完成（2026-11-04，§201，CPU）**：
+  六 run 24×81 AP、receipt、log SHA256、三窗口配对与 KL clamp 复核完成；16 tests passed。
+  输出 `docs/evidence/rssm_paper_evidence_audit_20261104.json`；研究主线与 DL-0 草案已落盘，
+  未训练、未改网络；六篇近邻仅完成原始摘要级核验，不冒充全文新颖性结论。
 
 - [x] **2026-11-03：Ped-only frozen quality head 4e FAIL / NOT RETAINED（§199）**：
   仅将 `iou_score_classes` 从 `[2,3]` 改为 `[0]`，frozen producer 上只训练 `conv_iou`，

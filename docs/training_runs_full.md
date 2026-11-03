@@ -34005,3 +34005,105 @@ geometry 方向，必须直接预注册 matched retraining 或 object-centric ta
 preregistration/source/checkpoint/rows/result SHA256、四份 merged collection report、
 完整 probe result、gate、near-threshold 与距离拆解、两次 canonical analysis replay
 以及 oracle-candidate/单 seed/非 AP 的方法边界。分析修复提交 `0fd669c`。
+
+
+## 201. 论文机制主线重审：六 run 原始日志复算与概率职责审计（2026-11-04，CPU 只读）
+
+### 201.1 范围、运行事实和统一口径
+
+本轮不是新训练，不改网络、不改 checkpoint、不做 inference，不使用 GPU。复核 §194 的
+六个 corrected N3/BPTT0 RSSM/GRU run，24/24 val、每轮 81 AP key 有限，原始 log
+SHA256 与既有归档一致；六 run 均三 rank completed / exit0 / anomaly off。
+区间均值仍取 ep12–16 五轮等权；全轮峰值取全部 24 次 val；best saved 仅用于实际权重可用性。
+源码：`tools/audit_rssm_paper_evidence.py`；证据：
+`docs/evidence/rssm_paper_evidence_audit_20261104.json`。完整 81 项逐 epoch、三个窗口逐项
+均值与配对 seed 区间全部保留在 JSON，不以主指标摘要代替。
+
+| arm / seed | ep12–16 均值 | 全轮峰值 | best saved（审计时实际存在） |
+|---|---:|---:|---:|
+|RSSM/0|38.5453|42.1409@ep9|41.3900@ep18|
+|RSSM/1|38.0713|40.0658@ep9|39.5026@ep8|
+|RSSM/2|36.9616|39.3082@ep7|38.6254@ep8|
+|GRU/0|36.6954|39.0101@ep9|38.3388@ep18|
+|GRU/1|38.2682|40.9025@ep8|40.9025@ep8|
+|GRU/2|39.0040|41.5683@ep7|40.3852@ep8|
+
+### 201.2 全部 24 epoch 主指标曲线（原日志复算，不是新 run）
+
+|epoch|RSSM s0|RSSM s1|RSSM s2|GRU s0|GRU s1|GRU s2|
+|---|---:|---:|---:|---:|---:|---:|
+|1|20.2464|19.2683|24.9925|23.2098|21.0254|23.5188|
+|2|31.5590|30.7623|31.9525|34.1498|33.5196|34.3302|
+|3|34.5431|35.0802|35.3320|33.7987|35.2813|36.5475|
+|4|30.1713|35.2685|34.9398|35.4703|39.0033|40.0601|
+|5|39.8250|38.8241|37.7801|38.5906|39.1253|38.4575|
+|6|40.2301|36.0126|35.1756|36.8107|37.6138|37.6752|
+|7|38.6983|36.3728|39.3082|36.9054|38.1408|41.5683|
+|8|36.7229|39.5026|38.6254|36.8359|40.9025|40.3852|
+|9|42.1409|40.0658|36.6603|39.0101|37.5384|37.5039|
+|10|34.4050|37.6286|38.0736|36.5684|36.9842|40.0265|
+|11|36.3896|38.2387|38.5829|37.2493|39.5294|39.1297|
+|12|37.6926|37.9784|37.6545|35.7554|39.5776|39.0033|
+|13|39.7747|39.5849|35.7855|36.5633|38.1210|38.7481|
+|14|37.8114|37.8894|38.6187|36.1653|38.3395|39.5019|
+|15|38.6112|37.1511|36.0503|37.3040|37.5468|39.2551|
+|16|38.8367|37.7525|36.6992|37.6889|37.7561|38.5115|
+|17|40.3418|37.6309|35.8963|38.1836|38.4530|38.0380|
+|18|41.3900|35.2637|34.9431|38.3388|36.0242|38.5635|
+|19|38.8350|36.5469|35.3241|36.7769|37.0486|39.3038|
+|20|38.6305|35.8869|35.2520|36.5744|37.2073|37.7635|
+|21|38.0167|35.3657|34.8253|35.8952|37.4288|37.2988|
+|22|38.1065|29.9267|34.2459|36.8741|36.5152|37.3761|
+|23|37.4593|35.1048|34.3287|35.8454|36.9044|37.2295|
+|24|37.7956|34.8116|34.2083|35.9873|37.3543|36.8303|
+
+### 201.3 窗口逐项配对与逐类拆解
+
+RSSM−GRU；统计单位为三个独立 producer seed，不把五个 epoch 当作五个独立样本。
+
+|metric|ep12–16 Δ均值|sample std|ep12–18 Δ均值|ep18–24 Δ均值|
+|---|---:|---:|---:|---:|
+|Overall_3D_moderate|-0.1298|1.9470|-0.1944|-1.0892|
+|Overall_BEV_moderate|+0.4157|1.7248|+0.2568|-1.0448|
+|Overall_2D_moderate|+0.3130|1.0715|+0.2918|-0.3905|
+|Car_3D_moderate_strict|+0.1133|1.8897|-0.2167|-1.6778|
+|Truck_3D_moderate_strict|-0.3658|3.6668|-0.5959|-0.2727|
+|Pedestrian_3D_moderate_loose|+0.7739|1.8631|+0.8913|-0.6296|
+|Cyclist_3D_moderate_loose|-1.0406|3.3324|-0.8562|-1.7768|
+
+主窗口配对 Δ `+1.84994 / −0.19694 / −2.04234`；均值 `−0.12978`，95% t CI
+`[−4.96642,+4.70686]`，1正2负。仍为 **UNRESOLVED**：不证明 RSSM 优势、等效或正式 GRU 优势。
+
+### 201.4 概率职责动力学与探针解释边界
+
+以下是每 epoch 的 logger 采样均值再按窗口等权；不是所有 batch 全集，也不分前景/背景。
+
+|RSSM seed|ep12–16 clamp ratio|raw KL|effective KL|posterior std|prior std|recon loss|
+|---|---:|---:|---:|---:|---:|---:|
+|0|0.998389|0.547658|1.000778|0.111287|0.276191|0.003640|
+|1|0.998498|0.541108|1.000786|0.113395|0.277978|0.003297|
+|2|0.998324|0.575909|1.000598|0.121288|0.297650|0.003210|
+
+逐元素 free-bits clamp 使约 99.84% logged 元素位于下界区；提示 prior 监督职责薄弱，
+但不能据此宣称 posterior collapse，或证明前景梯度失效。既有 balanced-KL/PPR 失败仍保留，
+本轮不因此重启 free-bits sweep。
+
+重新以 §200 当前明细调用 `build_gate`，与本轮读取到的归档 gate 一致：
+RSSM P1−P0 `+0.030013`；同一 GRU P0 上 P2−P0 `+0.014534`；
+P1 net crossings `−54,540`、Truck `−0.005812`，仍 GATE_FAIL / NO CARRIER。
+期间发现旧摘要/明细曾不一致；并行修复提交 `8ffc927` 已完成归档调和，本轮没有覆盖其修改。
+GT-selected candidate pool 不代表部署 candidate 分布；失败的是这个 consumer，不是所有潜在几何信息。
+
+### 201.5 研究决策与下一步（未训练）
+
+完整方案：`docs/rssm_paper_research_reset_20261104.md`。另重新获取六篇作者 arXiv metadata/abstract：
+`docs/evidence/rssm_paper_primary_literature_20261104.json`；摘要级核验，不是穷尽式全文新颖性结论。
+收敛到“稀疏/不一致观测下，概率 belief 能否提供确定性状态无法复制的检测几何收益”。
+先做已有 deterministic latent 的同结构 matched 对照，补齐共享初始化/无效帧/损失契约，
+再决定对象几何 state 是否值得重新立项。DL-0 当前为 DRAFT / NOT LAUNCHED。
+不重启已关闭的 dense ridge carrier、全局 latent prediction、Doppler action sweep，
+不把 Q-only 的 selection 收益归因于 RSSM；不干扰并行 seed3407/42 串行任务。
+
+验证命令：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /home/lurui/envs/miniforge3/envs/r4det/bin/python -m pytest -q tests/test_rssm_paper_evidence.py tests/test_candidate_geometry_probe.py`；
+结果 **16 passed**，15 条既有依赖弃用 warning，无测试失败。
+复算命令：`python3 tools/audit_rssm_paper_evidence.py --phase1 docs/evidence/phase1_gru_three_seed_final_20261103.json --geometry docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json --out docs/evidence/rssm_paper_evidence_audit_20261104.json`。
