@@ -33161,20 +33161,54 @@ output 与输入 feature 逐位相同、compact branch 又从检测图断开。�
 - **verdict `PASS`**；state SHA `fa7c3108bc021a306f07e8af097e6457c82d79f8aee5cce542a1572b476ef8c8`
   前后不变。证据：`docs/evidence/wm2_compact_world_prediction_ep8_20261102.json`。
 
-ep4/ep8 两点共同说明：compact world model 的**单步 posterior-conditioned latent
-prediction 能力真实存在且持续增强**；但同一 run 的检测 AP 没有保留价值。这里的
-主要问题不是“预测头完全没学会”，而是：
-1. KL 长期塌缩（ep5 后 `clamped_ratio≈1.0`），随机潜在状态并未形成；
-2. 预测能力仅存在于 detached auxiliary branch，检测输出没有被该预测改变；
-3. 因 12e 提前停止，ep12 不可用，不能宣称完整三点 M2-1 PASS，也未启动任何
-   detection consumer。
+#### 193.3.3 P3 object-centric delta utility：PARTIAL，但 delta 没有独特目标运动信息
 
-**结论：latent prediction PASS，detection AP NOT RETAINED，WM-2 训练止损。**
-后续若继续该预测方向，必须直接定义一个能进入检测读出、且与 matched AP
-一起裁决策略的 consumer；不再延长这个 detached carrier，也不补 ep12。
+- 预注册：`docs/wm2_p3_object_delta_prereg_20261103.md`；checkpoint 仍为 ep8；
+- 160 条等距 val sequence 中取前 128 条可用，calibration/evaluation `64/64`；
+  `2306` 个 current→next same-class matched objects，evaluation 含 moving `724` /
+  static `112`；
+- held-out moving-object displacement：`delta` MAE `0.50309`，zero
+  `0.97272`、`mu_q` `0.50051`、future `0.49931`、shuffled-delta `0.50079`；
+- 虽然相对 zero 改善 `48.28%`，但相对 shuffled-delta 为 `−0.46%`、相对
+  `mu_q` 为 `−0.51%`；direction cosine `delta 0.89053` 与 `mu_q 0.89096`
+  基本重合；
+- moving/static AUC `0.49723`，foreground/background AUC `0.55436`；
+- 冻结裁决 **PARTIAL**，但仅为 foreground/background 刚过 Partial 门；
+  `delta` 相对 zero 的改善可被 `mu_q` 和 shuffled-delta 完整复制，因此不能解释为
+  “目标级未来运动信号”；
+- state SHA `fa7c3108…ef8c8` 前后不变；证据
+  `docs/evidence/wm2_p3_object_delta_ep8_20261103.json`。
 
-手动补跑了 ep4/ep8 冻结 probe；ep12 因训练按 AP 价值提前停止而 unavailable，
-等待 ep12 的自动 queue 也已终止，不产生自动 follow-up。
+#### 193.3.4 P4 action necessity：ACTION_NOT_NECESSARY
+
+- 预注册：`docs/wm2_p4_action_necessity_prereg_20261103.md`；actual / zero /
+  cross-sequence-shuffle 三遍使用完全相同的 129 请求、128 usable、64/64 split；
+  三组预测统一对 actual-pass 的 `mu_q_actual(t+1)` 评分；
+- actual 分支逐项复现旧 ep8 latent probe（全部关键 metric 差值 `0.0`），证明反事实
+  包装没有改变原模型行为；
+- specific-R2 gap：actual `43.11095`、zero `43.10723`、shuffle `43.11093`；
+- element win：actual `0.928075`、zero `0.927694`、shuffle `0.928085`；
+- raw RMSE ratio：actual `0.134185`、zero `0.135392`、shuffle `0.134171`；
+- paired actual−zero gap `+0.00372`、actual−shuffle gap `+0.000014`，远低于冻结的
+  action-necessity 门；
+- action solver 报告 solved `1.0`，但 measured cell fraction 仅 `0.00918`；
+- 冻结裁决 **ACTION_NOT_NECESSARY**。Doppler action 不能解释 WM-2 的单步 latent
+  预测能力，不能写成 action-conditioned world model 的证据；
+- state SHA 前后均为 `fa7c3108bc021a306f07e8af097e6457c82d79f8aee5cce542a1572b476ef8c8`；
+  证据 `docs/evidence/wm2_p4_action_necessity_ep8_20261103.json`。
+
+ep4/ep8 latent probes 说明 compact branch 能回归下一帧 posterior；P3/P4 进一步说明：
+1. 该能力没有被 Doppler action 因果驱动；
+2. `delta` 没有提供超过当前 `mu_q`/shuffle 的对象级运动信息；
+3. KL 长期塌缩，随机潜状态并未形成；
+4. 预测分支仍与检测完全断开，AP 无保留价值。
+
+**最终结论：latent self-consistency PASS，但 object-level prediction、action necessity
+与 detection value 均未成立；WM-2 detached compact-carrier 方向关闭。**
+不再补 ep12、不启动 candidate consumer、不扫 Doppler canvas 或 predictor 权重。
+若未来重启预测线，必须是新的 object-centric target + direct consumer 预注册，不能把
+本次 latent PASS 继续当作世界模型或检测收益证据。
+
 
 
 ## 194. 阶段 1 matched GRU 三 seed 最终结算：RSSM−GRU −0.1298，UNRESOLVED（2026-11-03，只读）
