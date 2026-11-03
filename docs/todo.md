@@ -50,6 +50,16 @@
 
 ## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
 
+- **GPU4：pre-RSSM geometry matched retraining 运行中（2026-11-03）**：
+  corrected N3/BPTT0 seed0、24e cosine/KL schedule、single-GPU effective batch 12
+  （2 samples × accumulation 6）。分类/IoU quality 保持 RSSM-fused，bbox/direction
+  从第一步起走 pre-RSSM BEV。预注册
+  `docs/regression_pre_rssm_matched24e_gpu4_prereg_20261103.md`；source snapshot
+  `/data/lurui/source/r4det_pre_rssm_matched24e_20261103`，work-dir
+  `/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103`。
+  24e schedule 不改，但 ep14 首次 stop/go；ep14 checkpoint 出现后先跑对 reference
+  ep14 的 AP 与候选几何审计，通过才继续 ep24。
+
 - **GPU4：Pedestrian 候选重排 Stage A 已完成，POOL_FAIL（2026-11-03，只读）**：
   frozen qoff corrected N3/BPTT0 seed0 ep24、2040 帧、21 次 output parity、首尾 state digest 一致。
   部署 Ped top-k coverage `542/997=54.36%`；top-k + Ped-score top 4096 池仅 `676/997=67.80%`，
