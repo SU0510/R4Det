@@ -23,9 +23,13 @@ COUNTERFACTUAL_CONFIG = ROOT / (
     'configs/r4det/'
     'TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_'
     'regression_pre_rssm_counterfactual_20261103.py')
+TRAIN_CONFIG = ROOT / (
+    'configs/r4det/'
+    'TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_'
+    'regression_pre_rssm_matched24e_gpu4_20261103.py')
 
 
-def _make_head():
+def _make_head(allow_train_reg_feats=False):
     return Anchor3DHead(
         num_classes=2,
         in_channels=4,
@@ -41,6 +45,7 @@ def _make_head():
             use_rotate_nms=True, nms_thr=.1),
         loss_cls=dict(type='FocalLoss', use_sigmoid=True),
         use_iou_branch=True,
+        allow_train_reg_feats=allow_train_reg_feats,
     ).eval()
 
 
@@ -85,9 +90,28 @@ def test_counterfactual_mixes_fused_cls_with_pre_rssm_geometry():
 def test_counterfactual_fails_closed_on_bad_shape_or_training_mode():
     head = _make_head()
     head.train()
-    with pytest.raises(ValueError, match='eval-only'):
+    with pytest.raises(ValueError, match='allow_train_reg_feats'):
         head([torch.randn(1, 4, 3, 5)],
              reg_feats=[torch.randn(1, 4, 3, 5)])
+
+
+def test_train_time_routing_is_explicit_and_keeps_cls_on_fused_feat():
+    torch.manual_seed(19)
+    head = _make_head(allow_train_reg_feats=True)
+    head.train()
+    fused = torch.randn(2, 4, 3, 5)
+    pre_rssm = torch.randn(2, 4, 3, 5)
+
+    with torch.no_grad():
+        mixed = head([fused], reg_feats=[pre_rssm])
+        fused_cls = head.conv_cls(fused)
+        pre_bbox = head.conv_reg(pre_rssm)
+        pre_dir = head.conv_dir_cls(pre_rssm)
+
+    assert torch.equal(mixed[0][0], fused_cls)
+    assert torch.equal(mixed[1][0], pre_bbox)
+    assert torch.equal(mixed[2][0], pre_dir)
+    assert not torch.equal(mixed[1][0], head.conv_reg(fused))
 
     head.eval()
     with pytest.raises(ValueError, match='shape mismatch'):
@@ -110,3 +134,21 @@ def test_counterfactual_config_changes_only_the_eval_routing_flag():
     without_flag = Config.fromfile(str(COUNTERFACTUAL_CONFIG))
     without_flag.model.pop('counterfactual_regression_from_pre_rssm')
     assert without_flag.model == base.model
+
+
+def test_train_config_changes_only_routing_and_single_gpu_accumulation():
+    base = Config.fromfile(str(BASE_CONFIG))
+    train = Config.fromfile(str(TRAIN_CONFIG))
+
+    assert train.model.train_regression_from_pre_rssm is True
+    assert train.model.pts_bbox_head.allow_train_reg_feats is True
+    assert train.model.get('counterfactual_regression_from_pre_rssm', False) is False
+    assert train.data == base.data
+    assert train.runner == base.runner
+    assert train.optimizer == base.optimizer
+    assert train.lr_config == base.lr_config
+    assert train.custom_hooks == base.custom_hooks
+    assert train.model.temporal_fusion == base.model.temporal_fusion
+    assert train.optimizer_config.cumulative_iters == 6
+    assert base.optimizer_config.cumulative_iters == 2
+    assert train.load_from.endswith('/checkpoints/pretrained_tj4d.pth')

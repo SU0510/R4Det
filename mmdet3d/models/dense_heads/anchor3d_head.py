@@ -84,6 +84,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  ped_refine_dims=(0, 1, 2, 3, 4, 5, 6),
                  ped_refine_detach=False,
                  shared_stem=False,
+                 allow_train_reg_feats=False,
                  shared_stem_channels=256,
                  shared_stem_kernel_size=3,
                  shared_stem_residual_scale=0.1,
@@ -204,6 +205,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         self.ped_refine_dims = tuple(ped_refine_dims)
         self.ped_refine_detach = ped_refine_detach
         self.shared_stem = shared_stem
+        self.allow_train_reg_feats = bool(allow_train_reg_feats)
         self.shared_stem_channels = shared_stem_channels
         self.shared_stem_kernel_size = shared_stem_kernel_size
         self.shared_stem_residual_scale = shared_stem_residual_scale
@@ -625,10 +627,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 z->classification readout). ``None`` (the default, and the
                 only behaviour of every existing config) leaves the head
                 bit-identical.
-            reg_x (torch.Tensor, optional): Eval-only counterfactual source
-                for bbox, direction, and geometry-refinement branches. When
-                omitted, every branch reads ``x`` exactly as before. The
-                classification and quality branches always read ``x``.
+            reg_x (torch.Tensor, optional): Alternate source for bbox,
+                direction, and geometry-refinement branches. Eval use is always
+                allowed; training requires the head-level
+                ``allow_train_reg_feats`` contract. The classification and
+                quality branches always read ``x``.
 
         Returns:
             tuple[torch.Tensor]: Contain score of each class, bbox
@@ -774,9 +777,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 ``(B, C, H, W)`` map (single-level heads — the mainline) or one
                 map per level. ``None`` keeps the behaviour of every existing
                 config bit-identical.
-            reg_feats (list[torch.Tensor] | None): Eval-only counterfactual
-                features for bbox/direction branches. Classification and IoU
-                quality remain on ``feats``. ``None`` keeps the original path
+            reg_feats (list[torch.Tensor] | None): Alternate features for
+                bbox/direction branches. Classification and IoU quality remain
+                on ``feats``. Training use is fail-closed unless
+                ``allow_train_reg_feats=True``. ``None`` keeps the original path
                 bit-identical.
 
         Returns:
@@ -787,10 +791,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if feats is not None and len(feats) > 0:
             first_feat = feats[0]
         if reg_feats is not None:
-            if self.training:
+            if self.training and not self.allow_train_reg_feats:
                 raise ValueError(
-                    'reg_feats is an eval-only counterfactual and cannot be '
-                    'used while the head is training')
+                    'reg_feats in training requires '
+                    'allow_train_reg_feats=True')
             if isinstance(reg_feats, torch.Tensor):
                 reg_feats = [reg_feats]
             if len(reg_feats) != len(feats):

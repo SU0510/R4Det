@@ -437,6 +437,7 @@ class R4Det(MVXFasterRCNN):
                  instance_feature_fusion_layer=None,
                  temporal_fusion=None,
                  counterfactual_regression_from_pre_rssm=False,
+                 train_regression_from_pre_rssm=False,
                  ped_center_head=None,
                  seq_len=2,
                  rssm_bptt_steps=1,
@@ -593,11 +594,14 @@ class R4Det(MVXFasterRCNN):
             self.temporal_fusion = builder.build_fusion_layer(temporal_fusion)
         self.counterfactual_regression_from_pre_rssm = bool(
             counterfactual_regression_from_pre_rssm)
-        if (self.counterfactual_regression_from_pre_rssm
-                and self.temporal_fusion is None):
+        self.train_regression_from_pre_rssm = bool(
+            train_regression_from_pre_rssm)
+        self._pre_rssm_regression_enabled = (
+            self.counterfactual_regression_from_pre_rssm
+            or self.train_regression_from_pre_rssm)
+        if self._pre_rssm_regression_enabled and self.temporal_fusion is None:
             raise ValueError(
-                'counterfactual_regression_from_pre_rssm requires '
-                'temporal_fusion')
+                'pre-RSSM regression routing requires temporal_fusion')
         # Temporal sequence length (current frame + seq_len-1 history frames).
         # seq_len=2 reproduces the original prev/curr behaviour.
         assert seq_len >= 2, f'seq_len must be >= 2, got {seq_len}'
@@ -1436,7 +1440,7 @@ class R4Det(MVXFasterRCNN):
             else:
                 # Curr frame: full RSSM forward with gradients + losses
                 bev_feats_cache = bev_feats
-                if self.counterfactual_regression_from_pre_rssm:
+                if self._pre_rssm_regression_enabled:
                     pre_fusion_feats = bev_feats_cache
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
@@ -2122,6 +2126,7 @@ class R4Det(MVXFasterRCNN):
         rssm_semantic_loss = feature_dict.get('rssm_semantic_loss')
         self._rssm_cls_logit_residual = feature_dict.get(
             'rssm_cls_logit_residual')
+        pre_rssm_reg_feats = feature_dict.get('rssm_pre_fusion_feats')
 
         # compute all losses
         losses = dict()
@@ -2288,7 +2293,8 @@ class R4Det(MVXFasterRCNN):
         if self.use_box3d_supervision and gt_bboxes_3d is not None:
             losses_pts, outs_pts = self.forward_pts_train(
                 pts_feats, gt_bboxes_3d, gt_labels_3d, cur_img_metas,
-                gt_bboxes_ignore, bev_semantic_mask)
+                gt_bboxes_ignore, bev_semantic_mask,
+                reg_feats=pre_rssm_reg_feats)
             losses.update(losses_pts)
         if self.use_depth_supervision and self.depth_net is not None:
 
@@ -2330,6 +2336,7 @@ class R4Det(MVXFasterRCNN):
                           img_metas,
                           gt_bboxes_ignore=None,
                           bev_semantic_mask=None,
+                          reg_feats=None,
                           ):
 
 
@@ -2337,7 +2344,8 @@ class R4Det(MVXFasterRCNN):
             outs = self.pts_bbox_head(
                 pts_feats,
                 cls_logit_residual=getattr(
-                    self, '_rssm_cls_logit_residual', None))
+                    self, '_rssm_cls_logit_residual', None),
+                reg_feats=reg_feats)
             loss_inputs = outs + (gt_bboxes_3d, gt_labels_3d, img_metas)
             losses = self.pts_bbox_head.loss(
                 *loss_inputs,
@@ -2345,6 +2353,10 @@ class R4Det(MVXFasterRCNN):
                 bev_semantic_mask=bev_semantic_mask
             )
         else:
+            if reg_feats is not None:
+                raise NotImplementedError(
+                    'pre-RSSM regression routing is not wired into the '
+                    'dual Anchor3DHead + PedCenterHead training path')
             # Stage-1 isolation: the Anchor3DHead is frozen, so run it (for
             # output bookkeeping) without gradient and skip its loss.
             with torch.no_grad():
@@ -2374,8 +2386,8 @@ class R4Det(MVXFasterRCNN):
     def simple_test_pts(self, x, img_metas, rescale=False, reg_feats=None):
         """Test function of the point-cloud branch.
 
-        ``reg_feats`` is the eval-only pre-RSSM feature counterfactual. It is
-        consumed by bbox and direction branches only; classification and
+        ``reg_feats`` is the configured pre-RSSM geometry feature source. It
+        is consumed by bbox and direction branches only; classification and
         candidate quality remain on ``x``.
         """
         if self.ped_center_head is None:
