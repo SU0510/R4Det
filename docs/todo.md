@@ -34,6 +34,27 @@
 
 ## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
 
+- **GPU5/6/7：Phase-1 winner/loser 候选 mediation 已完成，主损失定位到 raw 几何（2026-11-03，只读）**：
+  六个 ep24 checkpoint 均完成 2040/2040 staged recall、official-style one-to-one match 与
+  RSSM/GRU 同五臂历史 battery；部署输出 parity、identity bit-exact 与首尾 model state 门 PASS。
+  三 seed 等权 RSSM−GRU Overall candidate coverage 为 raw `−1.3080 pp`、top-k `−2.0111 pp`、
+  after-NMS `−3.6858 pp`、final `−2.6728 pp`；official final matched TP `15219 vs 15668`
+  (`−449`)，其中 Car `−395`。seed0 虽 final TP `+22` 且排序相关更高、支持 AP `+1.8083`；
+  seed1/2 的 AP `−2.5427/−2.6220` 对应 final TP `−341/−130`。结论：先修 raw Car/Truck
+  几何，top-k/NMS 为放大器，排序不是 seed1/2 的主因。历史 battery 显示两架构都真实依赖
+  history；GRU current-only `−25.7675`、shuffle `−3.5308`、reverse `−1.7799`，RSSM 对应
+  `−10.2382/−3.4067/−1.4269`，不支持 RSSM 独有历史利用。记录 §195，
+  证据 `docs/evidence/phase1_candidate_mediation_ep24_20261103.json`、
+  `docs/evidence/phase1_history_battery_comparison_ep24_20261103.json`。
+  **不新增 recurrent/readout 模块；AP 优先路径转向已 GO 的 Q-only 与 GRU+Q/RSSM+Q 同配方对照。**
+
+- **GPU5/6/7：matched-GRU Q-only 4e 三 producer AP screen 运行中（2026-11-03）**：
+  预注册 `docs/gru_qonly_ep24_three_producer_prereg_20261103.md`。固定 matched GRU
+  seed0/1/2 ep24 producer，Q training seed 0、4e；只训练 `conv_iou.weight/bias`，其余
+  tensor 必须与 producer 逐位相同。seed0/1/2 分别在 GPU5/6/7，首轮 100–250 iter 已观测，
+  loss finite；结束后自动做同 checkpoint Q-off/Q-on 2040 帧评估。对照为已 GO 的
+  RSSM+Q `+0.5933/+0.4698/+0.9258`（均值 `+0.6630`）。训练中，尚无新 AP 结论。
+
 - **GPU5/6/7：阶段1 matched GRU 三 seed 最终结算 UNRESOLVED（2026-11-03）**：
   直接复核原始 logs/receipts，RSSM/GRU 三 run 均 24/24 val 完成，epoch24 checkpoint 存在，
   3 rank completed/exit0/anomaly off。ep12–16 RSSM−GRU 为

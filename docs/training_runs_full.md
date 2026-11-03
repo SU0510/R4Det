@@ -33434,3 +33434,69 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 6. WM-2 是独立 N4/BPTT1/12e 配方、检测输出恒等的辅助预测线，不能当本阶段 RSSM-GRU 的正证据。本次主窗口取证后，工作区新增了 ep8 既有 checkpoint 的只读报告：ep4/ep8 own-latent prediction 均 PASS，calibrated RMSE ratio 为 0.3627/0.5568；§193 已记录训练提前停止、ep12 不可用，不再建议等待或补跑 ep12。实现 `me_rssm/compact_action_rssm.py:440` 在训练与推理都直接使用 `z_t=mu_q`，所以该信号是确定性 latent dynamics 的正证据，不是随机采样价值的证据。预测器与 latent target 共同学习，仍需 history/action 对照与固定检测语义目标上的任务信息验证。由于该分支未接检测、world loss 对 backbone detach，AP 未提升本身不能否定预测信息；反之 latent prediction PASS 也不能证明 AP 有增益。停止该 carrier 不等于这条机制已被否定，不自动授权新 consumer。
 
 证据：`docs/evidence/phase1_gru_three_seed_final_20261103.json`（compact final settlement，含 24/24 val、rank receipts、日志哈希与三 seed 配对窗口）与 `docs/evidence/phase1_gru_three_seed_interim_20261103.json`（完整逐 epoch 曲线至 ep22 的中期快照）。本节保留中期取证事实，并追加 seed2 的 24e 最终收尾状态。
+
+---
+
+## 195. 阶段 1 winner/loser 候选 mediation：损失先发生在 raw 几何，排序只解释 seed0 反转（2026-11-03，只读）
+
+### 195.1 问题、预注册与固定口径
+
+- **问题**：Phase-1 的 seed 符号为什么不稳定？RSSM 相对 GRU 的变化发生在 raw 候选几何、top-k、NMS、`max_num`，还是保留集合内排序？
+- **预注册**：`docs/phase1_candidate_mediation_prereg_20261103.md`，在看到本轮 audit 结果前冻结。
+- **固定 checkpoint**：六个 run 的 `epoch_24.pth`。选择理由是三 seed 唯一共同完整保存点，不以 AP 峰值或胜负 seed 选点；抓取时六 run 均已 24/24 val、三 rank `completed/exit0/anomaly off`。
+- **固定配对**：seed0 Phase-1 ep12–16 `RSSM−GRU=+1.8499`；seed1 `−0.1969`；seed2 `−2.0423`。ep24 单点 AP 仍为 seed0 `+1.8083`、seed1 `−2.5427`、seed2 `−2.6220`，只作 audit context，不替换预注册主窗口。
+- **源码与执行**：训练 checkpoint 来自 `b403963`；候选 audit 用该 commit 的冻结 source archive。00–2040 帧完整覆盖，不训练、不修改 checkpoint 或网络。第一阶段 staged recall 与第二阶段 official-style one-to-one match 均由 GPU5/6/7 三分片执行，2040/2040 帧、无重漏，部署输出 parity 与首尾 model-state digest 均通过。
+- **口径边界**：以下 coverage 是 mixed-IoU 候选覆盖率（Ped/Cyc 0.25，Car/Truck 0.5），不是 official moderate recall；one-to-one TP 是 candidate-space 匹配，不含 PR 曲线、FP 排序和 AP。区间均值与全轮峰值 **not applicable**，因为本轮是 inference-only，没有新训练 epoch。
+
+### 195.2 Staged candidate coverage（RSSM−GRU，三 seed 等权平均）
+
+| stage | Overall Δpp | Car Δpp | Truck Δpp | Ped Δpp | Cyc Δpp |
+|---|---:|---:|---:|---:|---:|
+| raw | **−1.3080** | −1.9573 | **−3.1806** | +0.4338 | +0.4180 |
+| top-k 1000 | **−2.0111** | −2.2086 | −3.8941 | −0.8676 | −0.9129 |
+| after NMS | **−3.6858** | **−5.6561** | −3.4657 | −0.9679 | −1.0986 |
+| final | **−2.6728** | **−4.0593** | −2.1838 | −0.9010 | −1.0063 |
+
+- Overall coverage 差异在 raw 已为负，top-k 与 NMS 放大，最终 `max_num` 反而回收一部分。
+- 类别方向不一致：Ped/Cyc raw 略正，但跨 top-k/NMS 后转负；Car 在 raw 即差 `−1.96 pp`，NMS 后扩大到 `−5.66 pp`；Truck raw 最差 `−3.18 pp`，但 final 改善到 `−2.18 pp`。
+- 距离分层：mid 的 raw/final 为 `−2.04/−3.94 pp`，far 为 `−0.59/−2.81 pp`，near 为 `−1.07/−1.63 pp`。mid-range raw 几何是最大共同缺口，far 主要在 top-k/NMS 后被放大。
+- 三 seed final Overall 分别为 seed0 `−0.5271 pp`、seed1 `−4.9008 pp`、seed2 `−2.5906 pp`。因此候选覆盖并非按 Phase-1 胜负分组：RSSM 在 seed0 的 AP 胜出不是靠更多合格候选。
+
+### 195.3 Official-style one-to-one candidate matching
+
+三 seed 合并，moderate 有效 GT 为 `3×8523=25569`：
+
+| stage | RSSM TP | GRU TP | RSSM−GRU |
+|---|---:|---:|---:|
+| pre-NMS | 17112 | 17628 | **−516** |
+| after NMS | 15389 | 15900 | **−511** |
+| post NMS / max_num | 15219 | 15668 | **−449** |
+
+- pre→after 的 RSSM−GRU 只从 `−516` 变为 `−511`，说明两份候选池的主要容量差在进入 NMS 前已经形成；NMS 不是总体差距的主因。
+- final 类别差：Car `−395`、Cyclist `−59`、Truck `−8`、Ped `+13`。Car 是共同最大残差，Ped final 略反向。
+- seed0：AP `+1.8083`，但 final matched TP 为 `+22`，且 `iou>0.1` 子集上 GT-class score/IoU Spearman `0.6645 vs 0.6150`、quality/IoU `0.6322 vs 0.5838`，RSSM 均更高；支持“更少候选，但排序/最终保留更好”。
+- seed1：AP `−2.5427`、final matched TP `−341`；seed2：AP `−2.6220`、final matched TP `−130`。seed2 的排序相关反而 RSSM 更高（score/IoU `0.6453 vs 0.6258`），但 Car final TP `−161`、Truck `−36`，少候选的几何损失压过排序优势。
+
+### 195.4 同五臂历史电池（ep24）
+
+复用已有 RSSM ep24 三 seed battery；新跑 GRU 三 seed 的
+`reference / identity / current_only / shuffle_history / reverse_history`。所有 identity arm 均 bit-exact，2040 帧完整，delta 为各 arm 减自身 reference。
+
+| arm | Overall 3D RSSM Δ | Overall 3D GRU Δ | GRU−RSSM |
+|---|---:|---:|---:|
+| current_only | −10.2382 | **−25.7675** | −15.5293 |
+| shuffle_history | −3.4067 | −3.5308 | −0.1241 |
+| reverse_history | −1.4269 | −1.7799 | −0.3530 |
+
+- 两种完整模型都实际依赖历史内容与顺序；不能把 recurrent-state 或“有历史模块”本身归为 RSSM 独有。
+- GRU 的 current-only 退化更大，主要因为其无历史时回到当前 raw path；RSSM current-only 仍保留当前 posterior/readout，路径并不等价。该差不能解释成随机 latent 的独有收益。
+- history-shuffle/reverse 的跨架构敏感度接近；GRU 分别只多退化 `0.1241/0.3530 AP`，不支持“RSSM 更会利用正确历史”的结论。
+
+### 195.5 结论、边界与下一步
+
+1. **机制定位**：在本轮固定 ep24 audit 中，RSSM−GRU 的主要候选损失先发生在 raw 几何，尤其 Car 与 Truck；top-k 与 NMS 放大。排序是真实 secondary axis，可解释 seed0 在覆盖更差时的 AP 反转，但不能解释 seed1/2 的几何劣势。
+2. **不能再做的路线**：不继续加 recurrent/readout/global-residual/candidate-local 模块；这些不能修复 pre-NMS 已缺失的合格几何。也不以扩大 `max_num`/top-k 作为主方案，旧正式 AP 预算反事实已经无实际收益。
+3. **AP 优先的下一步**：先复用已 GO 的 Q-only 候选重排作为工程增益，并在匹配 GRU producer 上跑同一 4e Q-only 对照，回答“GRU+Q 是否优于 RSSM+Q”。Q-only 仍独立记账，不能算 RSSM 增益。
+4. **论文机制边界**：本轮只解释完整 GRU/RSSM package 的候选差异，不识别 sampling/KL/prior。若论文仍需 RSSM-specific 结论，再单独做预注册 deterministic-latent 机制对照。
+5. **证据**：`docs/evidence/phase1_candidate_mediation_ep24_20261103.json`（pairwise staged coverage、official-style TP、ranking correlations、range strata）；`docs/evidence/phase1_history_battery_comparison_ep24_20261103.json`（history battery）；原始 audit 位于 `/data/lurui/work_dirs/phase1_candidate_recall_ep24_20261103_v2`、`/data/lurui/work_dirs/phase1_candidate_match_ep24_20261103`、`/data/lurui/work_dirs/phase1_history_gru_ep24_20261103`。
+6. **统一记录口径**：本轮 inference-only，区间均值 **not applicable**；全轮峰值 **not applicable**；best saved **not applicable**。不能把这些 audit 结果写成训练 AP 提升。

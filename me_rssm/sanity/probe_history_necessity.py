@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage-0 counterfactual battery: does temporal history actually help the RSSM?
+"""Counterfactual battery: does temporal history actually help the detector?
 
 Read-only. Loads one mature checkpoint, replays the FULL KITTI val split once
 per arm, and stores per-arm predictions + AP + per-sample feature statistics.
@@ -8,7 +8,7 @@ No training, no config/model/source rewriting, no queue changes.
 Arms (each is a counterfactual applied to the temporal fusion only):
   reference         deployed path, no patch at all
   identity          all probe plumbing installed, zero intervention (bit-exact gate)
-  current_only      history frames never enter the RSSM (state stays at h0=z0=0)
+  current_only      history frames never enter the temporal fusion
   zero_history      history frames enter with their BEV feature zeroed
   shuffle_history   history frames enter with the batch-rolled BEV feature (another
                     sample's history; never its own when B>1)
@@ -96,6 +96,28 @@ PER_CLASS = {
     'Cyclist': 'pts_bbox/KITTI/Cyclist_3D_moderate_loose',
 }
 BEV_PRIMARY = 'pts_bbox/KITTI/Overall_BEV_moderate'
+RSSM_FUSIONS = (
+    'MotionAlignedRSSMFusion', 'StrictPriorReadoutRSSMFusion')
+GRU_FUSIONS = ('TemporalDeformableFusionBaseline',)
+SUPPORTED_FUSIONS = RSSM_FUSIONS + GRU_FUSIONS
+RSSM_ONLY_ARMS = frozenset((
+    'transplant_h', 'transplant_z', 'transplant_hz', 'direct_only',
+    'prior_only', 'zero_z', 'shuffle_z',
+))
+
+
+def validate_fusion_arms(fusion_type, arms):
+    """Reject unsupported fusions and RSSM-specific arms on the GRU control."""
+    if fusion_type not in SUPPORTED_FUSIONS:
+        raise ValueError(
+            'history battery supports %s, got %s'
+            % (SUPPORTED_FUSIONS, fusion_type))
+    if fusion_type in GRU_FUSIONS:
+        incompatible = sorted(set(arms) & RSSM_ONLY_ARMS)
+        if incompatible:
+            raise ValueError(
+                'RSSM-specific arms cannot run on %s: %s'
+                % (fusion_type, ', '.join(incompatible)))
 
 
 def sha256_file(path):
@@ -181,6 +203,8 @@ def parse_args():
     parser.add_argument('--workers', type=int, default=2)
     parser.add_argument('--store-samples', type=int, default=32,
                         help='evenly spaced samples kept for paired feature/head L2')
+    parser.add_argument('--no-save-predictions', action='store_true',
+                        help='retain AP/summary receipts but omit per-arm prediction pickles')
     parser.add_argument('--resume', action='store_true',
                         help='skip arms whose ap.json/predictions already exist')
     return parser.parse_args()
@@ -583,12 +607,7 @@ def main():
 
     fusion = model.temporal_fusion
     head = model.pts_bbox_head
-    allowed_fusions = (
-        'MotionAlignedRSSMFusion', 'StrictPriorReadoutRSSMFusion')
-    if type(fusion).__name__ not in allowed_fusions:
-        raise ValueError(
-            'history battery supports %s, got %s'
-            % (allowed_fusions, type(fusion).__name__))
+    validate_fusion_arms(type(fusion).__name__, arm_list)
     if getattr(fusion, 'cls_residual_enabled', False):
         raise ValueError('semantic-readout arms are out of scope for stage 0')
     if model.ped_center_head is not None or not head.use_sigmoid_cls or \
@@ -605,17 +624,19 @@ def main():
                inspect.getfile(type(head.bbox_coder)),
                ROOT / 'mmdet3d/models/detectors/R4Det.py',
                ROOT / 'mmdet3d/models/fusion_layers/rssm_fusion.py',
+               ROOT / 'mmdet3d/models/fusion_layers/temporal_r4det_fusion.py',
                ROOT / 'me_rssm/strict_prior_readout_rssm.py',
                ROOT / 'mmdet3d/models/dense_heads/anchor3d_head.py',
                ROOT / 'mmdet3d/core/evaluation/kitti_utils/eval.py',
                ROOT / 'me_rssm/sanity/eval_dump_c.py', __file__]
     report = dict(
-        status='running', scope='stage-0 history necessity',
+        status='running', scope='paired temporal-history necessity',
         config=str(Path(args.config).resolve()),
         checkpoint=str(Path(args.checkpoint).resolve()),
         checkpoint_epoch=epoch, cuda_visible_devices=visible,
         fusion_type=type(fusion).__name__,
         samples_per_gpu=samples_per_gpu, workers=args.workers,
+        save_predictions=not args.no_save_predictions,
         full_val_count=full_count, evaluated_count=len(dataset),
         smoke=args.limit is not None, store_indices=store_indices,
         classes=list(dataset.CLASSES), state_sha=state_sha,
@@ -711,7 +732,8 @@ def main():
                 row['primary_3d_moderate'] = row['ap'].get(PRIMARY)
                 with open(arm_dir / 'ap.json', 'w') as handle:
                     json.dump(row['ap'], handle, indent=2, sort_keys=True)
-            mmcv.dump(outputs, str(arm_dir / 'predictions.pkl'))
+            if not args.no_save_predictions:
+                mmcv.dump(outputs, str(arm_dir / 'predictions.pkl'))
             with open(arm_dir / 'summary.json', 'w') as handle:
                 json.dump(row, handle, indent=2, sort_keys=True)
             if arm == 'reference':
@@ -745,9 +767,10 @@ def main():
             save_report()
             del outputs, stored
             torch.cuda.empty_cache()
-            torch.save(state.stored_features,
-                       str(arm_dir / 'stored_features.pt'))
-            if arm == 'reference':
+            if state.stored_features:
+                torch.save(state.stored_features,
+                           str(arm_dir / 'stored_features.pt'))
+            if arm == 'reference' and state.stored_head_vectors:
                 torch.save(state.stored_head_vectors,
                            str(arm_dir / 'stored_head_vectors.pt'))
         report['status'] = 'smoke_complete_no_ap' if args.limit is not None \

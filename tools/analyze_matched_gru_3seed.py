@@ -69,19 +69,21 @@ def full_peak(records, metric):
     return max(available, key=lambda item: (item[1], -item[0]))
 
 
-def paired_delta(base_records, new_records, metric, window):
-    base = window_mean(base_records, metric, window)
-    new = window_mean(new_records, metric, window)
+def paired_delta(control_records, treatment_records, metric, window):
+    control = window_mean(control_records, metric, window)
+    treatment = window_mean(treatment_records, metric, window)
     return {
-        'control_ep{}-{}_mean'.format(*window): base,
-        'treatment_ep{}-{}_mean'.format(*window): new,
-        'delta_treatment_minus_control': new - base,
+        'control_ep{}-{}_mean'.format(*window): control,
+        'treatment_ep{}-{}_mean'.format(*window): treatment,
+        'delta_treatment_minus_control': treatment - control,
     }
 
 
-def summarize_pair(base_records, new_records, metric, window):
-    rows = [paired_delta(base_records[seed], new_records[seed], metric, window)
-            for seed in sorted(base_records)]
+def summarize_pair(control_records, treatment_records, metric, window):
+    rows = [
+        paired_delta(control_records[seed], treatment_records[seed], metric, window)
+        for seed in sorted(control_records)
+    ]
     deltas = [row['delta_treatment_minus_control'] for row in rows]
     mean = statistics.mean(deltas)
     sd = statistics.stdev(deltas) if len(deltas) > 1 else 0.0
@@ -90,7 +92,7 @@ def summarize_pair(base_records, new_records, metric, window):
     return {
         'metric': metric,
         'window': list(window),
-        'seeds': list(sorted(base_records)),
+        'seeds': list(sorted(control_records)),
         'per_seed': rows,
         'n': len(deltas),
         'delta_mean': mean,
@@ -141,10 +143,11 @@ def main():
                 raise ValueError('{} seed {} missing val epochs {}'.format(
                     arm, seed, missing))
 
-    primary = summarize_pair(rssm, gru, PRIMARY, WINDOW)
-    secondary_window = summarize_pair(rssm, gru, PRIMARY, SECONDARY_WINDOW)
+    primary = summarize_pair(gru, rssm, PRIMARY, WINDOW)
+    secondary_window = summarize_pair(
+        gru, rssm, PRIMARY, SECONDARY_WINDOW)
     guards = {
-        key: summarize_pair(rssm, gru, METRICS[key], WINDOW)
+        key: summarize_pair(gru, rssm, METRICS[key], WINDOW)
         for key in METRICS if key != 'overall_3d_moderate'
     }
     guard_2d = guards['overall_2d_moderate']['delta_mean']
