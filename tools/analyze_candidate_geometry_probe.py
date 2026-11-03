@@ -26,8 +26,18 @@ def load_rows(path):
     return {key: values[key] for key in values.files}
 
 
+def select_rows(rows, selector):
+    selector = np.asarray(selector, dtype=bool)
+    return {
+        key: value[selector]
+        if value.ndim > 0 and value.shape[0] == selector.size else value
+        for key, value in rows.items()
+    }
+
+
 def write_json(path, value):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + '.tmp')
     temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
     temporary.replace(path)
@@ -152,7 +162,7 @@ def fit_probe(train_rows, val_rows, feature_keys):
     prediction = y_scaler.inverse_transform(model.predict(x_val))
     raw = np.asarray(val_rows['raw_box'], dtype=np.float32)[validation]
     corrected = apply_residual(raw, prediction)
-    selected_rows = {key: value[validation] for key, value in val_rows.items()}
+    selected_rows = select_rows(val_rows, validation)
     before = np.asarray(selected_rows['base_iou'], dtype=np.float32)
     after = paired_iou(corrected, selected_rows)
     target = target_residual(selected_rows)
@@ -193,6 +203,70 @@ def summarize(rows, before, after, thresholds, selector):
         crossing_rate=float(cross.mean()),
         regression_rate=float(regress.mean()),
     )
+
+
+def build_gate(details):
+    p1 = details['RSSM']['P1']['by_class']
+    rssm_p0 = details['RSSM']['P0']['by_class']
+    shifted = details['RSSM']['P1_shift']['by_class']
+    p2 = details['GRU']['P2']['by_class']
+    gru_p0 = details['GRU']['P0']['by_class']
+    gate = {
+        'P1_minus_P0_overall_moderate': (
+            p1['all']['moderate']['mean_iou_delta'] -
+            rssm_p0['all']['moderate']['mean_iou_delta']),
+        'P1_minus_shift_overall_moderate': (
+            p1['all']['moderate']['mean_iou_delta'] -
+            shifted['all']['moderate']['mean_iou_delta']),
+        'P2_minus_P0_overall_moderate': (
+            p2['all']['moderate']['mean_iou_delta'] -
+            gru_p0['all']['moderate']['mean_iou_delta']),
+        'P1_car_uplift_over_P0': (
+            p1['Car']['moderate']['mean_iou_delta'] -
+            rssm_p0['Car']['moderate']['mean_iou_delta']),
+        'P1_truck_uplift_over_P0': (
+            p1['Truck']['moderate']['mean_iou_delta'] -
+            rssm_p0['Truck']['moderate']['mean_iou_delta']),
+        'P1_net_crossings': p1['all']['moderate']['net_threshold_crossings'],
+    }
+    gate['incremental_ge_gr_uplift'] = (
+        gate['P1_minus_P0_overall_moderate'] >=
+        gate['P2_minus_P0_overall_moderate'])
+    gate['passed'] = bool(
+        gate['P1_minus_P0_overall_moderate'] >= 0.010 and
+        gate['P1_minus_shift_overall_moderate'] > 0.0 and
+        gate['P1_car_uplift_over_P0'] >= 0.0 and
+        gate['P1_truck_uplift_over_P0'] >= 0.0 and
+        gate['P1_net_crossings'] > 0 and
+        gate['incremental_ge_gr_uplift'])
+    return gate
+
+
+def render_markdown(probes, details, gate):
+    lines = [
+        '# Candidate geometry probe', '',
+        'Held-out validation decoded IoU. Diagnostic, not AP.', '',
+        '| arm | probe | alpha | mean IoU | Δ vs P0 | net crossings | Car Δ vs P0 | Truck Δ vs P0 |',
+        '|---|---|---:|---:|---:|---:|---:|---:|',
+    ]
+    for architecture in ('RSSM', 'GRU'):
+        base = details[architecture]['P0']['by_class']
+        base_overall = base['all']['moderate']['mean_iou_delta']
+        for name in details[architecture]:
+            summary = details[architecture][name]['by_class']
+            overall = summary['all']['moderate']
+            lines.append('|{}|{}|{:.4g}|{:.6f}|{:+.6f}|{:d}|{:+.6f}|{:+.6f}|'.format(
+                architecture, name, probes[architecture][name]['alpha'],
+                overall['mean_iou_after'],
+                overall['mean_iou_delta'] - base_overall,
+                overall['net_threshold_crossings'],
+                summary['Car']['moderate']['mean_iou_delta'] -
+                base['Car']['moderate']['mean_iou_delta'],
+                summary['Truck']['moderate']['mean_iou_delta'] -
+                base['Truck']['moderate']['mean_iou_delta']))
+    lines += ['', 'Gate: `{}`'.format('PASS' if gate['passed'] else 'FAIL'), '',
+              '```json', json.dumps(gate, indent=2, sort_keys=True), '```']
+    return '\n'.join(lines) + '\n'
 
 
 def evaluate_probes(rows, before, after, thresholds):
@@ -256,41 +330,9 @@ def main():
             details[architecture][name] = evaluate_probes(
                 rows, before, after, thresholds)
 
-    def uplift(architecture, probe):
-        base = details[architecture]['P0']['by_class']['all']['moderate']
-        current = details[architecture][probe]['by_class']['all']['moderate']
-        return current['mean_iou_delta'] - base['mean_iou_delta']
-
-    p1 = details['RSSM']['P1']['by_class']
-    p0 = details['RSSM']['P0']['by_class']
-    shifted = details['RSSM']['P1_shift']['by_class']
-    p2 = details['GRU']['P2']['by_class']
-    gate = {
-        'P1_minus_P0_overall_moderate': (
-            p1['all']['moderate']['mean_iou_delta'] -
-            p0['all']['moderate']['mean_iou_delta']),
-        'P1_minus_shift_overall_moderate': (
-            p1['all']['moderate']['mean_iou_delta'] -
-            shifted['all']['moderate']['mean_iou_delta']),
-        'P2_minus_P0_overall_moderate': (
-            p2['all']['moderate']['mean_iou_delta'] -
-            p0['all']['moderate']['mean_iou_delta']),
-        'P1_car_delta': p1['Car']['moderate']['mean_iou_delta'],
-        'P1_truck_delta': p1['Truck']['moderate']['mean_iou_delta'],
-        'P1_net_crossings': p1['all']['moderate']['net_threshold_crossings'],
-    }
-    gate['incremental_ge_gr_uplift'] = (
-        gate['P1_minus_P0_overall_moderate'] >=
-        gate['P2_minus_P0_overall_moderate'])
-    gate['passed'] = bool(
-        gate['P1_minus_P0_overall_moderate'] >= 0.010 and
-        gate['P1_minus_shift_overall_moderate'] > 0.0 and
-        gate['P1_car_delta'] >= 0.0 and
-        gate['P1_truck_delta'] >= 0.0 and
-        gate['P1_net_crossings'] > 0 and
-        gate['incremental_ge_gr_uplift'])
+    gate = build_gate(details)
     result = dict(
-        schema_version=1,
+        schema_version=2,
         scope='Candidate-local ridge probe; diagnostic only, not detector AP',
         definitions={
             'P0': 'pre-temporal local BEV + candidate geometry descriptor',
@@ -305,28 +347,9 @@ def main():
     )
     out = Path(args.out)
     write_json(out.with_suffix('.json'), result)
-    lines = [
-        '# Candidate geometry probe', '',
-        'Held-out validation decoded IoU. Diagnostic, not AP.', '',
-        '| arm | probe | alpha | mean IoU | Δ vs P0 | net crossings | Car Δ | Truck Δ |',
-        '|---|---|---:|---:|---:|---:|---:|---:|',
-    ]
-    for architecture in ('RSSM', 'GRU'):
-        base_delta = details[architecture]['P0']['by_class']['all']['moderate']['mean_iou_delta']
-        for name in details[architecture]:
-            summary = details[architecture][name]['by_class']
-            overall = summary['all']['moderate']
-            lines.append('|{}|{}|{:.4g}|{:.6f}|{:+.6f}|{:d}|{:+.6f}|{:+.6f}|'.format(
-                architecture, name, probes[architecture][name]['alpha'],
-                overall['mean_iou_after'],
-                overall['mean_iou_delta'] - base_delta,
-                overall['net_threshold_crossings'],
-                summary['Car']['moderate']['mean_iou_delta'],
-                summary['Truck']['moderate']['mean_iou_delta']))
-    lines += ['', 'Gate: `{}`'.format('PASS' if gate['passed'] else 'FAIL'), '',
-              '```json', json.dumps(gate, indent=2, sort_keys=True), '```']
-    out.with_suffix('.md').write_text('\n'.join(lines) + '\n')
-    print('\n'.join(lines))
+    markdown = render_markdown(probes, details, gate)
+    out.with_suffix('.md').write_text(markdown)
+    print(markdown, end='')
 
 
 if __name__ == '__main__':

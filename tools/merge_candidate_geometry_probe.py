@@ -31,18 +31,18 @@ def merge(reports, arrays):
     for key in arrays[0]:
         merged[key] = np.concatenate([array[key] for array in arrays], axis=0)
     indices = merged['dataset_index'].tolist()
-    if len(indices) != len(set(indices)):
-        raise ValueError('duplicate frames after merge')
+    unique_indices = sorted(set(indices))
     expected = sorted(index for report in reports for index in report['dataset_indices'])
-    if sorted(indices) != expected:
-        raise ValueError('frame coverage mismatch after merge')
+    if not set(unique_indices).issubset(expected):
+        raise ValueError('candidate rows reference unrequested frames')
     result = {
         key: first[key] for key in common
     }
     result.update(
         status='complete',
         candidate_rows=int(len(merged['label'])),
-        n_frames=len(indices),
+        n_frames=sum(report['n_frames'] for report in reports),
+        frames_with_candidates=len(unique_indices),
         dataset_indices=expected,
         cuda_visible_devices='5,6,7',
         state_digest=first['state_digest_before'],
