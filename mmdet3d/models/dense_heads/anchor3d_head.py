@@ -614,32 +614,44 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             if self.rssm_quality_proj[-1].bias is not None:
                 nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
-    def forward_single(self, x, cls_logit_residual=None):
+    def forward_single(self, x, cls_logit_residual=None, reg_x=None):
         """Forward function on a single-scale feature map.
 
         Args:
-            x (torch.Tensor): Input features.
+            x (torch.Tensor): Input features for classification.
             cls_logit_residual (torch.Tensor, optional):
                 ``(B, num_classes | cls_out_channels, H, W)`` additive
                 class-logit evidence produced outside the head (candidate A's
                 z->classification readout). ``None`` (the default, and the
                 only behaviour of every existing config) leaves the head
                 bit-identical.
+            reg_x (torch.Tensor, optional): Eval-only counterfactual source
+                for bbox, direction, and geometry-refinement branches. When
+                omitted, every branch reads ``x`` exactly as before. The
+                classification and quality branches always read ``x``.
 
         Returns:
             tuple[torch.Tensor]: Contain score of each class, bbox
                 regression and direction classification predictions.
         """
 
+        cls_x = x
+        if reg_x is None:
+            reg_x = x
         if self.shared_stem:
-            stem = self.shared_stem_layer(x)
-            x = x + self.shared_stem_residual_scale * stem
+            cls_stem = self.shared_stem_layer(cls_x)
+            cls_x = cls_x + self.shared_stem_residual_scale * cls_stem
+            if reg_x is x:
+                reg_x = cls_x
+            else:
+                reg_stem = self.shared_stem_layer(reg_x)
+                reg_x = reg_x + self.shared_stem_residual_scale * reg_stem
 
-        cls_score = self.conv_cls(x)
-        bbox_pred = self.conv_reg(x)
+        cls_score = self.conv_cls(cls_x)
+        bbox_pred = self.conv_reg(reg_x)
 
         if self.ocgr_refine:
-            ocgr_x = x.detach() if self.ocgr_detach_features else x
+            ocgr_x = reg_x.detach() if self.ocgr_detach_features else reg_x
             ocgr_bbox = (bbox_pred.detach()
                          if self.ocgr_detach_condition else bbox_pred)
             ocgr_input = torch.cat([ocgr_x, ocgr_bbox], dim=1)
@@ -657,7 +669,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 (ocgr_residual.detach().abs() > 1e-6).float().mean())
 
         if self.cyc_cls_branch:
-            cyc_res = self.cyc_cls_branch_conv(x)  # [B, num_anchors, H, W]
+            cyc_res = self.cyc_cls_branch_conv(cls_x)  # [B, num_anchors, H, W]
             inds = torch.tensor(self._cyc_cls_branch_inds, device=x.device,
                                 dtype=torch.long)
             cls_score = cls_score.clone()
@@ -673,14 +685,14 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 cls_logit_residual, cls_score)
 
         if self.truck_tower:
-            tower = self.truck_tower_conv(x)  # [B, n_out, H, W]
+            tower = self.truck_tower_conv(reg_x)  # [B, n_out, H, W]
             inds = torch.tensor(self._truck_tower_inds, device=x.device,
                                 dtype=torch.long)
             bbox_pred = bbox_pred.clone()
             bbox_pred.index_copy_(1, inds, tower)
 
         if self.truck_refine:
-            refine_input = x.detach() if self.truck_refine_detach else x
+            refine_input = reg_x.detach() if self.truck_refine_detach else reg_x
             refine = self.truck_refine_conv(refine_input)  # [B, n_out, H, W]
             inds = torch.tensor(self._truck_refine_inds, device=x.device,
                                 dtype=torch.long)
@@ -688,7 +700,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             bbox_pred.index_add_(1, inds, refine)
 
         if self.ped_refine:
-            refine_input = x.detach() if self.ped_refine_detach else x
+            refine_input = reg_x.detach() if self.ped_refine_detach else reg_x
             refine = self.ped_refine_conv(refine_input)  # [B, n_out, H, W]
             inds = torch.tensor(self._ped_refine_inds, device=x.device,
                                 dtype=torch.long)
@@ -697,7 +709,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         dir_cls_preds = None
         if self.use_direction_classifier:
-            dir_cls_preds = self.conv_dir_cls(x)
+            dir_cls_preds = self.conv_dir_cls(reg_x)
 
         return cls_score, bbox_pred, dir_cls_preds
 
@@ -751,7 +763,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             context = torch.cat((feat.detach(), context), dim=1)
         return logits + self.rssm_quality_proj(context)
 
-    def forward(self, feats, cls_logit_residual=None):
+    def forward(self, feats, cls_logit_residual=None, reg_feats=None):
         """Forward pass.
 
         Args:
@@ -762,6 +774,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 ``(B, C, H, W)`` map (single-level heads — the mainline) or one
                 map per level. ``None`` keeps the behaviour of every existing
                 config bit-identical.
+            reg_feats (list[torch.Tensor] | None): Eval-only counterfactual
+                features for bbox/direction branches. Classification and IoU
+                quality remain on ``feats``. ``None`` keeps the original path
+                bit-identical.
 
         Returns:
             tuple[list[torch.Tensor]]: Multi-level class score, bbox
@@ -770,6 +786,23 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         if feats is not None and len(feats) > 0:
             first_feat = feats[0]
+        if reg_feats is not None:
+            if self.training:
+                raise ValueError(
+                    'reg_feats is an eval-only counterfactual and cannot be '
+                    'used while the head is training')
+            if isinstance(reg_feats, torch.Tensor):
+                reg_feats = [reg_feats]
+            if len(reg_feats) != len(feats):
+                raise ValueError(
+                    'reg_feats level count mismatch: features '
+                    f'{len(feats)}, regression features {len(reg_feats)}')
+            for index, (feat, reg_feat) in enumerate(zip(feats, reg_feats)):
+                if tuple(feat.shape) != tuple(reg_feat.shape):
+                    raise ValueError(
+                        'reg_feats shape mismatch at level '
+                        f'{index}: {tuple(feat.shape)} != '
+                        f'{tuple(reg_feat.shape)}')
 
         if self.use_iou_branch:
             self._iou_preds = [
@@ -790,7 +823,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     f'level, got {len(feats)}')
             residuals = [cls_logit_residual]
 
-        outputs = multi_apply(self.forward_single, feats, residuals)
+        if reg_feats is None:
+            reg_feats = [None] * len(feats)
+        outputs = multi_apply(
+            self.forward_single, feats, residuals, reg_feats)
         if self.use_iou_branch:
             # The IoU loss is reconstructed from a side channel because the
             # public forward return signature is kept stable for callers.  Pin

@@ -436,6 +436,7 @@ class R4Det(MVXFasterRCNN):
                  test_cfg=None,
                  instance_feature_fusion_layer=None,
                  temporal_fusion=None,
+                 counterfactual_regression_from_pre_rssm=False,
                  ped_center_head=None,
                  seq_len=2,
                  rssm_bptt_steps=1,
@@ -590,6 +591,13 @@ class R4Det(MVXFasterRCNN):
         self.temporal_fusion = None
         if temporal_fusion:
             self.temporal_fusion = builder.build_fusion_layer(temporal_fusion)
+        self.counterfactual_regression_from_pre_rssm = bool(
+            counterfactual_regression_from_pre_rssm)
+        if (self.counterfactual_regression_from_pre_rssm
+                and self.temporal_fusion is None):
+            raise ValueError(
+                'counterfactual_regression_from_pre_rssm requires '
+                'temporal_fusion')
         # Temporal sequence length (current frame + seq_len-1 history frames).
         # seq_len=2 reproduces the original prev/curr behaviour.
         assert seq_len >= 2, f'seq_len must be >= 2, got {seq_len}'
@@ -1206,6 +1214,7 @@ class R4Det(MVXFasterRCNN):
         """
         self._highres_radar_scatter = None
         self._native_pts_levels = None
+        pre_fusion_feats = None
         # preparation of camera-geo-aware input
         if img.dim() == 3 and img.size(0) == 3: img = img.unsqueeze(0)
         B, C, H, W = img.shape
@@ -1427,6 +1436,8 @@ class R4Det(MVXFasterRCNN):
             else:
                 # Curr frame: full RSSM forward with gradients + losses
                 bev_feats_cache = bev_feats
+                if self.counterfactual_regression_from_pre_rssm:
+                    pre_fusion_feats = bev_feats_cache
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic, **rssm_fusion_kwargs)
@@ -1480,6 +1491,14 @@ class R4Det(MVXFasterRCNN):
         else:
             bev_mask_logit_latter = None
         bev_mask_logit = {'former': bev_mask_logit_former, 'latter': bev_mask_logit_latter}
+        counterfactual_pre_fusion_feats = None
+        if pre_fusion_feats is not None:
+            if self.backward_projection is not None:
+                raise RuntimeError(
+                    'pre-RSSM regression counterfactual does not define a '
+                    'feature alignment through backward_projection')
+            counterfactual_pre_fusion_feats = [
+                pre_fusion_feats.permute(0, 1, 3, 2).contiguous()]
         bev_feats_refined = bev_feats_refined.permute(0, 1, 3, 2).contiguous()
         # Candidate A hooks (docs/rssm_candidate_A_prereg_20261010.md §4). Both
         # stay None for every existing config: the fusion only answers
@@ -1508,6 +1527,7 @@ class R4Det(MVXFasterRCNN):
                     # Explicit frozen-observer interface; no persistent hook/cache.
                     reader_lidar2img=final_lidar2img,
                     pts_feats=[bev_feats_refined],
+                    rssm_pre_fusion_feats=counterfactual_pre_fusion_feats,
                     aux_feats_point=[pts_bev_feats],
                     aux_feats_image=[img_bev_feats],
                     pd_depths=depth,
@@ -1786,6 +1806,7 @@ class R4Det(MVXFasterRCNN):
                                            is_valid_mask=last_hist_valid, feat_or_dict=1)
         img_feats = feature_dict['img_feats']
         pts_feats = feature_dict['pts_feats']
+        pre_fusion_feats = feature_dict.get('rssm_pre_fusion_feats')
         # Candidate A: the class-logit readout must be applied at inference too
         # (the validation path uses the posterior mean, exactly like the
         # baseline). Set fresh on every step, so no stale residual can leak.
@@ -1860,7 +1881,9 @@ class R4Det(MVXFasterRCNN):
         bbox_list = [dict() for i in range(len(img_metas))]
         bbox_pts = None
         if pts_feats and self.with_pts_bbox and self.use_box3d_supervision:  # pts means 3D detection
-            bbox_pts, outs_pts = self.simple_test_pts(pts_feats, frame_img_metas[N - 1], rescale=rescale)
+            bbox_pts, outs_pts = self.simple_test_pts(
+                pts_feats, frame_img_metas[N - 1], rescale=rescale,
+                reg_feats=pre_fusion_feats)
             for result_dict, pts_bbox in zip(bbox_list, bbox_pts):
                 result_dict['pts_bbox'] = pts_bbox
 
@@ -2348,12 +2371,18 @@ class R4Det(MVXFasterRCNN):
         # losses = self.pts_bbox_head.loss(gt_bboxes_3d, gt_labels_3d, outs)
         return losses, outs
 
-    def simple_test_pts(self, x, img_metas, rescale=False):
-        """Test function of the point-cloud branch."""
+    def simple_test_pts(self, x, img_metas, rescale=False, reg_feats=None):
+        """Test function of the point-cloud branch.
+
+        ``reg_feats`` is the eval-only pre-RSSM feature counterfactual. It is
+        consumed by bbox and direction branches only; classification and
+        candidate quality remain on ``x``.
+        """
         if self.ped_center_head is None:
             outs = self.pts_bbox_head(
                 x, cls_logit_residual=getattr(
-                    self, '_rssm_cls_logit_residual', None))
+                    self, '_rssm_cls_logit_residual', None),
+                reg_feats=reg_feats)
             bbox_list = self.pts_bbox_head.get_bboxes(
                 *outs, img_metas, rescale=rescale)
             bbox_results = [
@@ -2361,6 +2390,10 @@ class R4Det(MVXFasterRCNN):
                 for bboxes, scores, labels in bbox_list
             ]
             return bbox_results, outs
+        if reg_feats is not None:
+            raise NotImplementedError(
+                'pre-RSSM regression counterfactual is not wired into the '
+                'dual Anchor3DHead + PedCenterHead inference path')
         return self._simple_test_pts_dual(x, img_metas, rescale=rescale)
 
     def _simple_test_pts_dual(self, x, img_metas, rescale=False):
