@@ -32,7 +32,17 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-11-01 UTC 更新）
+## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
+
+- **GPU5/6/7：阶段1 matched GRU 三 seed 主窗口已齐，中期裁决 UNRESOLVED（2026-11-03）**：
+  直接复核原始 logs/receipts，GRU seed0/1 已24e完成，seed2取证时val到ep22、正在ep23；
+  不将主窗口齐备误写为训练全部结束。ep12–16 RSSM−GRU 为
+  `+1.8499/−0.1969/−2.0423`，均值 `−0.1298`、sample std `1.9470`，
+  df=2 95% t CI `[−4.9664,+4.7069]`，`1正/2负`；ep12–18为 `−0.1944`。
+  Truck `−0.3658`、Cyc loose `−1.0406` 击穿保护门。RSSM未过优势门、GRU未达正式favored门，
+  CI也不支持±0.30等效。**不新增模块；等待seed2完整24e/receipts结算，优先匹配候选/历史replay。**
+  证据 `docs/evidence/phase1_gru_three_seed_interim_20261103.json`，完整逐轮/逐类记录§194。
+  同结构deterministic-latent机制对照仍未完成；Q-only收益继续独立记账。
 
 - **GPU5/6/7：阶段 0 收尾完成（只读，无训练/无网络改动）**：Q-only pre-NMS
   producer seed0/1/2 与 matched Q-off 全部 2040 帧完成，各 21 次 parity、模型状态前后一致；
