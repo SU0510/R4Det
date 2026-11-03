@@ -33666,3 +33666,119 @@ GRU+Q deployment gate：
 6. **统一记录口径**：固定 4e frozen-producer readout，区间均值 **not applicable**；
    全轮峰值 **not applicable**；best saved **not applicable**。正文 `+0.2074` 是固定 ep4
    三 producer 的 Q-on−off 均值，不是 ep12–16 区间均值，也不是训练峰值。
+
+## 198. Regression-only RSSM counterfactual：污染假设被否决，geometry readout 强依赖 RSSM（2026-11-03，只读）
+
+### 198.1 问题、协议与实现
+
+上一节把 RSSM−GRU 的主要 AP 缺口定位到 raw candidate geometry，但尚未区分：
+
+1. RSSM fused residual 污染了本可更干净的 geometry readout；
+2. RSSM 状态没有提供可用的候选级几何信息；
+3. 已部署的 geometry readout 本身依赖 RSSM fused representation。
+
+本轮只做第一个决定性只读实验。固定 corrected N3/BPTT0/no2d/noIGDR RSSM
+producer seed0、ep24 checkpoint 和完整 2040 帧 val：
+
+- **A/reference**：RSSM-fused BEV 同时驱动分类、IoU quality、bbox regression 和
+  direction classification。
+- **B/counterfactual**：分类与 IoU quality 仍用 RSSM-fused BEV；bbox regression
+  和 direction classification 改用 pre-RSSM BEV。
+
+实现源码 `a2a9b637a2233bbfff8c0a557e772575c38bd23e`。开关默认关闭，不新增参数；
+同一 probe 契约证明 fused 分类逐位不变、pre-only 几何逐位可复现。真实 recall 与
+match audit 的三 shard 均 parity PASS，模型 state digest 前后均为
+`a189c844bea02f7b24f10058085b70aceb5db08f10b876445d0115e4f62f4033`。
+
+### 198.2 Candidate coverage：关闭 RSSM geometry 后全面崩塌
+
+同 checkpoint、同数据、同 anchor/score/top-k/NMS/max_num 下：
+
+| 阶段 | RSSM reference | pre-RSSM geometry | Δpp |
+|---|---:|---:|---:|
+| raw | 85.3987% | 67.6124% | **−17.7863** |
+| top-k | 64.9882% | 51.6654% | **−13.3229** |
+| after-NMS | 61.2538% | 47.6618% | **−13.5920** |
+| final | 60.3903% | 46.1254% | **−14.2649** |
+
+raw 分项（reference → counterfactual，Δpp）：
+
+| 类别 | reference | counterfactual | Δpp |
+|---|---:|---:|---:|
+| Car | 85.2098% | 58.7709% | **−26.4389** |
+| Truck | 54.7009% | 45.5840% | **−9.1168** |
+| Pedestrian | 98.9990% | 91.1912% | −7.8078 |
+| Cyclist | 99.4891% | 88.9457% | −10.5434 |
+
+距离段 raw：near `93.5881% → 79.1300%`（`−14.4581 pp`）、mid
+`86.3298% → 78.5228%`（`−7.8069 pp`）、far `66.2709% → 24.7167%`
+（`−41.5542 pp`）。如果 RSSM residual 只是在污染干净 geometry 特征，
+关闭后应恢复；实际是 raw Car/Truck 与 mid-range 同时大幅恶化。
+
+### 198.3 Official-style TP、AP 与几何分量
+
+official-style one-to-one candidate TP：
+
+| class | pre-NMS TP Δ | after-NMS TP Δ | final TP Δ |
+|---|---:|---:|---:|
+| all | **−1171**（5747→4576） | **−1241**（5273→4032） | **−1237**（5221→3984） |
+| Car | −970 | −990 | **−991** |
+| Truck | −36 | −75 | −76 |
+| Cyclist | −145 | −166 | −174 |
+| Pedestrian | −20 | −10 | **+4** |
+
+正式 AP 使用当前源码下、同一 `test_vod` 协议的 baseline replay 与 counterfactual
+成对比较；不把历史训练内 evaluator 的小协议差混入 Δ：
+
+| metric | reference replay | counterfactual | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 37.7602 | 20.1451 | **−17.6151** |
+| Overall BEV moderate | 43.7939 | 34.4299 | −9.3640 |
+| Overall 2D moderate | 46.5463 | 28.5827 | −17.9636 |
+| Car 3D moderate strict | 50.0314 | 14.9752 | **−35.0562** |
+| Truck 3D moderate strict | 30.8259 | 19.0600 | −11.7659 |
+| Pedestrian 3D moderate loose | 25.0874 | 18.5381 | −6.5493 |
+| Cyclist 3D moderate loose | 45.0963 | 28.0071 | −17.0892 |
+
+81 项 AP 中仅 `3正/78负`，mean Δ `−14.1927`；仅三个 Pedestrian strict-BEV 小项为正
+（`+0.6438～+0.6500`），与 final Ped TP `+4` 同向，但远不足以抵消几何崩塌。
+
+raw best-candidate geometry MAE 变化（counterfactual−reference；负值才表示改善）：
+
+- Overall：center-xy `+0.3089 m`、x `+0.2967 m`、y `+0.0657 m`、
+  bottom-z `+0.2559 m`、width `+2.1882 m`、length `+0.1164 m`、
+  height `+0.0542 m`、yaw/π `−0.0061`；raw max-IoU `−0.1169`。
+- Car：center-xy `+0.4152 m`、width `+3.3139 m`、max-IoU `−0.1363`。
+- Truck：center-xy `+0.4642 m`、width `+2.7652 m`、max-IoU `−0.0586`。
+
+所以主恶化是 raw x/center 与 width 的系统漂移，不是 NMS 或 score ranking。
+
+### 198.4 裁决、边界与下一步
+
+**HYPOTHESIS_REJECTED。** “RSSM fused residual 正在污染 geometry readout”不成立。
+当前 checkpoint 的 deployed `conv_reg/conv_dir_cls` 强依赖 RSSM-fused BEV；
+把 geometry 切回 pre-RSSM 会使 raw coverage、official TP 与 AP 全面崩塌。
+
+本轮**不能**推出：
+
+- RSSM latent 没有几何信息；
+- matched retraining 的 pre-RSSM geometry 仍然无效；
+- RSSM 是 RSSM−GRU raw 缺口的根因；
+- 已可直接实现 candidate geometry carrier。
+
+原因是当前 regression/direction 权重只见过 fused BEV，pre-RSSM 输入属于明确 OOD
+counterfactual。该实验回答的是“已部署 geometry 是否依赖 RSSM”，不是“重新训练后
+两路谁更好”。
+
+下一步按预注册转向 **candidate-level geometry probe**：对 raw candidate 保存 local
+feature、RSSM `h/z`、innovation 与 GT residual；比较 `f_i`、`f_i+RSSM h/z`、
+`f_i+matched GRU state` 的 decoded IoU 与 `IoU≥0.25/0.5` crossing。只有 state
+conditioning 对 decoded IoU 有收益，才实现 zero-init、只进入 bbox regression 的
+candidate-local carrier。
+
+**统一记录口径**：inference-only，区间均值 **not applicable**；全轮峰值
+**not applicable**；best saved **not applicable**，固定审计 ep24 checkpoint。
+
+**证据**：`docs/evidence/regression_only_rssm_counterfactual_ep24_seed0_20261103.json`；
+预注册 `docs/regression_only_rssm_counterfactual_prereg_20261103.md`。包含 artifact
+SHA256、候选覆盖率、official TP、81 项 AP、几何分量与 state/parity receipts。

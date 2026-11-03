@@ -61,6 +61,18 @@
   `docs/evidence/phase1_history_battery_comparison_ep24_20261103.json`。
   **不新增 recurrent/readout 模块；AP 优先路径转向已 GO 的 Q-only 与 GRU+Q/RSSM+Q 同配方对照。**
 
+- **GPU5/6/7：regression-only RSSM counterfactual 已完成，污染假设 HYPOTHESIS_REJECTED（2026-11-03，只读）**：
+  fixed corrected N3/BPTT0 RSSM seed0 ep24、2040 帧；分类/IoU quality 保持 RSSM fused，
+  仅 bbox/direction 切回 pre-RSSM BEV。三 shard recall + match 均 parity/state 门 PASS。
+  raw coverage `85.3987%→67.6124%`（`−17.7863 pp`），Car `−26.4389 pp`、
+  Truck `−9.1168 pp`；official final TP `5221→3984`（`−1237`，Car `−991`）；
+  same-protocol Overall 3D AP `37.7602→20.1451`（`−17.6151`），81 项仅
+  `3正/78负`。因此不是 RSSM residual 污染干净 geometry；部署 geometry readout
+  强依赖 fused BEV。pre-RSSM 路由对 conv_reg 属 OOD，不能据此宣称 latent 无几何信息。
+  记录 §198，预注册 `docs/regression_only_rssm_counterfactual_prereg_20261103.md`，
+  证据 `docs/evidence/regression_only_rssm_counterfactual_ep24_seed0_20261103.json`。
+  **下一步只做 candidate-level geometry probe，不先实现 geometry carrier。**
+
 - **GPU5/6/7：matched-GRU Q-only 4e 三 producer AP screen 已完成，GATE_FAIL / NOT_DEPLOYED（2026-11-03）**：
   预注册 `docs/gru_qonly_ep24_three_producer_prereg_20261103.md`。三 run 均
   `completed/exit0/anomaly off`，各 1,106 个共同非 Q tensor 与 matched-GRU ep24 producer
@@ -491,6 +503,17 @@
   `16正/65负`。RSSM+Q−GRU+Q Overall 3D 为 `+0.5509/+0.2629/+0.5529`，均值
   `+0.4556`、95% CI `[+0.1743,+0.7369]`，RSSM+Q 保持更优工程基座。
   证据 `docs/evidence/qonly_gru_ep24_three_producer_20261103.json`。
+- [x] **Regression-only RSSM counterfactual 完成：HYPOTHESIS_REJECTED（2026-11-03，§198）**：
+  seed0 ep24、完整 2040 帧；分类/quality 保持 fused，只将 bbox/direction 改为
+  pre-RSSM。raw coverage `−17.7863 pp`、official final TP `−1237`、same-protocol
+  Overall 3D AP `−17.6151`，81 项 `3正/78负`。部署 geometry 依赖 RSSM fused BEV，
+  不是 RSSM residual 污染；但 pre-RSSM 对已训练 conv_reg 属 OOD，不能扩大解释。
+  证据 `docs/evidence/regression_only_rssm_counterfactual_ep24_seed0_20261103.json`。
+- [ ] **下一项：candidate-level RSSM/GRU geometry probe（待执行）**：对 raw candidates
+  保存 local feature、RSSM `h/z`、innovation 与 GT residual，只读比较 `f_i`、
+  `f_i+RSSM h/z`、`f_i+matched GRU state` 的 residual RMSE、decoded IoU 和
+  `IoU≥0.25/0.5` crossing。只有 state conditioning 改善 decoded geometry，才预注册
+  zero-init、仅 bbox regression 的 candidate-local carrier；不得先上 global residual 或长训。
 - [x] **RSSM candidate-quality 预注册与三 producer 启动（2026-10-31，§181）**：
   `docs/rssm_quality_readout_prereg_20261031.md` 已在开跑前冻结；源码 `e8849c9`，
   GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
