@@ -33393,6 +33393,6 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 3. 阶段0的行政 CLOSED 不代表最强模型提出的所有 mediation 实验均已完成。RSSM/GRU 两架构间的固定候选身份几何/排序/截断 replay、独立阶段 intervention AP 仍缺；不能把旧 post-NMS geometry-only 的72%直接解释成 raw geometry-only。
 4. 先让 GRU seed2 正常完成，核验24e/三rank/预训练与源码指纹，最终结算不改预注册窗口。接着优先对 RSSM/GRU 相同固定 epoch 做同一历史电池和候选级 staged recall/replay，查明 seed0 的 RSSM 收益与 seed2 的 GRU 收益发生在哪一级。
 5. 若论文仍要回答 RSSM-specific 机制，仅允许预注册的一次同结构 deterministic-latent 控制，不自动扩随机 consumer。移除 sampling 与KL两者的组合只识别机制包；要声称分别归因，必须另设单变量消融。
-6. WM-2 是独立 N4/BPTT1/12e、检测输出恒等的辅助预测线，不能当本阶段 RSSM-GRU 的正证据。ep4 own-latent prediction PASS 只授权等待ep8/ep12复验；还需 history/action 对照与非共同学习目标上的任务信息验证，才讨论检测 consumer。
+6. WM-2 是独立 N4/BPTT1/12e 配方、检测输出恒等的辅助预测线，不能当本阶段 RSSM-GRU 的正证据。本次主窗口取证后，工作区新增了 ep8 既有 checkpoint 的只读报告：ep4/ep8 own-latent prediction 均 PASS，calibrated RMSE ratio 为 0.3627/0.5568；§193 已记录训练提前停止、ep12 不可用，不再建议等待或补跑 ep12。实现 `me_rssm/compact_action_rssm.py:440` 在训练与推理都直接使用 `z_t=mu_q`，所以该信号是确定性 latent dynamics 的正证据，不是随机采样价值的证据。预测器与 latent target 共同学习，仍需 history/action 对照与固定检测语义目标上的任务信息验证。由于该分支未接检测、world loss 对 backbone detach，AP 未提升本身不能否定预测信息；反之 latent prediction PASS 也不能证明 AP 有增益。停止该 carrier 不等于这条机制已被否定，不自动授权新 consumer。
 
 证据：`docs/evidence/phase1_gru_three_seed_interim_20261103.json`。本节为实际只读日志分析的记录；后续训练收尾应追加最终状态，不覆写本次取证事实。
