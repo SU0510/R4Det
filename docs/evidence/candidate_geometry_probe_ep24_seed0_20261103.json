@@ -1,0 +1,1744 @@
+{
+  "analysis_result": {
+    "definitions": {
+      "P0": "pre-temporal local BEV + candidate geometry descriptor",
+      "P1": "P0 + RSSM h/z",
+      "P1_innovation": "P1 + RSSM observation innovation (secondary)",
+      "P1_shift": "P0 + spatially rolled RSSM h/z control",
+      "P2": "P0 + matched GRU previous raw BEV feature"
+    },
+    "details": {
+      "GRU": {
+        "P0": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68095,
+                "crossing_rate": 0.011542697701740216,
+                "degraded_fraction": 0.9013583963580293,
+                "improved_fraction": 0.09864160364197078,
+                "mean_iou_after": 0.40889386693609475,
+                "mean_iou_before": 0.598749320119197,
+                "mean_iou_delta": -0.18985545318310226,
+                "median_iou_delta": -0.17794334888458252,
+                "net_threshold_crossings": -34578,
+                "regression_rate": 0.5193332843821132,
+                "threshold_crossings": 786,
+                "threshold_regressions": 35364
+              },
+              "moderate": {
+                "count": 66528,
+                "crossing_rate": 0.010792448292448293,
+                "degraded_fraction": 0.9102332852332853,
+                "improved_fraction": 0.08976671476671477,
+                "mean_iou_after": 0.41153265772261677,
+                "mean_iou_before": 0.6055307751421796,
+                "mean_iou_delta": -0.1939981174195628,
+                "median_iou_delta": -0.1819574236869812,
+                "net_threshold_crossings": -34452,
+                "regression_rate": 0.5286495911495912,
+                "threshold_crossings": 718,
+                "threshold_regressions": 35170
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34208,
+                "crossing_rate": 0.03724275023386343,
+                "degraded_fraction": 0.8028531337698784,
+                "improved_fraction": 0.19714686623012162,
+                "mean_iou_after": 0.19620416918023809,
+                "mean_iou_before": 0.40512363863342254,
+                "mean_iou_delta": -0.20891946945318446,
+                "median_iou_delta": -0.12957103550434113,
+                "net_threshold_crossings": -14746,
+                "regression_rate": 0.468311506080449,
+                "threshold_crossings": 1274,
+                "threshold_regressions": 16020
+              },
+              "moderate": {
+                "count": 34048,
+                "crossing_rate": 0.03671287593984962,
+                "degraded_fraction": 0.8036889097744361,
+                "improved_fraction": 0.19631109022556392,
+                "mean_iou_after": 0.19638198408603963,
+                "mean_iou_before": 0.40616577979824087,
+                "mean_iou_delta": -0.20978379571220124,
+                "median_iou_delta": -0.13041017949581146,
+                "net_threshold_crossings": -14750,
+                "regression_rate": 0.4699248120300752,
+                "threshold_crossings": 1250,
+                "threshold_regressions": 16000
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15968,
+                "crossing_rate": 0.005448396793587175,
+                "degraded_fraction": 0.9490230460921844,
+                "improved_fraction": 0.050976953907815634,
+                "mean_iou_after": 0.07836800749887592,
+                "mean_iou_before": 0.38439810700364174,
+                "mean_iou_delta": -0.30603009950476584,
+                "median_iou_delta": -0.3377551137236878,
+                "net_threshold_crossings": -12379,
+                "regression_rate": 0.780686372745491,
+                "threshold_crossings": 87,
+                "threshold_regressions": 12466
+              },
+              "moderate": {
+                "count": 15936,
+                "crossing_rate": 0.005459337349397591,
+                "degraded_fraction": 0.9489206827309237,
+                "improved_fraction": 0.0510793172690763,
+                "mean_iou_after": 0.07850806731008211,
+                "mean_iou_before": 0.38447805076389174,
+                "mean_iou_delta": -0.30596998345380966,
+                "median_iou_delta": -0.33777905988972634,
+                "net_threshold_crossings": -12347,
+                "regression_rate": 0.780245983935743,
+                "threshold_crossings": 87,
+                "threshold_regressions": 12434
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22034,
+                "crossing_rate": 0.034991376962875555,
+                "degraded_fraction": 0.7803848597621857,
+                "improved_fraction": 0.21961514023781428,
+                "mean_iou_after": 0.31592021849614305,
+                "mean_iou_before": 0.477833875579736,
+                "mean_iou_delta": -0.1619136570835929,
+                "median_iou_delta": -0.14556070044636726,
+                "net_threshold_crossings": -7223,
+                "regression_rate": 0.3628029409095035,
+                "threshold_crossings": 771,
+                "threshold_regressions": 7994
+              },
+              "moderate": {
+                "count": 19184,
+                "crossing_rate": 0.03528982485404504,
+                "degraded_fraction": 0.8367389491242703,
+                "improved_fraction": 0.16326105087572979,
+                "mean_iou_after": 0.3261740580844498,
+                "mean_iou_before": 0.5113370206538709,
+                "mean_iou_delta": -0.18516296256942108,
+                "median_iou_delta": -0.16069450974464417,
+                "net_threshold_crossings": -6849,
+                "regression_rate": 0.3923060884070058,
+                "threshold_crossings": 677,
+                "threshold_regressions": 7526
+              }
+            },
+            "all": {
+              "all": {
+                "count": 140305,
+                "crossing_rate": 0.020797548198567408,
+                "degraded_fraction": 0.863768219236663,
+                "improved_fraction": 0.13623178076333703,
+                "mean_iou_after": 0.30481983198330076,
+                "mean_iou_before": 0.5081569792312953,
+                "mean_iou_delta": -0.20333714724799445,
+                "median_iou_delta": -0.17999473214149475,
+                "net_threshold_crossings": -68926,
+                "regression_rate": 0.5120558782652079,
+                "threshold_crossings": 2918,
+                "threshold_regressions": 71844
+              },
+              "moderate": {
+                "count": 135696,
+                "crossing_rate": 0.020133239004834335,
+                "degraded_fraction": 0.877652989034312,
+                "improved_fraction": 0.12234701096568801,
+                "mean_iou_after": 0.3063707562350938,
+                "mean_iou_before": 0.516230511587863,
+                "mean_iou_delta": -0.2098597553527693,
+                "median_iou_delta": -0.18655025213956833,
+                "net_threshold_crossings": -68398,
+                "regression_rate": 0.5241864166961443,
+                "threshold_crossings": 2732,
+                "threshold_regressions": 71130
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23248,
+              "crossing_rate": 0.01978664831383345,
+              "degraded_fraction": 0.8797746042670337,
+              "improved_fraction": 0.12022539573296627,
+              "mean_iou_after": 0.3335932614370371,
+              "mean_iou_before": 0.4900844760962774,
+              "mean_iou_delta": -0.15649121465924032,
+              "median_iou_delta": -0.14530417323112488,
+              "net_threshold_crossings": -9000,
+              "regression_rate": 0.4069167240192705,
+              "threshold_crossings": 460,
+              "threshold_regressions": 9460
+            },
+            "mid": {
+              "count": 49136,
+              "crossing_rate": 0.032725496580918265,
+              "degraded_fraction": 0.795160371214588,
+              "improved_fraction": 0.20483962878541193,
+              "mean_iou_after": 0.3605024759764045,
+              "mean_iou_before": 0.48080947966209014,
+              "mean_iou_delta": -0.1203070036856856,
+              "median_iou_delta": -0.10152484476566315,
+              "net_threshold_crossings": -14399,
+              "regression_rate": 0.32576929338977534,
+              "threshold_crossings": 1608,
+              "threshold_regressions": 16007
+            },
+            "near": {
+              "count": 63312,
+              "crossing_rate": 0.010487743239828153,
+              "degraded_fraction": 0.9408958807177155,
+              "improved_fraction": 0.05910411928228456,
+              "mean_iou_after": 0.2543634751170778,
+              "mean_iou_before": 0.5533212820233755,
+              "mean_iou_delta": -0.29895780690629764,
+              "median_iou_delta": -0.3026539981365204,
+              "net_threshold_crossings": -44999,
+              "regression_rate": 0.721237680060652,
+              "threshold_crossings": 664,
+              "threshold_regressions": 45663
+            }
+          },
+          "near_threshold": {
+            "count": 19887,
+            "crossing_rate": 0.13018554834816715,
+            "degraded_fraction": 0.7334942424699552,
+            "improved_fraction": 0.26650575753004474,
+            "mean_iou_after": 0.2876744239629604,
+            "mean_iou_before": 0.3613625279650547,
+            "mean_iou_delta": -0.0736881040020943,
+            "median_iou_delta": -0.061531275510787964,
+            "net_threshold_crossings": 2589,
+            "regression_rate": 0.0,
+            "threshold_crossings": 2589,
+            "threshold_regressions": 0
+          }
+        },
+        "P2": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68095,
+                "crossing_rate": 0.015140612379763566,
+                "degraded_fraction": 0.8971436963066305,
+                "improved_fraction": 0.10285630369336955,
+                "mean_iou_after": 0.41917026782634265,
+                "mean_iou_before": 0.598749320119197,
+                "mean_iou_delta": -0.17957905229285434,
+                "median_iou_delta": -0.17158201336860657,
+                "net_threshold_crossings": -33436,
+                "regression_rate": 0.5061605110507379,
+                "threshold_crossings": 1031,
+                "threshold_regressions": 34467
+              },
+              "moderate": {
+                "count": 66528,
+                "crossing_rate": 0.01488095238095238,
+                "degraded_fraction": 0.9034090909090909,
+                "improved_fraction": 0.09659090909090909,
+                "mean_iou_after": 0.4231236349407838,
+                "mean_iou_before": 0.6055307751421796,
+                "mean_iou_delta": -0.18240714020139573,
+                "median_iou_delta": -0.17324554920196533,
+                "net_threshold_crossings": -33254,
+                "regression_rate": 0.5147306397306397,
+                "threshold_crossings": 990,
+                "threshold_regressions": 34244
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34208,
+                "crossing_rate": 0.03478718428437792,
+                "degraded_fraction": 0.8123830682881198,
+                "improved_fraction": 0.18761693171188026,
+                "mean_iou_after": 0.2320838104799044,
+                "mean_iou_before": 0.40512363863342254,
+                "mean_iou_delta": -0.1730398281535182,
+                "median_iou_delta": -0.14648495567962527,
+                "net_threshold_crossings": -11872,
+                "regression_rate": 0.38184050514499535,
+                "threshold_crossings": 1190,
+                "threshold_regressions": 13062
+              },
+              "moderate": {
+                "count": 34048,
+                "crossing_rate": 0.03492128759398496,
+                "degraded_fraction": 0.8118538533834586,
+                "improved_fraction": 0.18814614661654136,
+                "mean_iou_after": 0.232986713323797,
+                "mean_iou_before": 0.40616577979824087,
+                "mean_iou_delta": -0.17317906647444392,
+                "median_iou_delta": -0.146612161770463,
+                "net_threshold_crossings": -11844,
+                "regression_rate": 0.3827831296992481,
+                "threshold_crossings": 1189,
+                "threshold_regressions": 13033
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15968,
+                "crossing_rate": 0.004947394789579158,
+                "degraded_fraction": 0.9530310621242485,
+                "improved_fraction": 0.0469689378757515,
+                "mean_iou_after": 0.08843795816403853,
+                "mean_iou_before": 0.38439810700364174,
+                "mean_iou_delta": -0.29596014883960325,
+                "median_iou_delta": -0.32140370085835457,
+                "net_threshold_crossings": -12247,
+                "regression_rate": 0.7719188376753507,
+                "threshold_crossings": 79,
+                "threshold_regressions": 12326
+              },
+              "moderate": {
+                "count": 15936,
+                "crossing_rate": 0.004957329317269076,
+                "degraded_fraction": 0.9529367469879518,
+                "improved_fraction": 0.047063253012048195,
+                "mean_iou_after": 0.08861347346707973,
+                "mean_iou_before": 0.38447805076389174,
+                "mean_iou_delta": -0.29586457729681204,
+                "median_iou_delta": -0.32140370085835457,
+                "net_threshold_crossings": -12215,
+                "regression_rate": 0.771460843373494,
+                "threshold_crossings": 79,
+                "threshold_regressions": 12294
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22034,
+                "crossing_rate": 0.028229100481074704,
+                "degraded_fraction": 0.817781610238722,
+                "improved_fraction": 0.18221838976127802,
+                "mean_iou_after": 0.3057074050976165,
+                "mean_iou_before": 0.477833875579736,
+                "mean_iou_delta": -0.17212647048211946,
+                "median_iou_delta": -0.14670730382204056,
+                "net_threshold_crossings": -7294,
+                "regression_rate": 0.35926295724788965,
+                "threshold_crossings": 622,
+                "threshold_regressions": 7916
+              },
+              "moderate": {
+                "count": 19184,
+                "crossing_rate": 0.027835696413678064,
+                "degraded_fraction": 0.8704128440366973,
+                "improved_fraction": 0.12958715596330275,
+                "mean_iou_after": 0.3154205557261268,
+                "mean_iou_before": 0.5113370206538709,
+                "mean_iou_delta": -0.19591646492774406,
+                "median_iou_delta": -0.16532155871391296,
+                "net_threshold_crossings": -6934,
+                "regression_rate": 0.38928273561301086,
+                "threshold_crossings": 534,
+                "threshold_regressions": 7468
+              }
+            },
+            "all": {
+              "all": {
+                "count": 140305,
+                "crossing_rate": 0.02082605751755105,
+                "degraded_fraction": 0.8703752539111222,
+                "improved_fraction": 0.1296247460888778,
+                "mean_iou_after": 0.31809740676679826,
+                "mean_iou_before": 0.5081569792312953,
+                "mean_iou_delta": -0.19005957246449715,
+                "median_iou_delta": -0.17663174867630005,
+                "net_threshold_crossings": -64849,
+                "regression_rate": 0.4830262642101137,
+                "threshold_crossings": 2922,
+                "threshold_regressions": 67771
+              },
+              "moderate": {
+                "count": 135696,
+                "crossing_rate": 0.020575403843886335,
+                "degraded_fraction": 0.8815882561018747,
+                "improved_fraction": 0.11841174389812523,
+                "mean_iou_after": 0.3209046180787237,
+                "mean_iou_before": 0.516230511587863,
+                "mean_iou_delta": -0.1953258935091392,
+                "median_iou_delta": -0.18109354376792908,
+                "net_threshold_crossings": -64247,
+                "regression_rate": 0.4940381440867822,
+                "threshold_crossings": 2792,
+                "threshold_regressions": 67039
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23248,
+              "crossing_rate": 0.017377838953888506,
+              "degraded_fraction": 0.8906572608396421,
+              "improved_fraction": 0.10934273916035787,
+              "mean_iou_after": 0.30753380866708674,
+              "mean_iou_before": 0.4900844760962774,
+              "mean_iou_delta": -0.18255066742919068,
+              "median_iou_delta": -0.15692927688360214,
+              "net_threshold_crossings": -10713,
+              "regression_rate": 0.47819167240192706,
+              "threshold_crossings": 404,
+              "threshold_regressions": 11117
+            },
+            "mid": {
+              "count": 49136,
+              "crossing_rate": 0.03311217844350375,
+              "degraded_fraction": 0.8380413546076196,
+              "improved_fraction": 0.16195864539238033,
+              "mean_iou_after": 0.3257147771933643,
+              "mean_iou_before": 0.48080947966209014,
+              "mean_iou_delta": -0.1550947024687259,
+              "median_iou_delta": -0.14433296769857407,
+              "net_threshold_crossings": -19330,
+              "regression_rate": 0.4265100944317812,
+              "threshold_crossings": 1627,
+              "threshold_regressions": 20957
+            },
+            "near": {
+              "count": 63312,
+              "crossing_rate": 0.012019838261309073,
+              "degraded_fraction": 0.9120545868081881,
+              "improved_fraction": 0.08794541319181198,
+              "mean_iou_after": 0.3220812133362542,
+              "mean_iou_before": 0.5533212820233755,
+              "mean_iou_delta": -0.23124006868712124,
+              "median_iou_delta": -0.2236877828836441,
+              "net_threshold_crossings": -34204,
+              "regression_rate": 0.552264973464746,
+              "threshold_crossings": 761,
+              "threshold_regressions": 34965
+            }
+          },
+          "near_threshold": {
+            "count": 19887,
+            "crossing_rate": 0.12807361593000452,
+            "degraded_fraction": 0.7666314677930306,
+            "improved_fraction": 0.23336853220696938,
+            "mean_iou_after": 0.2711058190516517,
+            "mean_iou_before": 0.3613625279650547,
+            "mean_iou_delta": -0.09025670891340302,
+            "median_iou_delta": -0.08852596580982208,
+            "net_threshold_crossings": 2547,
+            "regression_rate": 0.0,
+            "threshold_crossings": 2547,
+            "threshold_regressions": 0
+          }
+        }
+      },
+      "RSSM": {
+        "P0": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68685,
+                "crossing_rate": 0.010875737060493558,
+                "degraded_fraction": 0.9230690834971246,
+                "improved_fraction": 0.07693091650287545,
+                "mean_iou_after": 0.3957161088639466,
+                "mean_iou_before": 0.5908027921428719,
+                "mean_iou_delta": -0.19508668327892534,
+                "median_iou_delta": -0.18387627601623535,
+                "net_threshold_crossings": -37605,
+                "regression_rate": 0.5583751910897576,
+                "threshold_crossings": 747,
+                "threshold_regressions": 38352
+              },
+              "moderate": {
+                "count": 66880,
+                "crossing_rate": 0.009659090909090909,
+                "degraded_fraction": 0.9347488038277512,
+                "improved_fraction": 0.06525119617224881,
+                "mean_iou_after": 0.3982245413918077,
+                "mean_iou_before": 0.5987217719420461,
+                "mean_iou_delta": -0.20049723055023844,
+                "median_iou_delta": -0.1885872483253479,
+                "net_threshold_crossings": -37541,
+                "regression_rate": 0.5709778708133971,
+                "threshold_crossings": 646,
+                "threshold_regressions": 38187
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34416,
+                "crossing_rate": 0.03300790330079033,
+                "degraded_fraction": 0.7497384937238494,
+                "improved_fraction": 0.2502615062761506,
+                "mean_iou_after": 0.27332389231235005,
+                "mean_iou_before": 0.43237672016515577,
+                "mean_iou_delta": -0.15905282785280575,
+                "median_iou_delta": -0.10271227359771729,
+                "net_threshold_crossings": -11757,
+                "regression_rate": 0.37462226871222687,
+                "threshold_crossings": 1136,
+                "threshold_regressions": 12893
+              },
+              "moderate": {
+                "count": 34256,
+                "crossing_rate": 0.032227930873423634,
+                "degraded_fraction": 0.7505546473610463,
+                "improved_fraction": 0.24944535263895376,
+                "mean_iou_after": 0.27376857320561454,
+                "mean_iou_before": 0.43359730286164394,
+                "mean_iou_delta": -0.15982872965602943,
+                "median_iou_delta": -0.10406675934791565,
+                "net_threshold_crossings": -11776,
+                "regression_rate": 0.37599252685660906,
+                "threshold_crossings": 1104,
+                "threshold_regressions": 12880
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15976,
+                "crossing_rate": 0.009952428642964447,
+                "degraded_fraction": 0.9278292438657987,
+                "improved_fraction": 0.0721707561342013,
+                "mean_iou_after": 0.1099804404581949,
+                "mean_iou_before": 0.38523911546918566,
+                "mean_iou_delta": -0.27525867501099077,
+                "median_iou_delta": -0.3117610514163971,
+                "net_threshold_crossings": -11843,
+                "regression_rate": 0.7512518778167251,
+                "threshold_crossings": 159,
+                "threshold_regressions": 12002
+              },
+              "moderate": {
+                "count": 15944,
+                "crossing_rate": 0.009972403411941796,
+                "degraded_fraction": 0.9276843953838435,
+                "improved_fraction": 0.07231560461615655,
+                "mean_iou_after": 0.1099791246767867,
+                "mean_iou_before": 0.3853536868517928,
+                "mean_iou_delta": -0.27537456217500605,
+                "median_iou_delta": -0.31188003718852997,
+                "net_threshold_crossings": -11812,
+                "regression_rate": 0.7508153537380833,
+                "threshold_crossings": 159,
+                "threshold_regressions": 11971
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22287,
+                "crossing_rate": 0.01696055996769417,
+                "degraded_fraction": 0.7363485439942568,
+                "improved_fraction": 0.26365145600574325,
+                "mean_iou_after": 0.33659608581428224,
+                "mean_iou_before": 0.4787854487074312,
+                "mean_iou_delta": -0.14218936289314899,
+                "median_iou_delta": -0.13919763267040253,
+                "net_threshold_crossings": -7297,
+                "regression_rate": 0.34437115807421365,
+                "threshold_crossings": 378,
+                "threshold_regressions": 7675
+              },
+              "moderate": {
+                "count": 19248,
+                "crossing_rate": 0.017092684954280964,
+                "degraded_fraction": 0.7803408146300914,
+                "improved_fraction": 0.21965918536990856,
+                "mean_iou_after": 0.3492923417639378,
+                "mean_iou_before": 0.5072388355686009,
+                "mean_iou_delta": -0.15794649380466314,
+                "median_iou_delta": -0.1592455506324768,
+                "net_threshold_crossings": -6770,
+                "regression_rate": 0.36881753948462176,
+                "threshold_crossings": 329,
+                "threshold_regressions": 7099
+              }
+            },
+            "all": {
+              "all": {
+                "count": 141364,
+                "crossing_rate": 0.017118927025268103,
+                "degraded_fraction": 0.851970798788942,
+                "improved_fraction": 0.14802920121105798,
+                "mean_iou_after": 0.3243063332704581,
+                "mean_iou_before": 0.5113412069806696,
+                "mean_iou_delta": -0.18703487371021157,
+                "median_iou_delta": -0.17515915632247925,
+                "net_threshold_crossings": -68502,
+                "regression_rate": 0.5016977448289522,
+                "threshold_crossings": 2420,
+                "threshold_regressions": 70922
+              },
+              "moderate": {
+                "count": 136328,
+                "crossing_rate": 0.016416290123819025,
+                "degraded_fraction": 0.8658382724018544,
+                "improved_fraction": 0.13416172759814565,
+                "mean_iou_after": 0.3263317860610776,
+                "mean_iou_before": 0.5193594390330815,
+                "mean_iou_delta": -0.19302765297200386,
+                "median_iou_delta": -0.18132399022579193,
+                "net_threshold_crossings": -67899,
+                "regression_rate": 0.514472448799953,
+                "threshold_crossings": 2238,
+                "threshold_regressions": 70137
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23344,
+              "crossing_rate": 0.033541809458533245,
+              "degraded_fraction": 0.8296350239890335,
+              "improved_fraction": 0.17036497601096642,
+              "mean_iou_after": 0.35478535018811913,
+              "mean_iou_before": 0.5008997998156951,
+              "mean_iou_delta": -0.1461144496275759,
+              "median_iou_delta": -0.12090329453349113,
+              "net_threshold_crossings": -8214,
+              "regression_rate": 0.3854095270733379,
+              "threshold_crossings": 783,
+              "threshold_regressions": 8997
+            },
+            "mid": {
+              "count": 49360,
+              "crossing_rate": 0.018841166936790926,
+              "degraded_fraction": 0.8058144246353323,
+              "improved_fraction": 0.19418557536466774,
+              "mean_iou_after": 0.3657131953175797,
+              "mean_iou_before": 0.4837340611164463,
+              "mean_iou_delta": -0.11802086579886661,
+              "median_iou_delta": -0.11339312791824341,
+              "net_threshold_crossings": -16258,
+              "regression_rate": 0.34821717990275525,
+              "threshold_crossings": 930,
+              "threshold_regressions": 17188
+            },
+            "near": {
+              "count": 63624,
+              "crossing_rate": 0.008251603168615616,
+              "degraded_fraction": 0.9256884194643531,
+              "improved_fraction": 0.07431158053564693,
+              "mean_iou_after": 0.2853396076082516,
+              "mean_iou_before": 0.5537708320900377,
+              "mean_iou_delta": -0.26843122448178597,
+              "median_iou_delta": -0.28368422389030457,
+              "net_threshold_crossings": -43427,
+              "regression_rate": 0.6908084999371307,
+              "threshold_crossings": 525,
+              "threshold_regressions": 43952
+            }
+          },
+          "near_threshold": {
+            "count": 16155,
+            "crossing_rate": 0.1306716186939028,
+            "degraded_fraction": 0.7727638502011761,
+            "improved_fraction": 0.2272361497988239,
+            "mean_iou_after": 0.29828784239738243,
+            "mean_iou_before": 0.38519722972167825,
+            "mean_iou_delta": -0.0869093873242958,
+            "median_iou_delta": -0.07522764801979065,
+            "net_threshold_crossings": 2111,
+            "regression_rate": 0.0,
+            "threshold_crossings": 2111,
+            "threshold_regressions": 0
+          }
+        },
+        "P1": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68685,
+                "crossing_rate": 0.020907039382689088,
+                "degraded_fraction": 0.8438814879522457,
+                "improved_fraction": 0.15611851204775423,
+                "mean_iou_after": 0.45991652212692874,
+                "mean_iou_before": 0.5908027921428719,
+                "mean_iou_delta": -0.13088627001594316,
+                "median_iou_delta": -0.12350493669509888,
+                "net_threshold_crossings": -23130,
+                "regression_rate": 0.357661789328092,
+                "threshold_crossings": 1436,
+                "threshold_regressions": 24566
+              },
+              "moderate": {
+                "count": 66880,
+                "crossing_rate": 0.020962918660287082,
+                "degraded_fraction": 0.8478468899521531,
+                "improved_fraction": 0.1521531100478469,
+                "mean_iou_after": 0.46683751400124585,
+                "mean_iou_before": 0.5987217719420461,
+                "mean_iou_delta": -0.13188425794080025,
+                "median_iou_delta": -0.1239534467458725,
+                "net_threshold_crossings": -22965,
+                "regression_rate": 0.3643391148325359,
+                "threshold_crossings": 1402,
+                "threshold_regressions": 24367
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34416,
+                "crossing_rate": 0.015399814039981405,
+                "degraded_fraction": 0.8481520223152023,
+                "improved_fraction": 0.15184797768479777,
+                "mean_iou_after": 0.2573322577094757,
+                "mean_iou_before": 0.43237672016515577,
+                "mean_iou_delta": -0.1750444624556801,
+                "median_iou_delta": -0.17105180025100708,
+                "net_threshold_crossings": -14053,
+                "regression_rate": 0.4237273361227336,
+                "threshold_crossings": 530,
+                "threshold_regressions": 14583
+              },
+              "moderate": {
+                "count": 34256,
+                "crossing_rate": 0.015471742176553012,
+                "degraded_fraction": 0.8474719757122839,
+                "improved_fraction": 0.15252802428771603,
+                "mean_iou_after": 0.25844042777121395,
+                "mean_iou_before": 0.43359730286164394,
+                "mean_iou_delta": -0.17515687509043,
+                "median_iou_delta": -0.1714353822171688,
+                "net_threshold_crossings": -14033,
+                "regression_rate": 0.4251226062587576,
+                "threshold_crossings": 530,
+                "threshold_regressions": 14563
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15976,
+                "crossing_rate": 0.003129694541812719,
+                "degraded_fraction": 0.9059839759639459,
+                "improved_fraction": 0.09401602403605408,
+                "mean_iou_after": 0.11850879803586022,
+                "mean_iou_before": 0.38523911546918566,
+                "mean_iou_delta": -0.2667303174333255,
+                "median_iou_delta": -0.29011197201907635,
+                "net_threshold_crossings": -11494,
+                "regression_rate": 0.7225838758137206,
+                "threshold_crossings": 50,
+                "threshold_regressions": 11544
+              },
+              "moderate": {
+                "count": 15944,
+                "crossing_rate": 0.003135975915704967,
+                "degraded_fraction": 0.9057952834922228,
+                "improved_fraction": 0.09420471650777722,
+                "mean_iou_after": 0.11874408927314822,
+                "mean_iou_before": 0.3853536868517928,
+                "mean_iou_delta": -0.26660959757864455,
+                "median_iou_delta": -0.29006608109921217,
+                "net_threshold_crossings": -11462,
+                "regression_rate": 0.7220270948319117,
+                "threshold_crossings": 50,
+                "threshold_regressions": 11512
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22287,
+                "crossing_rate": 0.03786961008659757,
+                "degraded_fraction": 0.7773589985193162,
+                "improved_fraction": 0.2226410014806838,
+                "mean_iou_after": 0.32884342451805304,
+                "mean_iou_before": 0.4787854487074312,
+                "mean_iou_delta": -0.1499420241893782,
+                "median_iou_delta": -0.1341608762741089,
+                "net_threshold_crossings": -6521,
+                "regression_rate": 0.3304617041324539,
+                "threshold_crossings": 844,
+                "threshold_regressions": 7365
+              },
+              "moderate": {
+                "count": 19248,
+                "crossing_rate": 0.041510806317539485,
+                "degraded_fraction": 0.8026288445552785,
+                "improved_fraction": 0.19737115544472153,
+                "mean_iou_after": 0.34347991916287635,
+                "mean_iou_before": 0.5072388355686009,
+                "mean_iou_delta": -0.1637589164057246,
+                "median_iou_delta": -0.1508767083287239,
+                "net_threshold_crossings": -6081,
+                "regression_rate": 0.3574397339983375,
+                "threshold_crossings": 799,
+                "threshold_regressions": 6880
+              }
+            },
+            "all": {
+              "all": {
+                "count": 141364,
+                "crossing_rate": 0.020231459211680486,
+                "degraded_fraction": 0.8414518547862256,
+                "improved_fraction": 0.15854814521377436,
+                "mean_iou_after": 0.35134789099963326,
+                "mean_iou_before": 0.5113412069806696,
+                "mean_iou_delta": -0.15999331598103633,
+                "median_iou_delta": -0.14965610206127167,
+                "net_threshold_crossings": -55198,
+                "regression_rate": 0.4106986219971138,
+                "threshold_crossings": 2860,
+                "threshold_regressions": 58058
+              },
+              "moderate": {
+                "count": 136328,
+                "crossing_rate": 0.020399331025174577,
+                "degraded_fraction": 0.8481456487295347,
+                "improved_fraction": 0.15185435127046534,
+                "mean_iou_after": 0.35634488493597893,
+                "mean_iou_before": 0.5193594390330815,
+                "mean_iou_delta": -0.1630145540971025,
+                "median_iou_delta": -0.15254395455121994,
+                "net_threshold_crossings": -54541,
+                "regression_rate": 0.42047121647790625,
+                "threshold_crossings": 2781,
+                "threshold_regressions": 57322
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23344,
+              "crossing_rate": 0.022189856065798493,
+              "degraded_fraction": 0.839059287183002,
+              "improved_fraction": 0.16094071281699796,
+              "mean_iou_after": 0.35518122987214096,
+              "mean_iou_before": 0.5008997998156951,
+              "mean_iou_delta": -0.14571856994355403,
+              "median_iou_delta": -0.1325933188199997,
+              "net_threshold_crossings": -7219,
+              "regression_rate": 0.3314342015078821,
+              "threshold_crossings": 518,
+              "threshold_regressions": 7737
+            },
+            "mid": {
+              "count": 49360,
+              "crossing_rate": 0.020401134521880065,
+              "degraded_fraction": 0.8442868719611021,
+              "improved_fraction": 0.1557131280388979,
+              "mean_iou_after": 0.33518033304805595,
+              "mean_iou_before": 0.4837340611164463,
+              "mean_iou_delta": -0.14855372806839034,
+              "median_iou_delta": -0.1373015195131302,
+              "net_threshold_crossings": -20099,
+              "regression_rate": 0.4275931928687196,
+              "threshold_crossings": 1007,
+              "threshold_regressions": 21106
+            },
+            "near": {
+              "count": 63624,
+              "crossing_rate": 0.019740978247202313,
+              "degraded_fraction": 0.8544731547843581,
+              "improved_fraction": 0.1455268452156419,
+              "mean_iou_after": 0.37319146240671525,
+              "mean_iou_before": 0.5537708320900377,
+              "mean_iou_delta": -0.1805793696833225,
+              "median_iou_delta": -0.1745123416185379,
+              "net_threshold_crossings": -27223,
+              "regression_rate": 0.44761410788381745,
+              "threshold_crossings": 1256,
+              "threshold_regressions": 28479
+            }
+          },
+          "near_threshold": {
+            "count": 16155,
+            "crossing_rate": 0.1201485608170845,
+            "degraded_fraction": 0.7928195605075828,
+            "improved_fraction": 0.2071804394924172,
+            "mean_iou_after": 0.2854541219856432,
+            "mean_iou_before": 0.38519722972167825,
+            "mean_iou_delta": -0.09974310773603512,
+            "median_iou_delta": -0.09949451684951782,
+            "net_threshold_crossings": 1941,
+            "regression_rate": 0.0,
+            "threshold_crossings": 1941,
+            "threshold_regressions": 0
+          }
+        },
+        "P1_innovation": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68685,
+                "crossing_rate": 0.021969862415374537,
+                "degraded_fraction": 0.8496760573633253,
+                "improved_fraction": 0.15032394263667467,
+                "mean_iou_after": 0.45812898246923384,
+                "mean_iou_before": 0.5908027921428719,
+                "mean_iou_delta": -0.13267380967363804,
+                "median_iou_delta": -0.1262223720550537,
+                "net_threshold_crossings": -23233,
+                "regression_rate": 0.36022421198223775,
+                "threshold_crossings": 1509,
+                "threshold_regressions": 24742
+              },
+              "moderate": {
+                "count": 66880,
+                "crossing_rate": 0.022144138755980862,
+                "degraded_fraction": 0.8531997607655503,
+                "improved_fraction": 0.14680023923444976,
+                "mean_iou_after": 0.46523392181603224,
+                "mean_iou_before": 0.5987217719420461,
+                "mean_iou_delta": -0.13348785012601388,
+                "median_iou_delta": -0.12644384801387787,
+                "net_threshold_crossings": -23057,
+                "regression_rate": 0.3668959330143541,
+                "threshold_crossings": 1481,
+                "threshold_regressions": 24538
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34416,
+                "crossing_rate": 0.015748489074848906,
+                "degraded_fraction": 0.848093909809391,
+                "improved_fraction": 0.15190609019060902,
+                "mean_iou_after": 0.25421120052011276,
+                "mean_iou_before": 0.43237672016515577,
+                "mean_iou_delta": -0.17816551964504293,
+                "median_iou_delta": -0.17294875532388687,
+                "net_threshold_crossings": -14273,
+                "regression_rate": 0.4304683867968387,
+                "threshold_crossings": 542,
+                "threshold_regressions": 14815
+              },
+              "moderate": {
+                "count": 34256,
+                "crossing_rate": 0.01582204577300327,
+                "degraded_fraction": 0.8474135917795422,
+                "improved_fraction": 0.15258640822045774,
+                "mean_iou_after": 0.25531017225259495,
+                "mean_iou_before": 0.43359730286164394,
+                "mean_iou_delta": -0.17828713060904897,
+                "median_iou_delta": -0.173352912068367,
+                "net_threshold_crossings": -14253,
+                "regression_rate": 0.4318951424567959,
+                "threshold_crossings": 542,
+                "threshold_regressions": 14795
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15976,
+                "crossing_rate": 0.0033800701051577365,
+                "degraded_fraction": 0.9139334001001502,
+                "improved_fraction": 0.08606659989984977,
+                "mean_iou_after": 0.11583092745932877,
+                "mean_iou_before": 0.38523911546918566,
+                "mean_iou_delta": -0.2694081880098569,
+                "median_iou_delta": -0.2911969721317291,
+                "net_threshold_crossings": -11651,
+                "regression_rate": 0.7326614922383575,
+                "threshold_crossings": 54,
+                "threshold_regressions": 11705
+              },
+              "moderate": {
+                "count": 15944,
+                "crossing_rate": 0.0033868539889613646,
+                "degraded_fraction": 0.9137606623181134,
+                "improved_fraction": 0.0862393376818866,
+                "mean_iou_after": 0.11606018938912642,
+                "mean_iou_before": 0.3853536868517928,
+                "mean_iou_delta": -0.26929349746266634,
+                "median_iou_delta": -0.29110150411725044,
+                "net_threshold_crossings": -11619,
+                "regression_rate": 0.7321249372804817,
+                "threshold_crossings": 54,
+                "threshold_regressions": 11673
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22287,
+                "crossing_rate": 0.03585049580472922,
+                "degraded_fraction": 0.7812177502579979,
+                "improved_fraction": 0.21878224974200206,
+                "mean_iou_after": 0.32857718421453563,
+                "mean_iou_before": 0.4787854487074312,
+                "mean_iou_delta": -0.1502082644928956,
+                "median_iou_delta": -0.13862097263336182,
+                "net_threshold_crossings": -6620,
+                "regression_rate": 0.33288464127069595,
+                "threshold_crossings": 799,
+                "threshold_regressions": 7419
+              },
+              "moderate": {
+                "count": 19248,
+                "crossing_rate": 0.03891313383208645,
+                "degraded_fraction": 0.8068890274314214,
+                "improved_fraction": 0.19311097256857856,
+                "mean_iou_after": 0.3433680055630147,
+                "mean_iou_before": 0.5072388355686009,
+                "mean_iou_delta": -0.16387083000558622,
+                "median_iou_delta": -0.1545560359954834,
+                "net_threshold_crossings": -6169,
+                "regression_rate": 0.3594139650872818,
+                "threshold_crossings": 749,
+                "threshold_regressions": 6918
+              }
+            },
+            "all": {
+              "all": {
+                "count": 141364,
+                "crossing_rate": 0.020542712430321724,
+                "degraded_fraction": 0.8457598822896919,
+                "improved_fraction": 0.15424011771030813,
+                "mean_iou_after": 0.3493749217599892,
+                "mean_iou_before": 0.5113412069806696,
+                "mean_iou_delta": -0.1619662852206804,
+                "median_iou_delta": -0.15228457748889923,
+                "net_threshold_crossings": -55777,
+                "regression_rate": 0.41510568461560227,
+                "threshold_crossings": 2904,
+                "threshold_regressions": 58681
+              },
+              "moderate": {
+                "count": 136328,
+                "crossing_rate": 0.020729417287717856,
+                "degraded_fraction": 0.8522900651370224,
+                "improved_fraction": 0.14770993486297754,
+                "mean_iou_after": 0.35444194136522406,
+                "mean_iou_before": 0.5193594390330815,
+                "mean_iou_delta": -0.16491749766785743,
+                "median_iou_delta": -0.15521395206451416,
+                "net_threshold_crossings": -55098,
+                "regression_rate": 0.4248870371457074,
+                "threshold_crossings": 2826,
+                "threshold_regressions": 57924
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23344,
+              "crossing_rate": 0.023303632625085675,
+              "degraded_fraction": 0.8430003427004797,
+              "improved_fraction": 0.15699965729952023,
+              "mean_iou_after": 0.35511545604384004,
+              "mean_iou_before": 0.5008997998156951,
+              "mean_iou_delta": -0.14578434377185495,
+              "median_iou_delta": -0.13068519532680511,
+              "net_threshold_crossings": -7012,
+              "regression_rate": 0.3236806031528444,
+              "threshold_crossings": 544,
+              "threshold_regressions": 7556
+            },
+            "mid": {
+              "count": 49360,
+              "crossing_rate": 0.021312803889789303,
+              "degraded_fraction": 0.8452593192868719,
+              "improved_fraction": 0.15474068071312805,
+              "mean_iou_after": 0.33514022524680886,
+              "mean_iou_before": 0.4837340611164463,
+              "mean_iou_delta": -0.14859383586963743,
+              "median_iou_delta": -0.13897015154361725,
+              "net_threshold_crossings": -20001,
+              "regression_rate": 0.4265194489465154,
+              "threshold_crossings": 1052,
+              "threshold_regressions": 21053
+            },
+            "near": {
+              "count": 63624,
+              "crossing_rate": 0.01933232742361373,
+              "degraded_fraction": 0.8611530240160945,
+              "improved_fraction": 0.13884697598390544,
+              "mean_iou_after": 0.3691692483711866,
+              "mean_iou_before": 0.5537708320900377,
+              "mean_iou_delta": -0.18460158371885108,
+              "median_iou_delta": -0.17926812916994095,
+              "net_threshold_crossings": -28085,
+              "regression_rate": 0.4607538035961272,
+              "threshold_crossings": 1230,
+              "threshold_regressions": 29315
+            }
+          },
+          "near_threshold": {
+            "count": 16155,
+            "crossing_rate": 0.12330547818012999,
+            "degraded_fraction": 0.7938718662952646,
+            "improved_fraction": 0.20612813370473537,
+            "mean_iou_after": 0.28453542730200304,
+            "mean_iou_before": 0.38519722972167825,
+            "mean_iou_delta": -0.10066180241967523,
+            "median_iou_delta": -0.10067968815565109,
+            "net_threshold_crossings": 1992,
+            "regression_rate": 0.0,
+            "threshold_crossings": 1992,
+            "threshold_regressions": 0
+          }
+        },
+        "P1_shift": {
+          "by_class": {
+            "Car": {
+              "all": {
+                "count": 68685,
+                "crossing_rate": 0.00831331440634782,
+                "degraded_fraction": 0.938268908786489,
+                "improved_fraction": 0.061731091213510954,
+                "mean_iou_after": 0.3669193236096957,
+                "mean_iou_before": 0.5908027921428719,
+                "mean_iou_delta": -0.22388346853317623,
+                "median_iou_delta": -0.23070232570171356,
+                "net_threshold_crossings": -41856,
+                "regression_rate": 0.6177040110650069,
+                "threshold_crossings": 571,
+                "threshold_regressions": 42427
+              },
+              "moderate": {
+                "count": 66880,
+                "crossing_rate": 0.007610645933014354,
+                "degraded_fraction": 0.9484748803827752,
+                "improved_fraction": 0.051525119617224883,
+                "mean_iou_after": 0.3694054838647781,
+                "mean_iou_before": 0.5987217719420461,
+                "mean_iou_delta": -0.229316288077268,
+                "median_iou_delta": -0.23557698726654053,
+                "net_threshold_crossings": -41733,
+                "regression_rate": 0.6316088516746412,
+                "threshold_crossings": 509,
+                "threshold_regressions": 42242
+              }
+            },
+            "Cyclist": {
+              "all": {
+                "count": 34416,
+                "crossing_rate": 0.03187470943747094,
+                "degraded_fraction": 0.7536901441190144,
+                "improved_fraction": 0.24630985588098558,
+                "mean_iou_after": 0.2783478441502223,
+                "mean_iou_before": 0.43237672016515577,
+                "mean_iou_delta": -0.15402887601493348,
+                "median_iou_delta": -0.11921709775924683,
+                "net_threshold_crossings": -11328,
+                "regression_rate": 0.3610239423523942,
+                "threshold_crossings": 1097,
+                "threshold_regressions": 12425
+              },
+              "moderate": {
+                "count": 34256,
+                "crossing_rate": 0.03161489957963568,
+                "degraded_fraction": 0.7537365716954694,
+                "improved_fraction": 0.2462634283045306,
+                "mean_iou_after": 0.279132983811008,
+                "mean_iou_before": 0.43359730286164394,
+                "mean_iou_delta": -0.15446431905063598,
+                "median_iou_delta": -0.11952997744083405,
+                "net_threshold_crossings": -11323,
+                "regression_rate": 0.36215553479682394,
+                "threshold_crossings": 1083,
+                "threshold_regressions": 12406
+              }
+            },
+            "Pedestrian": {
+              "all": {
+                "count": 15976,
+                "crossing_rate": 0.009889834752128191,
+                "degraded_fraction": 0.9145593390085127,
+                "improved_fraction": 0.08544066099148723,
+                "mean_iou_after": 0.1487975627528598,
+                "mean_iou_before": 0.38523911546918566,
+                "mean_iou_delta": -0.2364415527163259,
+                "median_iou_delta": -0.2500072158873081,
+                "net_threshold_crossings": -10809,
+                "regression_rate": 0.6864672008012018,
+                "threshold_crossings": 158,
+                "threshold_regressions": 10967
+              },
+              "moderate": {
+                "count": 15944,
+                "crossing_rate": 0.009909683893627697,
+                "degraded_fraction": 0.9143878575012544,
+                "improved_fraction": 0.08561214249874562,
+                "mean_iou_after": 0.14909151212238037,
+                "mean_iou_before": 0.3853536868517928,
+                "mean_iou_delta": -0.2362621747294124,
+                "median_iou_delta": -0.24954134598374367,
+                "net_threshold_crossings": -10777,
+                "regression_rate": 0.6858379327646764,
+                "threshold_crossings": 158,
+                "threshold_regressions": 10935
+              }
+            },
+            "Truck": {
+              "all": {
+                "count": 22287,
+                "crossing_rate": 0.008345672365055862,
+                "degraded_fraction": 0.8003769013326154,
+                "improved_fraction": 0.19962309866738456,
+                "mean_iou_after": 0.30075262589276663,
+                "mean_iou_before": 0.4787854487074312,
+                "mean_iou_delta": -0.17803282281466457,
+                "median_iou_delta": -0.15852703154087067,
+                "net_threshold_crossings": -7901,
+                "regression_rate": 0.36285727105487503,
+                "threshold_crossings": 186,
+                "threshold_regressions": 8087
+              },
+              "moderate": {
+                "count": 19248,
+                "crossing_rate": 0.007844970906068163,
+                "degraded_fraction": 0.8404509559434746,
+                "improved_fraction": 0.15954904405652534,
+                "mean_iou_after": 0.31334102822539633,
+                "mean_iou_before": 0.5072388355686009,
+                "mean_iou_delta": -0.1938978073432046,
+                "median_iou_delta": -0.17718177288770676,
+                "net_threshold_crossings": -7331,
+                "regression_rate": 0.388715710723192,
+                "threshold_crossings": 151,
+                "threshold_regressions": 7482
+              }
+            },
+            "all": {
+              "all": {
+                "count": 141364,
+                "crossing_rate": 0.014232760816049348,
+                "degraded_fraction": 0.8689128773945276,
+                "improved_fraction": 0.1310871226054724,
+                "mean_iou_after": 0.31027373859128055,
+                "mean_iou_before": 0.5113412069806696,
+                "mean_iou_delta": -0.2010674683893892,
+                "median_iou_delta": -0.20036602020263672,
+                "net_threshold_crossings": -71894,
+                "regression_rate": 0.522806372202258,
+                "threshold_crossings": 2012,
+                "threshold_regressions": 73906
+              },
+              "moderate": {
+                "count": 136328,
+                "crossing_rate": 0.01394431077988381,
+                "degraded_fraction": 0.8803033859515287,
+                "improved_fraction": 0.11969661404847133,
+                "mean_iou_after": 0.31304003165063604,
+                "mean_iou_before": 0.5193594390330815,
+                "mean_iou_delta": -0.20631940738244547,
+                "median_iou_delta": -0.20611079037189484,
+                "net_threshold_crossings": -71164,
+                "regression_rate": 0.5359500616161024,
+                "threshold_crossings": 1901,
+                "threshold_regressions": 73065
+              }
+            }
+          },
+          "by_range": {
+            "far": {
+              "count": 23344,
+              "crossing_rate": 0.019833790267306375,
+              "degraded_fraction": 0.8931631254283756,
+              "improved_fraction": 0.1068368745716244,
+              "mean_iou_after": 0.33234621546629417,
+              "mean_iou_before": 0.5008997998156951,
+              "mean_iou_delta": -0.1685535843494009,
+              "median_iou_delta": -0.1646181046962738,
+              "net_threshold_crossings": -9101,
+              "regression_rate": 0.409698423577793,
+              "threshold_crossings": 463,
+              "threshold_regressions": 9564
+            },
+            "mid": {
+              "count": 49360,
+              "crossing_rate": 0.019611021069692057,
+              "degraded_fraction": 0.8313614262560778,
+              "improved_fraction": 0.16863857374392222,
+              "mean_iou_after": 0.31999838221429644,
+              "mean_iou_before": 0.4837340611164463,
+              "mean_iou_delta": -0.16373567890214982,
+              "median_iou_delta": -0.15931275486946106,
+              "net_threshold_crossings": -22196,
+              "regression_rate": 0.4692868719611021,
+              "threshold_crossings": 968,
+              "threshold_regressions": 23164
+            },
+            "near": {
+              "count": 63624,
+              "crossing_rate": 0.007387149503332076,
+              "degraded_fraction": 0.9135546334716459,
+              "improved_fraction": 0.08644536652835408,
+              "mean_iou_after": 0.30055814213072213,
+              "mean_iou_before": 0.5537708320900377,
+              "mean_iou_delta": -0.2532126899593156,
+              "median_iou_delta": -0.2650763466954231,
+              "net_threshold_crossings": -39867,
+              "regression_rate": 0.6339903181189488,
+              "threshold_crossings": 470,
+              "threshold_regressions": 40337
+            }
+          },
+          "near_threshold": {
+            "count": 16155,
+            "crossing_rate": 0.11290622098421542,
+            "degraded_fraction": 0.814051377282575,
+            "improved_fraction": 0.18594862271742493,
+            "mean_iou_after": 0.27531453254396776,
+            "mean_iou_before": 0.38519722972167825,
+            "mean_iou_delta": -0.10988269717771049,
+            "median_iou_delta": -0.11293807625770569,
+            "net_threshold_crossings": 1824,
+            "regression_rate": 0.0,
+            "threshold_crossings": 1824,
+            "threshold_regressions": 0
+          }
+        }
+      }
+    },
+    "gate": {
+      "P1_car_uplift_over_P0": 0.06861297260943819,
+      "P1_minus_P0_overall_moderate": 0.03001309887490136,
+      "P1_minus_shift_overall_moderate": 0.043304853285342976,
+      "P1_net_crossings": -54541,
+      "P1_truck_uplift_over_P0": -0.005812422601061462,
+      "P2_minus_P0_overall_moderate": -0.002298240537135343,
+      "incremental_ge_gr_uplift": true,
+      "passed": false
+    },
+    "probes": {
+      "GRU": {
+        "P0": {
+          "alpha": 1.0,
+          "component_mae": {
+            "cos_dyaw": 0.31701162457466125,
+            "dx": 0.9600858688354492,
+            "dy": 0.20526279509067535,
+            "dz": 0.2147735059261322,
+            "log_h_ratio": 0.10205931216478348,
+            "log_l_ratio": 0.11636041849851608,
+            "log_w_ratio": 0.1374654769897461,
+            "sin_dyaw": 0.5691196322441101
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.4217328429222107,
+            "dx": 1.3178116083145142,
+            "dy": 0.3362352252006531,
+            "dz": 0.3056108057498932,
+            "log_h_ratio": 0.13599945604801178,
+            "log_l_ratio": 0.15227320790290833,
+            "log_w_ratio": 0.20028378069400787,
+            "sin_dyaw": 0.7490695714950562
+          },
+          "feature_dim": 30,
+          "fit_rows": 10854,
+          "validation_rows": 140305
+        },
+        "P2": {
+          "alpha": 1.0,
+          "component_mae": {
+            "cos_dyaw": 0.3297100365161896,
+            "dx": 0.799278974533081,
+            "dy": 0.258815199136734,
+            "dz": 0.22500722110271454,
+            "log_h_ratio": 0.11287415772676468,
+            "log_l_ratio": 0.12815433740615845,
+            "log_w_ratio": 0.15722507238388062,
+            "sin_dyaw": 0.5782920122146606
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.4357304871082306,
+            "dx": 1.1318597793579102,
+            "dy": 0.39564603567123413,
+            "dz": 0.31336647272109985,
+            "log_h_ratio": 0.15257346630096436,
+            "log_l_ratio": 0.168850839138031,
+            "log_w_ratio": 0.2231132835149765,
+            "sin_dyaw": 0.7904013395309448
+          },
+          "feature_dim": 286,
+          "fit_rows": 10854,
+          "validation_rows": 140305
+        }
+      },
+      "RSSM": {
+        "P0": {
+          "alpha": 1.0,
+          "component_mae": {
+            "cos_dyaw": 0.3294857442378998,
+            "dx": 0.8347817063331604,
+            "dy": 0.20916152000427246,
+            "dz": 0.1958056539297104,
+            "log_h_ratio": 0.10047146677970886,
+            "log_l_ratio": 0.10808990895748138,
+            "log_w_ratio": 0.13598847389221191,
+            "sin_dyaw": 0.6388967037200928
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.4375689923763275,
+            "dx": 1.1813782453536987,
+            "dy": 0.3209168612957001,
+            "dz": 0.2767055928707123,
+            "log_h_ratio": 0.1321793794631958,
+            "log_l_ratio": 0.14031094312667847,
+            "log_w_ratio": 0.19421429932117462,
+            "sin_dyaw": 0.8603841662406921
+          },
+          "feature_dim": 30,
+          "fit_rows": 11527,
+          "validation_rows": 141364
+        },
+        "P1": {
+          "alpha": 100.0,
+          "component_mae": {
+            "cos_dyaw": 0.23682236671447754,
+            "dx": 0.8181803822517395,
+            "dy": 0.2553909122943878,
+            "dz": 0.19107654690742493,
+            "log_h_ratio": 0.11729419231414795,
+            "log_l_ratio": 0.10986924916505814,
+            "log_w_ratio": 0.13826322555541992,
+            "sin_dyaw": 0.6282743811607361
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.35447245836257935,
+            "dx": 1.1511648893356323,
+            "dy": 0.37345167994499207,
+            "dz": 0.2661135196685791,
+            "log_h_ratio": 0.15106984972953796,
+            "log_l_ratio": 0.14052750170230865,
+            "log_w_ratio": 0.1914243847131729,
+            "sin_dyaw": 0.8925656080245972
+          },
+          "feature_dim": 542,
+          "fit_rows": 11527,
+          "validation_rows": 141364
+        },
+        "P1_innovation": {
+          "alpha": 100.0,
+          "component_mae": {
+            "cos_dyaw": 0.24069200456142426,
+            "dx": 0.8187032341957092,
+            "dy": 0.2575017809867859,
+            "dz": 0.1936318725347519,
+            "log_h_ratio": 0.11756127327680588,
+            "log_l_ratio": 0.11188820749521255,
+            "log_w_ratio": 0.14040054380893707,
+            "sin_dyaw": 0.6250124573707581
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.35835665464401245,
+            "dx": 1.1571599245071411,
+            "dy": 0.3765157461166382,
+            "dz": 0.26954078674316406,
+            "log_h_ratio": 0.1595834344625473,
+            "log_l_ratio": 0.1433740109205246,
+            "log_w_ratio": 0.19635775685310364,
+            "sin_dyaw": 0.890911877155304
+          },
+          "feature_dim": 798,
+          "fit_rows": 11527,
+          "validation_rows": 141364
+        },
+        "P1_shift": {
+          "alpha": 100.0,
+          "component_mae": {
+            "cos_dyaw": 0.35962557792663574,
+            "dx": 0.8370980024337769,
+            "dy": 0.24933382868766785,
+            "dz": 0.20756486058235168,
+            "log_h_ratio": 0.11059308797121048,
+            "log_l_ratio": 0.11562914401292801,
+            "log_w_ratio": 0.15974397957324982,
+            "sin_dyaw": 0.6519730091094971
+          },
+          "component_rmse": {
+            "cos_dyaw": 0.4697743356227875,
+            "dx": 1.2313059568405151,
+            "dy": 0.35992515087127686,
+            "dz": 0.2898654341697693,
+            "log_h_ratio": 0.14243288338184357,
+            "log_l_ratio": 0.1523914933204651,
+            "log_w_ratio": 0.2234552651643753,
+            "sin_dyaw": 0.8787885308265686
+          },
+          "feature_dim": 542,
+          "fit_rows": 11527,
+          "validation_rows": 141364
+        }
+      }
+    },
+    "schema_version": 2,
+    "scope": "Candidate-local ridge probe; diagnostic only, not detector AP"
+  },
+  "artifacts": {
+    "analysis_replay": "/data/lurui/work_dirs/candidate_geometry_probe_seed0_20261103/result_replay_current.json",
+    "analysis_replay_log_sha256": "3e220773315e772889b511357a4ccb0b1736ddaf6c200b4d8af8fbbbdfab57d6",
+    "analysis_replay_markdown": "/data/lurui/work_dirs/candidate_geometry_probe_seed0_20261103/result_replay_current.md",
+    "analysis_replay_markdown_sha256": "95eb29666552a71cc07969894e643895489ceadbfc86ca585411501bd42e9a99",
+    "analysis_replay_sha256": "ff3e8bfb7f29b32b325b4c77180099b0e277f1a3d809b40261e3b43a0b192836",
+    "earlier_replay": "/data/lurui/work_dirs/candidate_geometry_probe_seed0_20261103/result_replay.json",
+    "earlier_replay_sha256": "ff3e8bfb7f29b32b325b4c77180099b0e277f1a3d809b40261e3b43a0b192836",
+    "first_result": "/data/lurui/work_dirs/candidate_geometry_probe_seed0_20261103/result.json",
+    "first_result_sha256": "147f8d36ab98575858bc640a7a9274f644bd5574d041456dcefca7d05201e30a",
+    "gru_train_rows": "/data/lurui/work_dirs/candidate_geometry_probe_gru_train_seed0_20261103/merged/rows.npz",
+    "gru_train_rows_sha256": "5722a8ec4009b1d4f3d28c2ea18c5ebfdf2a671f9e147c1a91d1230daaf20703",
+    "gru_val_rows": "/data/lurui/work_dirs/candidate_geometry_probe_gru_val_seed0_20261103/merged/rows.npz",
+    "gru_val_rows_sha256": "ffdefe57e1e84b30cb3b795fd7c951a56c522d0eaf344a86bacefc3ade9f1cfb",
+    "rssm_train_rows": "/data/lurui/work_dirs/candidate_geometry_probe_rssm_train_seed0_20261103/merged/rows.npz",
+    "rssm_train_rows_sha256": "3dd855041b44f35f1a4b920a29b8608abd10d3f1d04b1813eac378e040035283",
+    "rssm_val_rows": "/data/lurui/work_dirs/candidate_geometry_probe_rssm_val_seed0_20261103/merged/rows.npz",
+    "rssm_val_rows_sha256": "4d0fc881681d210c03405039a4ac69a20e04f34e8a6d7ff194801cab0f50d54c"
+  },
+  "code": {
+    "analyzer_sha256": "421f8b3e0d649e20cf6f427732c9c5ffd6714ff82c374050a677469c0f9dad96",
+    "collector_sha256": "194d39aea25239c73cbd3109972ce7c5c5ecb96f096259eeed31f2ef6430b91d",
+    "implementation_commit": "05756a9",
+    "merge_sha256": "f4bf765877c8d38bc7d016e91e3dbc3e967fffabcea317607ceaec693e8c05dd",
+    "test_path": "tests/test_candidate_geometry_probe.py",
+    "tests": "9 passed with PYTEST_DISABLE_PLUGIN_AUTOLOAD=1"
+  },
+  "collection": {
+    "gru_train": {
+      "arm": "GRU",
+      "candidate_rows": 65712,
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/epoch_24.pth",
+      "checkpoint_epoch": 24,
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "dataset_size": 5706,
+      "fit_frames": 1000,
+      "frames_with_candidates": 988,
+      "n_frames": 1000,
+      "parity_checks": 3,
+      "per_gt": 16,
+      "shards": [
+        {
+          "candidate_rows": 21878,
+          "gpu": "5",
+          "n_frames": 334,
+          "shard_index": 0
+        },
+        {
+          "candidate_rows": 21990,
+          "gpu": "6",
+          "n_frames": 333,
+          "shard_index": 1
+        },
+        {
+          "candidate_rows": 21844,
+          "gpu": "7",
+          "n_frames": 333,
+          "shard_index": 2
+        }
+      ],
+      "split": "train",
+      "state_digest": "17cece38db42f3e1c83bdacd4010a4288d7a65d93303453e6dba930080923d43",
+      "status": "complete"
+    },
+    "gru_val": {
+      "arm": "GRU",
+      "candidate_rows": 140305,
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/epoch_24.pth",
+      "checkpoint_epoch": 24,
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "dataset_size": 2040,
+      "fit_frames": 1000,
+      "frames_with_candidates": 2008,
+      "n_frames": 2040,
+      "parity_checks": 3,
+      "per_gt": 16,
+      "shards": [
+        {
+          "candidate_rows": 46811,
+          "gpu": "5",
+          "n_frames": 680,
+          "shard_index": 0
+        },
+        {
+          "candidate_rows": 46675,
+          "gpu": "6",
+          "n_frames": 680,
+          "shard_index": 1
+        },
+        {
+          "candidate_rows": 46819,
+          "gpu": "7",
+          "n_frames": 680,
+          "shard_index": 2
+        }
+      ],
+      "split": "val",
+      "state_digest": "17cece38db42f3e1c83bdacd4010a4288d7a65d93303453e6dba930080923d43",
+      "status": "complete"
+    },
+    "rssm_train": {
+      "arm": "RSSM",
+      "candidate_rows": 66542,
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+      "checkpoint_epoch": 24,
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "dataset_size": 5706,
+      "fit_frames": 1000,
+      "frames_with_candidates": 996,
+      "n_frames": 1000,
+      "parity_checks": 3,
+      "per_gt": 16,
+      "shards": [
+        {
+          "candidate_rows": 22230,
+          "gpu": "5",
+          "n_frames": 334,
+          "shard_index": 0
+        },
+        {
+          "candidate_rows": 22225,
+          "gpu": "6",
+          "n_frames": 333,
+          "shard_index": 1
+        },
+        {
+          "candidate_rows": 22087,
+          "gpu": "7",
+          "n_frames": 333,
+          "shard_index": 2
+        }
+      ],
+      "split": "train",
+      "state_digest": "a189c844bea02f7b24f10058085b70aceb5db08f10b876445d0115e4f62f4033",
+      "status": "complete"
+    },
+    "rssm_val": {
+      "arm": "RSSM",
+      "candidate_rows": 141364,
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+      "checkpoint_epoch": 24,
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "dataset_size": 2040,
+      "fit_frames": 1000,
+      "frames_with_candidates": 2020,
+      "n_frames": 2040,
+      "parity_checks": 3,
+      "per_gt": 16,
+      "shards": [
+        {
+          "candidate_rows": 47183,
+          "gpu": "5",
+          "n_frames": 680,
+          "shard_index": 0
+        },
+        {
+          "candidate_rows": 46951,
+          "gpu": "6",
+          "n_frames": 680,
+          "shard_index": 1
+        },
+        {
+          "candidate_rows": 47230,
+          "gpu": "7",
+          "n_frames": 680,
+          "shard_index": 2
+        }
+      ],
+      "split": "val",
+      "state_digest": "a189c844bea02f7b24f10058085b70aceb5db08f10b876445d0115e4f62f4033",
+      "status": "complete"
+    }
+  },
+  "conclusion": {
+    "boundary": "This does not prove RSSM state has no geometry information; it proves that the registered linear candidate-local consumer cannot convert it into safe threshold crossings.",
+    "decision": "Do not implement a zero-init geometry carrier and do not run seeds 1/2 for this probe. The detector remains unchanged.",
+    "failure": "The gain is not threshold-useful. Overall net crossings are -54541, Truck uplift is -0.005812, and on the near-threshold target subset P1 is worse than P0 by -0.012834 mean IoU and -170 crossings.",
+    "localization": "The uplift is concentrated near range (+0.087852), is slightly positive far (+0.000396), and reverses at mid range (-0.030533). It cannot support a global candidate-local residual carrier.",
+    "positive_signal": "RSSM h/z improves mean decoded IoU over P0 by +0.030013 and beats the spatially shifted-state control by +0.043305; this is not a pure capacity or random-state effect.",
+    "result": "GATE_FAIL / NO CARRIER"
+  },
+  "date_utc": "2026-11-03",
+  "experiment": "Candidate-local RSSM/GRU state geometry probe, corrected N3/BPTT0 seed0 ep24, held-out TJ4D val",
+  "gate": {
+    "P1_car_uplift_over_P0": 0.06861297260943819,
+    "P1_minus_P0_overall_moderate": 0.03001309887490136,
+    "P1_minus_shift_overall_moderate": 0.043304853285342976,
+    "P1_net_crossings": -54541,
+    "P1_truck_uplift_over_P0": -0.005812422601061462,
+    "P2_minus_P0_overall_moderate": -0.002298240537135343,
+    "incremental_ge_gr_uplift": true,
+    "passed": false
+  },
+  "gate_failures": [
+    "P1 produces negative net threshold crossings (-54541).",
+    "P1 Truck decoded-IoU uplift over P0 is negative (-0.005812)."
+  ],
+  "near_threshold_diagnostic": {
+    "P0": {
+      "count": 16155,
+      "mean_iou_after": 0.29828784239738243,
+      "mean_iou_before": 0.38519722972167825,
+      "mean_iou_delta": -0.0869093873242958,
+      "net_threshold_crossings": 2111,
+      "threshold_crossings": 2111,
+      "threshold_regressions": 0
+    },
+    "P1": {
+      "count": 16155,
+      "mean_iou_after": 0.2854541219856432,
+      "mean_iou_before": 0.38519722972167825,
+      "mean_iou_delta": -0.09974310773603512,
+      "net_threshold_crossings": 1941,
+      "threshold_crossings": 1941,
+      "threshold_regressions": 0
+    },
+    "P1_minus_P0_crossings": -170,
+    "P1_minus_P0_mean_iou_delta": -0.012833720411739316,
+    "definition": "raw IoU in [max(0.02, tau-0.10), tau), where tau is class-specific 0.25/0.50"
+  },
+  "preregistration": {
+    "path": "docs/candidate_geometry_probe_prereg_20261103.md",
+    "sha256": "432dc17e583e563058ac9060d33e5044a34a59dc5bec50a380faa719a4040bd3"
+  },
+  "primary_comparison": {
+    "P1_class_uplift_over_P0": {
+      "Car": 0.06861297260943819,
+      "Cyclist": -0.015328145434400559,
+      "Pedestrian": 0.008764964596361502,
+      "Truck": -0.005812422601061462,
+      "all": 0.03001309887490136
+    },
+    "P1_minus_P0_mean_decoded_iou": 0.03001309887490136,
+    "P1_minus_P2_GRU_increment": 0.032311339412036705,
+    "P1_minus_spatially_shifted_state": 0.043304853285342976,
+    "P1_net_threshold_crossings": -54541,
+    "P1_range_uplift_over_P0": {
+      "far": {
+        "P0_mean_iou_delta": -0.1461144496275759,
+        "P1_mean_iou_delta": -0.14571856994355403,
+        "count": 23344,
+        "mean_iou_delta_uplift": 0.0003958796840218548,
+        "net_threshold_crossings_uplift": 995
+      },
+      "mid": {
+        "P0_mean_iou_delta": -0.11802086579886661,
+        "P1_mean_iou_delta": -0.14855372806839034,
+        "count": 49360,
+        "mean_iou_delta_uplift": -0.03053286226952373,
+        "net_threshold_crossings_uplift": -3841
+      },
+      "near": {
+        "P0_mean_iou_delta": -0.26843122448178597,
+        "P1_mean_iou_delta": -0.1805793696833225,
+        "count": 63624,
+        "mean_iou_delta_uplift": 0.08785185479846347,
+        "net_threshold_crossings_uplift": 16204
+      }
+    },
+    "P1_threshold_crossings": 2781,
+    "P1_threshold_regressions": 57322,
+    "P2_minus_P0_mean_decoded_iou": -0.002298240537135343
+  },
+  "producers": {
+    "GRU": {
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/epoch_24.pth",
+      "checkpoint_sha256": "42b9a610fc4e992100969db188c6ba9338019bae31f8a101d7f5c6adf28f8ee7",
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+      "epoch": 24
+    },
+    "RSSM": {
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+      "checkpoint_sha256": "b7fdfae2f14db8f910a637be2211a081c8fb0898fa1a772761fea6b786628fed",
+      "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+      "epoch": 24
+    }
+  },
+  "schema_version": 1,
+  "scope": "Read-only ridge probe over raw candidates; no detector parameter update and no AP change."
+}

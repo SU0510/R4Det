@@ -33893,3 +33893,105 @@ Ped 的分数–几何排序也没有改善：same-class IoU>0.1 子集上 Spear
 **证据**：`docs/evidence/ped_quality_qonly_ep24_seed0_20261103.json`。包含 config、
 checkpoint/log/audit SHA256、逐轮曲线、81 项 AP、qoff 对照、候选覆盖、range、Spearman
 和运行时 receipt。
+
+
+---
+
+## 200. Candidate-level RSSM/GRU geometry probe：RSSM state 有信号但没有阈值可用性，GATE_FAIL / NO CARRIER（2026-11-03，只读）
+
+### 200.1 问题、协议与运行事实
+
+§198 只能证明部署 geometry readout 依赖 RSSM-fused BEV，不能回答 RSSM state 中是否
+存在可用于候选几何修正的信息。本轮按 `docs/candidate_geometry_probe_prereg_20261103.md`
+做一个不更新检测器的候选级 probe：
+
+- corrected N3/BPTT0/no2d/noIGDR seed0 ep24 RSSM 与 matched GRU 同 epoch 对照；
+- train 从 `TJ4D_infos_train.pkl` 以 deterministic uniform stride 取 1,000 帧，使用 val
+  pipeline，无随机增强；validation 为完整 2,040 帧；
+- 每个 GT 在同类 anchor、BEV 12 m / z 4 m 内按 decoded raw 3D IoU 取 top 16；
+- P0 = pre-temporal local BEV + candidate geometry；
+  P1 = P0 + RSSM `h/z`；P1_shift = 空间 roll 的 RSSM `h/z` 控制；
+  P2 = P0 + matched GRU previous raw BEV feature；
+- target 为 8-D residual，`StandardScaler + RidgeCV(alpha=0.1/1/10/100, 3-fold)`；
+- GPU5/6/7 各三 shard；每 split 三 shard 均有 wrapper output parity，首尾 model state
+  digest 不变。RSSM/GRU 的 producer checkpoint 分别为训练文档 §194 的 seed0 ep24。
+
+| arm / split | selected frames | frames with candidates | candidate rows | parity |
+|---|---:|---:|---:|---:|
+| RSSM train | 1,000 | 996 | 66,542 | 3 |
+| RSSM val | 2,040 | 2,020 | 141,364 | 3 |
+| GRU train | 1,000 | 988 | 65,712 | 3 |
+| GRU val | 2,040 | 2,008 | 140,305 | 3 |
+
+采用 `raw IoU ≥ 0.02` 的 validation 行后，RSSM 有 136,328 行、GRU 有 135,696 行。
+本实验是 inference-only；区间均值、全轮峰值、best saved 均 **not applicable**。
+
+### 200.2 主结果：P1 的均值增益存在，但不可部署
+
+held-out validation decoded IoU：
+
+| arm | probe | alpha | mean IoU | Δ vs 同 arm P0 | net crossings | Car Δ vs P0 | Truck Δ vs P0 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| RSSM | P0 | 1 | 0.326332 | 0 | −67,899 | — | — |
+| RSSM | P1 | 100 | **0.356345** | **+0.030013** | **−54,541** | **+0.068613** | **−0.005812** |
+| RSSM | P1_shift | 100 | 0.313040 | −0.013292 | −71,164 | −0.022997 | +0.012422 |
+| RSSM | P1_innovation | 100 | 0.354442 | +0.028110 | −55,098 | +0.031430 | +0.001047 |
+| GRU | P0 | 1 | 0.306371 | 0 | −68,398 | — | — |
+| GRU | P2 | 1 | 0.320905 | +0.014534 | −64,247 | +0.012919 | −0.000591 |
+
+P1 相对 P0 的增量：
+
+- overall `+0.030013`，过预注册 `+0.010` 均值门；
+- 相对 spatially shifted RSSM state `+0.043305`，说明不是任意高维状态都能解释；
+- 相对 GRU P2 的 incremental uplift 为 `+0.032311`（P2−P0 实为 `−0.002298`）；
+- Car `+0.068613` 为正；
+- **Truck `−0.005812`，失败**；
+- overall threshold crossings `2,781`，regressions `57,322`，**net `−54,541`，失败**。
+
+因此 gate 为 **FAIL**。P0/P1 的高维 ridge correction 连绝对 IoU 都显著下降：
+P0 把 mean IoU 从 `0.519359` 降到 `0.326332`，P1 仍降到 `0.356345`。虽然 P1 比 P0
+少损伤一些，但不能把这个相对增量包装成可部署几何修正。
+
+### 200.3 阈值目标与距离拆解
+
+预注册的 near-threshold 子集为 `tau−0.10 ≤ raw IoU < tau`，tau 为 Ped/Cyc 0.25、
+Car/Truck 0.50：
+
+| probe | count | mean IoU before | mean IoU after | Δ | crossings | regressions | net |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| RSSM P0 | 16,155 | 0.385197 | 0.298288 | −0.086909 | 2,111 | 0 | 2,111 |
+| RSSM P1 | 16,155 | 0.385197 | 0.285454 | **−0.099743** | 1,941 | 0 | 1,941 |
+
+P1 在真正需要跨阈值的目标子集上反而比 P0 差：mean IoU delta `−0.012834`，
+crossings `−170`。这不是“整体池被高 IoU 样本掩盖”的解释；目标域本身也没有收益。
+
+RSSM P1−P0 的距离拆解：
+
+| range | mean IoU uplift | net-crossing uplift |
+|---|---:|---:|
+| near 0–30 m | **+0.087852** | **+16,204** |
+| mid 30–50 m | **−0.030533** | **−3,841** |
+| far 50 m+ | +0.000396 | +995 |
+
+状态信号主要集中在 near，mid 反向，far 几乎为零；不能支持全局 candidate-local carrier。
+`P1_innovation` 相对 P1 没有增加均值收益，也不修复 Truck / net crossings。
+
+### 200.4 裁决、边界与下一步
+
+**GATE_FAIL / NO CARRIER。**
+
+- 不实现 zero-init candidate geometry carrier；
+- 不跑 producer seed1/2，因为 seed0 未过机制门；
+- 不扫 ridge alpha、per-GT、range、class weight、feature scaling 或新 probe 模型；
+- 不把 P1 的 `+0.0300` mean-IoU 信号写成 RSSM geometry 收益：该结果没有转化为
+  positive threshold crossings，且在 near-threshold 目标域比 P0 更差。
+
+机制边界是：**RSSM state 含有非噪声的空间信息**（显著强于 shifted state 和 GRU P2），
+但当前候选级线性 consumer 无法把它转换成安全、跨类别的阈值几何改善。因此关闭的是
+candidate-local geometry carrier，不是“RSSM 所有几何潜力”这一更大命题；后续若继续
+geometry 方向，必须直接预注册 matched retraining 或 object-centric target，而不能从
+本次 probe 直接接模块。
+
+**证据**：`docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json`。包含
+preregistration/source/checkpoint/rows/result SHA256、四份 merged collection report、
+完整 probe result、gate、near-threshold 与距离拆解。

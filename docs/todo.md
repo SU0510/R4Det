@@ -503,11 +503,14 @@
   Overall 3D AP `−17.6151`，81 项 `3正/78负`。部署 geometry 依赖 RSSM fused BEV；
   但 pre-RSSM 对已训练 conv_reg 属 OOD，不能据此判断 residual 在训练期是否有害。
   证据 `docs/evidence/regression_only_rssm_counterfactual_ep24_seed0_20261103.json`。
-- [ ] **下一项：candidate-level RSSM/GRU geometry probe（待执行）**：对 raw candidates
-  保存 local feature、RSSM `h/z`、innovation 与 GT residual，只读比较 `f_i`、
-  `f_i+RSSM h/z`、`f_i+matched GRU state` 的 residual RMSE、decoded IoU 和
-  `IoU≥0.25/0.5` crossing。只有 state conditioning 改善 decoded geometry，才预注册
-  zero-init、仅 bbox regression 的 candidate-local carrier；不得先上 global residual 或长训。
+- [x] **candidate-level RSSM/GRU geometry probe 完成：GATE_FAIL / NO CARRIER（2026-11-03，§200）**：
+  corrected N3/BPTT0 seed0 ep24、1,000 train + 2,040 val 帧，GPU5/6/7 三 shard 均完成
+  parity/state 门。RSSM P1−P0 decoded IoU `+0.030013`，且比 shifted state
+  `+0.043305`、比 GRU P2 `+0.032311`，说明 state 有非噪声信号；但 Truck uplift
+  `−0.005812`、overall net crossings `−54,541`，near-threshold 子集 P1 还比 P0
+  mean IoU `−0.012834`、crossings `−170`，机制门失败。不实现 zero-init carrier，
+  不跑 seed1/2，不扫 ridge alpha/range/class weight。证据
+  `docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json`。
 - [x] **RSSM candidate-quality 预注册与三 producer 启动（2026-10-31，§181）**：
   `docs/rssm_quality_readout_prereg_20261031.md` 已在开跑前冻结；源码 `e8849c9`，
   GPU5/6/7 三 run 已进入 ep1，runtime receipt 为 `running / anomaly off`。首轮曾因
