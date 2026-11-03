@@ -154,7 +154,7 @@ Q-only ep24 三 producer 复验已完成并判 **GO**：Overall 3D Δ
 - §135–136：BalancedPredictive v2、MCI-Pred 24e。
 - §137：Car/Truck 类条件候选审计（类切换 oracle 上限 +0.0526，停止该线）。
 
-### 阶段八：修复定稿与 Q/预测/几何三线（§138–168）
+### 阶段八：修复定稿与 Q/预测/几何三线（§138–194）
 - §138–141：dense-head 契约探针、G 实现与 smoke、legacy Box3D 复算撤回尺寸交换、native lattice 门禁。
 - §142–144：matched C0/G 4e（G −1.98）、post-fix 回放、low-lr C0 校准 PASS。
 - §145–146：N3 BPTT1 pre-fix 24e（exploratory）、post-fix 1e 门控。
@@ -173,6 +173,8 @@ Q-only ep24 三 producer 复验已完成并判 **GO**：Overall 3D Δ
 - §167：CPU 逐 GT 判别 + seed 噪声地板。损伤落在 0.25 带的**边际候选池**（`geoOnly 148/205`、`scoreOnly 2`、top-k=5 时 `−71 TP`），否掉"置信度路径"与"Cyclist 自身 IoU 梯度"；run 间 `sd(Overall, ep12–16) ≈ 1.3` 使 A 簇主指标差值全部在 1σ 内 ⇒ **路线 1 与 hinge 不启动**，改跑 seed1 校准（预注册 `docs/n3_seed_replicate_prereg_20261027.md`）。
 - §168：seed1 校准结算（`−0.4741/−2.6080`，均低于预注册阈值，A 簇判读保留）；C3 ep16 高度误差确实下降但 Cyclist near→miss；A6a ep14 Car 机制门 FAIL；seed2 三 seed 基线已起跑。
 - §169：PPR 12e ep4 中间探针：`next_frame/frame2` raw RMSE 比 `1.1233`、win `0.3988`，虽较 MO-1 ep4 的 `1.949` 明显改善，仍输 `posterior_now`；ep4 非正式门，等 ep8 并同步做尺度归因。
+- §170–194：预测支线筛查（PPR/MO-1/DP-0）、WM-0/1/2 机制实验，以及 matched GRU 三 seed 最终结算。
+
 
 ---
 
@@ -33175,9 +33177,9 @@ prediction 能力真实存在且持续增强**；但同一 run 的检测 AP 没�
 等待 ep12 的自动 queue 也已终止，不产生自动 follow-up。
 
 
-## 194. 阶段 1 matched GRU 三 seed 主窗口中期结算：RSSM−GRU −0.1298，UNRESOLVED（2026-11-03，只读）
+## 194. 阶段 1 matched GRU 三 seed 最终结算：RSSM−GRU −0.1298，UNRESOLVED（2026-11-03，只读）
 
-取证时间：`2026-11-03T02:19:49.236579+00:00`。本节直接解析原始 JSON logs 与 rank receipts，不训练、不推理、不修改网络。预注册为 `docs/n3_gru_matched_3seed_prereg_20261101.md`。**三 seed ep12–16 主窗口已全部齐备，但 seed2 尚未满足完整 24e 收尾门；以下是中期分析，不是训练完成宣告。**
+中期取证时间：`2026-11-03T02:19:49.236579+00:00`；最终收尾核验时间：`2026-11-03T02:50:36Z`。本节直接解析原始 JSON logs 与 rank receipts，不训练、不推理、不修改网络。预注册为 `docs/n3_gru_matched_3seed_prereg_20261101.md`。**三 seed 均已 24/24 val 完成、epoch24 checkpoint 存在且 3 rank completed/exit0/anomaly off；主窗口裁决不变。**
 
 ### 194.1 协议、运行事实与口径
 
@@ -33190,7 +33192,7 @@ prediction 能力真实存在且持续增强**；但同一 run 的检测 AP 没�
 |---:|---:|---:|---:|---|---|---|
 | 0 | 38.5453 | 36.6954 | +1.8499 | 24/24; completed/exit0 ×3 | 42.1409@ep9 | 39.0101@ep9; full 24-epoch peak |
 | 1 | 38.0713 | 38.2682 | -0.1969 | 24/24; completed/exit0 ×3 | 40.0658@ep9 | 40.9025@ep8; full 24-epoch peak |
-| 2 | 36.9616 | 39.0040 | -2.0423 | 22/24; running; {'mode': 'train', 'epoch': 23, 'iter': 1650} | 39.3082@ep7 | 41.5683@ep7; provisional through ep22; not full-run peak |
+| 2 | 36.9616 | 39.0040 | -2.0423 | 24/24; completed/exit0 ×3 | 39.3082@ep7 | 41.5683@ep7; full 24-epoch peak |
 
 RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值 `-0.1298`，sample std `1.9470`，df=2 的 95% t 区间 `[-4.9664, 4.7069]`；`1正/2负`。区间依赖 seed 差值分布假设，n=3 很弱；不能将五个 epoch 当五个重复。
 
@@ -33206,7 +33208,7 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 | Pedestrian_3D_moderate_loose | 27.9613 | 27.1874 | +0.7739 | PASS |
 | Cyclist_3D_moderate_loose | 44.0459 | 45.0865 | -1.0406 | FAIL |
 
-敏感性窗口 ep12–18：三 seed 配对均值 `-0.1944`；该窗口不能替代主端点。ep18–24 的 seed2 尚不完整，不拼成完整三 seed 末段比较。
+敏感性窗口 ep12–18：三 seed 配对均值 `-0.1944`。完整 ep18–24 已可结算，三 seed 配对均值 `-1.0892`（sample std `2.6986`；逐 seed `+1.9916/-2.2252/-3.0340`），与主窗口同向但尾部 seed 波动更大。两个辅助窗口均不能替代主端点。
 
 冻结裁决 **UNRESOLVED**：RSSM 未达 +0.30 且仅 1/3 正；Truck 与 Cyclist 保护门失败；GRU 也未达平均优势 ≥0.30 的正式 favored 门；95% CI 远未落入 ±0.30 等效区间。不能写成“RSSM 已无效”“GRU 已显著更好”或“二者等效”。工程上不升级 RSSM、不扩模块，研究上保留明确的机制未决。
 
@@ -33385,14 +33387,16 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 | 20 | 37.7635 | 44.0244 | 46.4601 | 56.6068 | 28.2886 | 25.3431 | 40.8153 |
 | 21 | 37.2988 | 43.7020 | 46.4601 | 55.7153 | 27.6351 | 25.1188 | 40.7262 |
 | 22 | 37.3761 | 42.8633 | 46.1150 | 56.1890 | 28.1261 | 25.7979 | 39.3916 |
+| 23 | 37.2295 | 43.0556 | 45.8311 | 55.8351 | 26.9907 | 26.0619 | 40.0303 |
+| 24 | 36.8303 | 43.1648 | 46.1320 | 55.2867 | 26.5026 | 25.5500 | 39.9820 |
 
 ### 194.4 机制归因与下一步边界
 
 1. 阶段0历史反事实 current-only −10.2382、history-shuffle −3.4067、reverse-history −1.4269，证明训练好的 RSSM 依赖历史内容/顺序；不是相对重新训练 current-only 的净收益，更不是相对 GRU 的收益。阶段1现在显示完整 RSSM 的优势不能跨 seed 稳定复现。
 2. 阶段0 Q-only 三 producer 的 raw geometry 差值逐位为0，Overall +0.6630 属于独立的选择收益。新增 raw→top-k exclusive loss 的三 producer 均值：Cyclist +163.33、Ped +54；Car −91。retained-post GT 净变化 Car +231、Truck +20.33、Cyclist −158.33、Ped −49。这是 good-candidate retention 的类别竞争证据，不是官方一对一 TP/AP 的可加分解。
 3. 阶段0的行政 CLOSED 不代表最强模型提出的所有 mediation 实验均已完成。RSSM/GRU 两架构间的固定候选身份几何/排序/截断 replay、独立阶段 intervention AP 仍缺；不能把旧 post-NMS geometry-only 的72%直接解释成 raw geometry-only。
-4. 先让 GRU seed2 正常完成，核验24e/三rank/预训练与源码指纹，最终结算不改预注册窗口。接着优先对 RSSM/GRU 相同固定 epoch 做同一历史电池和候选级 staged recall/replay，查明 seed0 的 RSSM 收益与 seed2 的 GRU 收益发生在哪一级。
+4. GRU seed2 已于 `2026-11-03T02:50:36Z` 正常完成 24e：24/24 val、`epoch_24.pth` 与 `latest.pth -> epoch_24.pth` 存在，3 rank completed/exit0/anomaly off；manifest 记录 seed 2、GPU 5/6/7、2040 val frames、source commit `b403963...`。最终结算不改预注册窗口；接着优先对 RSSM/GRU 相同固定 epoch 做同一历史电池和候选级 staged recall/replay，查明 seed0 的 RSSM 收益与 seed2 的 GRU 收益发生在哪一级。
 5. 若论文仍要回答 RSSM-specific 机制，仅允许预注册的一次同结构 deterministic-latent 控制，不自动扩随机 consumer。移除 sampling 与KL两者的组合只识别机制包；要声称分别归因，必须另设单变量消融。
 6. WM-2 是独立 N4/BPTT1/12e 配方、检测输出恒等的辅助预测线，不能当本阶段 RSSM-GRU 的正证据。本次主窗口取证后，工作区新增了 ep8 既有 checkpoint 的只读报告：ep4/ep8 own-latent prediction 均 PASS，calibrated RMSE ratio 为 0.3627/0.5568；§193 已记录训练提前停止、ep12 不可用，不再建议等待或补跑 ep12。实现 `me_rssm/compact_action_rssm.py:440` 在训练与推理都直接使用 `z_t=mu_q`，所以该信号是确定性 latent dynamics 的正证据，不是随机采样价值的证据。预测器与 latent target 共同学习，仍需 history/action 对照与固定检测语义目标上的任务信息验证。由于该分支未接检测、world loss 对 backbone detach，AP 未提升本身不能否定预测信息；反之 latent prediction PASS 也不能证明 AP 有增益。停止该 carrier 不等于这条机制已被否定，不自动授权新 consumer。
 
-证据：`docs/evidence/phase1_gru_three_seed_interim_20261103.json`。本节为实际只读日志分析的记录；后续训练收尾应追加最终状态，不覆写本次取证事实。
+证据：`docs/evidence/phase1_gru_three_seed_final_20261103.json`（compact final settlement，含 24/24 val、rank receipts、日志哈希与三 seed 配对窗口）与 `docs/evidence/phase1_gru_three_seed_interim_20261103.json`（完整逐 epoch 曲线至 ep22 的中期快照）。本节保留中期取证事实，并追加 seed2 的 24e 最终收尾状态。

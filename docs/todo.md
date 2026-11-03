@@ -34,14 +34,16 @@
 
 ## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
 
-- **GPU5/6/7：阶段1 matched GRU 三 seed 主窗口已齐，中期裁决 UNRESOLVED（2026-11-03）**：
-  直接复核原始 logs/receipts，GRU seed0/1 已24e完成，seed2取证时val到ep22、正在ep23；
-  不将主窗口齐备误写为训练全部结束。ep12–16 RSSM−GRU 为
+- **GPU5/6/7：阶段1 matched GRU 三 seed 最终结算 UNRESOLVED（2026-11-03）**：
+  直接复核原始 logs/receipts，RSSM/GRU 三 run 均 24/24 val 完成，epoch24 checkpoint 存在，
+  3 rank completed/exit0/anomaly off。ep12–16 RSSM−GRU 为
   `+1.8499/−0.1969/−2.0423`，均值 `−0.1298`、sample std `1.9470`，
-  df=2 95% t CI `[−4.9664,+4.7069]`，`1正/2负`；ep12–18为 `−0.1944`。
+  df=2 95% t CI `[−4.9664,+4.7069]`，`1正/2负`；ep12–18为 `−0.1944`；
+  完整ep18–24为 `−1.0892`（std `2.6986`）。
   Truck `−0.3658`、Cyc loose `−1.0406` 击穿保护门。RSSM未过优势门、GRU未达正式favored门，
-  CI也不支持±0.30等效。**不新增模块；等待seed2完整24e/receipts结算，优先匹配候选/历史replay。**
-  证据 `docs/evidence/phase1_gru_three_seed_interim_20261103.json`，完整逐轮/逐类记录§194。
+  CI也不支持±0.30等效。**阶段1训练收尾完成，不新增模块；优先匹配候选/历史replay。**
+  证据 `docs/evidence/phase1_gru_three_seed_final_20261103.json`（最终收尾）与
+  `docs/evidence/phase1_gru_three_seed_interim_20261103.json`（完整曲线至ep22），记录§194。
   同结构deterministic-latent机制对照仍未完成；Q-only收益继续独立记账。
 
 - **GPU5/6/7：阶段 0 收尾完成（只读，无训练/无网络改动）**：Q-only pre-NMS
@@ -50,10 +52,10 @@
   Q-only Overall 3D Δ `+0.5933/+0.4698/+0.9258`（均值 `+0.6630`）只经 candidate selection、
   NMS 与 `max_num`，不是 raw geometry 增益。corrected N3 历史电池三 seed：current-only
   Overall 3D Δ 均值 `−10.2382`、history-shuffle `−3.4067`、reverse-time `−1.4269`，
-  identity 三 seed bit-exact，故 recurrent history 仍被使用；但 corrected matched GRU 仍缺失，
-  **RSSM-specific value 维持 UNRESOLVED**。阶段 0 关闭，不添加新模块；下一步只补 matched
-  GRU/deterministic-latent。证据 `docs/evidence/phase0_stage0_completion_20261101.json`，
-  记录 §190。
+  identity 三 seed bit-exact，故 recurrent history 仍被使用；截至 2026-11-01 当时 corrected
+  matched GRU 仍缺失，**RSSM-specific value 当时维持 UNRESOLVED**。阶段 0 关闭，不添加新模块；
+  随后由阶段 1 matched GRU 三 seed 补足，deterministic-latent 仍未完成。证据
+  `docs/evidence/phase0_stage0_completion_20261101.json`，记录 §190。
 
 - **GPU4：旧 PPR 12e 已完成，ep8/ep12 机制门均为负（2026-10-28）**：
   `next_frame/frame2` raw specific RMSE ratio `1.12330`（95% CI `[1.10850, 1.12361, 1.14168]`），
