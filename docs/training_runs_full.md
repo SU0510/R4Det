@@ -33932,21 +33932,30 @@ held-out validation decoded IoU：
 
 | arm | probe | alpha | mean IoU | Δ vs 同 arm P0 | net crossings | Car Δ vs P0 | Truck Δ vs P0 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| RSSM | P0 | 1 | 0.326332 | 0 | −67,899 | — | — |
-| RSSM | P1 | 100 | **0.356345** | **+0.030013** | **−54,541** | **+0.068613** | **−0.005812** |
-| RSSM | P1_shift | 100 | 0.313040 | −0.013292 | −71,164 | −0.022997 | +0.012422 |
-| RSSM | P1_innovation | 100 | 0.354442 | +0.028110 | −55,098 | +0.031430 | +0.001047 |
-| GRU | P0 | 1 | 0.306371 | 0 | −68,398 | — | — |
-| GRU | P2 | 1 | 0.320905 | +0.014534 | −64,247 | +0.012919 | −0.000591 |
+| RSSM | P0 | 1 | 0.326332 | 0 | −67,899 | +0.000000 | +0.000000 |
+| RSSM | P1 | 100 | **0.356345** | **+0.030013** | **−54,540** | **+0.068613** | **−0.005812** |
+| RSSM | P1_shift | 100 | 0.313040 | −0.013292 | −71,165 | −0.028819 | −0.035952 |
+| RSSM | P1_innovation | 100 | 0.354442 | +0.028110 | −55,098 | +0.067009 | −0.005924 |
+| GRU | P0 | 1 | 0.306371 | 0 | −68,398 | +0.000000 | +0.000000 |
+| GRU | P2 | 1 | 0.320905 | +0.014534 | −64,247 | +0.011591 | −0.010754 |
 
 P1 相对 P0 的增量：
 
 - overall `+0.030013`，过预注册 `+0.010` 均值门；
 - 相对 spatially shifted RSSM state `+0.043305`，说明不是任意高维状态都能解释；
-- 相对 GRU P2 的 incremental uplift 为 `+0.032311`（P2−P0 实为 `−0.002298`）；
+- 相对 GRU P2 的 incremental uplift 为 `+0.015479`（P2 相对自己的 GRU P0 为 `+0.014534`，
+  不是相对 RSSM P0）；
 - Car `+0.068613` 为正；
 - **Truck `−0.005812`，失败**；
-- overall threshold crossings `2,781`，regressions `57,322`，**net `−54,541`，失败**。
+- overall threshold crossings `2,781`，regressions `57,321`，**net `−54,540`，失败**。
+
+最终 gate 的五项中，第 1/2/5 项通过；第 3 项的 Truck 与第 4 项的 net crossings
+失败。P1 的 state 条件化不是随机噪声（P1 明显优于 shifted state，也优于 GRU P2），
+但它没有变成可部署的安全阈值增益。
+
+对同一 canonical result 做了独立 replay：`result.json` 与 `result_verify.json` 逐字节相同，
+所有数值漂移为 0，说明本轮 `−54,540` 不是单次浮点偶然值（早期旧实现曾出现过一个候选
+翻转的 replay，不纳入本结果；当前固定实现已消除该差异）。
 
 因此 gate 为 **FAIL**。P0/P1 的高维 ridge correction 连绝对 IoU 都显著下降：
 P0 把 mean IoU 从 `0.519359` 降到 `0.326332`，P1 仍降到 `0.356345`。虽然 P1 比 P0
@@ -33994,4 +34003,5 @@ geometry 方向，必须直接预注册 matched retraining 或 object-centric ta
 
 **证据**：`docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json`。包含
 preregistration/source/checkpoint/rows/result SHA256、四份 merged collection report、
-完整 probe result、gate、near-threshold 与距离拆解。
+完整 probe result、gate、near-threshold 与距离拆解、两次 canonical analysis replay
+以及 oracle-candidate/单 seed/非 AP 的方法边界。分析修复提交 `0fd669c`。

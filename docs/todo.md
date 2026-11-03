@@ -506,10 +506,11 @@
 - [x] **candidate-level RSSM/GRU geometry probe 完成：GATE_FAIL / NO CARRIER（2026-11-03，§200）**：
   corrected N3/BPTT0 seed0 ep24、1,000 train + 2,040 val 帧，GPU5/6/7 三 shard 均完成
   parity/state 门。RSSM P1−P0 decoded IoU `+0.030013`，且比 shifted state
-  `+0.043305`、比 GRU P2 `+0.032311`，说明 state 有非噪声信号；但 Truck uplift
-  `−0.005812`、overall net crossings `−54,541`，near-threshold 子集 P1 还比 P0
-  mean IoU `−0.012834`、crossings `−170`，机制门失败。不实现 zero-init carrier，
-  不跑 seed1/2，不扫 ridge alpha/range/class weight。证据
+  `+0.043305`、比 GRU P2 `+0.015479`（P2 相对自己的 GRU P0 为 `+0.014534`），
+  说明 state 有非噪声信号；但 Truck uplift `−0.005812`、overall net crossings
+  `−54,540`，near-threshold 子集 P1 还比 P0 mean IoU `−0.012834`、crossings
+  `−170`，机制门失败。不实现 zero-init carrier，不跑 seed1/2，不扫 ridge
+  alpha/range/class weight。证据
   `docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json`。
 - [x] **RSSM candidate-quality 预注册与三 producer 启动（2026-10-31，§181）**：
   `docs/rssm_quality_readout_prereg_20261031.md` 已在开跑前冻结；源码 `e8849c9`，
