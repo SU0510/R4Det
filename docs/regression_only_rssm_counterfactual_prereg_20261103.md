@@ -58,3 +58,19 @@ RSSM `h/z`, and local feature plus matched GRU state. A carrier is justified
 only if the state-conditioned probe improves decoded IoU and threshold crossing.
 
 Implementation source: `a2a9b637a2233bbfff8c0a557e772575c38bd23e`.
+
+## Post-execution amendment (2026-11-03)
+
+The original decision rule above is retained for auditability, but its causal
+claim is invalid as written. The deployed `conv_reg` and `conv_dir_cls` were
+trained only on RSSM-fused BEV. Routing pre-RSSM BEV at inference is a
+train/inference distribution shift, so a no-recovery result cannot reject the
+pollution hypothesis. The valid conclusion is:
+
+> **DEPENDENCE_CONFIRMED / POLLUTION_UNRESOLVED**
+
+This experiment can establish that deployed geometry depends on the fused
+representation. It cannot establish whether training geometry directly on the
+pre-RSSM representation would be better or worse. The next step remains the
+candidate-level geometry probe; no geometry carrier follows from this result
+alone.

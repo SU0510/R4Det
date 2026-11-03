@@ -33667,7 +33667,12 @@ GRU+Q deployment gate：
    全轮峰值 **not applicable**；best saved **not applicable**。正文 `+0.2074` 是固定 ep4
    三 producer 的 Q-on−off 均值，不是 ep12–16 区间均值，也不是训练峰值。
 
-## 198. Regression-only RSSM counterfactual：污染假设被否决，geometry readout 强依赖 RSSM（2026-11-03，只读）
+## 198. Regression-only RSSM counterfactual：确认 readout 依赖，污染假设仍 UNRESOLVED（2026-11-03，只读）
+
+> **方法学修订（2026-11-03）**：本节首次记录的裁决 `HYPOTHESIS_REJECTED` 过强。
+> 同一已训练 checkpoint 上把 `conv_reg/conv_dir_cls` 切到 pre-RSSM 输入，属于
+> train/inference mismatch；它可以测部署依赖，不能做训练期因果消融。当前有效裁决为
+> **DEPENDENCE_CONFIRMED / POLLUTION_UNRESOLVED**。§113.7 对 OCGR 已确立同一原则。
 
 ### 198.1 问题、协议与实现
 
@@ -33677,7 +33682,7 @@ GRU+Q deployment gate：
 2. RSSM 状态没有提供可用的候选级几何信息；
 3. 已部署的 geometry readout 本身依赖 RSSM fused representation。
 
-本轮只做第一个决定性只读实验。固定 corrected N3/BPTT0/no2d/noIGDR RSSM
+本轮只做第一优先级的 train/inference sensitivity 实验。固定 corrected N3/BPTT0/no2d/noIGDR RSSM
 producer seed0、ep24 checkpoint 和完整 2040 帧 val：
 
 - **A/reference**：RSSM-fused BEV 同时驱动分类、IoU quality、bbox regression 和
@@ -33712,8 +33717,9 @@ raw 分项（reference → counterfactual，Δpp）：
 
 距离段 raw：near `93.5881% → 79.1300%`（`−14.4581 pp`）、mid
 `86.3298% → 78.5228%`（`−7.8069 pp`）、far `66.2709% → 24.7167%`
-（`−41.5542 pp`）。如果 RSSM residual 只是在污染干净 geometry 特征，
-关闭后应恢复；实际是 raw Car/Truck 与 mid-range 同时大幅恶化。
+（`−41.5542 pp`）。如果 fused residual 只是一个可移除的独立加项，关闭后可能恢复；
+但实际 raw Car/Truck 与 mid-range 同时大幅恶化，首先说明已训练 geometry readout 对
+fused BEV 强依赖，也符合 pre-RSSM 输入 OOD，不能单独归因于 residual 有害。
 
 ### 198.3 Official-style TP、AP 与几何分量
 
@@ -33755,20 +33761,22 @@ raw best-candidate geometry MAE 变化（counterfactual−reference；负值才�
 
 ### 198.4 裁决、边界与下一步
 
-**HYPOTHESIS_REJECTED。** “RSSM fused residual 正在污染 geometry readout”不成立。
-当前 checkpoint 的 deployed `conv_reg/conv_dir_cls` 强依赖 RSSM-fused BEV；
-把 geometry 切回 pre-RSSM 会使 raw coverage、official TP 与 AP 全面崩塌。
+**DEPENDENCE_CONFIRMED / POLLUTION_UNRESOLVED。** 当前 checkpoint 的 deployed
+`conv_reg/conv_dir_cls` 强依赖 RSSM-fused BEV；把 geometry 切回 pre-RSSM 会使 raw
+coverage、official TP 与 AP 全面崩塌。但这一崩塌同时包含 OOD 效应，不能据此判定
+RSSM residual 在训练期是有害还是有益，也不能否决污染假设。
 
 本轮**不能**推出：
 
 - RSSM latent 没有几何信息；
 - matched retraining 的 pre-RSSM geometry 仍然无效；
 - RSSM 是 RSSM−GRU raw 缺口的根因；
+- 污染假设已经被否决；
 - 已可直接实现 candidate geometry carrier。
 
 原因是当前 regression/direction 权重只见过 fused BEV，pre-RSSM 输入属于明确 OOD
-counterfactual。该实验回答的是“已部署 geometry 是否依赖 RSSM”，不是“重新训练后
-两路谁更好”。
+counterfactual。该实验回答的是“已部署 geometry 是否依赖 RSSM”，不是“训练时 residual
+是否污染”“重新训练后两路谁更好”。结论强度仅限 **inference-time dependence**。
 
 下一步按预注册转向 **candidate-level geometry probe**：对 raw candidate 保存 local
 feature、RSSM `h/z`、innovation 与 GT residual；比较 `f_i`、`f_i+RSSM h/z`、

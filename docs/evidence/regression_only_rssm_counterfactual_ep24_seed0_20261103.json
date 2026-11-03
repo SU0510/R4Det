@@ -1,4 +1,5 @@
 {
+  "amended_at_utc": "2026-11-03T12:56:41.029018+00:00",
   "artifacts": {
     "baseline_config": {
       "bytes": 33485,
@@ -51,6 +52,7 @@
       "sha256": "96f416ba5612da90dd2252c354cba0a878b69c5e38f474e5c49b7280660d36a0"
     }
   },
+  "causal_interpretation": false,
   "coverage_and_geometry": {
     "groups": {
       "Car": {
@@ -1468,6 +1470,7 @@
   "experiment": "Regression-only RSSM counterfactual at fixed ep24 producer seed0",
   "implementation_commit": "a2a9b637a2233bbfff8c0a557e772575c38bd23e",
   "implementation_tree": "cdab645520301905849aac70bb7630c2d4074646",
+  "methodological_status": "TRAIN_INFERENCE_SENSITIVITY_ONLY",
   "official_ap": {
     "delta_distribution_81_keys": {
       "count": 3,
@@ -1734,15 +1737,17 @@
   "sign": "counterfactual minus RSSM reference; negative means the pre-RSSM regression source is worse",
   "verdict": {
     "hypothesis": "The global RSSM feature residual is polluting the deployed geometry readout.",
-    "next_action": "Do candidate-level geometry probes (local feature, local feature plus RSSM h/z, and matched GRU state) before implementing or training a geometry carrier.",
+    "next_action": "Run candidate-level geometry probes on train and held-out validation data (local feature; local feature plus RSSM h/z; local feature plus matched GRU state) before implementing or training a geometry carrier.",
     "not_supported": [
+      "the pollution hypothesis is rejected",
       "RSSM latent contains no usable geometry information",
       "pre-RSSM geometry would remain bad after matched retraining",
       "RSSM is the cause of the RSSM-minus-GRU deficit",
-      "a candidate geometry carrier is already justified without a latent probe"
+      "a candidate geometry carrier is justified without a latent probe"
     ],
-    "result": "Turning RSSM off for bbox/direction does not recover geometry; it causes a large collapse in raw coverage, matched TP and AP.",
-    "status": "HYPOTHESIS_REJECTED",
-    "supported_conclusion": "The deployed geometry readout strongly depends on RSSM-fused BEV. The RSSM-versus-GRU raw-geometry deficit is not explained by an RSSM residual that merely contaminates an otherwise clean geometry path."
+    "reason": "conv_reg and conv_dir_cls were trained only on fused BEV. Their pre-RSSM inputs are off-distribution, so the counterfactual cannot separate residual harm from train/inference mismatch.",
+    "result": "Routing bbox/direction to pre-RSSM BEV causes a large collapse in raw coverage, matched TP and AP. This establishes strong inference-time dependence on the fused representation, but does not isolate whether the residual helps or hurts geometry during training.",
+    "status": "DEPENDENCE_CONFIRMED_POLLUTION_UNRESOLVED",
+    "supported_conclusion": "The deployed geometry readout strongly depends on RSSM-fused BEV. A same-checkpoint branch switch is a sensitivity test, not a causal training-time ablation."
   }
 }
