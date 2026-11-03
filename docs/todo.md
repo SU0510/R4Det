@@ -41,12 +41,6 @@
   per-cell/per-Ped-anchor top-6 的 `95.97%`。结论：不能靠小候选缓存离线重排，必须在正常 forward
   中给全部 raw anchors 打 quality。证据 `docs/evidence/ped_candidate_rerank_stage_a_20261103.json`，
   预注册 `docs/ped_candidate_rerank_prereg_20261103.md`，记录 §196。
-- **GPU4：Ped-only frozen quality head 4e 已启动（2026-11-03，运行中）**：
-  唯一变量为 `iou_score_classes=[0]`，只训练 `pts_bbox_head.conv_iou`；producer/seed/data/optimizer/
-  4e schedule 与已验证 Q-only 配方一致。启动 manifest 与训练 log 在
-  `/data/lurui/work_dirs/ped_quality_qonly_ep24_seed0_20261103/`；预注册
-  `docs/ped_quality_qonly_prereg_20261103.md`。尚无完整 epoch/AP，不能提前下结论。
-
 - **GPU5/6/7：Phase-1 winner/loser 候选 mediation 已完成，主损失定位到 raw 几何（2026-11-03，只读）**：
   六个 ep24 checkpoint 均完成 2040/2040 staged recall、official-style one-to-one match 与
   RSSM/GRU 同五臂历史 battery；部署输出 parity、identity bit-exact 与首尾 model state 门 PASS。
@@ -818,6 +812,14 @@
 
 ## 已完成
 
+- [x] **2026-11-03：Ped-only frozen quality head 4e FAIL / NOT RETAINED（§199）**：
+  仅将 `iou_score_classes` 从 `[2,3]` 改为 `[0]`，frozen producer 上只训练 `conv_iou`，
+  GPU4 4/4 epoch 完成。固定 ep4 Overall 3D `37.4709` vs qoff `37.7956`（`−0.3247`）；
+  Ped 3D strict `0.0810` vs `0.0985`（`−0.0175`）、loose `23.7874` vs `25.1331`
+  （`−1.3457`）。全 2040 帧候选审计中 Ped baseline coverage `54.1625%` vs qoff
+  `54.3631%`（`−0.2006 pp`），score–IoU Spearman `0.3702` vs `0.3913`；机制门和 AP 门
+  同时失败。预注册关闭该路线，不扫融合指数、类别权重、epoch 或 seed。证据
+  `docs/evidence/ped_quality_qonly_ep24_seed0_20261103.json`。
 - [x] **2026-10-31：Q-only ep24 三 producer 复验 GO（§179）**：Overall 3D moderate Δ
   `+0.5933/+0.4698/+0.9258`，均值 `+0.6630`、3/3 正；Overall BEV 均值 `+0.5734`、
   3/3 正。Truck strict 均值为 `+2.3912`，Car `+0.4804`（seed1 `−0.4564`）；

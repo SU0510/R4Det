@@ -33790,3 +33790,106 @@ candidate-local carrier。
 **证据**：`docs/evidence/regression_only_rssm_counterfactual_ep24_seed0_20261103.json`；
 预注册 `docs/regression_only_rssm_counterfactual_prereg_20261103.md`。包含 artifact
 SHA256、候选覆盖率、official TP、81 项 AP、几何分量与 state/parity receipts。
+
+
+---
+
+## 199. Pedestrian-only frozen quality head 4e：候选排序与 AP 双双失败，FAIL / NOT RETAINED（2026-11-03，GPU4）
+
+### 199.1 问题、预注册与运行事实
+
+Stage A 已证明 Pedestrian 的离线小候选池无法承载可部署 reranker，因此本轮直接在正常
+forward 中给全部 raw anchors 打分，回答：只把 aligned-IoU quality fusion 从
+Car/Truck 换成 Pedestrian，能否提升 Ped pre-NMS 候选覆盖率、score–IoU 排序和正式 AP？
+
+- **预注册**：`docs/ped_quality_qonly_prereg_20261103.md`，训练前冻结；机制门要求 Ped
+  moderate pre-NMS coverage 相对 qoff 至少 `+5.0 pp`，AP 门要求 Overall 3D
+  `≥ +0.15`、Ped 3D `≥ +0.50`，Car/Cyc/Truck 3D 不得跌超过 `0.50`。
+- **唯一变量**：相对已验证 Q-only 4e 配方仅改 `iou_score_classes=[2,3] → [0]`。
+  frozen corrected N3/BPTT0 seed0 ep24 producer、数据、optimizer、4e schedule 和 evaluator
+  全部不变；只训练 `pts_bbox_head.conv_iou.weight/bias`。
+- **运行**：GPU4 单卡，`CUDA_VISIBLE_DEVICES=4`，deterministic seed0，anomaly off。
+  runtime receipt 为 `completed / exit_code=0`，`09:24:05Z → 13:59:04Z`，4/4 epoch 和
+  每轮 2,040 帧 val 完成，无 OOM/NaN/崩溃。
+- **权重契约**：producer 与 ep4 checkpoint 有 1,127 个公共 tensor；除 Q 两参数和新增
+  `_iou3d_supervised_batches` 外，非 Q tensor changed 为 **0**，支持“只训练质量头”。
+- 本实验是 frozen producer 上的单 seed 4e screen，不是 RSSM 贡献，也不是独立 test。
+
+### 199.2 完整训练期曲线与统一记录口径
+
+主曲线如下（每项单位 AP）：
+
+| epoch | Overall 3D moderate | Overall BEV moderate | Overall 2D moderate | Ped 3D strict | Ped 3D loose | Car 3D strict | Cyc 3D strict | Truck 3D strict |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 37.4837 | 43.6323 | 46.1799 | 0.0850 | 24.0074 | 49.9442 | 25.4338 | 30.8383 |
+| 2 | 37.6674 | 43.5330 | 46.1786 | 0.0873 | **24.5754** | 50.1041 | 25.4337 | 30.8446 |
+| 3 | 37.4540 | 43.5588 | 46.1174 | 0.0813 | 23.7188 | **50.1065** | 25.4338 | **30.8449** |
+| 4 | 37.4709 | 43.5451 | 46.1338 | 0.0810 | 23.7874 | 50.1057 | 25.4337 | 30.8446 |
+
+- **区间均值**：固定 ep12–16 窗口不适用（4e screen）。实际区间 ep1–4、n=4；
+  Overall 3D moderate `37.5190`，Overall BEV `43.5673`，Overall 2D `46.1524`，
+  Ped 3D strict `0.08365`，Ped 3D loose `24.02225`。
+- **全轮峰值**：Overall 3D moderate `37.6674 @ ep2`；Ped 3D loose
+  `24.5754 @ ep2`；Ped 3D strict `0.0873 @ ep2`。
+- **best saved**：若只按 Overall 3D 权重可用性记为 `37.6674 @ ep2`；但预注册固定使用
+  ep4，不按 AP 选权重，最终 ep4 为 `37.4709`。
+- 所有轮次 Overall 3D 都低于同一 qoff 的 `37.7956`；因此训练期曲线本身也不支持
+  “后期会追平”的解释。
+
+### 199.3 固定 ep4 对 qoff：主指标与 Ped 均负
+
+同一 producer、同一 2,040 帧 val、同一 official evaluator：
+
+| metric | qoff | Ped-Q ep4 | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 37.7956 | 37.4709 | **−0.3247** |
+| Overall BEV moderate | 43.7908 | 43.5451 | −0.2457 |
+| Overall 2D moderate | 46.5719 | 46.1338 | −0.4381 |
+| Ped 3D moderate strict | 0.0985 | 0.0810 | **−0.0175** |
+| Ped 3D moderate loose | 25.1331 | 23.7874 | **−1.3457** |
+| Car 3D moderate strict | 50.0824 | 50.1057 | +0.0233 |
+| Cyclist 3D moderate strict | 25.4331 | 25.4337 | +0.0006 |
+| Truck 3D moderate strict | 30.8241 | 30.8446 | +0.0205 |
+
+Car/Cyc/Truck 均未击穿 `−0.50` guard，但这不构成 Ped 方法的成功。81 项 AP 为
+`44 正 / 37 负 / 0 平`，均值 `−0.2229`、中位数 `+0.0009`；少数大负项仍使主指标和 Ped
+端点下降。已有 Car/Truck Q-only 控制（`37.7956 → 38.3889, +0.5933`）只作为独立工程
+对照保留，不能与本 Ped-only 臂混算。
+
+### 199.4 机制审计：候选阶段已经失败
+
+对 ep4 做完整 2,040 帧只读候选采集：21 次 wrapped/unwrapped output parity PASS，
+首尾 model state digest 相同；每帧部署 top-k 1,000，并额外缓存 Ped-score top 4,096。
+
+| baseline candidate coverage | qoff | Ped-Q ep4 | Δpp |
+|---|---:|---:|---:|
+| Pedestrian | 54.3631% | **54.1625%** | **−0.2006** |
+| Car | 74.1388% | 73.9234% | −0.2153 |
+| Cyclist | 71.3952% | 71.3019% | −0.0933 |
+| Truck | 47.8803% | 47.8803% | 0.0000 |
+
+Ped 的分数–几何排序也没有改善：same-class IoU>0.1 子集上 Spearman 从 qoff `0.3913`
+降到 Ped-Q `0.3702`（`−0.0211`）。距离拆解不是局部失败后的 NMS 问题，而是上游候选
+取舍已经反转：near `+0.8846 pp`，但 mid `−1.7391 pp`、far `−1.1494 pp`，总覆盖仍为
+`−0.2006 pp`。top-k + Ped-score 4,096 池覆盖也从 `67.8034%` 降到 `67.3019%`。
+
+因此不能把负结果解释成“quality 信号有效但 NMS 预算不足”或“只差融合指数”；机制门要求
+的 `+5.0 pp` 与排序方向都不成立。
+
+### 199.5 裁决、边界与下一步
+
+**FAIL / NOT RETAINED。** Ped-only aligned-IoU quality head 既没有提高 Ped 候选覆盖，
+也没有提高 score–IoU 排序，正式 Overall/Ped AP 同时下降。预注册失败后关闭该路线：
+
+- 不扫 fusion exponent、class weight、epoch 或 seed；
+- 不启动 seed1/2，不把 Car/Cyc/Truck 的小正项包装成类隔离收益；
+- 不继续在该 head 上叠 candidate-local、RSSM state 或 NMS 改动；
+- AP 优先主线继续走已预注册的 candidate geometry / RSSM state probe，但该 probe 必须
+  先证明对 decoded geometry 或 `IoU≥0.25/0.5` crossing 有机制增益，不能复用本负结果。
+
+**统一记录口径**：训练区间均值 ep1–4/n=4；全轮峰值 `37.6674 @ ep2`；best saved
+`37.6674 @ ep2`；固定部署读数 `37.4709 @ ep4`。机制审计为 inference-only。
+
+**证据**：`docs/evidence/ped_quality_qonly_ep24_seed0_20261103.json`。包含 config、
+checkpoint/log/audit SHA256、逐轮曲线、81 项 AP、qoff 对照、候选覆盖、range、Spearman
+和运行时 receipt。
