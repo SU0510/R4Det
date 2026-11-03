@@ -34,6 +34,19 @@
 
 ## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
 
+- **GPU4：Pedestrian 候选重排 Stage A 已完成，POOL_FAIL（2026-11-03，只读）**：
+  frozen qoff corrected N3/BPTT0 seed0 ep24、2040 帧、21 次 output parity、首尾 state digest 一致。
+  部署 Ped top-k coverage `542/997=54.36%`；top-k + Ped-score top 4096 池仅 `676/997=67.80%`，
+  低于 98.5% 池门。池内 ridge `52.66%`，oracle `65.10%`；局部扩池 50 帧最好也只有
+  per-cell/per-Ped-anchor top-6 的 `95.97%`。结论：不能靠小候选缓存离线重排，必须在正常 forward
+  中给全部 raw anchors 打 quality。证据 `docs/evidence/ped_candidate_rerank_stage_a_20261103.json`，
+  预注册 `docs/ped_candidate_rerank_prereg_20261103.md`，记录 §196。
+- **GPU4：Ped-only frozen quality head 4e 已启动（2026-11-03，运行中）**：
+  唯一变量为 `iou_score_classes=[0]`，只训练 `pts_bbox_head.conv_iou`；producer/seed/data/optimizer/
+  4e schedule 与已验证 Q-only 配方一致。启动 manifest 与训练 log 在
+  `/data/lurui/work_dirs/ped_quality_qonly_ep24_seed0_20261103/`；预注册
+  `docs/ped_quality_qonly_prereg_20261103.md`。尚无完整 epoch/AP，不能提前下结论。
+
 - **GPU5/6/7：Phase-1 winner/loser 候选 mediation 已完成，主损失定位到 raw 几何（2026-11-03，只读）**：
   六个 ep24 checkpoint 均完成 2040/2040 staged recall、official-style one-to-one match 与
   RSSM/GRU 同五臂历史 battery；部署输出 parity、identity bit-exact 与首尾 model state 门 PASS。

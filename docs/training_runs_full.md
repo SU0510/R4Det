@@ -33500,3 +33500,49 @@ RSSM 三 seed 均值 `37.8594`；GRU 三 seed 均值 `37.9892`。配对差均值
 4. **论文机制边界**：本轮只解释完整 GRU/RSSM package 的候选差异，不识别 sampling/KL/prior。若论文仍需 RSSM-specific 结论，再单独做预注册 deterministic-latent 机制对照。
 5. **证据**：`docs/evidence/phase1_candidate_mediation_ep24_20261103.json`（pairwise staged coverage、official-style TP、ranking correlations、range strata）；`docs/evidence/phase1_history_battery_comparison_ep24_20261103.json`（history battery）；原始 audit 位于 `/data/lurui/work_dirs/phase1_candidate_recall_ep24_20261103_v2`、`/data/lurui/work_dirs/phase1_candidate_match_ep24_20261103`、`/data/lurui/work_dirs/phase1_history_gru_ep24_20261103`。
 6. **统一记录口径**：本轮 inference-only，区间均值 **not applicable**；全轮峰值 **not applicable**；best saved **not applicable**。不能把这些 audit 结果写成训练 AP 提升。
+
+
+---
+
+## 196. Pedestrian 候选重排 Stage A：候选池先失败，转向 frozen-producer Ped quality head（2026-11-03，GPU4）
+
+### 196.1 运行事实与边界
+
+- **问题**：Pedestrian raw 中已有几何，但当前 global score top-k 丢失大量 Pedestrian；能否在 top-k 前用一个只读、候选级 reranker 恢复？
+- **预注册**：`docs/ped_candidate_rerank_prereg_20261103.md`。固定 frozen `b403963` source、qoff corrected N3/BPTT0 seed0 ep24 checkpoint、2040 帧 val、sequence-proxy leave-one-out、无网络训练。
+- **运行**：GPU4 单卡，`CUDA_VISIBLE_DEVICES=4`；2040/2040 帧，21 次 wrapped/unwrapped output parity，首尾 model state digest 相同；候选缓存包含每帧部署 top-k 1000 与 Ped-score top 4096。
+- **口径边界**：Ped coverage 使用 moderate GT 与 3D IoU 0.25；不是 official AP/recall，不是 one-to-one matching。本次是 inference-only，区间均值、全轮峰值、best saved 均 **not applicable**。
+
+### 196.2 Stage A 结果：pool failure
+
+原始部署 Pedestrian top-k coverage 为 `542/997 = 54.3631%`。加入 Ped-score top 4096 后，缓存池只覆盖 `676/997 = 67.8034%`，低于预注册的 `98.5%` 池门。固定 quota 下：
+
+| arm | Ped moderate coverage | Δ vs baseline |
+|---|---:|---:|
+| baseline | 54.3631% | 0 |
+| Ped score-only | 54.3631% | 0 |
+| ridge reranker | 52.6580% | −1.7051 pp |
+| oracle IoU（池内上界） | 65.0953% | +10.7322 pp |
+
+区间拆解：ridge 在 far `+1.1494 pp`，但 mid `−4.0580 pp`、near `−0.7080 pp`。基线 score–IoU Spearman 为 `0.3913`，ridge 为 `0.3829`；但池仅取 67.8%，不能把该相关性当成可部署重排证据。裁决：**POOL_FAIL**，不是“特征模型已被证明无效”，而是候选生成器没有把 raw 好框送进分析池。
+
+### 196.3 局部候选池诊断
+
+为定位可部署的候选生成形态，在 50 个带 Pedestrian GT 的 val 帧上做定向扩池（不是全量 val、不是 AP）：
+
+| 规则 | pool Ped recall | 说明 |
+|---|---:|---|
+| per-cell top-1（全 anchor） | 92.7419% | 仍不足 |
+| per-cell top-4 | 95.1613% | 仍不足 |
+| per-cell top-6 | 95.9677% | 仍不足 |
+| Ped-anchor per-cell top-1 | 92.7419% | 仍不足 |
+| Ped-anchor per-cell top-6 | 95.9677% | 仍不足 |
+| global Ped-score top-32768 | 54.0323% | 长尾分数仍不可靠 |
+
+结论：仅用现有 score 或固定 anchor slot 做“先截断再离线重排”，无法稳定保留近 99% 的 raw Ped geometry；真正需要的是一个能在正常 forward 中给**全部 raw anchors**打 quality 的轻量头。
+
+证据：`docs/evidence/ped_candidate_rerank_stage_a_20261103.json`；原始目录 `/data/lurui/work_dirs/ped_candidate_rerank_ep24_qoff_20261103`、`/data/lurui/work_dirs/ped_candidate_rerank_ped50_*_20261103`。
+
+### 196.4 下一步：Ped-only frozen quality head
+
+Stage A 已关闭 offline candidate-cache reranker 路线。已启动 `docs/ped_quality_qonly_prereg_20261103.md` 的 Stage B：保持 corrected N3/BPTT0 producer 和检测头冻结，只训练 `pts_bbox_head.conv_iou` 的 4e per-anchor aligned-IoU quality head；唯一配置变化是 `iou_score_classes=[0]`（Pedestrian），其余完全复用已验证的 Q-only 4e 配方。该实验训练中，尚无完整 epoch/AP；不能提前写成结果。
