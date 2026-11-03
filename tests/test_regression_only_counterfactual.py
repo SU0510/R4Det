@@ -152,3 +152,41 @@ def test_train_config_changes_only_routing_and_single_gpu_accumulation():
     assert train.optimizer_config.cumulative_iters == 6
     assert base.optimizer_config.cumulative_iters == 2
     assert train.load_from.endswith('/checkpoints/pretrained_tj4d.pth')
+
+
+
+def test_forward_pts_train_forwards_pre_rssm_reg_feats_to_head():
+    from mmdet3d.models.detectors.R4Det import R4Det
+
+    class FakeHead:
+
+        def __init__(self):
+            self.reg_feats = None
+
+        def __call__(self, feats, cls_logit_residual=None, reg_feats=None):
+            self.reg_feats = reg_feats
+            return (
+                torch.zeros(1, requires_grad=True),
+                torch.zeros(1, requires_grad=True),
+                None,
+            )
+
+        def loss(self, *args, **kwargs):
+            return {'loss_fake': torch.zeros((), requires_grad=True)}
+
+    class FakeDetector:
+        pass
+
+    detector = FakeDetector()
+    detector.ped_center_head = None
+    detector.pts_bbox_head = FakeHead()
+    detector._rssm_cls_logit_residual = None
+    fused = [torch.randn(1, 4, 3, 5)]
+    pre_rssm = [torch.randn(1, 4, 3, 5)]
+
+    losses, _ = R4Det.forward_pts_train(
+        detector, fused, [None], [None], [None], reg_feats=pre_rssm)
+
+    assert detector.pts_bbox_head.reg_feats is pre_rssm
+    assert 'loss_fake' in losses
+
