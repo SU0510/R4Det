@@ -70,7 +70,7 @@ for _ in $(seq 1 300); do
   sleep 2
 done
 MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"
-python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
+MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
   || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 1; }
 
 printf 'b403963099c1f092c95182bc72bbdde9c85e83f1\n' > "$SUPERVISOR_WD/source_commit.txt"
