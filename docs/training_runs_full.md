@@ -34212,3 +34212,89 @@ wiring smoke，绝不当作 seed；即使未来通过也不能据此作性能或
 `3865445e8...893926`）。下一步仅等待 5/6/7 通过既有资源硬门后运行计划中的 3 帧真实 smoke；
 先验收输出 parity、冻结 digest 与投影，再讨论 full-val AP replay/oracle。不得由本 preflight
 自动进入训练或长跑。
+
+
+## 203. ObjectQueryHead 首版工程验证：CPU 50 项通过，真实 build/加载成功，B1 BN 失败、B2 安全门阻断，工程未全面完成（2026-11-04）
+
+### 203.1 范围、来源与审阅修复
+
+本节仅记录本轮 ObjectQueryHead 主预测器替换工程，不是旧 Box-query 候选 refiner。
+保留当前 camera/radar 融合 BEV 与 depth 前端，禁用 dense temporal RSSM；以
+128-query / 64-memory / 128-hidden / 32-z / 3-layer ObjectQueryHead 替换 Anchor3DHead。
+同一 ObjectQueryRSSM 通过 `mode=rssm/deterministic` 切换，训练差异为采样+KL 联合包，
+eval 使用 posterior mean。首版结构及因果对照见
+`/home/lurui/workspace/R4Det/docs/object_query_architecture.md`。
+
+**证据来源：主线程提供的实际验证回报；本记录线程未独立重跑测试或读取报告内容。**
+本轮已审阅修复 mask、IDs、query BPTT、yaw、depth 坐标与 frontend 加载相关契约。
+这不等于已完成 GPU 端到端验收；GT 无 identity，slot/ID 连续不等于同一真实物体保持。
+历史前端可 no_grad，query 状态的跨帧梯度应保留；每帧只推进一次 prior，层内修正同一 prior。
+
+### 203.2 单套结果与合并验证状态
+
+| 测试套件 | 回报 | 边界 |
+|---|---:|---|
+| state | 7 项通过 | 单套 |
+| aggregation | 8 项通过 | 单套 |
+| head | 11 项通过 | 单套 |
+| detector | 8 项通过 | 单套 |
+| 真实 component integration | 16 项通过 | 真实组件集成测试，不等于真实 GPU smoke |
+| 初次合并 suite | **50 passed in 10.40s** | CPU 合并通过，不等于 GPU 验收 |
+| 修 B2 后最终合并 suite | **50 passed in 10.57s** | 5 文件一次运行通过，不等于 B2 真实 GPU 验收 |
+
+最终 CPU 合并通过及耗时已由主线程确认；未另提供退出码，不补写推测值。
+
+### 203.3 GPU 安全预检、首次 B1 失败与第二次 B2 安全门阻断
+
+**历史快照（不代表当前资源状态）：**
+
+| 物理 GPU | 历史回报 | 报告 |
+|---|---|---|
+| 5 | safety blocked，利用率 100% | `/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T090235Z/report.json` |
+| 6 | safety blocked，利用率 100% | `/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T090410Z/report.json` |
+| 7 | 当时忙；旧报告被覆盖 | 旧报告不作为最终证据；新预检见下表 |
+
+**新预检（20261104T093139）：**
+
+| 物理 GPU | 安全门/执行状态 | 报告 |
+|---|---|---|
+| 5 | PASS；`not_run_preflight_only` | `/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T093139_gpu5/report.json` |
+| 6 | PASS；`not_run_preflight_only` | `/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T093139_gpu6/report.json` |
+| 7 | FAIL；util 16%，未执行真实 smoke | `/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T093139_gpu7/report.json` |
+
+预检只检查安全门，**PASS 不等于真实 GPU forward/backward/optimizer 成功**；历史 safety blocked
+也不是模型运行失败或性能负结果。随后首次真实 GPU5 `--execute` 已返回 **FAILED**：
+
+- 报告：`/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T093413_gpu5/report.json`。
+- build 成功；frontend tensors 匹配 **1073**、mismatch **0**；跳过旧 keys **54**，旧候选 **0**。
+- 失败位置：B1 当前帧原 depth frontend 的 BN 输入 `[1,33]`。这是 smoke batch 与原 BN
+  训练约束不兼容的工程失败，**不是 RSSM 效果失败**，不作性能负结果或历史机制归因。
+- 显存回报：peak **641 MiB**、reserved **690 MiB**；仅为该失败尝试观测值，不是完整训练显存。
+- 未完成真实 forward，未执行 backward、optimizer step，也没有 AP。
+- 主线程仅修 smoke：使用 **B2 `[(0,64),(64,128)]`** 满足原 BN；**不冻结 BN、不改网络，
+  预算 30% 不变**。该修订后的 CPU 5 文件一次运行 50 passed in 10.57s。
+
+**第二次 GPU5 尝试（最终，不再重试）：**
+
+- 报告：`/data/lurui/work_dirs/object_query_architecture_v1_20261104/smoke/20261104T094346_gpu5/report.json`。
+- B2 固定为 `[(0,64),(64,128)]`。执行前安全门失败：util **100% > 5%**；
+  free **12028 MiB ≥ 9417 MiB**，虽满足显存门，仍因利用率超限被阻断。
+- **该次未初始化 CUDA，未执行 forward/backward/optimizer**，不能据此确认 B2 已解决真实运行问题。
+- 此次是资源安全门阻断，不是网络执行或 RSSM 效果失败；不再重试，不启动正式训练。
+
+本记录线程仅更新文档，不启动、不重复尝试；B1 失败记录保留，不由后续结果覆盖。
+当前没有 AP，不能把预检或 CPU 测试写作 GPU 端到端通过。首次仅工程 smoke，不正式训练，
+仅用 GPU5/6/7；不绕过安全门，不自动授权重试或长跑。
+
+### 203.4 统一口径与最终验收边界
+
+- 主指标：`pts_bbox/KITTI/Overall_3D_moderate`；**区间均值 N/A（ep12–16 无 val，n=0）；
+  全轮峰值 N/A（无指标值/epoch）；best saved N/A**。
+- 逐 epoch 曲线、窗口逐项均值、逐类别 AP、paired SD 与 95% t CI 均 N/A；没有训练结果可作排名。
+- **实现+CPU 集成通过**：修 B2 后最终 5 文件一次 50 passed（10.57s）；**真实 build 和 frontend 加载成功**。
+  **真实 full forward/backward 尚未验收**：首次 B1 BN 失败，第二次 B2 安全门阻断。
+  **无正式训练/AP，工程未全面完成**；不能以 CPU 通过或历史预检 PASS 代替端到端验收。
+  不宣称 history、采样+KL、对象身份保持或创新已被证实。
+- 旧 `+1.7084` 与 Q-only `+0.663` **不算本方案收益**；E 是同预算 matched mainline 工程比较，
+  A/B 分别只检验 history 与采样+KL 联合包，不能推导 RSSM 普适不可替代。
+- 本轮停止，**不再重试**；记录已收尾不等于工程全面完成，不扩实验工具或流程。
