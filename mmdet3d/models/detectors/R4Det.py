@@ -1177,7 +1177,15 @@ class R4Det(MVXFasterRCNN):
         if self.lift_method == None: img_bev_feats = pts_bev_feats
         step2_time = end_time - start_time
         rangeview_logit_sigmoid = None
-        if (curr_frame_supervision and self.rangeview_foreground is not None
+        # SRP consumes the range-view foreground probability on every frame.
+        # History frames remain loss-free (and run under no_grad in the
+        # training loop), but must still execute MRF3Net so training and
+        # inference use the same SRP input contract.  Non-SRP arms preserve
+        # the historical current-frame-only behaviour exactly.
+        needs_rangeview_forward = (
+            curr_frame_supervision or self.use_sa_radarnet)
+        if (needs_rangeview_forward
+                and self.rangeview_foreground is not None
                 and self.use_msk2d_supervision and context is not None):
             start_time = time.time()
             rangeview_logit = self.rangeview_foreground(context.squeeze(1))

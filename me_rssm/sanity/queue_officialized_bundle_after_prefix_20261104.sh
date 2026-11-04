@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Wait for the current seed3407/42 prefix-replication queue, then run the
+# officialized feature-path bundle on GPU 5/6/7.
+set -euo pipefail
+
+REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_gdc_srp_laca_2drpn_bptt0.py}
+CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
+PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
+QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_bundle_after_prefix_20261104}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_gdc_srp_laca_2drpn_bptt0_seed0_20261104}
+SOURCE_BASE_COMMIT=${SOURCE_BASE_COMMIT:-b403963099c1f092c95182bc72bbdde9c85e83f1}
+PORT=${PORT:-27461}
+
+mkdir -p "$QUEUE_WD"
+LOG="$QUEUE_WD/queue.log"
+log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
+
+[[ -d "$REPO" ]] || { log "ABORT missing source snapshot: $REPO"; exit 1; }
+[[ -s "$CFG" ]] || { log "ABORT missing config: $CFG"; exit 1; }
+[[ -s "$REPO/checkpoints/pretrained_tj4d.pth" ]] || { log "ABORT missing pretrained checkpoint"; exit 1; }
+[[ -s "$REPO/data/TJ4D/TJ4D_infos_train.pkl" ]] || { log "ABORT missing TJ4D train infos"; exit 1; }
+
+log "WAIT current_queue_pid=$CURRENT_QUEUE_PID prefix_supervisor_log=$PREFIX_SUPERVISOR_LOG"
+while kill -0 "$CURRENT_QUEUE_PID" 2>/dev/null; do
+  sleep 60
+done
+sleep 30
+
+[[ -s "$PREFIX_SUPERVISOR_LOG" ]] || { log "ABORT prefix supervisor log missing"; exit 64; }
+tail -n 20 "$PREFIX_SUPERVISOR_LOG" | grep -q 'ALL_DONE seeds=3407 42' \
+  || { log "ABORT prefix queue did not finish both seeds cleanly"; exit 64; }
+log "PREFIX_QUEUE_COMPLETE"
+
+export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
+export CUDA_HOME=/usr/local/cuda-11.8
+export CUDAHOSTCXX=/usr/bin/g++-11 CC=/usr/bin/gcc-11 CXX=/usr/bin/g++-11
+export CUDA_VISIBLE_DEVICES=5,6,7
+export PYTHONPATH="$REPO:${PYTHONPATH:-}"
+export PYTHONWARNINGS=ignore
+cd "$REPO"
+
+# Refuse to mix with any other live GPU workload.
+for _ in $(seq 1 900); do
+  if MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)" \
+     python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' 2>/dev/null; then
+    break
+  fi
+  sleep 2
+done
+MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"
+MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
+  || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 65; }
+log "GPU_IDLE memory=$MEMORY"
+
+CFG="$CFG" python - <<'PYCONTRACT'
+import os
+from mmcv import Config
+cfg = Config.fromfile(os.environ["CFG"])
+m = cfg.model
+assert m.RCFusion.type == "ConcatConvFusion", m.RCFusion.type
+assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
+assert m.use_backward_projection is True
+assert m.backward_projection.type == "BackwardProjection"
+assert m.use_sa_radarnet is True
+assert m.depth_net.use_radar_depth is True
+assert m.use_depth_supervision is False
+assert m.use_props_supervision is False
+assert m.use_msk2d_supervision is True
+assert m.rangeview_foreground is not None
+assert m.img_rpn_head is not None and m.img_roi_head is not None
+assert m.img_roi_head.mask_head is None
+assert m.img_roi_head.mask_roi_extractor is None
+assert int(m.pts_voxel_encoder.in_channels) == 6
+assert int(cfg.data.train.dataset.seq_len) == 3
+assert int(cfg.data.val.seq_len) == 3 and int(cfg.data.test.seq_len) == 3
+assert int(cfg.data.samples_per_gpu) == 2
+assert int(cfg.data.workers_per_gpu) == 4
+assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
+assert int(cfg.optimizer_config.cumulative_iters) == 2
+assert int(cfg.checkpoint_config.interval) == 2
+assert int(cfg.runner.max_epochs) == 24
+print("CONTRACT PASS: GDC+SRP+LACA+2D bbox, no PDF/FRPN/IGDR, N3/BPTT0, 24e")
+PYCONTRACT
+
+grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \
+  || { log "ABORT runtime entrypoint lacks legacy flag fix"; exit 1; }
+grep -q '@numba.jit(nopython=True)' tools/eval_tools/TJ4D-eval.py \
+  || { log "ABORT numba-jit evaluator missing"; exit 1; }
+git rev-parse --verify "$SOURCE_BASE_COMMIT" >/dev/null
+printf '%s\n' "$(git rev-parse HEAD)" > "$QUEUE_WD/source_commit.txt"
+printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$QUEUE_WD/source_tree.txt"
+sha256sum "$CFG" > "$QUEUE_WD/launch_config.sha256"
+
+# Real-data smoke on one GPU before DDP. This exercises history-frame SRP,
+# current-frame LACA, GDC, the 2D bbox branch, and two real val forwards.
+smoke_log="$QUEUE_WD/smoke.log"
+if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
+  log "SMOKE start gpu=5 config=$(basename "$CFG")"
+  CUDA_VISIBLE_DEVICES=5 python me_rssm/sanity/smoke_fgfull_gpu.py 2 "$CFG" \
+    > "$smoke_log" 2>&1 || { log "ABORT smoke failed; see $smoke_log"; exit 66; }
+  grep -q '==== SMOKE: ALL OK ====' "$smoke_log" \
+    || { log "ABORT smoke missing ALL OK"; exit 66; }
+  date -u +%FT%TZ > "$QUEUE_WD/smoke.pass"
+  log "SMOKE PASS"
+fi
+
+if [[ -s "$RUN_WD/epoch_24.pth" ]]; then
+  log "SKIP completed epoch24 already present: $RUN_WD"
+  exit 0
+fi
+if [[ -d "$RUN_WD" ]] && find "$RUN_WD" -maxdepth 1 \( -name '*.log.json' -o -name 'epoch_*.pth' \) -print -quit | grep -q .; then
+  log "ABORT work dir is not clean: $RUN_WD"
+  exit 67
+fi
+mkdir -p "$RUN_WD"
+cp "$CFG" "$RUN_WD/launch_config.py"
+printf '%s\n' "$(git rev-parse HEAD)" > "$RUN_WD/source_commit.txt"
+printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$RUN_WD/source_tree.txt"
+sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh tools/eval_tools/TJ4D-eval.py "$CFG" > "$RUN_WD/runtime_source.sha256"
+
+SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
+  --detect-anomaly off --deterministic --seed 0 --work-dir "$RUN_WD" \
+  < /dev/null > "$RUN_WD/train.log" 2>&1 &
+child=$!
+echo "$child" > "$RUN_WD/launcher.pid"
+echo "$child" > "$QUEUE_WD/current_launcher.pid"
+log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") work_dir=$RUN_WD pgid=$child port=$PORT"
+: > "$RUN_WD/gpu_telemetry.csv"
+
+reason=""
+while kill -0 "$child" 2>/dev/null; do
+  if grep -Eqi 'Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN EXCEPTION|loss[a-z_]*: (nan|inf)' "$RUN_WD/train.log"; then
+    reason=exception
+    break
+  fi
+  nvidia-smi --query-gpu=timestamp,index,memory.used,utilization.gpu \
+    --format=csv,noheader -i 5,6,7 >> "$RUN_WD/gpu_telemetry.csv"
+  sleep 30
+done
+
+if [[ -n "$reason" ]]; then
+  log "STOP reason=$reason own_process_group_only=true"
+  kill -TERM -- "-$child" 2>/dev/null || true
+  for _ in $(seq 1 60); do
+    kill -0 -- "-$child" 2>/dev/null || break
+    sleep 0.5
+  done
+  kill -KILL -- "-$child" 2>/dev/null || true
+fi
+
+rc=0
+wait "$child" 2>/dev/null || rc=$?
+[[ -z "$reason" ]] || rc=1
+if [[ $rc -eq 0 && -s "$RUN_WD/epoch_24.pth" ]]; then
+  log "END reason=completed rc=0 epoch24_present=yes"
+else
+  log "END reason=failed rc=$rc epoch24_present=$([[ -s "$RUN_WD/epoch_24.pth" ]] && echo yes || echo no)"
+  exit 68
+fi

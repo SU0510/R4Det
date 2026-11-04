@@ -1910,6 +1910,12 @@ def test_backward_projection_never_uses_undefined_pv_logits():
     assert 'rangeview_logit_sigmoid = None' in source
     assert 'backward_use_pv_logits=True requires' in source
 
+def test_srp_computes_rangeview_for_history_frames_without_losses():
+    r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
+    source = inspect.getsource(r4det_module.R4Det.extract_feat)
+    assert 'needs_rangeview_forward = (' in source
+    assert 'curr_frame_supervision or self.use_sa_radarnet' in source
+
 
 def test_full_resolution_depth_target_is_aligned_to_feature_map(monkeypatch):
     net = _bare_depth_net()
