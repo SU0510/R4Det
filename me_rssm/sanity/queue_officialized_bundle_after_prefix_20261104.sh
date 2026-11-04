@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Wait for the current seed3407/42 prefix-replication queue, then run the
-# Officialized stack without PDF/IGDR/mask, using the initial head, on GPU 5/6/7.
+# Run the Officialized stack without PDF/IGDR/mask, using the initial head,
+# on GPU 5/6/7 after the active training releases the devices. The canceled
+# prefix-replicate queue is not a dependency (SKIP_PREFIX_WAIT=1).
 set -euo pipefail
 
 REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
 CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py}
 BASE_CFG=${BASE_CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py}
 CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
+SKIP_PREFIX_WAIT=${SKIP_PREFIX_WAIT:-0}
+GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
 PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
 QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_minus_pdf_igdr_initial_head_after_prefix_20261104}
 RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_seed0_20261104}
@@ -24,16 +27,20 @@ trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
 [[ -s "$REPO/checkpoints/pretrained_tj4d.pth" ]] || { log "ABORT missing pretrained checkpoint"; exit 1; }
 [[ -s "$REPO/data/TJ4D/TJ4D_infos_train.pkl" ]] || { log "ABORT missing TJ4D train infos"; exit 1; }
 
-log "WAIT current_queue_pid=$CURRENT_QUEUE_PID prefix_supervisor_log=$PREFIX_SUPERVISOR_LOG"
-while kill -0 "$CURRENT_QUEUE_PID" 2>/dev/null; do
-  sleep 60
-done
-sleep 30
+if [[ "$SKIP_PREFIX_WAIT" == "1" ]]; then
+  log "SKIP_PREFIX_WAIT canceled prefix queue is not a dependency"
+else
+  log "WAIT current_queue_pid=$CURRENT_QUEUE_PID prefix_supervisor_log=$PREFIX_SUPERVISOR_LOG"
+  while kill -0 "$CURRENT_QUEUE_PID" 2>/dev/null; do
+    sleep 60
+  done
+  sleep 30
 
-[[ -s "$PREFIX_SUPERVISOR_LOG" ]] || { log "ABORT prefix supervisor log missing"; exit 64; }
-tail -n 20 "$PREFIX_SUPERVISOR_LOG" | grep -q 'ALL_DONE seeds=3407 42' \
-  || { log "ABORT prefix queue did not finish both seeds cleanly"; exit 64; }
-log "PREFIX_QUEUE_COMPLETE"
+  [[ -s "$PREFIX_SUPERVISOR_LOG" ]] || { log "ABORT prefix supervisor log missing"; exit 64; }
+  tail -n 20 "$PREFIX_SUPERVISOR_LOG" | grep -q 'ALL_DONE seeds=3407 42' \
+    || { log "ABORT prefix queue did not finish both seeds cleanly"; exit 64; }
+  log "PREFIX_QUEUE_COMPLETE"
+fi
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 export CUDA_HOME=/usr/local/cuda-11.8
@@ -44,7 +51,7 @@ export PYTHONWARNINGS=ignore
 cd "$REPO"
 
 # Refuse to mix with any other live GPU workload.
-for _ in $(seq 1 900); do
+for _ in $(seq 1 "$GPU_IDLE_WAIT_TRIES"); do
   if MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)" \
      python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' 2>/dev/null; then
     break
