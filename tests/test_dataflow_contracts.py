@@ -572,6 +572,17 @@ def test_rangeview_minmax_preserves_constant_samples_and_is_finite():
     assert varied_out.max().item() == pytest.approx(1.0)
 
 
+def test_img_roi_results_support_bbox_only_and_mask_heads():
+    r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
+    bbox_only = ['bbox-0', 'bbox-1']
+    assert r4det_module._img_roi_bbox_results(
+        bbox_only, with_mask=False) == bbox_only
+
+    masked = [('bbox-0', 'mask-0'), ('bbox-1', 'mask-1')]
+    assert r4det_module._img_roi_bbox_results(
+        masked, with_mask=True) == ['bbox-0', 'bbox-1']
+
+
 def test_hard_mask_downsample_is_area_aligned():
     r4det_module = importlib.import_module('mmdet3d.models.detectors.R4Det')
     mask = torch.zeros((1, 1, 8, 16))

@@ -166,6 +166,18 @@ def _per_sample_minmax_or_identity(values):
     return torch.where(span > eps, normalized, values)
 
 
+def _img_roi_bbox_results(results, with_mask):
+    """Extract 2D bbox results for mask-enabled and bbox-only RoI heads.
+
+    ``StandardRoIHead.simple_test`` returns ``(bbox, mask)`` pairs only when
+    the mask branch exists. Bbox-only heads return the bbox result list
+    directly, so callers must not unconditionally transpose it as pairs.
+    """
+    if with_mask:
+        return [item[0] for item in results]
+    return list(results)
+
+
 def _camera_to_augmented_lidar_matrix(lidar2cam,
                                       lidar_aug_matrix=None):
     """Return the homogeneous camera-to-augmented-LiDAR transform.
@@ -1806,9 +1818,15 @@ class R4Det(MVXFasterRCNN):
                 result_dict['pts_bbox'] = pts_bbox
 
         if img_feats and self.with_rpn and self.with_roi_head:  # img means 2D detection
-            results = self.simple_test_img(img_feats, frame_img_metas[self.seq_len - 1], rescale=rescale)
-            bbox_img, mask_img = zip(*results)
-            for result_dict, img_bbox, img_mask in zip(bbox_list, bbox_img, mask_img):
+            results = self.simple_test_img(
+                img_feats, frame_img_metas[self.seq_len - 1],
+                rescale=rescale)
+            # StandardRoIHead returns (bbox, mask) pairs only when the mask
+            # branch is enabled. The officialized bundle uses bbox-only 2D RoI
+            # supervision, so its result list contains bbox entries directly.
+            bbox_img = _img_roi_bbox_results(
+                results, self.img_roi_head.with_mask)
+            for result_dict, img_bbox in zip(bbox_list, bbox_img):
                 result_dict['img_bbox'] = img_bbox
 
 
