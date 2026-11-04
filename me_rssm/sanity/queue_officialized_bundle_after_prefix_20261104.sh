@@ -5,14 +5,14 @@
 set -euo pipefail
 
 REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
-CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_18e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py}
 BASE_CFG=${BASE_CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py}
 CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
 SKIP_PREFIX_WAIT=${SKIP_PREFIX_WAIT:-0}
 GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
 PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
 QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_minus_pdf_igdr_initial_head_after_prefix_20261104}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_seed0_20261104}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_18e_seed0_20261104}
 SOURCE_BASE_COMMIT=${SOURCE_BASE_COMMIT:-b403963099c1f092c95182bc72bbdde9c85e83f1}
 PORT=${PORT:-27461}
 
@@ -119,8 +119,17 @@ assert int(cfg.data.workers_per_gpu) == 2
 assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
-assert int(cfg.runner.max_epochs) == 24
-print("CONTRACT PASS: GDC+SRP+2D bbox+full depth+initial head; no PDF/IGDR/mask; N3/BPTT0; workers2; 24e")
+assert int(cfg.runner.max_epochs) == 18
+assert cfg.optimizer.type == "AdamW"
+assert float(cfg.optimizer.lr) == 2e-4
+assert tuple(float(x) for x in cfg.optimizer.betas) == (0.95, 0.99)
+assert float(cfg.optimizer.weight_decay) == 0.01
+assert cfg.lr_config.policy == "CosineAnnealing"
+assert cfg.lr_config.warmup is None
+assert float(cfg.lr_config.min_lr_ratio) == 1e-5
+assert int(cfg.custom_hooks[0].end_epoch) == 8
+assert float(cfg.custom_hooks[0].end_value) == 1.0
+print("CONTRACT PASS: GDC+SRP+2D bbox+full depth+initial head; no PDF/IGDR/mask; N3/BPTT0; workers2; official-lr; 18e; kl-ramp8")
 PYCONTRACT
 
 grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \
@@ -146,8 +155,8 @@ if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
   log "SMOKE PASS"
 fi
 
-if [[ -s "$RUN_WD/epoch_24.pth" ]]; then
-  log "SKIP completed epoch24 already present: $RUN_WD"
+if [[ -s "$RUN_WD/epoch_18.pth" ]]; then
+  log "SKIP completed epoch18 already present: $RUN_WD"
   exit 0
 fi
 if [[ -d "$RUN_WD" ]] && find "$RUN_WD" -maxdepth 1 \( -name '*.log.json' -o -name 'epoch_*.pth' \) -print -quit | grep -q .; then
@@ -193,9 +202,9 @@ fi
 rc=0
 wait "$child" 2>/dev/null || rc=$?
 [[ -z "$reason" ]] || rc=1
-if [[ $rc -eq 0 && -s "$RUN_WD/epoch_24.pth" ]]; then
-  log "END reason=completed rc=0 epoch24_present=yes"
+if [[ $rc -eq 0 && -s "$RUN_WD/epoch_18.pth" ]]; then
+  log "END reason=completed rc=0 epoch18_present=yes"
 else
-  log "END reason=failed rc=$rc epoch24_present=$([[ -s "$RUN_WD/epoch_24.pth" ]] && echo yes || echo no)"
+  log "END reason=failed rc=$rc epoch18_present=$([[ -s "$RUN_WD/epoch_18.pth" ]] && echo yes || echo no)"
   exit 68
 fi

@@ -42,11 +42,19 @@ thereby disproved.
 - Temporal model: `MotionAlignedRSSMFusion`, N=3, `rssm_bptt_steps=0`.
 - Head: initial R4Det four-size/eight-anchor `Anchor3DHead` from the official detection config.
 - GPUs: 5/6/7, 3-rank DDP.
-- Batch: 2 samples/GPU, gradient accumulation 2, effective batch 12.
+- Batch: 2 samples/GPU, gradient accumulation 2, DDP3, effective batch 12.
+  The historical bs4 path is intentionally not restored because it previously
+  destabilized this RSSM stack; bs2 x GA2 preserves the same effective batch.
 - Dataloader: `workers_per_gpu=2`, matching the matched mainline control recipe.
-- Schedule: 24 epochs, unchanged cosine/LR/KL schedule, seed 0.
+- Optimization: R4Det's official detection-stage recipe — AdamW with peak
+  `lr=2e-4`, `betas=(0.95, 0.99)`, `weight_decay=0.01`, no LR warmup,
+  `CosineAnnealing` over the complete 18-epoch horizon,
+  `min_lr_ratio=1e-5`, and gradient clipping `max_norm=35`.
+- Schedule: 18 epochs, seed 0. The RSSM KL ramp is scaled with the horizon:
+  `0 -> 1.0` over ep0-8 instead of ep0-10 over 24 epochs; the final KL weight
+  remains `1.0`.
 - Data: TJ4D train/val pipeline, with the unused VLSAM mask loader and `gt_masks` collection removed from training.
-- Checkpoints: interval 2, last epoch must be `epoch_24.pth`.
+- Checkpoints: interval 2, last epoch must be `epoch_18.pth`.
 
 ## Enabled shared modules and supervision
 
@@ -67,8 +75,11 @@ thereby disproved.
 ## Other fixed boundaries
 
 - The initial head restores its matching four-entry per-class assigner list.
-  NMS/output budget, KL, predictor, test-time behavior, optimizer, LR, batch
-  and schedule are otherwise unchanged.
+  NMS/output budget, predictor and test-time behavior are otherwise unchanged.
+- Optimization intentionally follows the official R4Det detection recipe and
+  uses an 18-epoch horizon. The comparison with the 24-epoch matched baseline is
+  therefore schedule/optimizer-confounded and is a screen gate, not a
+  single-variable component estimate.
 - No multi-seed or hyperparameter sweep.
 - The corrected 2026-09-20 one-to-one VLSAM matching remains available but is
   not exercised because the mask branch is disabled.
@@ -103,7 +114,7 @@ thereby disproved.
   official checkpoint, so its cls/reg/dir tensors should load without the
   head-v2 size mismatch.
 - The old checkpoint is only a weight initialization: every target and loss is
-  recomputed by the corrected local pipeline during the 24-epoch fine-tune.
+  recomputed by the corrected local pipeline during the 18-epoch fine-tune.
 
 ## Reference
 
@@ -118,7 +129,11 @@ Matched corrected mainline seed0:
 
 ## Frozen gates
 
-Report both the ep12-16 five-epoch mean and the full-run peak. Primary gate:
+Report both the ep12-16 five-epoch mean and the full-run peak. The ep12-16
+window remains complete with per-epoch validation. Because this run now uses
+the official 18e optimizer schedule, the frozen gates below are coarse
+stop/go screens against the prior matched baseline, not causal schedule-matched
+AP deltas. Primary gate:
 
 1. Overall 3D moderate ep12-16 mean must be at least `39.5453` (`+1.00` over
    the matched baseline).

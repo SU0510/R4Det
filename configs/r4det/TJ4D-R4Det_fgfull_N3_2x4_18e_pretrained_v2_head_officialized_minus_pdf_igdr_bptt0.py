@@ -22,8 +22,15 @@
 #     also disabled because that auxiliary prediction is not consumed by the
 #     detector once IGDR is off.
 #
-# The temporal model, optimizer, schedule and data protocol remain those of the
-# current N3/BPTT0 mainline except for the explicit head rollback.
+# Training recipe: 18 epochs with R4Det's official detection optimizer
+# (AdamW lr=2e-4, betas=(0.95, 0.99), weight_decay=0.01, cosine horizon 18,
+# no warmup, min_lr_ratio=1e-5, grad clip 35). The established 2 samples/GPU x
+# gradient accumulation 2 x DDP3 = effective batch 12 is retained; reverting to
+# the historical bs4 path is known to destabilize this RSSM stack.
+#
+# The RSSM KL ramp is scaled with the horizon: ep0-10 over 24 epochs becomes
+# ep0-8 over 18 epochs. KL still reaches its full weight 1.0; only the ramp
+# length is adjusted so it occupies the same fraction of training.
 _base_ = './TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head.py'
 
 from mmcv import Config as _Config
@@ -141,3 +148,34 @@ data = dict(
 )
 
 checkpoint_config = dict(interval=2)
+
+# Official R4Det detection-stage optimization recipe, applied to this bundle.
+runner = dict(type='EpochBasedRunner', max_epochs=18)
+optimizer = dict(
+    type='AdamW',
+    lr=0.0002,
+    betas=(0.95, 0.99),
+    weight_decay=0.01,
+)
+optimizer_config = dict(
+    _delete_=True,
+    type='GradientCumulativeOptimizerHook',
+    cumulative_iters=2,
+    grad_clip=dict(max_norm=35, norm_type=2),
+)
+lr_config = dict(
+    policy='CosineAnnealing',
+    warmup=None,
+    warmup_iters=500,
+    warmup_ratio=0.1,
+    min_lr_ratio=1e-5,
+)
+custom_hooks = [
+    dict(
+        type='KLScaleSchedulerHook',
+        start_epoch=0,
+        end_epoch=8,
+        start_value=0.0,
+        end_value=1.0,
+    ),
+]
