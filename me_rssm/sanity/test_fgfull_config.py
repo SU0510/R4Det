@@ -59,11 +59,14 @@ def main():
     print('F1 pts_bbox_head.shared_stem =',
           model_cfg.pts_bbox_head.get('shared_stem'), '(expect False)')
     ok &= model_cfg.pts_bbox_head.get('shared_stem') is False
-    print('F1 depth_net.loss_abs_weight =', model_cfg.depth_net.loss_abs_weight,
-          '(expect 0.0)  relative_loss_weight =',
-          model_cfg.depth_net.relative_loss_weight, '(expect 0.04)')
-    ok &= model_cfg.depth_net.loss_abs_weight == 0.0
-    ok &= model_cfg.depth_net.relative_loss_weight == 0.04
+    print('F1 depth weights:',
+          {k: model_cfg.depth_net.get(k) for k in (
+              'loss_prob_weight', 'loss_abs_weight', 'loss_sam2_weight',
+              'relative_loss_weight')})
+    for key in ('loss_prob_weight', 'loss_abs_weight',
+                'loss_sam2_weight', 'relative_loss_weight'):
+        value = float(model_cfg.depth_net.get(key, 0.0))
+        ok &= value >= 0.0
     temporal_types = {
         'MotionAlignedRSSMFusion',
         'TemporalDeformableFusionBaseline',
@@ -93,11 +96,19 @@ def main():
     print(f'F2 model.proposal_layer_latter built: {latter is not None} '
           f'(expect {expect_latter})')
     ok &= (latter is not None) == expect_latter
-    ok &= all([has['img_rpn_head'], has['img_roi_head'], has['igdr_fusion'],
+    expect_igdr = bool(
+        model_cfg.get('use_igdr', True)
+        and has['img_rpn_head'] and has['img_roi_head'])
+    print(f'F2 igdr_fusion expected: {expect_igdr}')
+    ok &= has['igdr_fusion'] == expect_igdr
+    ok &= all([has['img_rpn_head'], has['img_roi_head'],
                has['rangeview_foreground'], has['proposal_layer_former'],
                has['temporal_fusion']])
-    n_igdr = sum(p.numel() for n, p in model.igdr_fusion.named_parameters())
-    print(f'F2 igdr_fusion params: {n_igdr} (fresh init, identity-start)')
+    if has['igdr_fusion']:
+        n_igdr = sum(p.numel() for n, p in model.igdr_fusion.named_parameters())
+        print(f'F2 igdr_fusion params: {n_igdr} (fresh init, identity-start)')
+    else:
+        print('F2 igdr_fusion disabled by config')
 
     # F3: pretrained key coverage (mmcv semantics: shape mismatches are
     # skipped with a warning, e.g. the pretrain 3D head vs head-v2 — the

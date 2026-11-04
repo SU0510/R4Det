@@ -405,6 +405,7 @@ class R4Det(MVXFasterRCNN):
                  use_props_supervision=True,
                  use_box3d_supervision=True,
                  use_msk2d_supervision=True,
+                 use_igdr=True,
                  use_backward_projection=False,
                  use_sa_radarnet=False,
                  use_grid_mask=False,
@@ -497,6 +498,7 @@ class R4Det(MVXFasterRCNN):
         self.use_props_supervision = use_props_supervision
         self.use_box3d_supervision = use_box3d_supervision
         self.use_msk2d_supervision = use_msk2d_supervision
+        self.use_igdr = bool(use_igdr)
         self.use_backward_projection = use_backward_projection
 
         self.use_sa_radarnet = use_sa_radarnet
@@ -610,11 +612,15 @@ class R4Det(MVXFasterRCNN):
             self._freeze_for_ped_stage1()
         self.record_fps = {'num': 0, 'time': 0}
         self.init_visulization()
+        build_igdr = (
+            self.use_igdr and self.with_rpn and self.with_roi_head)
         self.igdr_fusion = IGDRModule(
             bev_channels=self.img_channels,
             instance_channels=self.img_channels
-        ) if (self.with_rpn and self.with_roi_head) else None
-        self.head_downsampler = nn.AvgPool2d(kernel_size=4, stride=4) if (self.with_rpn and self.with_roi_head) else None
+        ) if build_igdr else None
+        self.head_downsampler = (
+            nn.AvgPool2d(kernel_size=4, stride=4)
+            if build_igdr else None)
         self.debug_internal_tensors = debug_internal_tensors
         fpn_file_path = inspect.getfile(self.img_neck.__class__)
         self.debug_vis_gt_vs_pred = True
@@ -1731,7 +1737,9 @@ class R4Det(MVXFasterRCNN):
         det_labels_test = None
         sampling_results_test = None
 
-        if self.with_rpn and self.with_roi_head and self.img_roi_head.with_mask:
+        if (self.with_rpn and self.with_roi_head
+                and self.img_roi_head.with_mask
+                and self.igdr_fusion is not None):
 
             if hasattr(self.img_roi_head, 'simple_test_with_intermediate'):
 
@@ -2149,8 +2157,11 @@ class R4Det(MVXFasterRCNN):
         rois_for_fusion = None
         sampling_results_for_fusion = [DummySamplingResult(0) for _ in range(len(img_metas))]
 
-        if self.with_rpn and self.with_roi_head and self.img_roi_head.with_mask and \
-                hasattr(self.img_roi_head, 'simple_test_with_intermediate'):
+        if (self.with_rpn and self.with_roi_head
+                and self.img_roi_head.with_mask
+                and self.igdr_fusion is not None
+                and hasattr(self.img_roi_head,
+                            'simple_test_with_intermediate')):
             # forward_train already decoded proposals with the same
             # img_rpn test/proposal cfg. Reuse them instead of rerunning RPN.
             proposal_list_inf = [p.detach() for p in proposal_list]

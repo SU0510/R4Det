@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Wait for the current seed3407/42 prefix-replication queue, then run the
-# officialized feature-path bundle on GPU 5/6/7.
+# officialized SGDet3D-style stack without PDF/IGDR on GPU 5/6/7.
 set -euo pipefail
 
 REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
-CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_gdc_srp_laca_2drpn_bptt0.py}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py}
 BASE_CFG=${BASE_CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py}
 CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
 PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
 QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_bundle_after_prefix_20261104}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_gdc_srp_laca_2drpn_bptt0_seed0_20261104}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_gdc_srp_2d_mask_depth_seed0_20261104}
 SOURCE_BASE_COMMIT=${SOURCE_BASE_COMMIT:-b403963099c1f092c95182bc72bbdde9c85e83f1}
 PORT=${PORT:-27461}
 
@@ -65,29 +65,32 @@ m = cfg.model
 base = base_cfg.model
 assert m.RCFusion.type == "ConcatConvFusion", m.RCFusion.type
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
-assert m.use_backward_projection is True
-assert m.backward_projection.type == "BackwardProjection"
+# The defining exclusions are the two R4Det-specific modules.
+assert m.use_backward_projection is False
+assert m.get("backward_projection") is None
+assert m.use_igdr is False
+# Restore the shared SGDet3D-style paths and supervision.
 assert m.use_sa_radarnet is True
 assert m.depth_net.use_radar_depth is True
 assert base.depth_net.use_radar_depth is False
-# Preserve every current-mainline supervision path. GDC changes only the
-# radar-depth input, not the inherited relative-depth/FRPN objectives.
 for key in (
         "use_depth_supervision", "use_props_supervision",
         "use_msk2d_supervision"):
     assert getattr(m, key) is True, (key, getattr(m, key))
     assert getattr(m, key) == getattr(base, key), key
-for key in (
-        "loss_prob_weight", "loss_abs_weight", "loss_sam2_weight",
-        "relative_loss_weight"):
-    assert m.depth_net.get(key) == base.depth_net.get(key), key
-assert (m.proposal_layer is not None) == (base.proposal_layer is not None)
-assert (m.rangeview_foreground is not None) == (
-    base.rangeview_foreground is not None)
+assert float(m.depth_net.loss_prob_weight) == 0.1
+assert float(m.depth_net.loss_abs_weight) == 0.01
+assert float(m.depth_net.loss_sam2_weight) == 0.02
+assert float(m.depth_net.relative_loss_weight) == 0.04
+assert m.proposal_layer is not None
+assert m.rangeview_foreground is not None
 assert m.img_rpn_head is not None and m.img_roi_head is not None
-assert m.img_roi_head.mask_head is None
-assert m.img_roi_head.mask_roi_extractor is None
+assert m.img_roi_head.bbox_head is not None
+assert m.img_roi_head.mask_head is not None
+assert m.img_roi_head.mask_roi_extractor is not None
 assert int(m.pts_voxel_encoder.in_channels) == 6
+# PDF removes its latter FRPN branch by design.
+assert m.get("proposal_layer_latter") is None
 assert int(cfg.data.train.dataset.seq_len) == 3
 assert int(cfg.data.val.seq_len) == 3 and int(cfg.data.test.seq_len) == 3
 assert int(cfg.data.samples_per_gpu) == 2
@@ -96,7 +99,7 @@ assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
 assert int(cfg.runner.max_epochs) == 24
-print("CONTRACT PASS: GDC+SRP+LACA+2D bbox; inherited depth/FRPN/rangeview unchanged; no IGDR; N3/BPTT0; 24e")
+print("CONTRACT PASS: GDC+SRP+2D bbox/mask+full depth; no PDF/IGDR; N3/BPTT0; 24e")
 PYCONTRACT
 
 grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \
@@ -109,7 +112,7 @@ printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$QUEUE_WD/source_tree.txt"
 sha256sum "$CFG" > "$QUEUE_WD/launch_config.sha256"
 
 # Real-data smoke on one GPU before DDP. This exercises history-frame SRP,
-# current-frame LACA, GDC, the 2D bbox branch, and two real val forwards.
+# GDC, the 2D bbox+mask branch, all depth losses, and two real val forwards.
 smoke_log="$QUEUE_WD/smoke.log"
 if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
   log "SMOKE start gpu=5 config=$(basename "$CFG")"

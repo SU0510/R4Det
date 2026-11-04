@@ -45,6 +45,16 @@ def main():
         project_name='tj4d_fgfull_smoke'))
 
     model = build_model(cfg.model)
+    expect_igdr = bool(
+        cfg.model.get('use_igdr', True)
+        and cfg.model.get('img_rpn_head') is not None
+        and cfg.model.get('img_roi_head') is not None)
+    has_igdr = getattr(model, 'igdr_fusion', None) is not None
+    has_roi_mask = bool(
+        model.img_roi_head is not None and model.img_roi_head.with_mask)
+    print(f'SMOKE 2D roi_mask={has_roi_mask} igdr={has_igdr} '
+          f'(expect_igdr={expect_igdr})')
+    assert has_igdr == expect_igdr
     temporal_cfg = cfg.model.temporal_fusion
     temporal_detail = f"type={temporal_cfg.type}"
     if 'hidden_dim' in temporal_cfg:
