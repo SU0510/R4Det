@@ -55,6 +55,11 @@ thereby disproved.
   remains `1.0`.
 - Data: TJ4D train/val pipeline, with the unused VLSAM mask loader and `gt_masks` collection removed from training.
 - Checkpoints: interval 2, last epoch must be `epoch_18.pth`.
+- Preflight (2026-11-04): the exact config passed a real-data 2-step train +
+  2-sample validation smoke on an idle GPU (`peak=18.64 GiB`, final
+  `SMOKE: ALL OK`). This caught and fixed a bbox-only 2D RoI inference
+  unpacking bug (`e86290e`); the queue will still rerun the same smoke on
+  GPU5 after the active training releases the devices.
 
 ## Enabled shared modules and supervision
 
@@ -158,3 +163,4 @@ ablation, not another all-at-once addition.
 - per-epoch 81-key validation JSON
 - per-epoch train losses including all four depth terms, KL stats, gradient norm
 - final ep12-16 mean, full-run peak, best saved, last epoch
+- smoke peak memory and the bbox-only 2D RoI regression test
