@@ -12,6 +12,11 @@ REPO=${REPO:-/home/lurui/workspace/R4Det}
 SNAP=${SNAP:-/data/lurui/source/r4det_b403963_20261022}
 CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_workers4.py}
 SUPERVISOR_WD=${SUPERVISOR_WD:-/data/lurui/work_dirs/n3_bptt0_serial_seed3407_42_workers4_20261103}
+WD_ROOT=${WD_ROOT:-/data/lurui/work_dirs}
+RUN_TAG=${RUN_TAG:-postfix_matched24e}
+RUN_DATE=${RUN_DATE:-20261103}
+SOURCE_COMMIT=${SOURCE_COMMIT:-b403963099c1f092c95182bc72bbdde9c85e83f1}
+SOURCE_TREE=${SOURCE_TREE:-a6ae2f0bce276ddda119e01865105180d72e7d44}
 SEEDS=(3407 42)
 PORTS=(27431 27432)
 if [[ -n ${SEED_LIST:-} ]]; then read -r -a SEEDS <<< "$SEED_LIST"; fi
@@ -62,7 +67,7 @@ grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \
   || { log "ABORT runtime entrypoint lacks legacy flag fix"; exit 1; }
 grep -q '@numba.jit(nopython=True)' tools/eval_tools/TJ4D-eval.py \
   || { log "ABORT numba-jit evaluator missing"; exit 1; }
-[[ $(git -C "$SNAP" rev-parse HEAD 2>/dev/null || true) == b403963099c1f092c95182bc72bbdde9c85e83f1 ]] \
+[[ $(git -C "$SNAP" rev-parse HEAD 2>/dev/null || true) == "$SOURCE_COMMIT" ]] \
   || log "WARN source snapshot git HEAD differs; frozen tree provenance will be recorded"
 
 for _ in $(seq 1 300); do
@@ -76,15 +81,15 @@ MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,
 MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
   || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 1; }
 
-printf 'b403963099c1f092c95182bc72bbdde9c85e83f1\n' > "$SUPERVISOR_WD/source_commit.txt"
-printf 'a6ae2f0bce276ddda119e01865105180d72e7d44\n' > "$SUPERVISOR_WD/source_tree.txt"
+printf '%s\n' "$SOURCE_COMMIT" > "$SUPERVISOR_WD/source_commit.txt"
+printf '%s\n' "$SOURCE_TREE" > "$SUPERVISOR_WD/source_tree.txt"
 sha256sum "$CFG" > "$SUPERVISOR_WD/launch_config.sha256"
 log "PREFLIGHT PASS config=$CFG workers=4 seeds=${SEEDS[*]}"
 
 for i in "${!SEEDS[@]}"; do
   seed=${SEEDS[$i]}
   port=${PORTS[$i]}
-  wd="/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed${seed}_20261103"
+  wd="$WD_ROOT/fgfull_N3_no2d_igdr_bptt0_${RUN_TAG}_seed${seed}_${RUN_DATE}"
 
   if [[ -s "$wd/epoch_24.pth" ]]; then
     log "SKIP seed=$seed complete epoch24 present in $wd"
@@ -101,8 +106,8 @@ for i in "${!SEEDS[@]}"; do
 
   mkdir -p "$wd"
   cp "$CFG" "$wd/launch_config.py"
-  printf 'b403963099c1f092c95182bc72bbdde9c85e83f1\n' > "$wd/source_commit.txt"
-  printf 'a6ae2f0bce276ddda119e01865105180d72e7d44\n' > "$wd/source_tree.txt"
+  printf '%s\n' "$SOURCE_COMMIT" > "$wd/source_commit.txt"
+  printf '%s\n' "$SOURCE_TREE" > "$wd/source_tree.txt"
   sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh tools/eval_tools/TJ4D-eval.py "$CFG" > "$wd/runtime_source.sha256"
 
   SEED="$seed" PORT="$port" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
