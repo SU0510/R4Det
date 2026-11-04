@@ -14,6 +14,9 @@ CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_n
 SUPERVISOR_WD=${SUPERVISOR_WD:-/data/lurui/work_dirs/n3_bptt0_serial_seed3407_42_workers4_20261103}
 SEEDS=(3407 42)
 PORTS=(27431 27432)
+if [[ -n ${SEED_LIST:-} ]]; then read -r -a SEEDS <<< "$SEED_LIST"; fi
+if [[ -n ${PORT_LIST:-} ]]; then read -r -a PORTS <<< "$PORT_LIST"; fi
+[[ ${#SEEDS[@]} -eq ${#PORTS[@]} ]] || { echo "SEED_LIST/PORT_LIST length mismatch" >&2; exit 2; }
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 export CUDA_HOME=/usr/local/cuda-11.8
