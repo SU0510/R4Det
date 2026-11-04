@@ -2171,6 +2171,39 @@ payload **12,377,728,834 bytes / 11.528 GiB**。清单：
 下一档待确认项仍是约 26 GiB 的 box-query / hypothesis feature cache，以及历史预测 pickle；
 本轮未动。
 
+#### 17.5.17 第十三轮删除：matched-GRU 中间 epoch、失败 screen 权重与 Ped Stage A cache（2026-11-04，1,703 个文件，28.291 GiB）
+
+触发原因：用户指令「第一优先 + Ped cache清掉，还有别的cache吗」。删除前 `/data` 为
+**542 G / 580 G，已用 99%，可用 8.8 GB**；`work_dirs` 约 220 GB。本轮不触碰在跑的
+seed42 与 regression pre-RSSM，也不动 paper/active 图、正式 evidence 和 analysis 元数据。
+
+| 类别 | 规则 | 删除量 | 释放 |
+|---|---|---:|---:|
+| matched-GRU 中间权重 | 三 seed 仅保留 best saved + ep24 | 30 个 / 17,416,343,004 bytes | 16.220 GiB |
+| 失败 screen 中间权重 | GRU-Q-only 各保留 ep4；Ped-Q 保留 ep2/ep4 | 11 个 / 2,213,850,948 bytes | 2.062 GiB |
+| 自动可视化 | 已完成 run 的 `figures_path/**/*.png`，排除 `*paper*` 与活动 run | 1,648 张 / 452,565,443 bytes | 0.421 GiB |
+| Ped Stage A cache | `ped_candidate_rerank_*_20261103/candidate_cache.npz` | 14 个 / 10,294,791,498 bytes | 9.588 GiB |
+
+合计 **1,703 个文件 = 30,377,550,893 bytes / 28.291 GiB**。清单：
+`/data/lurui/work_dirs/cleanup_manifest_20261104_tierA_pedcache_round13.txt`。
+
+依赖与保留口径：
+
+- matched-GRU 三 run 均有 3/3 `completed / exit0` receipts；
+  seed0 保 ep18/ep24，seed1 保 ep8/ep24，seed2 保 ep8/ep24；三个 `latest.pth` 均指向 ep24；
+- GRU ep24 仍被 Q-only、Phase-1 candidate mediation 与 geometry probe 精确引用；
+- `qonly_gru_ep24_threeproducer_seed{0,1,2}_20261103` 仅保留正式使用的 ep4；
+- `ped_quality_qonly_ep24_seed0_20261103` 保留 ep2（best saved）与 ep4（固定部署读数）；
+- Ped Stage A 已判 `POOL_FAIL`，路线关闭；仅删 `candidate_cache.npz`，
+  保留 `analysis.json`、`collection_report.json`、`frames.jsonl` 与正式 evidence；
+- 全部目标为普通文件、`nlink=1`，分批 `fuser` 无进程持有，无外部符号链接指向，
+  仓库与 `/data/lurui/source` 中无待删 checkpoint 的精确路径引用。
+
+删除后复验：1,703 个候选残留 **0**；6,691 个保留文件大小/mtime 未变；所有
+`latest.pth` 正常；全 work_dirs 悬挂链接 **0**；seed42 与 regression pre-RSSM
+分别在操作前后保持 6 个匹配训练进程。`/data` 可用 **8.8 GB → 38 GB（99% → 94%）**，
+`work_dirs` 约由 220 GB 降至 191 GB。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
