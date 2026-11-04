@@ -20,6 +20,16 @@
   scene-disjoint train development/confirmation 和 VoD 验证方案，避免继续自适应过拟合同一 val。
 - [ ] **条件立项对象几何 belief**：仅在概率条件增益成立后预注册任务接地的对象目标与
   训练过的直接 geometry consumer；机制与 AP 双门不过，不叠新模块，不重复失败 ridge carrier。
+- [x] **Box-query corrected current-frame preflight 子任务（2026-11-04，§202）**：corrected
+  N3/BPTT0 seed0 ep24 Q-off，CPU/plan/test contract PASS；`real_data=false`、
+  `launch_ready=false`。5 个测试文件 `62 passed in 26.94s`，
+  `source_loaded_exactly=true`、source digest 一致、non-reader missing/unexpected 均 0，
+  reader expected missing 79。fit/calibration `4340/1366`、screen `432/112`，均 train-internal
+  且交集 0；`production_cpu.zero_identity` 仅合成 reader identity，不是候选/evaluator parity。
+  旧 reader 仅 Car/Truck 图像+raw radar。
+- [ ] **Box-query corrected 真实 3 帧 smoke**：待 GPU5/6/7 同时满足 used≤1,024MiB、util≤5%
+  后运行；不得绕过 guard。当前 NOT_RUN，真实输出 parity、forward 冻结 digest、history/reset
+  与投影均未验证。本 smoke 非性能实验、非 seed，区间均值/全轮峰值 N/A。
 
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 

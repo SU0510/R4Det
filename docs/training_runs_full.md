@@ -34120,3 +34120,62 @@ local BEV。P1−P0 因而不能支持“超过当前帧 BEV 的条件信息”�
 方法、对应瓶颈、不可直接迁移条件及原文来源见
 `docs/rssm_bottlenecks_and_related_work_20261104.md`。本轮未改模型、未启动实验；区间均值与
 全轮峰值不产生新值，仍引用 §201.1–3 的既有 run 复算，不能把文献建议写成新实验收益。
+
+## 202. Box-query corrected current-frame preflight：CPU contract PASS，真实数据 smoke NOT_RUN（2026-11-04，仅 CPU）
+
+### 202.1 范围、固定资产与作用域
+
+本条是 corrected baseline 上的 contract-only preflight，不是训练、默认验证、AP 实验或 seed 复现。
+source 固定为 corrected N3/BPTT0 seed0 ep24 **Q-off**，保持原始 N3 history/reset 协议，不做单帧
+替代或绕过。reader 仅供当前帧对象级重取证；旧 v1 reader 的作用范围仍是 Car/Truck
+（`target_classes=[2,3]`）的图像 + 原始 radar 局部采样，不覆盖 Ped/Cyc，也没有 persistent-query
+或时序 RSSM 机制声明。
+
+拆分资产：config
+`/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`
+（SHA256 `b3bd56ca...b071ecf`）；checkpoint 同目录 `epoch_24.pth`（SHA256
+`b7fdfae2f...628fed`）；source parameter digest
+`fbf0ae96f...9dddd8b`。机器计划
+`me_rssm/box_query/experiment_corrected_pilot_20261104.json`（SHA256
+`a6d4c109d...a855cf`）。复用 `docs/box_query_v1_split_20261018.json`，只使用 train 内
+screen fit/calibration；脚本明确标记 **not a validation evaluation**，不据此作 train/val 泄漏或 AP 结论。
+
+### 202.2 测试替身修复与 CPU 契约
+
+首轮 5 个 Box-query 测试文件运行结果为 `2 failed, 60 passed in 26.09s`；失败根因是测试替身
+`predict` 缺少 `reg_feats`。实现 agent 仅在 `tests/test_box_query_adapter.py` 的替身签名加入
+`reg_feats=None` 并 assert 其为 `None`，未改生产代码。最终命令覆盖
+`test_box_query_reader/adapter/screen/protocol/batch_replay` 5 个测试文件，结果
+**`62 passed in 26.94s`，returncode 0**。
+
+CPU preflight 状态 PASS，但机器报告明确 `real_data=false`、`launch_ready=false`；本门只覆盖
+CPU/plan/test，不是真实数据或可启动许可。`source_loaded_exactly=true`，observed source digest 与计划一致；
+non-reader missing `0`、unexpected `0`、reader expected missing `79`；
+`frozen_trainable_names=77`。split 为 fit `4340` / calibration `1366`，交集 `0`；screen fit `432` /
+screen calibration `112`，交集 `0` 且 union 是 train 子集；以上全部是 **train-internal**，
+不是 val。reader 为 `645,086` 参数。
+生产形状 CPU 检查覆盖 300 queries、2,500 radar points，`zero_identity=true`、有限反向通过；
+耗时 `2.628s`、峰值 RSS `1,398.5MiB`。该 `production_cpu.zero_identity` 仅是**合成 reader
+identity**，绝非真实候选输出、native detector 或 evaluator parity。
+
+### 202.3 真实 3 帧 smoke 未运行与证据边界
+
+真实 3 帧 smoke 为 **NOT_RUN**：GPU5/6/7 当时已用显存均超过 1,024MiB 硬门且部分利用率超过 5%，
+stock `gpu_guard` 拒绝启动；未 monkeypatch、未绕过、未杀进程。报告快照为 GPU5
+`13,054MiB/85%`、GPU6 `13,052MiB/65%`、GPU7 `12,528MiB/48%`。
+
+因此以下均未验证，禁止写成通过：真实数据 forward 输出 parity、forward 前后 source digest、
+history/reset runtime、真实增强后投影一致性、persistent query。full-val source AP replay 与
+oracle effect space 也未运行，不能把 source ep24 AP 抄作本 pilot 的 AP。
+
+### 202.4 统一记录口径、证据与下一步
+
+本任务未训练、未产生 AP：**区间均值 N/A；全轮峰值 N/A；best saved N/A**。上限 3 帧只用于
+wiring smoke，绝不当作 seed；即使未来通过也不能据此作性能或显著性结论。
+
+证据：`docs/evidence/box_query_corrected_pilot_20261104.json`；原始报告
+`/data/lurui/work_dirs/box_query_corrected_pilot_20261104/pilot_report.json`（SHA256
+`dcc4b0f20...5977588`）、preflight 同目录 `preflight.json`（SHA256
+`3865445e8...893926`）。下一步仅等待 5/6/7 通过既有资源硬门后运行计划中的 3 帧真实 smoke；
+先验收输出 parity、冻结 digest 与投影，再讨论 full-val AP replay/oracle。不得由本 preflight
+自动进入训练或长跑。

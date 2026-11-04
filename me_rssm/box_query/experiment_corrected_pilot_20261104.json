@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "box_query_corrected_pilot",
+  "purpose": "contract-only frozen corrected N3/BPTT0 seed0 ep24 Q-off current-frame box-query pilot; no training/performance claim",
+  "source_config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+  "source_config_sha256": "b3bd56ca5064d3e3a1b167988592032bccd7341808306b38e60a91bf4b071ecf",
+  "source_checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+  "source_checkpoint_sha256": "b7fdfae2f14db8f910a637be2211a081c8fb0898fa1a772761fea6b786628fed",
+  "source_epoch": 24,
+  "expected_source_parameter_sha256": "fbf0ae96fbee6c9439020ae320107a1c8493d4e02e728e6ed1265564a9dddd8b",
+  "source_run_manifest": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/run_manifest.json",
+  "source_protocol": {
+    "seq_len": 3,
+    "rssm_bptt_steps": 0,
+    "history_reset": "original corrected N3/Q-off training and inference protocol; no bypass or single-frame substitution",
+    "coordinate_type": "LIDAR coordinate frame only; raw radar remains radar",
+    "raw_evidence": "online current-frame FPN and radar points; no persistent-query claim"
+  },
+  "split_file": "docs/box_query_v1_split_20261018.json",
+  "split_sha256": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
+  "reader": {
+    "bev_channels": 256,
+    "image_channels": 256,
+    "dim": 128,
+    "num_layers": 3,
+    "heads": 4,
+    "image_levels": [
+      0,
+      1,
+      2
+    ],
+    "pc_range": [
+      0.0,
+      -39.68,
+      -4.0,
+      69.12,
+      39.68,
+      2.0
+    ],
+    "radar_channels": 5,
+    "radar_points": 32,
+    "radar_xy_expand": 1.5,
+    "target_classes": [
+      2,
+      3
+    ],
+    "use_image": true,
+    "use_radar": true,
+    "bounds": [
+      1.0,
+      0.7,
+      0.7,
+      0.7
+    ],
+    "assign_bev_iou": 0.15,
+    "quality_weight": 0.5
+  },
+  "seed": 20261018,
+  "optimizer": {
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "grad_clip": 10.0
+  },
+  "allowed_gpus": [
+    5,
+    6,
+    7
+  ],
+  "pilot_limits": {
+    "preflight_production_queries": 300,
+    "smoke_frames": 3
+  },
+  "non_goals": [
+    "no training",
+    "no full validation",
+    "no RSSM implementation change",
+    "no persistent-query claim",
+    "no performance gate"
+  ],
+  "input_sha256": {
+    "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py": "b3bd56ca5064d3e3a1b167988592032bccd7341808306b38e60a91bf4b071ecf",
+    "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth": "b7fdfae2f14db8f910a637be2211a081c8fb0898fa1a772761fea6b786628fed",
+    "docs/box_query_v1_split_20261018.json": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1",
+    "data/TJ4D/TJ4D_infos_train.pkl": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
+    "data/TJ4D/TJ4D_infos_val.pkl": "8c27e699d11fc07204d8802a54819d11114905dc74782122da41b3510e4f9af6"
+  },
+  "implementation_sha256": {
+    "mmdet3d/models/detectors/R4Det.py": "b46c3a7bfb698402c6dd5dff50b5c662d4a32fedf2257bd30d6b9aee4bbbf6d2",
+    "mmdet3d/models/detectors/box_query_r4det.py": "a246b6c041dedac8ed09586339440b107bab7c59d989de1c90455c1675caf87d",
+    "mmdet3d/models/detectors/__init__.py": "e9e0d5881491a1f8a2e211ee919fcc7519e998e09adc7f68dd05013988b3e3a6",
+    "me_rssm/box_query/reader.py": "0860809afa0724feea2f8b9ff713415c5dd7f09b9bd908113c204f2722966115",
+    "me_rssm/box_query/dataset.py": "b522e63f259f79fc2d4e146393a03d90313b8c39536608246b6d115953ddf913",
+    "me_rssm/box_query/hooks.py": "019a350b6839eeb779e43e74f3f5b47116375295a9143cc07c2850019a669967",
+    "me_rssm/box_query/protocol.py": "172616de5e21752dfe00049c85c45af7c4b5421be4cbf587c00218a7b2bf5d43",
+    "tools/box_query.py": "d9bd2493f154a8df6643c876c33f09752f3542ed7acec9490ec548e54a44a34f",
+    "me_rssm/configs/TJ4D-box_query_v1.py": "b4ddd02e0f7c78fc5562cb81b64d64e0210f7c9e43131bec7752d42cdb1793e9",
+    "me_rssm/box_query/screen.py": "08748cc2b971806aa094ac911d4d7d43cc1b34962ee76298c9c4ff47cffee063",
+    "tools/prepare_box_query_v1.sh": "b95cc933429aa7671bcbdd5980f0aaed7dfb43020cbcccad0b994ffea31691f3",
+    "training_old_version.py": "344926c251ebbb45decc01708d14373d7a6a8a97153563e2ed43454bdc04d980",
+    "tools/train_vod.py": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+    "tools/train_vod_runtime.py": "a3e11080df8aab2289a6d0b44f66e8939f9e542e4db953ece1a8e4da2208f12a",
+    "me_rssm/sanity/diag_entry_legacy_exec.py": "1b8884b0e20966da4258eed0a2ca86d102e87cc19c6b60756278ff0a49ef0526",
+    "me_rssm/motion_evidence_rssm.py": "ac4299187449541fc6e4f19e57cb7fbe7a6f44d102ca8f89f91637412a427c91",
+    "mmdet3d/models/fusion_layers/rssm_fusion.py": "0324de74cfde4318bcf15689f8fe7598a48eb641608d881f147250b2623b9b45",
+    "mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py": "474fb5c2a170dc2c433f6b5862edf965fd617bba8ad4b97a015b25550c7f18b9",
+    "mmdet3d/models/dense_heads/anchor3d_head.py": "a145aa285d64649dcd643f367b1797bbe699b5c0879a9f24ca2c38076ed9b31b",
+    "mmdet3d/core/bbox/coders/delta_xyzwhlr_bbox_coder.py": "2e8f3c6f126b174c52674c15e802967cf3d18bdb3631ff2160980ee185af4dbb",
+    "mmdet3d/datasets/TJ4D_dataset.py": "928431bcdd831084bcac475055d7a43b7e5c475354bbb3420f2bc77db857c794",
+    "mmdet3d/datasets/pipelines/formating.py": "fa32c6b643e18263940fc2d307658998232c4cee05bf2ccbe71ee5972608c833",
+    "mmdet3d/datasets/pipelines/loading.py": "5d11280544e0575032b526399edae8af4bbbb935b4863be60dc836751bf45b65"
+  },
+  "source_arm": "corrected N3/BPTT0 seed0 epoch24; Q-off",
+  "q_condition": "Q-off",
+  "not_old_arm_a": true,
+  "split_scope": "train-internal screen split only; fit/calibration disjoint; not a validation evaluation and no train/val leak claim beyond deterministic split audit"
+}
