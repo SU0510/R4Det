@@ -34298,3 +34298,95 @@ eval 使用 posterior mean。首版结构及因果对照见
 - 旧 `+1.7084` 与 Q-only `+0.663` **不算本方案收益**；E 是同预算 matched mainline 工程比较，
   A/B 分别只检验 history 与采样+KL 联合包，不能推导 RSSM 普适不可替代。
 - 本轮停止，**不再重试**；记录已收尾不等于工程全面完成，不扩实验工具或流程。
+
+
+## 205. Pre-RSSM geometry matched retrain ep14：AP gate FAIL（Overall 3D −2.3229），保护类崩塌；FAIL vs MECHANISM_ONLY 待机制审计（2026-11-04，GPU4）
+
+### 205.1 问题、源码边界与运行事实
+
+- **问题**：把 bbox regression / direction classification 从训练第一步起改走 pre-RSSM BEV，
+  同时保留 classification / IoU quality 的 RSSM-fused BEV，能否在 matched ep14 早期门恢复
+  raw Car/Truck 几何与 AP。预注册
+  `docs/regression_pre_rssm_matched24e_gpu4_prereg_20261103.md`。
+- **源码/配置**：source snapshot `/data/lurui/source/r4det_pre_rssm_matched24e_20261103`，
+  commit `22ee48f7bea7703de4a87d63b243e5b54a780622`，tree
+  `87ebc4d5098f09a7ff8e6e6e717d6502b10281be`；config SHA256
+  `8d1b26be317420b646360b31c296b47d3abcd75102eb54f66844e70b62b19854`。
+- **work-dir/checkpoint**：
+  `/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103`；
+  `epoch_14.pth` SHA256 `0216d0bd526c87325d61e7520594590d545c4b8ee3a63e2e38280a6a22628bbc`。
+- **运行事实**：GPU4 单进程，seed0、deterministic、anomaly off，effective batch 12
+  （2 samples × accumulation 6）。训练从 `2026-11-03T17:26:22Z` 运行至
+  `2026-11-04T13:12:00Z`；watchdog 在 ep14 checkpoint 落盘后立即停止训练，
+  ep14 原训练验证在 `604/2040` 中断。随后用同一 source/config、`tools/test_vod.py --eval bbox`
+  在 GPU4 单独完成 ep14 的 2040 帧验证；81 项 AP 全部有限，无 Traceback/OOM/CUDA error。
+- **证据**：`docs/evidence/regression_pre_rssm_matched24e_ep14_20261104.json`；评估日志
+  SHA256 `7de6e23a55cffaa9779427421660c0427fcc7e4ea336c2610162bce02988d876`，
+  prediction SHA256 `d973c5017ebc0a3b8aa76eda15f9c2d21221ef566fa2cea70b8c7615db7a2e79`。
+
+### 205.2 统一摘要与 ep14 AP gate
+
+- **区间均值**：默认 ep12–16 窗口未完成；实际可用 ep12–14、`n=3` 等权 Overall 3D moderate
+  `35.2098`（ep12 `35.8429`、ep13 `34.2979`、ep14 `35.4885`）。这不是正式五轮窗口，
+  不得与成熟 ep12–16 baseline 混表。
+- **全轮峰值**：ep1–14 共 14 个 val 点（ep1–13 训练内、ep14 独立复评），Overall 3D
+  `37.2538 @ep11`。
+- **best saved**：仅偶数 checkpoint 2–14 中，Overall 3D `36.7113 @ep10`；
+  仅表示 checkpoint 可用性，不参与性能排名。
+
+| metric | reference ep14 | candidate ep14 | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 37.8114 | 35.4885 | **−2.3229** |
+| Overall BEV moderate | 45.5156 | 41.2621 | −4.2535 |
+| Overall 2D moderate | 46.9757 | 42.8172 | −4.1585 |
+| Car 3D moderate strict | 51.2101 | 51.2143 | +0.0042 |
+| Truck 3D moderate strict | 23.3499 | 26.2790 | **+2.9291** |
+| Pedestrian 3D moderate loose | 28.5431 | 26.4692 | **−2.0739** |
+| Cyclist 3D moderate loose | 48.1425 | 37.9914 | **−10.1511** |
+
+预注册 AP gate 逐项：
+
+| gate | 判定 |
+|---|---|
+| Overall 3D ≥ reference +0.20 | **FAIL**（−2.3229） |
+| Car/Truck 均非负且合计 ≥ +0.50 | PASS（+0.0042 / +2.9291，合计 +2.9333） |
+| Ped loose 跌幅 ≤0.50 | **FAIL**（−2.0739） |
+| Cyc loose 跌幅 ≤0.50 | **FAIL**（−10.1511） |
+| Overall 2D 跌幅 ≤0.50 | **FAIL**（−4.1585） |
+
+81 项 AP 差值分布为 **15 正 / 66 负 / 0 零**，mean Δ `−3.1915`、mean absolute Δ
+`3.7681`。Truck/Car strict 的局部正信号不足以抵消 Overall、Ped、Cyc 和 2D 的全面回退。
+
+### 205.3 完整逐 epoch Overall 3D moderate
+
+| epoch | AP |
+|---:|---:|
+| 1 | 23.9749 |
+| 2 | 31.7327 |
+| 3 | 34.2358 |
+| 4 | 33.3927 |
+| 5 | 34.6634 |
+| 6 | 33.0193 |
+| 7 | 34.5112 |
+| 8 | 35.8497 |
+| 9 | 35.0507 |
+| 10 | 36.7113 |
+| 11 | **37.2538** |
+| 12 | 35.8429 |
+| 13 | 34.2979 |
+| 14 | 35.4885 |
+
+### 205.4 机制 gate、裁决边界与下一步
+
+- **AP gate 已足够停止训练**：训练按照预注册在 ep14 停止，没有运行 ep24、seed1/2 或任何
+  hyperparameter / alpha sweep。
+- **mechanism gate 尚未完成**：`audit_pre_nms_recall.py` 只允许物理 GPU5/6/7；
+  当前 GPU5/6/7 被 post-fix seed42 占用，GPU4 不在审计 guard 白名单中。不得在 GPU4
+  私自绕过 guard 后把结果冒充 §198 同协议证据。可复跑入口已提交为
+  `me_rssm/sanity/run_pre_rssm_ep14_gate_20261104.sh`，待允许 GPU 空闲后运行。
+- **当前裁决**：**AP_GATE_FAIL / STOPPED**。由于 mechanism gate 未跑，暂时不能把结果最终归为
+  `FAIL` 还是 `MECHANISM_ONLY`；但由于 Overall、Ped、Cyc 和 2D 四项均已击穿，
+  不论机制结果如何都不得继续 ep24。
+- **下一步**：GPU 资源允许时只补这一项只读 raw Car/Truck coverage + official-style TP
+  mechanism audit，然后关闭该 train-time pre-RSSM geometry 路线或按 `MECHANISM_ONLY`
+  另立预注册；不追加 seed、不换融合、不新增 geometry head。
