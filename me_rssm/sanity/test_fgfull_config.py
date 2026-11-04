@@ -75,6 +75,9 @@ def main():
           f'(expect one of {sorted(temporal_types)})')
     ok &= model_cfg.temporal_fusion.type in temporal_types
     print('F1 model.seq_len =', model_cfg.seq_len)
+    print('F1 data.workers_per_gpu =', cfg.data.workers_per_gpu,
+          '(expect 2 for matched control)')
+    ok &= int(cfg.data.workers_per_gpu) == 2
     print('F1 temporal_fusion.hidden_dim =',
           model_cfg.temporal_fusion.get('hidden_dim'))
 

@@ -108,12 +108,12 @@ for step in cfg.data.train.dataset.pipeline:
 assert int(cfg.data.train.dataset.seq_len) == 3
 assert int(cfg.data.val.seq_len) == 3 and int(cfg.data.test.seq_len) == 3
 assert int(cfg.data.samples_per_gpu) == 2
-assert int(cfg.data.workers_per_gpu) == 4
+assert int(cfg.data.workers_per_gpu) == 2
 assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
 assert int(cfg.runner.max_epochs) == 24
-print("CONTRACT PASS: GDC+SRP+2D bbox+full depth+initial head; no PDF/IGDR/mask; N3/BPTT0; 24e")
+print("CONTRACT PASS: GDC+SRP+2D bbox+full depth+initial head; no PDF/IGDR/mask; N3/BPTT0; workers2; 24e")
 PYCONTRACT
 
 grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \

@@ -133,7 +133,8 @@ model = dict(
 )
 
 data = dict(
-    workers_per_gpu=4,
+    # Match the matched mainline control recipe.
+    workers_per_gpu=2,
     train=dict(dataset=dict(seq_len=3, pipeline=_train_pipeline)),
     val=dict(seq_len=3),
     test=dict(seq_len=3),

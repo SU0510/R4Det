@@ -43,6 +43,7 @@ thereby disproved.
 - Head: initial R4Det four-size/eight-anchor `Anchor3DHead` from the official detection config.
 - GPUs: 5/6/7, 3-rank DDP.
 - Batch: 2 samples/GPU, gradient accumulation 2, effective batch 12.
+- Dataloader: `workers_per_gpu=2`, matching the matched mainline control recipe.
 - Schedule: 24 epochs, unchanged cosine/LR/KL schedule, seed 0.
 - Data: TJ4D train/val pipeline, with the unused VLSAM mask loader and `gt_masks` collection removed from training.
 - Checkpoints: interval 2, last epoch must be `epoch_24.pth`.
