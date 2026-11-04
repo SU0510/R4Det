@@ -58,7 +58,17 @@
 
 > 已知偏离：`mci_v2_2x4_24e_seed1`（§106）ep1–7 走 legacy 入口 ⇒ 那段 **anomaly ON**；**2026-10-17 06:08 UTC 已从 `epoch_6.pth` 经 runtime 入口（`--detect-anomaly off`）原地续训**（详 §106.2），引用时须标注 ep1–7 / ep7+ 两段代际。
 
-## 近期运行状态（2026-11-03 更新；各条保留实际取证日期）
+## 近期运行状态（2026-11-04 更新；各条保留实际取证日期）
+
+- **GPU5/6/7：post-fix seed42 运行中；pre-fix 两个排队臂已取消（2026-11-04）**：
+  corrected N3/BPTT0 post-fix seed3407 已按用户要求在 ep19 `[1600/1902]` 终止，仅作部分
+  记录（ep12–16 均值 `37.0822`，峰值 `38.6485 @ep6`），不得进入正式 seed 统计。
+  post-fix seed42 继续运行，work-dir
+  `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103`；
+  截至 `2026-11-04T11:18Z` 为 ep12 `[1850/1902]`，日志 ETA 约 `6h34m`。
+  原计划在 seed42 后自动启动的 pre-fix `e6e147a` seed3407/42 已由用户取消：queue watcher
+  已在启动前终止（`rc=0`），两个 prefix work-dir 均未创建，也没有 prefix 训练进程残留。
+  prefix 快照 `/home/lurui/source/r4det_e6e147a_20261104` 与配置仅保留作复现材料，不再自动排队。
 
 - **GPU4：pre-RSSM geometry matched retraining 运行中（2026-11-03）**：
   corrected N3/BPTT0 seed0、24e cosine/KL schedule、single-GPU effective batch 12
@@ -68,7 +78,10 @@
   `/data/lurui/source/r4det_pre_rssm_matched24e_20261103`，work-dir
   `/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103`。
   24e schedule 不改，但 ep14 首次 stop/go；ep14 checkpoint 出现后先跑对 reference
-  ep14 的 AP 与候选几何审计，通过才继续 ep24。
+  ep14 的 AP 与候选几何审计，通过才继续 ep24。截至 `2026-11-04T11:18Z` 为
+  ep13 `[3750/5706]`，完整 24e 日志 ETA 约 `14h52m`；early screen 仍预计在 ep14 停止。
+  ep1–12 Overall 3D moderate 峰值为 `37.2538 @ep11`，ep12 为 `35.8429`，相对
+  reference ep12 `37.6926` 仍为 `−1.8497`；ep14 gate 尚未判定。
 
 - **GPU4：Pedestrian 候选重排 Stage A 已完成，POOL_FAIL（2026-11-03，只读）**：
   frozen qoff corrected N3/BPTT0 seed0 ep24、2040 帧、21 次 output parity、首尾 state digest 一致。
