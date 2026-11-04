@@ -5,6 +5,7 @@ set -euo pipefail
 
 REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
 CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_gdc_srp_laca_2drpn_bptt0.py}
+BASE_CFG=${BASE_CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py}
 CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
 PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
 QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_bundle_after_prefix_20261104}
@@ -19,6 +20,7 @@ trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
 
 [[ -d "$REPO" ]] || { log "ABORT missing source snapshot: $REPO"; exit 1; }
 [[ -s "$CFG" ]] || { log "ABORT missing config: $CFG"; exit 1; }
+[[ -s "$BASE_CFG" ]] || { log "ABORT missing base config: $BASE_CFG"; exit 1; }
 [[ -s "$REPO/checkpoints/pretrained_tj4d.pth" ]] || { log "ABORT missing pretrained checkpoint"; exit 1; }
 [[ -s "$REPO/data/TJ4D/TJ4D_infos_train.pkl" ]] || { log "ABORT missing TJ4D train infos"; exit 1; }
 
@@ -54,21 +56,34 @@ MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY
   || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 65; }
 log "GPU_IDLE memory=$MEMORY"
 
-CFG="$CFG" python - <<'PYCONTRACT'
+CFG="$CFG" BASE_CFG="$BASE_CFG" python - <<'PYCONTRACT'
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ["CFG"])
+base_cfg = Config.fromfile(os.environ["BASE_CFG"])
 m = cfg.model
+base = base_cfg.model
 assert m.RCFusion.type == "ConcatConvFusion", m.RCFusion.type
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
 assert m.use_backward_projection is True
 assert m.backward_projection.type == "BackwardProjection"
 assert m.use_sa_radarnet is True
 assert m.depth_net.use_radar_depth is True
-assert m.use_depth_supervision is False
-assert m.use_props_supervision is False
-assert m.use_msk2d_supervision is True
-assert m.rangeview_foreground is not None
+assert base.depth_net.use_radar_depth is False
+# Preserve every current-mainline supervision path. GDC changes only the
+# radar-depth input, not the inherited relative-depth/FRPN objectives.
+for key in (
+        "use_depth_supervision", "use_props_supervision",
+        "use_msk2d_supervision"):
+    assert getattr(m, key) is True, (key, getattr(m, key))
+    assert getattr(m, key) == getattr(base, key), key
+for key in (
+        "loss_prob_weight", "loss_abs_weight", "loss_sam2_weight",
+        "relative_loss_weight"):
+    assert m.depth_net.get(key) == base.depth_net.get(key), key
+assert (m.proposal_layer is not None) == (base.proposal_layer is not None)
+assert (m.rangeview_foreground is not None) == (
+    base.rangeview_foreground is not None)
 assert m.img_rpn_head is not None and m.img_roi_head is not None
 assert m.img_roi_head.mask_head is None
 assert m.img_roi_head.mask_roi_extractor is None
@@ -81,7 +96,7 @@ assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
 assert int(cfg.runner.max_epochs) == 24
-print("CONTRACT PASS: GDC+SRP+LACA+2D bbox, no PDF/FRPN/IGDR, N3/BPTT0, 24e")
+print("CONTRACT PASS: GDC+SRP+LACA+2D bbox; inherited depth/FRPN/rangeview unchanged; no IGDR; N3/BPTT0; 24e")
 PYCONTRACT
 
 grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \

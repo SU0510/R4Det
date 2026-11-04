@@ -87,11 +87,12 @@ def main():
                  'temporal_fusion']:
         has[name] = getattr(model, name, None) is not None
         print(f'F2 model.{name} built: {has[name]}')
-    # proposal_layer_latter is tied to use_backward_projection (False in the
-    # mainline) -> its absence is expected; FRPN supervision runs via former.
+    # proposal_layer_latter is tied to use_backward_projection.
     latter = getattr(model, 'proposal_layer_latter', None)
+    expect_latter = bool(model_cfg.use_backward_projection)
     print(f'F2 model.proposal_layer_latter built: {latter is not None} '
-          '(False is expected with use_backward_projection=False)')
+          f'(expect {expect_latter})')
+    ok &= (latter is not None) == expect_latter
     ok &= all([has['img_rpn_head'], has['img_roi_head'], has['igdr_fusion'],
                has['rangeview_foreground'], has['proposal_layer_former'],
                has['temporal_fusion']])
@@ -108,11 +109,22 @@ def main():
                   'proposal_layer_former']
     for p in loaded_new:
         ck_keys = [k for k in sd if k.startswith(p + '.')]
-        hit = [k for k in ck_keys
+        # ``ce_loss.pos_weight`` is a config-derived buffer, not a learned
+        # checkpoint parameter. Torch's state_dict omits it on this stack.
+        required_keys = [k for k in ck_keys
+                         if not k.endswith('.ce_loss.pos_weight')]
+        if p == 'img_roi_head' and not model.img_roi_head.with_mask:
+            required_keys = [k for k in required_keys
+                             if not k.startswith(p + '.mask_head.')]
+        hit = [k for k in required_keys
                if k in msd and tuple(msd[k].shape) == tuple(sd[k].shape)]
-        print(f'F3 hot-start {p}: {len(hit)}/{len(ck_keys)} ckpt keys '
-              f'shape-matched into model')
-        ok &= len(ck_keys) > 0 and len(hit) == len(ck_keys)
+        notes = []
+        if len(required_keys) != len(ck_keys):
+            notes.append('non-parameter/branch-inactive ckpt keys ignored')
+        note = f" ({'; '.join(notes)})" if notes else ''
+        print(f'F3 hot-start {p}: {len(hit)}/{len(required_keys)} active '
+              f'ckpt keys shape-matched into model{note}')
+        ok &= len(required_keys) > 0 and len(hit) == len(required_keys)
     n_igdr_hit = len([k for k in sd if k.startswith('igdr_fusion.')])
     print(f'F3 igdr_fusion keys in ckpt: {n_igdr_hit} (expect 0 -> fresh)')
     ok &= n_igdr_hit == 0

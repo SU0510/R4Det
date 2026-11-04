@@ -31,32 +31,65 @@ ablations.
 
 | module | setting | note |
 |---|---|---|
-| GDC | `use_radar_depth=True` | depth supervision and PDF losses stay off |
+| GDC | `use_radar_depth=True` | enables radar-conditioned depth input only; inherited relative-depth supervision stays unchanged |
 | SRP | `use_sa_radarnet=True` | range-view branch is forward-active on history and current frames |
 | LACA | `use_backward_projection=True` | current repository path uses the all-cell BEV mask |
 | explicit 2D RPN | `img_rpn_head` enabled | RPN cls/bbox losses active |
 | explicit 2D RoI | `img_roi_head` bbox branch enabled | RoI bbox loss active |
 
-## Explicitly excluded / inactive
+## Unchanged supervision and explicit exclusions
 
-- PDF: `use_depth_supervision=False`; depth probability/absolute/SAM2/relative
-  losses are all zero.
-- FRPN/BEV proposal supervision: `use_props_supervision=False`.
+- Depth supervision stays exactly as inherited from the current mainline:
+  `use_depth_supervision=True`, with the existing relative-depth objective and
+  loss weights unchanged. GDC only flips `depth_net.use_radar_depth` to True;
+  probability/absolute/SAM2 depth losses remain zero as before.
+- FRPN/BEV proposal supervision stays active exactly as inherited
+  (`use_props_supervision=True`); this run does not remove it.
+- Range-view foreground / `use_msk2d_supervision` stays active exactly as
+  inherited; SRP needs the range-view path on every frame.
 - IGDR: the RoI mask branch is intentionally disabled (`mask_head=None` and
   `mask_roi_extractor=None`), so `IGDRModule` is constructed but never receives
-  instance features or performs fusion.
+  instance features or performs fusion. The 2D branch is bbox-only.
 - No new anchor, KL, predictor, NMS, output-budget, or test-time changes.
 - No multi-seed or hyperparameter sweep.
 
 ## Historical evidence and non-duplication
 
-- GDC was enabled in the older pretrain/det3d configs, but not in the current
-  RSSM mainline.
+- The current `no2d_igdr` mainline originated as a narrow 2026-09-21 ablation
+  that disabled the whole 2D RPN/RoI instance branch together with IGDR. It was
+  not introduced because the 2D branch had been shown harmful; later RSSM work
+  inherited this simpler stack. The 3-seed `no2d_igdr` results therefore do not
+  answer whether a bbox-only 2D branch helps.
 - Explicit 2D RPN/RoI plus IGDR was trained in the full FG-FULL family. This run
   deliberately uses **bbox-only 2D RPN/RoI** and keeps IGDR inactive.
-- SRP and LACA have no prior repo config with their switches enabled; the
-  pretrained checkpoint nevertheless contains LACA and SRP-related weights.
-- The requested stack is therefore a new combination, not a rerun of FG-FULL.
+- In the original FG-FULL single seed, keeping the full 2D+IGDR bundle had
+  higher ep12-16 Overall/Car/Truck but lower Cyclist/Ped than `no2d_igdr`;
+  the effect was not adequately powered, and the bundle was not componentized.
+- GDC was enabled in the official pretrain/det3d recipes but not in the current
+  RSSM mainline. SRP and LACA were enabled in the official pretrained checkpoint
+  recipe but not in the current RSSM mainline.
+- The requested stack is therefore a new combination under the corrected local
+  dataflow, not a rerun of FG-FULL or of the official SGDet3D training schedule.
+
+## Checkpoint provenance and corrected dataflow
+
+- `checkpoints/pretrained_tj4d.pth` is the official R4Det/SGDet3D TJ4D
+  pretrained checkpoint from the model zoo, not a product of the local pipeline.
+  Its embedded metadata names `type='SGDet3D'` and enables GDC, SRP, LACA, the
+  2D RPN/RoI/mask branch, FRPN and depth pretraining together.
+- The checkpoint contains 6 `img_rpn_head.*` tensors and 20
+  `img_roi_head.*` tensors. With the bbox-only RoI head configured here, the
+  checkpoint's mask-head tensors are expected unexpected keys under non-strict
+  loading; they are not used.
+- The 2026-09-20 VLSAM matching repair affected `gt_masks`/IGDR-mask labels, not
+  the RPN/RoI bbox targets. That repair is immaterial here because the mask/IGDR
+  path is disabled.
+- The later Oct-2026 dataflow corrections do affect the 2D bbox branch: they fix
+  resize/crop/flip/rotation transforms, keep 2D/3D/mask/center annotations on a
+  shared validity mask, and pass the current single-frame metas to the 2D head.
+  They also correct camera projection geometry consumed by GDC/LACA/SRP. The
+  new run therefore trains from corrected targets and geometry; the old
+  checkpoint is only a weight initialization.
 
 ## Reference
 
