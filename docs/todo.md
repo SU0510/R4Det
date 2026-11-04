@@ -72,12 +72,17 @@
   作复现材料，不再自动排队。
 - **GPU5/6/7 接力：seed42 完成后直接启动 officialized bundle（2026-11-04 更新）**：
   当前 seed42 释放 GPU5/6/7 后，officialized bundle watcher 会先做真实 GPU smoke，再启动
-  24e seed0；已取消的 prefix 队列不再是依赖。watcher 自动检查 GPU 空闲，pid file
+  18e seed0；已取消的 prefix 队列不再是依赖。watcher 自动检查 GPU 空闲，pid file
   `/home/lurui/work_dirs/queue_officialized_minus_pdf_igdr_initial_head_after_prefix_20261104/queue.pid`。
   配方为 corrected N3/BPTT0、workers=2（保持 matched control）、initial 8-anchor head、
   GDC+SRP+2D RPN/RoI bbox+完整 depth/FRPN/MRF3Net，显式关闭 PDF/BackwardProjection、
-  IGDR 与未使用的 VLSAM RoI mask 分支。配置
-  `/home/lurui/source/r4det_officialized_bundle_20261104/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py`，
+  IGDR 与未使用的 VLSAM RoI mask 分支。优化改为 R4Det 官方 detection-stage 配方：
+  AdamW `lr=2e-4`、`betas=(0.95,0.99)`、`weight_decay=0.01`、完整 18e cosine、
+  `min_lr_ratio=1e-5`、无 LR warmup、grad clip 35；保留 bs2×GA2×DDP3 的 effective
+  batch 12。KL ramp 按训练长度由 ep0-10/24e 缩放为 ep0-8/18e，最终权重仍为 1.0。
+  配置
+  `/home/lurui/source/r4det_officialized_bundle_20261104/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_18e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py`，
+  work-dir `/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_18e_seed0_20261104`，
   预注册 `docs/officialized_feature_bundle_prereg_20261104.md`。
 
 - **GPU4：pre-RSSM geometry matched retraining ep14 screen AP_FAIL / STOPPED（2026-11-04）**：
