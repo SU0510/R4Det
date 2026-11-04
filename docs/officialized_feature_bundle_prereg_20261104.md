@@ -1,4 +1,4 @@
-# Officialized SGDet3D stack without PDF and IGDR (2026-11-04)
+# Officialized SGDet3D stack without PDF/IGDR, with the initial head (2026-11-04)
 
 Status: **FROZEN BEFORE TRAINING; QUEUED AFTER THE ACTIVE PREFIX REPLICATES**
 
@@ -8,7 +8,8 @@ On the corrected N3/BPTT0 RSSM mainline, does enabling the shared
 SGDet3D/R4Det feature and supervision paths recover AP without the
 class-tradeoff pattern seen in head-only and geometry-only interventions, when
 the two R4Det-specific modules PDF/BackwardProjection and IGDR are explicitly
-excluded?
+excluded, the unused VLSAM instance-mask branch is removed, and the detector is
+rolled back to the initial four-size/eight-anchor Anchor3DHead?
 
 This is a **bundle screen**, not a per-module causal experiment. It tests the
 officialized shared network as a whole. If it fails, no individual component is
@@ -19,9 +20,12 @@ thereby disproved.
 - **PDF / LACA / BackwardProjection** is disabled through
   `use_backward_projection=False`; its dependent latter FRPN branch is removed.
 - **IGDR fusion** is disabled through the new explicit `use_igdr=False` switch.
-  The 2D RoI mask head stays active for its own auxiliary supervision, but its
-  instance/mask features cannot enter the BEV detector. The training-time
-  second 2D inference pass used only to build IGDR inputs is also skipped.
+  The 2D RoI mask head and `LoadVLSAMAnnotations` are also removed because the
+  mask prediction is not consumed downstream once IGDR is off. The training-time
+  second 2D inference pass used only to build IGDR inputs is skipped.
+- **head-v2 extras** are removed: no Pedestrian multi-anchor mapping, direction
+  ignore list, IoU/quality branch or shared stem. The head is restored to the
+  original `TJ4D-R4Det_det3d_2x4_12e.py` four-size/eight-anchor contract.
 
 ## Fixed recipe
 
@@ -32,13 +36,15 @@ thereby disproved.
   2. `use_igdr` explicitly gates the IGDR module, head downsampler, and both
      training/test instance-fusion forward passes independently of the 2D mask
      head.
+  3. The train pipeline drops `LoadVLSAMAnnotations` and no longer collects
+     `gt_masks`, so disabling the mask head also removes its data-loading cost.
 - Backbone/fusion: current mainline `ConcatConvFusion`.
 - Temporal model: `MotionAlignedRSSMFusion`, N=3, `rssm_bptt_steps=0`.
-- Head: unchanged current head-v2.
+- Head: initial R4Det four-size/eight-anchor `Anchor3DHead` from the official detection config.
 - GPUs: 5/6/7, 3-rank DDP.
 - Batch: 2 samples/GPU, gradient accumulation 2, effective batch 12.
 - Schedule: 24 epochs, unchanged cosine/LR/KL schedule, seed 0.
-- Data: unchanged TJ4D train/val pipeline.
+- Data: TJ4D train/val pipeline, with the unused VLSAM mask loader and `gt_masks` collection removed from training.
 - Checkpoints: interval 2, last epoch must be `epoch_24.pth`.
 
 ## Enabled shared modules and supervision
@@ -49,7 +55,7 @@ thereby disproved.
 | SRP | `use_sa_radarnet=True` | range-view path active on history and current frames |
 | explicit 2D RPN | `img_rpn_head` enabled | RPN cls/bbox losses active |
 | explicit 2D RoI bbox | `img_roi_head.with_bbox=True` | RoI bbox loss active |
-| explicit 2D RoI mask | `img_roi_head.with_mask=True` | VLSAM mask loss active, but detached from BEV fusion because IGDR is off |
+| initial Anchor3DHead | four sizes × two rotations | 8 anchors; no v2 mapping/direction-ignore/IoU/shared-stem extras |
 | depth probability | `loss_prob_weight=0.1` | matches the repository's official detection-stage depth recipe |
 | depth absolute | `loss_abs_weight=0.01` | sparse LiDAR-depth Smooth L1 |
 | depth dense/SAM2 | `loss_sam2_weight=0.02` | dense `my_gt_depth` Smooth L1 |
@@ -59,11 +65,12 @@ thereby disproved.
 
 ## Other fixed boundaries
 
-- No change to anchors, KL, predictor, NMS, output budget, test-time behavior,
-  optimizer, LR, batch or schedule.
+- The initial head restores its matching four-entry per-class assigner list.
+  NMS/output budget, KL, predictor, test-time behavior, optimizer, LR, batch
+  and schedule are otherwise unchanged.
 - No multi-seed or hyperparameter sweep.
-- The 2D mask branch uses the corrected 2026-09-20 one-to-one VLSAM matching and
-  the later aligned 2D/3D annotation filtering.
+- The corrected 2026-09-20 one-to-one VLSAM matching remains available but is
+  not exercised because the mask branch is disabled.
 
 ## Historical evidence and non-duplication
 
@@ -73,8 +80,11 @@ thereby disproved.
   inherited this simpler stack.
 - Full FG-FULL previously trained 2D RPN/RoI, mask and IGDR together, but also
   carried several foreground/depth losses and was not componentized.
-- This run differs by keeping the full 2D branch and depth family while
-  explicitly disabling both PDF and IGDR.
+- head-v2 previously improved the project baseline mainly through Car recall and
+  loose AP, but this experiment intentionally rolls back to the original head to
+  test the shared officialized network without project-specific head extras.
+- This run differs from those runs by keeping the depth family and 2D bbox
+  supervision while disabling PDF, IGDR, VLSAM masks and head-v2 extras.
 - GDC was enabled in the official pretrain/det3d recipes but not in the current
   RSSM mainline. SRP was enabled in the official pretrained checkpoint recipe
   but not in the current RSSM mainline.
@@ -86,8 +96,11 @@ thereby disproved.
   `type='SGDet3D'` and enables GDC, SRP, PDF, the 2D RPN/RoI/mask branch, FRPN
   and depth pretraining together.
 - The checkpoint contains 6 `img_rpn_head.*` tensors and 20
-  `img_roi_head.*` tensors. With the mask head enabled here, all active learned
-  RPN/RoI tensors are expected to load under mmcv's non-strict semantics.
+  `img_roi_head.*` tensors. With the mask head disabled here, the 8 active
+  bbox-RoI tensors are expected to load and the 12 mask tensors are ignored.
+- The initial 8-anchor head has the same 32/56/16 output-channel layout as the
+  official checkpoint, so its cls/reg/dir tensors should load without the
+  head-v2 size mismatch.
 - The old checkpoint is only a weight initialization: every target and loss is
   recomputed by the corrected local pipeline during the 24-epoch fine-tune.
 
@@ -115,8 +128,8 @@ Guard gates:
    than `1.00` in the same ep12-16 window.
 3. Overall 3D full-run peak must exceed `42.1409`.
 4. No NaN/Inf, no OOM escape, and 2040 validation frames must be evaluated.
-5. Model construction must show `igdr_fusion=None`, no BackwardProjection, and
-   an active 2D mask head.
+5. Model construction must show `igdr_fusion=None`, no BackwardProjection,
+   no 2D mask head, and an initial head with exactly 8 anchors.
 
 If the bundle fails, close it as a failed combination and do not claim any
 individual module is negative. If it passes, the next step is a factorized

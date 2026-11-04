@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Wait for the current seed3407/42 prefix-replication queue, then run the
-# officialized SGDet3D-style stack without PDF/IGDR on GPU 5/6/7.
+# Officialized stack without PDF/IGDR/mask, using the initial head, on GPU 5/6/7.
 set -euo pipefail
 
 REPO=${REPO:-/home/lurui/source/r4det_officialized_bundle_20261104}
@@ -8,8 +8,8 @@ CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_o
 BASE_CFG=${BASE_CFG:-$REPO/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py}
 CURRENT_QUEUE_PID=${CURRENT_QUEUE_PID:-3617520}
 PREFIX_SUPERVISOR_LOG=${PREFIX_SUPERVISOR_LOG:-/home/lurui/work_dirs/n3_prefix_serial_seed3407_42_workers4_20261104/supervisor.log}
-QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_bundle_after_prefix_20261104}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_gdc_srp_2d_mask_depth_seed0_20261104}
+QUEUE_WD=${QUEUE_WD:-/home/lurui/work_dirs/queue_officialized_minus_pdf_igdr_initial_head_after_prefix_20261104}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_seed0_20261104}
 SOURCE_BASE_COMMIT=${SOURCE_BASE_COMMIT:-b403963099c1f092c95182bc72bbdde9c85e83f1}
 PORT=${PORT:-27461}
 
@@ -86,11 +86,25 @@ assert m.proposal_layer is not None
 assert m.rangeview_foreground is not None
 assert m.img_rpn_head is not None and m.img_roi_head is not None
 assert m.img_roi_head.bbox_head is not None
-assert m.img_roi_head.mask_head is not None
-assert m.img_roi_head.mask_roi_extractor is not None
+assert m.img_roi_head.mask_head is None
+assert m.img_roi_head.mask_roi_extractor is None
 assert int(m.pts_voxel_encoder.in_channels) == 6
 # PDF removes its latter FRPN branch by design.
 assert m.get("proposal_layer_latter") is None
+# Restore the initial R4Det four-size / eight-anchor Anchor3DHead.
+assert m.pts_bbox_head.get("anchor_class_mapping") is None
+assert m.pts_bbox_head.get("ignore_dir_classes") == []
+assert m.pts_bbox_head.get("use_iou_branch") is False
+assert m.pts_bbox_head.get("shared_stem") is False
+assert len(m.pts_bbox_head.anchor_generator.sizes) == 4
+assert len(m.pts_bbox_head.anchor_generator.rotations) == 2
+assert len(m.train_cfg.pts.assigner) == 4
+assert all(
+    step["type"] != "LoadVLSAMAnnotations"
+    for step in cfg.data.train.dataset.pipeline)
+for step in cfg.data.train.dataset.pipeline:
+    if step["type"] == "CustomCollect3D2":
+        assert "gt_masks" not in step["keys"]
 assert int(cfg.data.train.dataset.seq_len) == 3
 assert int(cfg.data.val.seq_len) == 3 and int(cfg.data.test.seq_len) == 3
 assert int(cfg.data.samples_per_gpu) == 2
@@ -99,7 +113,7 @@ assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
 assert int(cfg.runner.max_epochs) == 24
-print("CONTRACT PASS: GDC+SRP+2D bbox/mask+full depth; no PDF/IGDR; N3/BPTT0; 24e")
+print("CONTRACT PASS: GDC+SRP+2D bbox+full depth+initial head; no PDF/IGDR/mask; N3/BPTT0; 24e")
 PYCONTRACT
 
 grep -q 'training_old_version.use_old_version()' tools/train_vod_runtime.py \
@@ -112,7 +126,8 @@ printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$QUEUE_WD/source_tree.txt"
 sha256sum "$CFG" > "$QUEUE_WD/launch_config.sha256"
 
 # Real-data smoke on one GPU before DDP. This exercises history-frame SRP,
-# GDC, the 2D bbox+mask branch, all depth losses, and two real val forwards.
+# GDC, the 2D bbox branch, all depth losses, the initial 8-anchor head, and
+# two real val forwards.
 smoke_log="$QUEUE_WD/smoke.log"
 if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
   log "SMOKE start gpu=5 config=$(basename "$CFG")"

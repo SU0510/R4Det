@@ -140,6 +140,21 @@ def main():
     print(f'F3 igdr_fusion keys in ckpt: {n_igdr_hit} (expect 0 -> fresh)')
     ok &= n_igdr_hit == 0
 
+    # The initial 8-anchor head must be fully compatible with the official
+    # checkpoint. Head-v2 intentionally has different output-channel shapes.
+    if model.pts_bbox_head.num_anchors == 8:
+        for p in ('pts_bbox_head.conv_cls', 'pts_bbox_head.conv_reg',
+                  'pts_bbox_head.conv_dir_cls'):
+            ck_keys = [k for k in sd if k.startswith(p + '.')]
+            hit = [k for k in ck_keys
+                   if k in msd and tuple(msd[k].shape) == tuple(sd[k].shape)]
+            print(f'F3 hot-start {p}: {len(hit)}/{len(ck_keys)} '
+                  'head tensors shape-matched')
+            ok &= len(ck_keys) > 0 and len(hit) == len(ck_keys)
+    else:
+        print(f'F3 initial-head check skipped: num_anchors='
+              f'{model.pts_bbox_head.num_anchors}')
+
     # F4: one real sample through the extended pipeline
     ds = build_dataset(cfg.data.train)
     print('F4 train dataset len:', len(ds))
@@ -147,11 +162,16 @@ def main():
     assert sample is not None, 'F4 dataset returned None'
     keys = list(sample.keys())
     print('F4 sample keys:', keys)
-    for need in ['points', 'img', 'gt_masks', 'my_gt_depth',
-                 'gt_bboxes', 'gt_labels']:
+    required_keys = ['points', 'img', 'my_gt_depth',
+                     'gt_bboxes', 'gt_labels']
+    if model.img_roi_head.with_mask:
+        required_keys.append('gt_masks')
+    for need in required_keys:
         present = need in keys
         print(f'F4 key {need}: {"OK" if present else "MISSING"}')
         ok &= present
+    if not model.img_roi_head.with_mask:
+        print('F4 key gt_masks: absent as intended (RoI mask head disabled)')
     metas = sample['img_metas'].data
     metas_last = metas[-1] if isinstance(metas, list) else metas
     for need in ['segmentation', 'bbox_Mask', 'gt_depths', 'sample_idx']:
@@ -169,11 +189,12 @@ def main():
     mdv = mdv.data if hasattr(mdv, 'data') else mdv
     print('F4 my_gt_depth shape:', np.shape(mdv), 'range:',
           float(np.min(mdv)), float(np.max(mdv)))
-    gm = sample['gt_masks']
-    gmv = gm[-1] if isinstance(gm, list) else gm
-    gmv = gmv.data if hasattr(gmv, 'data') else gmv
-    print('F4 gt_masks:', type(gmv).__name__,
-          'n masks:', len(gmv.masks) if hasattr(gmv, 'masks') else '?')
+    if 'gt_masks' in sample:
+        gm = sample['gt_masks']
+        gmv = gm[-1] if isinstance(gm, list) else gm
+        gmv = gmv.data if hasattr(gmv, 'data') else gmv
+        print('F4 gt_masks:', type(gmv).__name__,
+              'n masks:', len(gmv.masks) if hasattr(gmv, 'masks') else '?')
 
     print('\n==== RESULT:', 'ALL OK' if ok else 'FAILURES PRESENT', '====')
     return 0 if ok else 1
