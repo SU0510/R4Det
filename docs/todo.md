@@ -70,18 +70,18 @@
   已在启动前终止（`rc=0`），两个 prefix work-dir 均未创建，也没有 prefix 训练进程残留。
   prefix 快照 `/home/lurui/source/r4det_e6e147a_20261104` 与配置仅保留作复现材料，不再自动排队。
 
-- **GPU4：pre-RSSM geometry matched retraining 运行中（2026-11-03）**：
-  corrected N3/BPTT0 seed0、24e cosine/KL schedule、single-GPU effective batch 12
-  （2 samples × accumulation 6）。分类/IoU quality 保持 RSSM-fused，bbox/direction
-  从第一步起走 pre-RSSM BEV。预注册
-  `docs/regression_pre_rssm_matched24e_gpu4_prereg_20261103.md`；source snapshot
-  `/data/lurui/source/r4det_pre_rssm_matched24e_20261103`，work-dir
-  `/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103`。
-  24e schedule 不改，但 ep14 首次 stop/go；ep14 checkpoint 出现后先跑对 reference
-  ep14 的 AP 与候选几何审计，通过才继续 ep24。截至 `2026-11-04T11:18Z` 为
-  ep13 `[3750/5706]`，完整 24e 日志 ETA 约 `14h52m`；early screen 仍预计在 ep14 停止。
-  ep1–12 Overall 3D moderate 峰值为 `37.2538 @ep11`，ep12 为 `35.8429`，相对
-  reference ep12 `37.6926` 仍为 `−1.8497`；ep14 gate 尚未判定。
+- **GPU4：pre-RSSM geometry matched retraining ep14 screen AP_FAIL / STOPPED（2026-11-04）**：
+  corrected N3/BPTT0 seed0、24e schedule、single-GPU effective batch 12；分类/IoU quality
+  保持 RSSM-fused，bbox/direction 从第一步走 pre-RSSM BEV。watchdog 在 ep14 checkpoint
+  落盘后停止训练，未继续 ep24。独立 2040 帧 `test_vod.py` 复评（GPU4）得到 Overall 3D
+  moderate `35.4885`，reference ep14 `37.8114`，**Δ `−2.3229`**；Overall BEV/2D 为
+  `−4.2535/−4.1585`。Car `+0.0042`、Truck `+2.9291`，Car+Truck 合计 `+2.9333`；
+  但 Ped loose `−2.0739`、Cyc loose `−10.1511`、Overall 2D `−4.1585` 均击穿保护门，
+  **AP gate FAIL**。未完成 raw Car/Truck mechanism audit，因 `audit_pre_nms_recall.py`
+  只允许物理 GPU5/6/7，而三卡正被 post-fix seed42 占用；因此当前只能确定 AP_FAIL/停止，
+  `FAIL` vs `MECHANISM_ONLY` 的最终归类待 mechanism audit。证据
+  `docs/evidence/regression_pre_rssm_matched24e_ep14_20261104.json`，预注册
+  `docs/regression_pre_rssm_matched24e_gpu4_prereg_20261103.md`。
 
 - **GPU4：Pedestrian 候选重排 Stage A 已完成，POOL_FAIL（2026-11-03，只读）**：
   frozen qoff corrected N3/BPTT0 seed0 ep24、2040 帧、21 次 output parity、首尾 state digest 一致。
