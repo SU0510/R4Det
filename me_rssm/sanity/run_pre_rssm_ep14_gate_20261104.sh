@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # Read-only ep14 gate audit for the pre-RSSM geometry matched train.
-# Uses physical GPU4 only. Runs three shards concurrently per checkpoint/audit.
+# Uses one allowed physical project GPU (5/6/7), three shards concurrently.
 set -euo pipefail
 
 SNAP=/data/lurui/source/r4det_pre_rssm_matched24e_20261103
 PY=/home/lurui/envs/miniforge3/envs/r4det/bin/python
-OUT=/data/lurui/work_dirs/regression_pre_rssm_ep14_gate_20261104
+AUDIT_GPU=${AUDIT_GPU:-5}
+OUT=${OUT:-/data/lurui/work_dirs/regression_pre_rssm_ep14_gate_20261104}
 REF_CFG=/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py
 REF_CKPT=/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_14.pth
 CAND_CFG=$SNAP/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_regression_pre_rssm_matched24e_gpu4_20261103.py
 CAND_CKPT=/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103/epoch_14.pth
 
+case "$AUDIT_GPU" in 5|6|7) ;; *) echo "AUDIT_GPU must be one of 5/6/7" >&2; exit 2 ;; esac
 mkdir -p "$OUT"
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/controller.log"; }
 trap 'rc=$?; log "EXIT rc=$rc"; exit $rc' EXIT
-[[ $(( $(nvidia-smi -i 4 --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' ') )) -lt 1000 ]] \
-  || { log "ABORT GPU4 busy"; exit 1; }
+[[ $(( $(nvidia-smi -i "$AUDIT_GPU" --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' ') )) -lt 1000 ]] \
+  || { log "ABORT GPU${AUDIT_GPU} busy"; exit 1; }
 
 run_audit() {
   local arm=$1 audit=$2 cfg=$3 ckpt=$4 script
@@ -29,7 +31,7 @@ run_audit() {
   log "START arm=$arm audit=$audit"
   local pids=()
   for shard in 0 1 2; do
-    CUDA_VISIBLE_DEVICES=4 PYTHONPATH="$SNAP" PYTHONWARNINGS=ignore \
+    CUDA_VISIBLE_DEVICES="$AUDIT_GPU" PYTHONPATH="$SNAP" PYTHONWARNINGS=ignore \
       OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
       NUMBA_CUDA_FORCE_PTX_VERSION=82 NATTEN_LOG_LEVEL=critical \
       "$PY" "$SNAP/tools/$script" --config "$cfg" --checkpoint "$ckpt" \
