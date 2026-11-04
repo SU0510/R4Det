@@ -65,7 +65,7 @@
   记录（ep12–16 均值 `37.0822`，峰值 `38.6485 @ep6`），不得进入正式 seed 统计。
   post-fix seed42 继续运行，work-dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103`；
-  截至 `2026-11-04T14:50Z` 已保存 ep18 checkpoint，继续跑满 24e。
+  截至 `2026-11-04T15:31Z` 为 ep20 `[100/1902]`，日志 ETA 约 `2h42m`，继续跑满 24e。
   原计划在 seed42 后自动启动的 pre-fix `e6e147a` seed3407/42 已由用户取消：prefix
   queue watcher 已终止（`rc=0`），两个 prefix work-dir 均未创建，也没有 prefix
   训练进程残留。prefix 快照 `/home/lurui/source/r4det_e6e147a_20261104` 与配置仅保留
