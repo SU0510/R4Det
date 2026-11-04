@@ -83,7 +83,10 @@
   配置
   `/home/lurui/source/r4det_officialized_bundle_20261104/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_18e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py`，
   work-dir `/data/lurui/work_dirs/fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_18e_seed0_20261104`，
-  预注册 `docs/officialized_feature_bundle_prereg_20261104.md`。
+  预注册 `docs/officialized_feature_bundle_prereg_20261104.md`。启动前预检已完成：同配置
+  真实 GPU 2-step train + 2-sample val smoke PASS，峰值 `18.64 GiB`；期间发现并修复
+  bbox-only 2D RoI 推理返回解包错误（`e86290e`），`test_dataflow_contracts.py`
+  `118 passed`。正式队列在 GPU5 仍会重新跑 smoke，不会使用本次 GPU4 预检结果跳门。
 
 - **GPU4：pre-RSSM geometry matched retraining ep14 screen AP_FAIL / STOPPED（2026-11-04）**：
   corrected N3/BPTT0 seed0、24e schedule、single-GPU effective batch 12；分类/IoU quality
