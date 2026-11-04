@@ -34300,6 +34300,138 @@ eval 使用 posterior mean。首版结构及因果对照见
 - 本轮停止，**不再重试**；记录已收尾不等于工程全面完成，不扩实验工具或流程。
 
 
+## 204. ObjectBEV 工程验收：CPU/真实构造/GPU4 smoke 完成，正式训练与 AP 未做（2026-11-04）
+
+### 204.1 范围、配置与唯一结构变化
+
+本节是新 ObjectBEV 分支的工程记录，不是 §202 Box-query pilot 的完成记录，
+也不是 §203 ObjectQueryHead 替换检测头路线的性能续报。
+证据来源为主线程联合测试回报，以及本线程最终复验的新 5 文件测试、CPU constructor
+报告与 GPU4 smoke 报告。完整 10 文件联合命令未在本线程重跑。
+设计、论文借鉴、proxy/identity 边界详见
+`/home/lurui/workspace/R4Det/docs/object_bev_architecture.md`。
+
+三个配置：
+- RSSM：`/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_object_bev_rssm.py`。
+- deterministic：`/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_object_bev_deterministic.py`。
+- current_only：`/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_object_bev_current_only.py`。
+
+唯一新增结构包是在原前端与原 Anchor3DHead 之间加入对象局部 BEV 读写分支：
+K128/M64、feature/hidden128、latent32、3 层，13 keypoints 读取 BEV/image/depth，
+7×7 box-footprint occupancy proxy 与 rank16 局部 residual，2× 框支持区、chunk_size=8。
+原 camera/radar/depth 前端可训练，dense temporal=None；这是相对无 dense temporal
+控制的 branch package，不把相对含 dense temporal 的旧 mainline 差值视为单变量。
+**原 Anchor3DHead 和后处理保留**，无全局 RSSM additive residual、无最终 top-k/NMS 后修框。
+旧 object_query prototype 冻结保留，不替换、不删除、不参与本分支的最终预测。
+
+### 204.2 CPU 联合验证与兼容性证据
+
+主线程以 **r4det Python** 联合运行旧 5 + 新 5 个测试文件，实际回报为
+**103 passed, 15 warnings in 10.84s**。warning 明细及退出码未另提供，不补写推测值。
+本线程在最终接口修复后单独复验新 5 文件：**53 passed, 15 warnings in 11.00s**。
+旧 object_query 模块、2 个配置、5 个测试和
+`/home/lurui/workspace/R4Det/tools/object_query_smoke.py` 的 **git diff 全空**。
+三个新配置经 mmcv 合并后的 `pts_bbox_head`、`train_cfg`、`test_cfg`
+与 native base **完全相等**；这证明配置兼容，不代表真实数据输出 parity 或 AP 相同。
+
+以下为与回报文件集合对应的明确复跑命令；`R4DET_PYTHON` 须指向实际 r4det Python。
+原始 shell 命令/解释器绝对路径尚未回传，故不把此命令冒充历史执行回执；本记录线程未执行。
+
+```bash
+/home/lurui/.local/bin/rtk proxy "$R4DET_PYTHON" -m pytest -q \
+  /home/lurui/workspace/R4Det/tests/test_object_query_state.py \
+  /home/lurui/workspace/R4Det/tests/test_object_query_aggregation.py \
+  /home/lurui/workspace/R4Det/tests/test_object_query_head.py \
+  /home/lurui/workspace/R4Det/tests/test_object_query_detector.py \
+  /home/lurui/workspace/R4Det/tests/test_object_query_integration.py \
+  /home/lurui/workspace/R4Det/tests/test_object_bev_state.py \
+  /home/lurui/workspace/R4Det/tests/test_object_bev_geometry.py \
+  /home/lurui/workspace/R4Det/tests/test_object_bev_bank.py \
+  /home/lurui/workspace/R4Det/tests/test_object_bev_detector.py \
+  /home/lurui/workspace/R4Det/tests/test_object_bev_integration.py
+```
+
+### 204.3 主要审查修复与验收边界
+
+- GPU smoke 首次真实调用暴露继承静态方法被错误绑定：`_normalise_sequence_inputs` 与
+  `_attach_frame_gt` 已显式包装为 `staticmethod`，并加 CPU 回归断言；这是接口阻塞修复，
+  不改变模型结构。
+- prior_delta_scale=0.02、prior_box_head 零初始化；prior 从历史 h/mu_p 直接解码，不读当前观测。
+- writer 调用参数由 `chunk` 修为 `chunk_size`；geometry 按 query chunk 真正向量化，
+  不逐 query 构造 rank 全图；末层 1×1 零初始化，目标是分支初始化严格 identity。
+- active 路径遇 NaN/Inf 必须失败，禁止 nan_to_num 静默掩盖。
+- current_only 仍对同样三帧分别 reset state=None，等量 posterior 辅助监督、prior 辅助为 0；
+  RSSM/deterministic 除 sampling+KL 外监督和训练量一致。
+- history 前端 no_grad/BN eval，query 跨三帧 BPTT；dense/frontend aux 只 current 一次。
+- current_only/temporal 仍有 prior 辅助包差异，必须另做同 checkpoint history-reset/shuffle。
+- footprint proxy 可退化为固定模板；recon 下降不是新增几何证据，需 no-recon、
+  history-only prior 几何误差及 near-miss recall。GT 只进 loss，slot 不是 tracking ID。
+- CPU 测试中的 identity/兼容性不外推为真实数据 GPU 输出 parity；不宣称论文复现或 RSSM 收益。
+
+### 204.4 GPU/真实 CPU 状态、统一指标与下一步
+
+真实 CPU 构造在 `CUDA_VISIBLE_DEVICES=5` 的独立进程中执行，并 monkeypatch
+`torch.cuda._lazy_init` 使其在调用时立即失败。结果 **passed**：lazy-init 调用 0 次、
+CUDA 未初始化、未 forward；真实 `ObjectBEVR4Det` 构造成功，bank/state/writer/local
+decoder class 均来自实际模块，`temporal_fusion=None`，writer projection 全零。
+checkpoint 覆盖 frontend 1073 + native `Anchor3DHead` 8 = **1081 tensors，零 mismatch**。
+报告：`/data/lurui/work_dirs/object_bev_architecture_v1_20261104/cpu_constructor_20261104T140239_gpu5_no_cuda/report.json`。
+
+GPU5/6/7 各执行一次 preflight-only，未重试；均因利用率超过 5% 被安全门阻断：
+97% / 89% / 27%。报告分别位于
+`.../smoke/20261104T135809_gpu5/report.json`、
+`.../smoke/20261104T135958_gpu6/report.json`、
+`.../smoke/20261104T140030_gpu7/report.json`。这些不是 GPU forward/backward 通过。
+
+经用户显式授权，本轮唯一实际 GPU 运行为 physical GPU4，前置快照 **0% util,
+24,075 MiB free**；仍保留进程 allocator 30% 上限（7,369 MiB）和 2 GiB 安全余量。
+命令：
+
+```bash
+/home/lurui/.local/bin/rtk proxy \
+  /home/lurui/envs/miniforge3/envs/r4det/bin/python \
+  tools/object_bev_smoke.py --gpu 4 --allow-gpu4 --execute --optimizer-steps 10
+```
+
+真实数据 B2×3-frame，batch pair `(0,64)` 先做一次 forward/backward；随后 AdamW
+`lr=1e-3` 仅更新 bank+writer 的 135 个 tensor，在两对真实 batch 上交替执行 10 step。
+核心报告 status `passed`：
+`/data/lurui/work_dirs/object_bev_architecture_v1_20261104/smoke/20261104T153522_gpu4/report.json`。
+注意该次进程在已经写盘成功后的 JSON 摘要打印处触发 list-key `TypeError`，使 shell
+退出码为 1；摘要打印及重复写 report 的异常处理已修复，但未再重跑 GPU 以遵守停止条件。
+报告本身记录了完整 forward/backward 与 optimizer 事实。
+
+- finite forward/backward：initial dense loss `6.048117`，weighted KL `0.001101`；
+  posterior occupancy `0.081511`、prior box/cls/occupancy
+  `0.377004 / 0.084862 / 0.052260`；raw KL `0.574148`；writer support fraction
+  `0.561156`，zero-init write_l1 `0`。所有 loss/gradient 均 finite。
+- 梯度覆盖：frontend 442 个 nonzero，dense head 8 个 nonzero，bank state 20 个，
+  bank geometry 4/10 个 nonzero，writer projection 1 个；历史第 0/1 帧的 query
+  `h/z/feature/anchor` 共 8 个梯度均 finite 且 nonzero，证明 query state 链进入反传。
+- native dense head 被调用一次，输出 3 个 finite tensor：
+  `[2,48,248,216] / [2,84,248,216] / [2,24,248,216]`。
+- AdamW 10 step：首步 writer delta norm `0.063983`；step2 起 writer 产生非零修正，
+  write_l1 `9.0254e-05`、residual nonzero `9,855,232`；step total loss 范围
+  `8.630964–15.777045`。final no-grad verification 的 write_l1
+  `6.85641e-05`、residual max `0.00772466`、residual nonzero `7,490,816`。
+- 耗时：model construction `1.175s`，initial forward/backward `2.290s`，
+  10 optimizer steps `19.595s`，总脚本 `32.272s`。peak allocated
+  `6,675.27 MiB`，peak reserved `7,224 MiB < 7,369 MiB` budget。
+
+以上仅是工程 smoke；10-step loss 数字没有验证集，不能解释为 AP、RSSM 或 ObjectBEV
+机制收益。deterministic/current_only 只完成 CPU 对照可运行验证，尚未做 GPU 配对短跑或正式训练。
+
+- 主指标 `pts_bbox/KITTI/Overall_3D_moderate`：**AP 无结论**。
+- **区间均值 ep12–16：N/A（未训练，n=0）**。
+- **全轮峰值：N/A（无 val epoch，指标值与 epoch 均不存在）**；best saved：N/A。
+- 完整逐 epoch 曲线、窗口逐项均值、逐类别 AP：**N/A，因为未训练/评估，不是遗漏**。
+- CPU suite 耗时 10.84s 和 GPU smoke 32.27s 都不是正式训练速度或 AP 证据。
+
+下一步仅建议在另行授权后做 deterministic/current_only 的同输入 GPU 工程对照，再决定是否
+启动正式训练；必须先看 history-reset/shuffle、prior 当前帧泄漏诊断和 writer 支持区指标。
+本节不把旧 Box-query 待办标完成，不预先填写性能阈值或结果。
+
+
 ## 205. Pre-RSSM geometry matched retrain ep14：AP gate FAIL（Overall 3D −2.3229），保护类崩塌；FAIL vs MECHANISM_ONLY 待机制审计（2026-11-04，GPU4）
 
 ### 205.1 问题、源码边界与运行事实
