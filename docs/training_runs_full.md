@@ -34107,3 +34107,16 @@ GT-selected candidate pool 不代表部署 candidate 分布；失败的是这个
 验证命令：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /home/lurui/envs/miniforge3/envs/r4det/bin/python -m pytest -q tests/test_rssm_paper_evidence.py tests/test_candidate_geometry_probe.py`；
 结果 **16 passed**，15 条既有依赖弃用 warning，无测试失败。
 复算命令：`python3 tools/audit_rssm_paper_evidence.py --phase1 docs/evidence/phase1_gru_three_seed_final_20261103.json --geometry docs/evidence/candidate_geometry_probe_ep24_seed0_20261103.json --out docs/evidence/rssm_paper_evidence_audit_20261104.json`。
+
+### 201.6 补充代码/文献核验：P0 协议偏离必须披露（2026-11-04；非新实验）
+
+核对当前 `tools/analyze_candidate_geometry_probe.py:130` 与归档 feature_dim：
+P0 实际只有 30 维 geometry descriptor，没有原预注册/definition 所称的 pre-temporal
+local BEV。P1−P0 因而不能支持“超过当前帧 BEV 的条件信息”这一更强命题。
+保留原预注册/原始输出，不后改协议，不重跑旧 probe；GATE_FAIL / NO CARRIER 结论不变。
+本条为协议实现偏离的事后披露；任何论文引用此 probe 须同时披露。
+
+另核对 R4Det、CVFusion、CRT-Fusion、SGDet3D++ 四篇作者全文方法段落，GFL 仅原始摘要；
+方法、对应瓶颈、不可直接迁移条件及原文来源见
+`docs/rssm_bottlenecks_and_related_work_20261104.md`。本轮未改模型、未启动实验；区间均值与
+全轮峰值不产生新值，仍引用 §201.1–3 的既有 run 复算，不能把文献建议写成新实验收益。

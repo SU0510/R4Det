@@ -53,6 +53,12 @@ ep12–18 均值 `−0.19438`；ep18–24 均值 `−1.08920`。
 
 ### 2.2 失败链条，而非失败清单
 
+> **2026-11-04 补充代码核验**：几何 probe P0 的实际输入只有 30 维 geometry
+> descriptor，未包含原预注册/definition 所写的 pre-temporal local BEV。
+> 因此下述 P1−P0 只能证明相对几何描述符有额外信号，不能证明超过当前帧 BEV
+> 的条件信息；不改变 NO CARRIER 判定。详见
+> `docs/rssm_bottlenecks_and_related_work_20261104.md` §2。
+
 1. **历史有用，但非 RSSM 独有。** §195 的两模型 history battery 都退化；
    current-only 的巨大下降仍含输入分布变化，只能作依赖性诊断，不能替代重训对照。
 2. **当前差距先出现在 raw geometry。** §195 的 raw→top-k→NMS 分解支持先查
