@@ -65,10 +65,20 @@
   记录（ep12–16 均值 `37.0822`，峰值 `38.6485 @ep6`），不得进入正式 seed 统计。
   post-fix seed42 继续运行，work-dir
   `/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103`；
-  截至 `2026-11-04T11:18Z` 为 ep12 `[1850/1902]`，日志 ETA 约 `6h34m`。
-  原计划在 seed42 后自动启动的 pre-fix `e6e147a` seed3407/42 已由用户取消：queue watcher
-  已在启动前终止（`rc=0`），两个 prefix work-dir 均未创建，也没有 prefix 训练进程残留。
-  prefix 快照 `/home/lurui/source/r4det_e6e147a_20261104` 与配置仅保留作复现材料，不再自动排队。
+  截至 `2026-11-04T14:50Z` 已保存 ep18 checkpoint，继续跑满 24e。
+  原计划在 seed42 后自动启动的 pre-fix `e6e147a` seed3407/42 已由用户取消：prefix
+  queue watcher 已终止（`rc=0`），两个 prefix work-dir 均未创建，也没有 prefix
+  训练进程残留。prefix 快照 `/home/lurui/source/r4det_e6e147a_20261104` 与配置仅保留
+  作复现材料，不再自动排队。
+- **GPU5/6/7 接力：seed42 完成后直接启动 officialized bundle（2026-11-04 更新）**：
+  当前 seed42 释放 GPU5/6/7 后，officialized bundle watcher 会先做真实 GPU smoke，再启动
+  24e seed0；已取消的 prefix 队列不再是依赖。watcher 自动检查 GPU 空闲，pid file
+  `/home/lurui/work_dirs/queue_officialized_minus_pdf_igdr_initial_head_after_prefix_20261104/queue.pid`。
+  配方为 corrected N3/BPTT0、workers=2（保持 matched control）、initial 8-anchor head、
+  GDC+SRP+2D RPN/RoI bbox+完整 depth/FRPN/MRF3Net，显式关闭 PDF/BackwardProjection、
+  IGDR 与未使用的 VLSAM RoI mask 分支。配置
+  `/home/lurui/source/r4det_officialized_bundle_20261104/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_officialized_minus_pdf_igdr_bptt0.py`，
+  预注册 `docs/officialized_feature_bundle_prereg_20261104.md`。
 
 - **GPU4：pre-RSSM geometry matched retraining ep14 screen AP_FAIL / STOPPED（2026-11-04）**：
   corrected N3/BPTT0 seed0、24e schedule、single-GPU effective batch 12；分类/IoU quality
