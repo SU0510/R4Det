@@ -45,6 +45,8 @@ def main():
         project_name='tj4d_fgfull_smoke'))
 
     model = build_model(cfg.model)
+    ckpt_path = os.environ.get('SMOKE_CHECKPOINT') or cfg.get('load_from') or CKPT
+    print(f'SMOKE CHECKPOINT: {ckpt_path}')
     expect_igdr = bool(
         cfg.model.get('use_igdr', True)
         and cfg.model.get('img_rpn_head') is not None
@@ -60,7 +62,7 @@ def main():
     if 'hidden_dim' in temporal_cfg:
         temporal_detail += f" hidden_dim={temporal_cfg.hidden_dim}"
     print(f'SMOKE seq_len={cfg.model.seq_len} {temporal_detail}')
-    load_checkpoint(model, CKPT, map_location='cpu', strict=False, logger=None)
+    load_checkpoint(model, ckpt_path, map_location='cpu', strict=False, logger=None)
     optimizer = build_optimizer(model, cfg.optimizer)
     model = MMDataParallel(model.cuda().train(), device_ids=[0])
 
