@@ -120,6 +120,7 @@ assert cfg.optimizer_config.type == "GradientCumulativeOptimizerHook"
 assert int(cfg.optimizer_config.cumulative_iters) == 2
 assert int(cfg.checkpoint_config.interval) == 2
 assert int(cfg.runner.max_epochs) == 18
+compile(cfg.pretty_text, "<officialized-18e-pretty-text>", "exec")
 assert cfg.optimizer.type == "AdamW"
 assert float(cfg.optimizer.lr) == 2e-4
 assert tuple(float(x) for x in cfg.optimizer.betas) == (0.95, 0.99)

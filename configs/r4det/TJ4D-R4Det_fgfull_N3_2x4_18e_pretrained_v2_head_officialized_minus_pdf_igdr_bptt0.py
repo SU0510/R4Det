@@ -33,21 +33,28 @@
 # length is adjusted so it occupies the same fraction of training.
 _base_ = './TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head.py'
 
-from mmcv import Config as _Config
+def _build_train_pipeline():
+    """Build the mainline pipeline without the unused VLSAM mask loader."""
+    from mmcv import Config
 
-_pipeline_source = (
-    '/home/lurui/source/r4det_officialized_bundle_20261104/'
-    'configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head.py')
-_pipeline_cfg = _Config.fromfile(_pipeline_source)
-_train_pipeline = []
-for _step in _pipeline_cfg.data.train.dataset.pipeline:
-    if _step['type'] == 'LoadVLSAMAnnotations':
-        continue
-    _step = dict(_step)
-    if _step['type'] == 'CustomCollect3D2':
-        _step['keys'] = [
-            key for key in _step['keys'] if key != 'gt_masks']
-    _train_pipeline.append(_step)
+    source = (
+        '/home/lurui/source/r4det_officialized_bundle_20261104/'
+        'configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head.py')
+    source_cfg = Config.fromfile(source)
+    pipeline = []
+    for step in source_cfg.data.train.dataset.pipeline:
+        if step['type'] == 'LoadVLSAMAnnotations':
+            continue
+        step = dict(step)
+        if step['type'] == 'CustomCollect3D2':
+            step['keys'] = [
+                key for key in step['keys'] if key != 'gt_masks']
+        pipeline.append(step)
+    return pipeline
+
+
+_train_pipeline = _build_train_pipeline()
+del _build_train_pipeline
 
 load_from = '/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth'
 find_unused_parameters = True

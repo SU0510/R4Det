@@ -51,5 +51,9 @@ assert int(run.checkpoint_config.interval) == 2
 assert int(run.model.seq_len) == 3
 assert int(run.model.rssm_bptt_steps) == 0
 
+# tools/train_vod.py calls cfg.dump(). Reproduce its YAPF formatting path so an
+# imported helper class cannot leak into the generated config and abort launch.
+compile(run.pretty_text, '<officialized-18e-pretty-text>', 'exec')
+
 print('[PASS] officialized 18e: official AdamW/lr=2e-4/cosine18; '
       'bs2+GA2+workers2; KL 0->1 ep0-8; final epoch18')
