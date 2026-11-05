@@ -808,9 +808,8 @@ class TJ4DDataset(Custom3DDataset):
         scores = box_dict['scores_3d']
         labels = box_dict['labels_3d']
         sample_idx = info['image']['image_idx']
-        # Predictions already contain the direction-classifier result. Keep
-        # the full heading and only normalize it; subtracting pi here mirrors
-        # an obsolete half-heading decode and exports every box backwards.
+        # TODO: remove the hack of yaw
+        box_preds.tensor[:, -1] = box_preds.tensor[:, -1] - np.pi
         box_preds.limit_yaw(offset=0.5, period=np.pi * 2)
 
         if len(box_preds) == 0:

@@ -32,29 +32,19 @@ class ViewTransformerLSS(BaseModule):
         self.nx = torch.tensor(nx.clone().detach().numpy(), requires_grad=False) # grid map size
 
         self.is_already_init = False
-        self._frustum_cache = {}
         self.D = torch.arange(*self.grid_config['dbound'], dtype=torch.float).view(-1, 1, 1).shape[0]
-    def create_frustum(self, device=None, dtype=torch.float32):
+    def create_frustum(self):
         # make grid in image plane
-        if self.training:
-            ogfH, ogfW = self.data_config['final_dim']
-        else:
-            ogfH, ogfW = self.data_config.get(
-                'final_dim_test', self.data_config['final_dim'])
+        if self.training: ogfH, ogfW = self.data_config['final_dim']
+        else: ogfH, ogfW = self.data_config['final_dim_test']
         fH, fW = ogfH // self.downsample, ogfW // self.downsample
-        ds = torch.arange(
-            *self.grid_config['dbound'], dtype=dtype).view(-1, 1, 1).expand(
-                -1, fH, fW)
+        ds = torch.arange(*self.grid_config['dbound'], dtype=torch.float).view(-1, 1, 1).expand(-1, fH, fW)
         D, _, _ = ds.shape
-        xs = torch.linspace(
-            0, ogfW - 1, fW, dtype=dtype).view(1, 1, fW).expand(D, fH, fW)
-        ys = torch.linspace(
-            0, ogfH - 1, fH, dtype=dtype).view(1, fH, 1).expand(D, fH, fW)
+        xs = torch.linspace(0, ogfW - 1, fW, dtype=torch.float).view(1, 1, fW).expand(D, fH, fW)
+        ys = torch.linspace(0, ogfH - 1, fH, dtype=torch.float).view(1, fH, 1).expand(D, fH, fW)
 
         # D x H x W x 3
         frustum = torch.stack((xs, ys, ds), -1)
-        if device is not None:
-            frustum = frustum.to(device)
         return frustum
     
     def voxel_pooling(self, geom_feats, x):
@@ -71,11 +61,7 @@ class ViewTransformerLSS(BaseModule):
         # Convert geom_feats to grid-relative voxel indices by subtracting bx - dx / 2 
         # and dividing by dx. These operations basically map geometric features 
         # (positions in the vehicle coordinate system) to indices in a voxel grid.
-        # Floor before converting to an integer index.  ``long()`` truncates
-        # toward zero, so a point just below the lower voxel boundary would
-        # otherwise be incorrectly kept in voxel zero.
-        geom_feats = torch.floor(
-            (geom_feats - (bx - dx / 2.)) / dx).long()
+        geom_feats = ((geom_feats - (bx - dx / 2.)) / dx).long()
         geom_feats = geom_feats.view(Nprime, 3)
         batch_ix = torch.cat([torch.full([Nprime // B, 1], ix, device=x.device, dtype=torch.long) for ix in range(B)])
         geom_feats = torch.cat((geom_feats, batch_ix), 1)
@@ -104,14 +90,10 @@ class ViewTransformerLSS(BaseModule):
         device = bda.device
 
         # difference of image resolution between train and test
-        cache_key = (device, post_trans.dtype, self.training)
-        frustum = self._frustum_cache.get(cache_key)
-        if frustum is None:
-            frustum = self.create_frustum(
-                device=device, dtype=post_trans.dtype)
-            self._frustum_cache[cache_key] = frustum
-        self.frustum = frustum
-        self.is_already_init = True
+        if not self.is_already_init:
+            self.frustum = self.create_frustum()
+            self.frustum = self.frustum.to(device)
+            self.is_already_init = True
 
         # undo post-transformation in pixel space
         # B x N x D x H x W x 3

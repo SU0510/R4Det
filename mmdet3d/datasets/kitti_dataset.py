@@ -295,7 +295,7 @@ class KittiDataset(Custom3DDataset):
                 else:
                     submission_prefix_ = None
                 if 'img' in name:
-                    result_files_ = self.bbox2result_kitti2d(
+                    result_files = self.bbox2result_kitti2d(
                         results_, self.CLASSES, pklfile_prefix_,
                         submission_prefix_)
                 else:
@@ -484,8 +484,8 @@ class KittiDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
-            out = (pklfile_prefix if pklfile_prefix.endswith(
-                ('.pkl', '.pickle')) else f'{pklfile_prefix}.pkl')
+            if not pklfile_prefix.endswith(('.pkl', '.pickle')):
+                out = f'{pklfile_prefix}.pkl'
             mmcv.dump(det_annos, out)
             print(f'Result is saved to {out}.')
 
@@ -569,9 +569,10 @@ class KittiDataset(Custom3DDataset):
             det_annos += annos
 
         if pklfile_prefix is not None:
+            # save file in pkl format
             pklfile_path = (
-                pklfile_prefix if pklfile_prefix.endswith(('.pkl', '.pickle'))
-                else f'{pklfile_prefix}.pkl')
+                pklfile_prefix[:-4] if pklfile_prefix.endswith(
+                    ('.pkl', '.pickle')) else pklfile_prefix)
             mmcv.dump(det_annos, pklfile_path)
 
         if submission_prefix is not None:
@@ -584,7 +585,7 @@ class KittiDataset(Custom3DDataset):
                 with open(cur_det_file, 'w') as f:
                     bbox = anno['bbox']
                     loc = anno['location']
-                    dims = anno['dimensions']  # 2D predictions have no 3D dims
+                    dims = anno['dimensions'][::-1]  # lhw -> hwl
                     for idx in range(len(bbox)):
                         print(
                             '{} -1 -1 {:4f} {:4f} {:4f} {:4f} {:4f} {:4f} '
@@ -630,9 +631,8 @@ class KittiDataset(Custom3DDataset):
         scores = box_dict['scores_3d']
         labels = box_dict['labels_3d']
         sample_idx = info['image']['image_idx']
-        # Predictions already contain the direction-classifier result. Keep
-        # the full heading and only normalize it; subtracting pi here mirrors
-        # an obsolete half-heading decode and exports every box backwards.
+        # TODO: remove the hack of yaw
+        box_preds.tensor[:, -1] = box_preds.tensor[:, -1] - np.pi
         box_preds.limit_yaw(offset=0.5, period=np.pi * 2)
 
         if len(box_preds) == 0:

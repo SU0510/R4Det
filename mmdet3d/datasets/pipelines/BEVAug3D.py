@@ -63,11 +63,7 @@ class GlobalRotScaleTransFlipAll:
 
         results['transformation_3d_flow'].extend(['R', 'T', 'S', 'F'])
         lidar_augs = np.eye(4)
-        # The box APIs use opposite yaw conventions, but each returned
-        # pcd_rotation is the transpose of the column-vector map they actually
-        # apply.  Transpose it once before composing lidar_aug_matrix, which is
-        # consumed as final_lidar2img @ inv(lidar_aug_matrix).
-        lidar_augs[:3, :3] = results['pcd_flip_xy'][:3,:3] @ (results['pcd_rotation'][:3, :3].T * results['pcd_scale_factor'])
+        lidar_augs[:3, :3] = results['pcd_flip_xy'][:3,:3] @ (results['pcd_rotation'][:3, :3] * results['pcd_scale_factor']) 
         lidar_augs[:3, 3] = results['pcd_flip_xy'][:3,:3] @ (results['pcd_trans'] * results['pcd_scale_factor'])
         if 'lidar_aug_matrix' not in results:
             results['lidar_aug_matrix'] = np.eye(4)
@@ -77,37 +73,25 @@ class GlobalRotScaleTransFlipAll:
 
 
     def rotate_bev_along_z(self, results):
-
+        
         angle = np.random.uniform(*self.rot_range)
         #angle = 5
-        rot_mat_T = None
-        points = results.get('points')
-        boxes = results.get('gt_bboxes_3d')
-        if boxes is not None:
-            # Let the box class apply its own yaw convention to both tensors.
-            # The legacy and current LiDARInstance3DBoxes branches use
-            # opposite signs for the same numeric angle.  When points are
-            # absent, pass a harmless probe so both APIs still expose the
-            # convention-specific rotation matrix instead of falling back to
-            # a matrix that is valid for only one branch.
-            rotation_points = (
-                points if points is not None
-                else boxes.tensor.new_zeros((1, 3)))
-            rotated_points, rot_mat_T = boxes.rotate(
-                np.array(angle), rotation_points)
-            if points is not None:
-                results['points'] = rotated_points
-        elif points is not None:
-            rot_mat_T = points.rotate(np.array(angle))
+        if 'points' in results:
+            results['points'].rotate(np.array(-angle)) # NOTE: angle or -angle?
+        if "gt_bboxes_3d" in results:
+            results["gt_bboxes_3d"].rotate(np.array(angle))
 
-        if rot_mat_T is None:
-            rot_cos = np.cos(angle)
-            rot_sin = np.sin(angle)
-            rot_mat_T = torch.tensor([[rot_cos, rot_sin, 0, 0],
-                                      [-rot_sin, rot_cos, 0, 0],
-                                      [0, 0, 1, 0],
-                                      [0, 0, 0, 1]], dtype=torch.float32)
+
         results['pcd_rotation_angle'] = angle
+    
+        rot_cos = torch.cos(torch.tensor(angle))
+        rot_sin = torch.sin(torch.tensor(angle))
+   
+        rot_mat_T = torch.tensor([[rot_cos, rot_sin, 0, 0], 
+                        [-rot_sin, rot_cos, 0, 0], 
+                        [0, 0, 1, 0], 
+                        [0, 0, 0, 1]])
+   
         results['pcd_rotation'] = rot_mat_T
         return
 

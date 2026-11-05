@@ -2939,11 +2939,12 @@ class R4Det(MVXFasterRCNN):
                 if gt_bboxes_3d is not None:
                     if len(gt_bboxes_3d) != 0:
                         gt_bboxes_3d_filtered = gt_bboxes_3d[i][gt_labels_3d[i] != -1]
-                        gt_bbox_corners = gt_bboxes_3d_filtered.corners[:, [0, 2, 4, 6], :2]
-                        gt_bbox_corners = gt_bbox_corners.cpu().detach().numpy()[:, (0, 1, 3, 2), :]  # clock_corners
-                        for bbox in gt_bbox_corners:
-                            polygon = patches.Polygon(bbox, closed=True, edgecolor='red', linewidth=1, fill=False)
-                            ax.add_patch(polygon)
+                        if len(gt_bboxes_3d_filtered) != 0:
+                            gt_bbox_corners = gt_bboxes_3d_filtered.corners[:, [0, 2, 4, 6], :2]
+                            gt_bbox_corners = gt_bbox_corners.cpu().detach().numpy()[:, (0, 1, 3, 2), :]  # clock_corners
+                            for bbox in gt_bbox_corners:
+                                polygon = patches.Polygon(bbox, closed=True, edgecolor='red', linewidth=1, fill=False)
+                                ax.add_patch(polygon)
 
                 ax.set_xlabel('X (m)')
                 ax.set_ylabel('Y (m)')
