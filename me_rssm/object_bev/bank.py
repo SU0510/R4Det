@@ -490,10 +490,15 @@ class ObjectBEVQueryBank(ObjectQueryHead):
         else:
             history_fraction = final_anchors.new_zeros(())
 
-        losses['posterior_match_count'] = positive_count.detach()
-        losses['prior_positive_count'] = history_positive_count.detach()
-        losses['history_query_count'] = history_valid.sum().detach()
-        losses['valid_query_count'] = query_valid_mask.sum().detach()
+        count_dtype = final_anchors.dtype
+        losses['posterior_match_count'] = positive_count.detach().to(
+            dtype=count_dtype)
+        losses['prior_positive_count'] = history_positive_count.detach().to(
+            dtype=count_dtype)
+        losses['history_query_count'] = history_valid.sum().detach().to(
+            dtype=count_dtype)
+        losses['valid_query_count'] = query_valid_mask.sum().detach().to(
+            dtype=count_dtype)
         losses['history_match_fraction'] = history_fraction.detach()
         return losses
 

@@ -233,7 +233,26 @@ padding、无效帧和无历史 slot 不进入分母。
 - 可选 `history-reverse` 作为方向性诊断。
 
 这些干预检查当前输出是否真的依赖历史，不替代训练对照。若 reset/shuffle 无影响，不能声称历史已被检测器使用。
-## 6. 消融与统计口径
+### 5.5 本轮 18e 日程 / ep12 提前停协议
+
+本轮使用独立短训配置
+`me_rssm/configs/TJ4D-R4Det_object_bev_rssm_18e_stop12.py`。`runner.max_epochs`
+保持 **18**，cosine、峰值 LR `1.5e-4`、grad clip 35、B2 + cumulative 2 与 R4Det
+官方 18e 配方一致；`StopAfterEpochHook` 只在 ep12 的 validation/checkpoint 完成后
+结束 runner，不把日程压成 12e。单卡有效 batch 为 4，官方 DDP3 的有效 batch 为 12，
+因此本 run 不是多卡吞吐/有效 batch 的严格等价复现，LR 未做 autoscale。
+
+数据加载只把 `workers_per_gpu` 从 2 提到项目已验证的 4；validation 保持
+`bs=4`、每 epoch 全量 2040 帧。runtime 使用 anomaly-off、deterministic、
+numba-JIT evaluator；`fp16=None`，未启用未验证的 AMP、persistent workers、
+样本缓存或 `find_unused_parameters=False`。
+
+对象 bank 是随机初始化分支，不能直接照搬预训练 dense RSSM 的零 KL warm-up。
+一次无 checkpoint 的启动在 iter 2500 观察到 `kl_raw` 从约 `0.57` 升至 `651.65`；
+该失败轨迹已停止并保留。正式 run 从 ep0 起保持设计值 `kl_weight=0.001`，
+同样本量与优化器下 iter 2500 的 `kl_raw` 为 `26.39`，无 NaN/Inf。
+
+
 
 ### 6.1 消融矩阵
 
