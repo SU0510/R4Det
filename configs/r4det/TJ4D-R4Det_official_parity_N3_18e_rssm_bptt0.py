@@ -4,9 +4,9 @@
 # - Official detection dataflow, augmentation, evaluator, NMS and eight-anchor
 #   head from TJ4D-R4Det_det3d_2x4_12e_official_9418d1.py.
 # - Official AdamW 18e recipe and effective batch 12.
-# - Only explicit research deltas: MotionAlignedRSSM, N3 temporal input,
-#   BPTT0, and PDF/IGDR disabled. Mask-only VLSAM loading is omitted because
-#   its only consumer (IGDR) is disabled.
+# - Explicit research deltas: MotionAlignedRSSM, N3 temporal input and BPTT0.
+# - PDF/IGDR are disabled, but the official VLSAM mask head remains trained;
+#   its mask gradients shape the shared image backbone even without IGDR.
 custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook'])
 _base_ = './TJ4D-R4Det_det3d_2x4_12e_official_9418d1.py'
 
@@ -26,17 +26,14 @@ _official = _official_config()
 def _detection_pipeline(name):
     steps = []
     for original in _official[name]:
-        if original['type'] in ('LoadVLSAMAnnotations', 'gen2DMask'):
-            continue
         step = dict(original)
         if step['type'] == 'LoadMyDepthFromFile':
             # Official loader, local hardlink of the same TJ4D depth maps.
             step['depth_base_path'] = (
                 '/data/TJ4D/training/depth_npy_predict')
-        if step['type'] == 'CustomCollect3D2':
-            step['keys'] = [k for k in step['keys'] if k != 'gt_masks']
-            step['meta_keys'] = tuple(
-                k for k in step['meta_keys'] if k != 'bbox_Mask')
+        if step['type'] == 'LoadVLSAMAnnotations':
+            step['ann_root_path'] = '/data/yanzexin/TJ4D/annotations/'
+            step['mask_root_path'] = '/data/yanzexin/TJ4D/'
         steps.append(step)
     return steps
 
@@ -60,10 +57,6 @@ model = dict(
     use_depth_supervision=True,
     use_props_supervision=True,
     pts_voxel_encoder=dict(in_channels=6),
-    img_roi_head=dict(
-        mask_roi_extractor=None,
-        mask_head=None,
-    ),
     temporal_fusion=dict(
         _delete_=True,
         type='MotionAlignedRSSMFusion',
