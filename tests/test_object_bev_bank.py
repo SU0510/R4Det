@@ -236,6 +236,71 @@ def test_forward_contract_and_dense_consumer_fields():
         bank.get_bboxes(prediction, img_metas=[{}])
 
 
+def test_posterior_anchor_base_keeps_forward_values_and_state_bptt():
+    bank = _bank().eval()
+    reference = copy.deepcopy(bank)
+    # This is the old behavior: posterior refinement starts from the fully
+    # differentiable prior-anchor tensor.
+    reference._posterior_anchor_base = (
+        lambda anchors, prior_anchors: prior_anchors)
+
+    observation = _observation(value=1.0)
+    actual = bank.forward_frame(observation, deterministic=True)
+    expected = reference.forward_frame(observation, deterministic=True)
+
+    for key in ('prior_anchors', 'prior_cls_scores', 'final_features',
+                'prior_features'):
+        torch.testing.assert_close(actual[key], expected[key], atol=0.0,
+                                   rtol=0.0)
+    for key in ('all_anchors', 'all_cls_scores'):
+        for got, want in zip(actual[key], expected[key]):
+            torch.testing.assert_close(got, want, atol=0.0, rtol=0.0)
+    for key in ('decoded', 'prior_decoded'):
+        for name in actual[key]:
+            torch.testing.assert_close(
+                actual[key][name], expected[key][name], atol=0.0, rtol=0.0)
+
+
+def test_posterior_query_loss_does_not_reach_prior_box_head():
+    bank = _bank().train()
+    prediction = bank.forward_frame(
+        _observation(value=1.0), deterministic=True)
+    with torch.no_grad():
+        prediction['all_cls_scores'][-1][0, 0, 0] = 20.0
+    gt_box = _boxes_from_anchor(prediction['all_anchors'][-1][0, 0])
+    losses = bank.loss_aux(
+        prediction, [gt_box], [torch.tensor([0])])
+    query_keys = [
+        name for name in losses
+        if 'loss' in name and ('loss_cls' in name or 'loss_bbox' in name)
+    ]
+    assert query_keys
+    bank.zero_grad(set_to_none=True)
+    sum(losses[name] for name in query_keys).backward()
+
+    assert bank.prior_box_head.weight.grad is None or (
+        bank.prior_box_head.weight.grad.abs().sum() == 0)
+    assert bank.state_module.posterior_feature.weight.grad is not None
+    assert bank.state_module.posterior_feature.weight.grad.abs().sum() > 0
+
+
+def test_prior_box_loss_still_trains_prior_box_head():
+    bank = _bank().train()
+    prediction = bank.forward_frame(
+        _observation(value=1.0), deterministic=True)
+    with torch.no_grad():
+        prediction['all_cls_scores'][-1][0, 0, 0] = 20.0
+        prediction['history_mask'].fill_(True)
+    gt_box = _boxes_from_anchor(prediction['all_anchors'][-1][0, 0])
+    losses = bank.loss_aux(
+        prediction, [gt_box], [torch.tensor([0])])
+    assert losses['prior_positive_count'].item() == 1
+    bank.zero_grad(set_to_none=True)
+    losses['loss_prior_box'].backward()
+    assert bank.prior_box_head.weight.grad is not None
+    assert bank.prior_box_head.weight.grad.abs().sum() > 0
+
+
 def test_mu_p_to_prior_readout_has_gradient_path():
     bank = _bank().train()
     prediction = bank.forward_frame(

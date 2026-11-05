@@ -120,6 +120,18 @@ class ObjectBEVQueryBank(ObjectQueryHead):
         self.prior_loss_weight = float(prior_loss_weight)
         self.prior_delta_scale = float(prior_delta_scale)
 
+    @staticmethod
+    def _posterior_anchor_base(anchors, prior_anchors):
+        """Keep prior-anchor values while isolating the prior-delta gradient.
+
+        Posterior query losses must remain differentiable through the cached
+        anchor/state path, but they must not train ``prior_box_head`` through
+        the shared prior anchor.  The zero residual has exact forward value and
+        preserves BPTT to ``anchors`` (including ``init_anchors``); only the
+        prior-delta branch is stopped.
+        """
+        return prior_anchors.detach() + (anchors - anchors.detach())
+
     def _history_mask(self, batch_size, state, valid_mask):
         """Return the slots that ``_prepare_queries`` placed as history.
 
@@ -186,7 +198,10 @@ class ObjectBEVQueryBank(ObjectQueryHead):
         # Keep the cached query feature as the base.  Predicted state/readout
         # features may add to it, but cannot replace the cache itself.
         features = cached_features + prior['feature'] + prior_features
-        anchors = prior_anchors
+        # Posterior query losses should not train the shared prior-delta head
+        # through their refined anchors.  prior_anchors above remains the
+        # differentiable path for the prior box/cls/occupancy supervision.
+        anchors = self._posterior_anchor_base(anchors, prior_anchors)
 
         all_cls_scores = []
         all_anchors = []

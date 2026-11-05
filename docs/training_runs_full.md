@@ -34788,3 +34788,64 @@ shuffle 可能混合类别和距离，不能当作纯 identity 对应实验；�
 JSON `.../20261104_171058.log.json`（sha256 `69982ed1…`）、runtime receipt
 `.../runtime_receipts/rank_0_pid_2289357.json`、`epoch_12.pth`、
 `summary_partial.json`（仅含旧 ep1–8，已作废，不作为本节依据）。
+
+
+### 206.9 2026-11-05 单变量 prior-anchor 梯度隔离验证（无新训练/无 AP）
+
+**运行状态更正**：本节实际完成了 ep12 checkpoint 的 32 样本固定子集
+normal/clear-history/shuffle-history/no-write 评估，以及固定 B2/N3 的 ep2/ep12
+梯度归因；§206.6 中“没有任何实际产物”的说法已过时。所有结果都来自
+`/data/lurui/work_dirs/object_bev_rssm_ep12_subset32_20261105/`，不是完整 val。
+
+**唯一代码变量**：在 `me_rssm/object_bev/bank.py` 的 `forward_frame` 中，保留
+`prior_anchors` 供 prior box/cls/occupancy 监督，同时用
+`posterior_anchor_base = prior_anchors.detach() + (anchors - anchors.detach())`
+给 posterior refinement。前向数值与旧路径相同；当前帧 posterior query cls/box loss
+不再经 `prior_box_head` 的几何 delta 传播，但 state h/z/feature、`init_anchors`
+和 posterior refinement 的梯度路径保留。未改 forward 输出、KL 权重、clip、LR、
+有效 batch、旧检测头或训练配置。
+
+**固定 batch 梯度（裁剪前，真实单次 B2/N3，seed0，样本 20000/20001/20064/20065）**：
+
+| checkpoint | 旧 total | 新 total | 旧 query bucket | 新 query bucket |
+|---|---:|---:|---:|---:|
+| ep2 | 23.989820 | 29.056325 | 21.195413 | 26.903689 |
+| ep12 | 60.302466 | 62.655375 | 80.532506 | 78.765641 |
+
+- ep12 旧 `query_cls_box` 中 `prior_box_head.weight` 曾为最大参数，norm 32.301189；
+  新路径该 loss bucket 的 `prior_box_head.weight` 梯度为 **0.0**。
+- 新路径 ep2/ep12 `prior_supervision` 对 `prior_box_head.weight` 仍有非零梯度：
+  **0.095904 / 0.061233**，说明 prior 监督未被切断。
+- 新路径 query bucket 的 state posterior feature 仍有梯度：
+  ep2 **2.941154**，ep12 **3.939719**；writer 在 main-detection 仍有：
+  ep2 **7.86526e-05**，ep12 **0.010657**。
+- 两个 checkpoint、两个固定 batch 均无 NaN/Inf；ep12 clip scale 约 **0.5586**。
+- **结论边界**：该补丁证明了“prior-delta 耦合”可被隔离，但没有降低 fixed-batch
+  总 norm（23.99→29.06，60.30→62.66）；它**不能解释或宣称修复训练日志中的百万级
+  grad_norm 尖峰**。尖峰仍需在日志对应的真实 iterator 上做 per-loss 归因。
+
+**32 样本历史对照（ep12、同 checkpoint、同样本顺序，当前帧固定）**：
+`normal / clear / shuffle / no-write` 的 Overall_3D_moderate 为
+`18.0907 / 18.0855 / 18.1459 / 18.0857`；历史 center shift 约
+Car `0.0009/0.0020/0.0008 m`（clear/shuffle/no-write）、Cyclist
+`0.0123/0.0091/0.0110 m`、Pedestrian `0.0056/0.0044/0.0049 m`、Truck
+`0.0048/0.0021/0.0033 m`。writer 32/32 执行，mean `write_l1=1.16697e-4`，
+`support_fraction=0.39232`，`residual_relative_l2=9.9607e-4`。
+
+query 跨帧代理共 3840 条，`determined=0`、`non_determinable_fraction=1.0`；
+因此**没有可靠身份切换率或身份正确率**。missed GT 3/90，当前代理覆盖/入历史/
+保留均为 0；只能报告几何代理不可判定，不能判定身份稳定或历史机制失败。
+
+**测试**：`tests/test_object_bev_bank.py` 14 passed，
+`tests/test_object_bev_integration.py` 8 passed，
+`tests/test_object_bev_gradient_attribution.py` 5 passed。CPU 新增测试证明
+前向 anchor/decoded 数值与旧实现完全一致、posterior prior-delta 梯度为零、
+prior loss 仍有梯度、state BPTT 与 writer 梯度仍非零。
+
+**证据**：固定 batch 新归因
+`/data/lurui/work_dirs/object_bev_rssm_gradient_isolation_20261105/gradient_attribution_ep2_ep12_tracked.json`；
+旧归因
+`/data/lurui/work_dirs/object_bev_rssm_gradient_attribution_20261105/gradient_attribution_ep2_ep12.json`；
+子集
+`/data/lurui/work_dirs/object_bev_rssm_ep12_subset32_20261105/`。
+本阶段没有启动训练、没有完整 val AP，也没有把 32 样本结果当作正式收益。
