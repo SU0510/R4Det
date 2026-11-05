@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Queue BalancedPredictiveRSSMFusion v1 after the mask-v2 official-parity
-# control finishes. This is a new 18e run initialized from the control's
-# epoch_18.pth, not an in-place --resume: the new predictor keys do not exist
-# in the source checkpoint and need a fresh optimizer state.
+# Queue BalancedPredictiveRSSMFusion v1 + LACA after the mask-v2
+# official-parity control finishes. The queue merges official LACA weights into
+# the control's epoch_18.pth, then starts a new 18e run with a fresh optimizer.
 set -euo pipefail
 
 REPO=/home/lurui/source/r4det_officialized_bundle_20261104
@@ -10,9 +9,11 @@ CURRENT_PID=${CURRENT_PID:-3481514}
 SOURCE_WD=${SOURCE_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105}
 SOURCE_CKPT=${SOURCE_CKPT:-$SOURCE_WD/epoch_18.pth}
 SOURCE_LOG=${SOURCE_LOG:-$SOURCE_WD/train.log}
-CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1.py}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_from_maskv2_ep18_seed0_20261105}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_laca.py}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_laca_from_maskv2_ep18_seed0_20261105}
 QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_after_official_parity_20261105}
+PRETRAIN_CKPT=${PRETRAIN_CKPT:-$REPO/checkpoints/pretrained_tj4d.pth}
+MERGED_CKPT=${MERGED_CKPT:-$QUEUE_WD/init_balancev1_laca_from_source18.pth}
 GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
 PORT=${PORT:-27465}
 
@@ -45,20 +46,43 @@ export PYTHONPATH="$REPO:${PYTHONPATH:-}"
 export PYTHONWARNINGS=ignore
 cd "$REPO"
 
-CFG="$CFG" SOURCE_CKPT="$SOURCE_CKPT" python - <<'PYCONTRACT'
+SOURCE_CKPT="$SOURCE_CKPT" PRETRAIN_CKPT="$PRETRAIN_CKPT" MERGED_CKPT="$MERGED_CKPT" python - <<'PYMERGE'
+import os
+import torch
+
+source_path = os.environ['SOURCE_CKPT']
+pretrain_path = os.environ['PRETRAIN_CKPT']
+out_path = os.environ['MERGED_CKPT']
+source = torch.load(source_path, map_location='cpu')
+pretrain = torch.load(pretrain_path, map_location='cpu')
+source_state = source['state_dict']
+pretrain_state = pretrain['state_dict']
+prefixes = ('backward_projection.', 'proposal_layer_latter.')
+added = {k: v for k, v in pretrain_state.items() if k.startswith(prefixes)}
+assert added, 'official checkpoint has no LACA weights'
+assert any(k.startswith('backward_projection.') for k in added)
+assert any(k.startswith('proposal_layer_latter.') for k in added)
+source_state.update(added)
+torch.save(dict(meta=source.get('meta', {}), state_dict=source_state), out_path)
+print(f'LACA MERGE PASS keys={len(added)} out={out_path}')
+PYMERGE
+
+CFG="$CFG" MERGED_CKPT="$MERGED_CKPT" python - <<'PYCONTRACT'
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ['CFG'])
 m = cfg.model
 tf = m.temporal_fusion
-assert cfg.load_from == os.environ['SOURCE_CKPT'], cfg.load_from
+assert cfg.load_from == os.environ['MERGED_CKPT'], cfg.load_from
 assert tf.type == 'BalancedPredictiveRSSMFusion', tf.type
 assert int(tf.latent_dim) == 256 and int(tf.hidden_dim) == 128
 assert float(tf.beta_dyn) == 1.0 and float(tf.beta_rep) == 0.1
 assert float(tf.free_nats_per_cell) == 1.0
 assert float(tf.pred_weight) == 1.0
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
-assert m.use_backward_projection is False and m.use_igdr is False
+assert m.use_backward_projection is True and m.use_igdr is False
+assert m.get('backward_projection') is not None
+assert m.get('proposal_layer') is not None
 for key in ('use_depth_supervision', 'use_props_supervision', 'use_msk2d_supervision'):
     assert getattr(m, key) is True, key
 assert m.depth_net.use_radar_depth is True and m.use_sa_radarnet is True
@@ -75,8 +99,8 @@ assert int(cfg.checkpoint_config.interval) == 2
 assert len(cfg.custom_hooks) == 1 and cfg.custom_hooks[0].type == 'KLScaleSchedulerHook'
 assert int(cfg.custom_hooks[0].end_epoch) == 8
 assert float(cfg.custom_hooks[0].end_value) == 1.0
-compile(cfg.pretty_text, '<balancev1-18e-pretty-text>', 'exec')
-print('CONTRACT PASS: current parity recipe + balancev1; N3/BPTT0; 18e; mask stack retained')
+compile(cfg.pretty_text, '<balancev1-laca-18e-pretty-text>', 'exec')
+print('CONTRACT PASS: current parity recipe + balancev1 + LACA; N3/BPTT0; 18e; mask stack retained')
 PYCONTRACT
 
 for _ in $(seq 1 "$GPU_IDLE_WAIT_TRIES"); do
@@ -97,14 +121,14 @@ sha256sum "$CFG" > "$QUEUE_WD/launch_config.sha256"
 
 smoke_log="$QUEUE_WD/smoke.log"
 if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
-  log "SMOKE start gpu=5 checkpoint=$SOURCE_CKPT"
-  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$SOURCE_CKPT" \
+  log "SMOKE start gpu=5 checkpoint=$MERGED_CKPT"
+  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$MERGED_CKPT" \
     python me_rssm/sanity/smoke_fgfull_gpu.py 2 "$CFG" \
     > "$smoke_log" 2>&1 || { log "ABORT smoke failed; see $smoke_log"; exit 66; }
   grep -q '==== SMOKE: ALL OK ====' "$smoke_log" \
     || { log "ABORT smoke missing ALL OK"; exit 66; }
-  grep -Fq "SMOKE CHECKPOINT: $SOURCE_CKPT" "$smoke_log" \
-    || { log "ABORT smoke did not load the source checkpoint"; exit 66; }
+  grep -Fq "SMOKE CHECKPOINT: $MERGED_CKPT" "$smoke_log" \
+    || { log "ABORT smoke did not load the merged checkpoint"; exit 66; }
   date -u +%FT%TZ > "$QUEUE_WD/smoke.pass"
   log "SMOKE PASS"
 fi
@@ -121,9 +145,10 @@ mkdir -p "$RUN_WD"
 cp "$CFG" "$RUN_WD/launch_config.py"
 printf '%s\n' "$(git rev-parse HEAD)" > "$RUN_WD/source_commit.txt"
 printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$RUN_WD/source_tree.txt"
-printf '%s\n' "$SOURCE_CKPT" > "$RUN_WD/init_checkpoint.txt"
+printf '%s\n' "$MERGED_CKPT" > "$RUN_WD/init_checkpoint.txt"
+printf '%s\n' "$SOURCE_CKPT" > "$RUN_WD/source_control_checkpoint.txt"
 sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh \
-  tools/eval_tools/TJ4D-eval.py "$CFG" "$SOURCE_CKPT" > "$RUN_WD/runtime_source.sha256"
+  tools/eval_tools/TJ4D-eval.py "$CFG" "$MERGED_CKPT" > "$RUN_WD/runtime_source.sha256"
 
 SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly off --deterministic --seed 0 --work-dir "$RUN_WD" \
@@ -131,7 +156,7 @@ SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
 child=$!
 echo "$child" > "$RUN_WD/launcher.pid"
 echo "$child" > "$QUEUE_WD/current_launcher.pid"
-log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=$SOURCE_CKPT work_dir=$RUN_WD pgid=$child port=$PORT"
+log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=$MERGED_CKPT work_dir=$RUN_WD pgid=$child port=$PORT"
 
 reason=""
 while kill -0 "$child" 2>/dev/null; do

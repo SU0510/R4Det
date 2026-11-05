@@ -1,22 +1,24 @@
-# Official-parity RSSM control + BalancedPredictiveRSSMFusion v1.
+# Official-parity RSSM control + BalancedPredictiveRSSMFusion v1 + LACA.
 #
 # Initialized from the completed mask-v2 official-parity 18e control. All
 # detection dataflow, mask/range-view supervision, optimizer, batch size,
-# workers and KL ramp stay identical. The only model change is the RSSM class:
+# workers and KL ramp stay identical. Model changes relative to the control:
+#   - LACA backward projection is enabled with its official pretrained weights;
 #   - balanced KL: KL(sg(q)||p) + 0.1 * KL(q||sg(p));
 #   - per-cell 1.0-nat free-bits instead of the old per-element clamp;
 #   - one-step next-frame prediction with pred_weight=1.0.
-# The prediction weights are new, so missing predictor keys in the source
-# checkpoint are expected; every shared key must load.
+# The queue merges the official backward_projection/proposal_layer_latter
+# weights into the completed control checkpoint. Predictor weights remain new.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
 
 load_from = (
     '/data/lurui/work_dirs/'
-    'official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105/'
-    'epoch_18.pth'
+    'queue_balancev1_after_official_parity_20261105/'
+    'init_balancev1_laca_from_source18.pth'
 )
 
 model = dict(
+    use_backward_projection=True,
     temporal_fusion=dict(
         _delete_=True,
         type='BalancedPredictiveRSSMFusion',
