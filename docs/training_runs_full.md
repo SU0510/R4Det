@@ -2204,6 +2204,28 @@ seed42 与 regression pre-RSSM，也不动 paper/active 图、正式 evidence �
 分别在操作前后保持 6 个匹配训练进程。`/data` 可用 **8.8 GB → 38 GB（99% → 94%）**，
 `work_dirs` 约由 220 GB 降至 191 GB。
 
+#### 17.5.18 第十四轮删除：box_query v1 screen 载荷（tier 0，2026-11-05，650 个文件，25.082 GiB）
+
+触发原因：用户询问训练现状并要求检查 workdir 可清理项；删除前 `/data` 为
+**536 G / 580 G，已用 98%，可用 15 GB**，`work_dirs` 约 205 GB。经用户确认只清
+tier 0，不动任何 checkpoint。
+
+| 类别 | 规则 | 删除量 | 释放 |
+|---|---|---:|---:|
+| `box_query_v1_screen_paired_20261018/screen_cache` | 546 个特征 dump `.pt`（2026-10-18 产物，可重 dump） | 650 个中的 546 个 | 21.0 GiB |
+| `box_query_v1_screen_paired_20261018/screen_parallel` | screen 中间产物 | — | 3.2 GiB |
+| `box_query_v1_screen_paired_20261018/screen` | screen 中间产物 | — | 1.1 GiB |
+
+合计 **650 个文件 / 25.082 GiB**。保留：`prepare/`（463 MB）、全部 controller/gate/
+oracle/screen 日志与 json 结论文件。依据：box_query v1 在训练记录中只有设计与预登记
+（todo §114/115，2026-10-18），无正式 run 裁决落账，该线 18 天未激活；screen cache
+为可复现特征 dump，非权重、非 evidence。清单：
+`/data/lurui/work_dirs/cleanup_manifest_20261105_tier0_boxquery_round14.txt`。
+
+删除后复验：目录仅剩日志/json/prepare；`/data` 为 **511 G / 580 G，可用 40 GB
+（98% → 93%）**；在跑的 `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105`
+（GPU5/6/7）进程未受影响。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
