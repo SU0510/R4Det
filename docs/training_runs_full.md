@@ -34522,3 +34522,247 @@ GPU5/6/7 各执行一次 preflight-only，未重试；均因利用率超过 5% �
 - **下一步**：GPU 资源允许时只补这一项只读 raw Car/Truck coverage + official-style TP
   mechanism audit，然后关闭该 train-time pre-RSSM geometry 路线或按 `MECHANISM_ONLY`
   另立预注册；不追加 seed、不换融合、不新增 geometry head。
+
+
+## 206. ObjectBEV RSSM 18e-horizon / ep12-stop seed0：12/12 训练与完整 val 完成；无严格对照，历史消融缺失，优化不稳定（2026-11-05，GPU4）
+
+### 206.1 运行事实、源码与日程口径
+
+- **work dir**：`/data/lurui/work_dirs/object_bev_rssm_18e_stop12_gpu4_seed0_20261104`。
+- **source commit**：`4915113a0c1eaa4b6bf09bc2922068141e943442`；`f195307` 为其祖先。
+  config sha256 `e188112c66ed33468fe903632428c61bcc46d6f131e385a7389b289e2d0225bb`，
+  runtime source hash 与当前文件一致。
+- **配置**：`/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_object_bev_rssm_18e_stop12.py`。
+  `ObjectBEVR4Det`，`state_mode='rssm'`，`use_history=True`，K128/M64/h128/z32/3层，
+  `temporal_fusion=None`（旧 dense temporal 关闭；新 RSSM 在 object bank 内）。
+- **运行**：GPU4 单卡，seed0，`--deterministic`，`--detect-anomaly off`；
+  从 `2026-11-04T17:10:49Z` 到 `2026-11-05T04:27:43Z`，约 11h16m54s。
+  launcher 与训练进程均已退出；runtime receipt `status=completed, exit_code=0`，
+  train log 末尾为 `[RANK 0] FINISH — training completed, cleanup done.`。
+- **数据/评估**：真实数据，非子集；`RepeatDataset(times=2)` 未缩减。每个 epoch 都跑完整
+  val（510 batches × val batch 4 = 2040 帧），ep1–12 共 12 个 val 行、每行 81 个
+  `pts_bbox/KITTI/*` 指标，全部 finite。未发现 Traceback、OOM、NaN/Inf。
+- **落盘**：`epoch_2/4/6/8/10/12.pth`，`latest.pth -> epoch_12.pth`；
+  `epoch_12.pth` sha256 `e21efb554479a25971994a8d2b07ce85dcdcb86f8ea932e19630fe9fcc8264b4`。
+  checkpoint 含 `state_dict`、`optimizer` 与 `meta.epoch=12/meta.iter=68472`，
+  optimizer 有 583 个 state entry；scheduler 不单独序列化，但由 epoch + 18e 配置重建。
+
+**stop12 是否压缩日程**：没有。`runner.max_epochs=18`，CosineAnnealing 使用
+18-epoch horizon；实际 LR 与 `1.5e-4 → 1e-5×1.5e-4` 的 18e cosine 逐轮吻合，
+ep12 日志 `5e-5` 是 `4.93495e-5` 的打印舍入，不是 12e cosine。
+`StopAfterEpochHook` 在 ep12 完成后把当前 runner 的 `_max_epochs` 限到 12 以便停止，
+因此它打印的 “retaining the 12-epoch schedule horizon” 是**误导性日志文案**；
+已执行的 LR 日程和 checkpoint 中的 config 仍是 18e。resume 到 ep12 时该 hook
+在 `before_run` 自动 disengage，runner 从 config 重新得到 18e。
+
+**与“官方 18e/正式设置”的明确差异**：
+
+| 项 | 本次 | 说明 |
+|---|---|---|
+| seq_len | 3 | 官方 dense 18e base 为 4；这是为单卡显存做的明确配置变更 |
+| GPU / effective batch | 1 × B2 × GA2 = 4 sequences | 参考 18e dense run 为 3 卡 × B2 × GA2；batch/调度不可直接当作同预算对照 |
+| workers | 4 | base 为 2；只改数据并行加载，不改变算法 |
+| LR/18e | 保留官方 `1.5e-4`, cosine 18e, `min_lr_ratio=1e-5` | 已由实际逐轮 LR 与公式核对，未压成 12e |
+| object-bank KL | 从 ep1 起 constant `0.001` | **不是** dense 主线的 `0→1`、ep0–8 warm-up；config 顶部“same 0→8 warm-up concept”文字与实际 hook 不符，以 hook/日志为准 |
+| frontend | 不变，仍加载约定 epoch_24 预训练权重 | 不冻结 frontend/depth/radar，不用 `load_from`/`resume_from` 初始化 |
+
+**加速项核对（以实际 config/launcher 为准）**：
+
+- 已启用且对口径安全：`detect-anomaly off`、numba-jit 完整 val（`TJ4D-eval.py` hash
+  `af4079a3bee…`，日志有 `USING EVAL TOOLS OF TJ4D DATASET`）、`workers_per_gpu=4`、
+  disk file client、`OMP/MKL=1`。`data_time` 中位约 `0.047 s`、step time 约 `0.55 s`，
+  loader 不是主要瓶颈；沿用本次 worker 数不改变模型，但严格复现/对照必须固定 worker 数。
+- 未启用：AMP/`fp16`/autocast、GradScaler、数据缓存、persistent workers、`torch.compile`、
+  channels-last、cudnn benchmark；因此没有 AMP 动态 scale/skip-step。
+- **GradientCumulativeOptimizerHook cumulative_iters=2** 是显存换取的 GA，不是速度优化；
+  它使 effective batch 变为 4，且两次 micro-loss 各除 2 后累计一次再 clip/step。
+  `grad_norm` 是**两次累计后、全局所有 requires-grad 参数、裁剪前**的 L2 norm；
+  clip=max_norm 35，norm_type=2；没有 unscale（因为无 AMP）。
+- `NCCL_P2P_DISABLE/NCCL_IB_DISABLE` 在单卡上不提供加速度；`--deterministic` 关闭
+  cudnn benchmark，换来可复现性。
+
+### 206.2 完整 ep1–12 验证曲线
+
+主 Overall 口径仍是 `(Car strict + Truck strict + Pedestrian loose + Cyclist loose)/4`。
+
+| ep | Overall3D | OverallBEV | CarS | TruckS | PedL | CycL |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 32.2183 | 37.9500 | 44.1490 | 14.5282 | 24.6362 | 45.5600 |
+| 2 | 32.7169 | 38.9532 | 44.9979 | 13.6985 | 28.7832 | 43.3879 |
+| 3 | 31.9716 | 39.2051 | 43.8584 | 18.3253 | 19.7575 | 45.9453 |
+| 4 | 32.4076 | 40.2166 | 44.4240 | 18.8523 | 20.7682 | 45.5857 |
+| 5 | 33.0064 | 41.0940 | 42.2719 | 15.0200 | 25.3178 | 49.4160 |
+| 6 | 27.2571 | 33.0379 | 34.5955 | 11.8862 | 25.5931 | 36.9537 |
+| 7 | 28.1061 | 33.3678 | 40.1789 | 15.8056 | 21.1949 | 35.2449 |
+| 8 | 31.8822 | 38.0657 | 37.4147 | 15.7352 | 26.9037 | 47.4750 |
+| 9 | 31.8131 | 39.2530 | 40.6659 | 14.0206 | 25.6560 | 46.9098 |
+| 10 | 32.7283 | 40.4584 | 39.7412 | 16.8167 | 26.7358 | 47.6195 |
+| 11 | 33.7649 | 40.7366 | 39.4309 | 18.5901 | 24.6603 | 52.3783 |
+| 12 | 32.3648 | 39.0271 | 40.1618 | 18.4230 | 26.0796 | 44.7946 |
+
+2D 保护指标（不代替 3D 结论）：
+
+| ep | O2D-easy | O2D-moderate | O2D-hard | CarS | TruckS | PedL | CycL |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 42.7915 | 39.4827 | 38.2919 | 50.7741 | 23.2288 | 33.3885 | 50.5394 |
+| 2 | 43.5452 | 40.4652 | 39.2143 | 53.0779 | 25.8693 | 34.3570 | 48.5566 |
+| 3 | 42.4878 | 39.3884 | 38.2318 | 48.9314 | 25.7627 | 31.3494 | 51.5103 |
+| 4 | 42.3557 | 39.7162 | 38.4705 | 48.8911 | 27.2715 | 33.1463 | 49.5557 |
+| 5 | 44.5435 | 41.8264 | 40.6026 | 53.1893 | 27.2698 | 33.3427 | 53.5036 |
+| 6 | 33.9316 | 32.1388 | 31.2211 | 40.2750 | 18.1327 | 29.5095 | 40.6380 |
+| 7 | 35.0824 | 33.5653 | 32.4967 | 48.4119 | 22.5518 | 24.9359 | 38.3617 |
+| 8 | 39.5361 | 37.6604 | 36.6266 | 44.8606 | 20.9730 | 33.6025 | 51.2055 |
+| 9 | 41.1625 | 38.8610 | 37.6938 | 49.6407 | 22.8351 | 31.6989 | 51.2691 |
+| 10 | 40.5930 | 38.9766 | 37.9870 | 47.6640 | 21.2199 | 34.0464 | 52.9761 |
+| 11 | 41.8419 | 39.6089 | 38.5086 | 45.5590 | 25.2285 | 30.4698 | 57.1783 |
+| 12 | 40.3454 | 37.9752 | 36.9025 | 49.0444 | 22.5056 | 30.6217 | 49.7290 |
+
+**统一摘要**：
+
+| metric | ep1–12 全观测均值（n=12） | ep8–12 后段观测均值（n=5） | 全轮峰值 | best saved（仅偶数 ckpt） | ep12 单点 |
+|---|---:|---:|---:|---:|---:|
+| Overall 3D moderate | 31.6864 | 32.5107 | **33.7649 @ep11** | 32.7283 @ep10 | 32.3648 |
+| Overall BEV moderate | 38.4471 | 39.5082 | **41.0940 @ep5** | 40.4584 @ep10 | 39.0271 |
+| Car 3D moderate strict | 40.9908 | 39.4829 | **44.9979 @ep2** | 44.9979 @ep2 | 40.1618 |
+| Truck 3D moderate strict | 15.9751 | 16.7171 | **18.8523 @ep4** | 18.8523 @ep4 | 18.4230 |
+| Pedestrian 3D moderate loose | 24.6739 | 26.0071 | **28.7832 @ep2** | 28.7832 @ep2 | 26.0796 |
+| Cyclist 3D moderate loose | 45.1059 | 47.8354 | **52.3783 @ep11** | 47.6195 @ep10 | 44.7946 |
+| Overall 2D moderate | 38.3054 | 38.6164 | **41.8264 @ep5** | 40.4652 @ep2 | 37.9752 |
+
+- **固定窗口 ep12–16 = N/A（n=0）**：本 run 只到 ep12；不得把 ep8–12 或 ep12 单点冒充
+  ep12–16 五轮均值。ep8–12 是“崩溃后恢复”的后定义观测窗，只用于描述，不是正式主窗口。
+- 单 seed0，无方差/显著性；不宣称对 baseline 的 AP 增益或非劣。
+
+### 206.3 严格对照搜索结论
+
+没有找到与本次**同架构、同 seq_len=3、同单卡 B2+GA2、同 workers=4、同 18e日程、同前端**
+且仅去掉 ObjectBEV/RSSM 的已训练 baseline；`TJ4D-R4Det_object_bev_deterministic.py` 只有配置，
+没有训练结果。最近的旧 `fgfull_N4_no2d_igdr_2x4_18e_seed0` 是不同 seq_len=4、3 卡、
+workers=2 的 dense MotionAlignedRSSM，**不能当严格对照**。
+因此本节不写与旧 39.28 或 Q-only 收益的差值；那些数字不属于本次证据。
+
+### 206.4 RSSM 训练诊断（每 epoch 的 JSON 采样分布，不是仅末尾值）
+
+数据为每 50 iter 的 114 个 train record/epoch；KL 为最后一层 per-query latent-sum 诊断，
+`loss_kl` 已乘 0.001；p50/p95 来自这些采样点。
+
+| ep | LR | raw KL p50/p95 | weighted KL p50/p95 | free>0 | post std p50/p95 | prior box p50 | prior cls p50 | prior occ p50 | post occ p50 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.00015 | 37.55/142.32 | 0.043/0.156 | 1.8% | 0.470/0.497 | 0.1402 | 0.0365 | 0.0054 | 0.0064 |
+| 2 | 0.00015 | 78.29/137.71 | 0.083/0.190 | 0.0% | 0.506/0.530 | 0.1471 | 0.0388 | 0.0035 | 0.0055 |
+| 3 | 0.00015 | 131.78/423.29 | 0.166/0.371 | 0.0% | 0.544/0.603 | 0.1268 | 0.0375 | 0.0049 | 0.0061 |
+| 4 | 0.00014 | 156.42/725.97 | 0.157/0.763 | 0.0% | 0.550/0.573 | 0.1340 | 0.0371 | 0.0045 | 0.0061 |
+| 5 | 0.00013 | 223.02/573.02 | 0.254/0.738 | 0.0% | 0.579/0.621 | 0.1365 | 0.0365 | 0.0052 | 0.0063 |
+| 6 | 0.00012 | 119.97/411.66 | 0.200/0.714 | 0.0% | 0.523/0.582 | 0.1432 | 0.0370 | 0.0038 | 0.0054 |
+| 7 | 0.00011 | 75.53/201.10 | 0.107/0.229 | 0.0% | 0.538/0.586 | 0.1368 | 0.0363 | 0.0039 | 0.0055 |
+| 8 | 0.0001 | 112.12/351.82 | 0.154/0.433 | 0.0% | 0.548/0.575 | 0.1575 | 0.0369 | 0.0035 | 0.0056 |
+| 9 | 9e-05 | 81.48/208.14 | 0.093/0.255 | 0.0% | 0.547/0.568 | 0.1344 | 0.0363 | 0.0049 | 0.0058 |
+| 10 | 8e-05 | 222.90/386.56 | 0.365/0.597 | 0.0% | 0.596/0.637 | 0.1388 | 0.0368 | 0.0052 | 0.0061 |
+| 11 | 6e-05 | 221.19/358.95 | 0.431/0.720 | 0.0% | 0.601/0.682 | 0.1560 | 0.0370 | 0.0043 | 0.0057 |
+| 12 | 5e-05 | 104.01/162.49 | 0.181/0.274 | 0.0% | 0.568/0.592 | 0.1348 | 0.0365 | 0.0036 | 0.0053 |
+
+| ep | write_l1 p50/p95 | history match p50 | support p50 | grad p50/p95 | grad max | grad>35 | grad>3500 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.000070/0.000193 | 0.318 | 0.498 | 20.5/102.0 | 187.0 | 25.4% | 0.0% |
+| 2 | 0.000070/0.000274 | 0.282 | 0.478 | 215.4/99079.0 | 818347.6 | 78.9% | 20.2% |
+| 3 | 0.000120/0.000293 | 0.243 | 0.473 | 833.4/7801.6 | 27726.1 | 88.6% | 12.3% |
+| 4 | 0.000210/0.000682 | 0.242 | 0.530 | 524.0/98194.4 | 2421219.0 | 87.7% | 23.7% |
+| 5 | 0.000230/0.000503 | 0.278 | 0.541 | 10735.1/277761.1 | 794027.9 | 100.0% | 58.8% |
+| 6 | 0.000530/0.001814 | 0.258 | 0.747 | 240172.0/10663585.6 | 31056808.8 | 100.0% | 99.1% |
+| 7 | 0.000515/0.000977 | 0.253 | 0.600 | 2326.1/627667.8 | 5307357.2 | 100.0% | 44.7% |
+| 8 | 0.000300/0.000940 | 0.266 | 0.556 | 34962.4/6804612.8 | 13952703.5 | 100.0% | 80.7% |
+| 9 | 0.000350/0.000600 | 0.272 | 0.410 | 4772.6/67231.7 | 159971.7 | 100.0% | 62.3% |
+| 10 | 0.000550/0.000910 | 0.261 | 0.558 | 32651.0/292931.3 | 393949.0 | 100.0% | 96.5% |
+| 11 | 0.000300/0.000543 | 0.318 | 0.493 | 10742.1/460221.3 | 1209892.2 | 100.0% | 78.1% |
+| 12 | 0.000440/0.000770 | 0.269 | 0.482 | 1692.3/22286.4 | 80478.7 | 100.0% | 21.1% |
+
+- **free-nats**：只有 ep1 有 `1.8%` 采样 `free>0`，ep2 起为 0；不是长期 free-nats 平台。
+  `free_nats_fraction` 是 raw per-query KL <1 的比例，不是 AP 或 identity 指标。
+- posterior std 始终非零（约 0.47–0.60 中位），只能排除“完全常数 latent/立即零方差”，
+  不能排除 latent 被任务忽略；prior std、dyn/rep 分解未写入 JSON，是缺口。
+- writer `write_l1` 从 ep1 的 `7e-5` 中位升到 ep10 的 `5.5e-4`，ep12 为 `4.4e-4`；
+  support p50 约 0.24–0.75。绝对值小不等于 identity/no-op，但 relative-L2 未记录，
+  不能据此证明写回有效。
+- history match 是“当前帧 GT 匹配到的 query 中，恰好位于 history mask 的比例”，
+  **没有 GT track ID，不能称为跨帧身份正确率**；本 run 仅记录 p50 0.24–0.32。
+- 全模型 grad 采样有 1368 个 train record；ep5–12 的 `>35` 比例均为 100%，
+  ep6 有 99.1% 采样 `>3500`，最高 `31,056,808.8`。这些是**裁剪前全局**数值，
+  不能据此把梯度爆炸全部归因给 KL；top-1% grad 的 support 中位为 0.792（全体 0.519），
+  KL/写回/总 loss 也同向升高，提示 dense writer/检测路径与 KL 都可能参与。
+- 最大 raw KL `1090.06 @ep4 iter3050`，对应 weighted KL `1.53068`；最大 grad
+  `31,056,808.8 @ep6 iter3850` 时 weighted KL 仅 `0.09139`。因此“高 grad 必由 KL 引起”
+  不成立，必须做 per-module gradient accounting。
+
+### 206.5 既有参数/optimizer 证据与可续训性
+
+既有 checkpoint 对比（复用 §204 之后的同一 run 证据，不再重复大文件扫描）：
+`object_bev_bank` 134/134 trainable 且都在 optimizer；state_module 20/20 有 optimizer state；
+writer projection 1/1 有 optimizer state；ep2→4→6→8→10 的 bank+writer 135 个 tensor
+中 133 个改变。未变的 2 个是 ObjectBEV 路径不使用的继承 `box_head.weight/bias`，
+不能当作 RSSM 被跳过。ep12 checkpoint 仍含 optimizer/meta，具备从 ep12 继续到 ep18
+的**工程条件**；是否继续是研究决策，不是保存条件缺失。
+
+### 206.6 未完成的机制诊断（不能补写成结果）
+
+已存在只读入口：
+`/home/lurui/workspace/R4Det/me_rssm/sanity/diagnose_object_bev_rssm_ep12.py`，
+但没有实际产物：全盘未找到 `query_records.pt`、`normal_ap.json`、`clear_history_ap.json`、
+`shuffled_history_ap.json` 或对应 summary。**normal/clear/shuffle 的完整 val、query 跨帧
+目标切换、GT miss 的 query 覆盖/入历史/淘汰统计、几何 identity proxy 均未运行。**
+因此本节不能给出历史收益、无收益、身份正确率或消融 delta。
+
+脚本预定义（仅说明未来可执行的口径，不是结果）：同类别 query-GT 代理为 BEV IoU≥0.1
+或中心距≤1m；相邻帧 track proxy 为同类别贪心中心距≤2m；miss 为同类检测 score≥0.05
+且 BEV IoU≥0.1 无匹配；clear 为每帧 `state=None`；shuffle 为 sample 内有效 memory slots
+的 h/z/feature 置换，seed `20261104`，当前 anchor/mask/observation/weights 不变。
+shuffle 可能混合类别和距离，不能当作纯 identity 对应实验；不得声称 GT track ID 精度。
+可复用代码位置：
+`/home/lurui/workspace/R4Det/me_rssm/sanity/diagnose_object_bev_rssm_ep12.py:145-261`
+（覆盖/代理/shuffle），`:786-905`（三种 mode 的完整 val、同样本顺序检查与 summary）。
+
+### 206.7 最可疑根因假设与最小证伪方案（不实施）
+
+1. **dense writer/检测路径的耦合主导尖峰**：writer residual 进入 `pts_feats` 和
+   `rssm_pre_fusion_feats`，见 `/home/lurui/workspace/R4Det/me_rssm/object_bev/detector.py:328-347`；top-1% grad 的 support
+   中位显著高于全体，和总 grad 的相关性也高于 history match。证伪：固定同 batch 做
+   `writer residual` 与 identity/detach 的 forward/backward 对照，按 bank/state/writer/
+   dense-head/frontend 分组记录 grad norm；若 writer/dense 组占绝大多数，再做 bounded
+   residual 或 projection scale 的单变量修复。当前没有 per-module grad，不能先改网络。
+2. **prior/posterior KL 的尺度与方向项**：`/home/lurui/workspace/R4Det/me_rssm/object_bev/state.py:99-124` 在 latent-sum 后对 dyn/rep
+   分别 clamp free-nats，dyn weight 1.0、rep 0.1；`/home/lurui/workspace/R4Det/me_rssm/object_bev/bank.py:223-229` 只保留最后一层 KL。
+   raw KL 尖峰最高 1090，weighted 最高 1.53，但最坏 grad step 的 KL 并不高，故只能说
+   “可能贡献”，不能说“已证实”。证伪：在同一 checkpoint/fixed batch 记录 prior std、
+   dyn/rep、KL-only backward norm 和其占总 norm 比例；若 KL-only 占比高，先做 KL 归一化/
+   方向权重/min_std 的单变量修复，不同时改多个超参。当前 JSON 没有 dyn/rep/prior std。
+3. **query 生命周期与当前帧匹配导致历史状态语义不稳定**：`_match_batch` 每帧独立
+   Hungarian 匹配，prior loss 仅用 `history_positive = positive_mask & history_mask`
+   （`/home/lurui/workspace/R4Det/me_rssm/object_bev/bank.py:390-396`、`:413-467`），没有 track ID；memory 为 top-confidence
+   `_select_memory`（`/home/lurui/workspace/R4Det/me_rssm/object_query/head.py:284-319`）。这可能解释“有更新但无稳定历史收益”，
+   不能解释全部梯度尖峰。证伪：先跑已有 ep12 normal/clear/shuffle 完整 val 与 query
+   coverage/切换代理；若 clear/shuffle 与 normal 无可重复差异，停止续训并重设计状态/匹配，
+   而不是继续堆 KL 或追加 epoch。
+
+### 206.8 结论、决策门与下一步
+
+- **状态**：12/12 正常完成，checkpoint/optimizer/日志/完整 val 保留；没有 NaN/坐标崩溃的
+  运行级证据；但 ep1–12 的优化曲线严重依赖裁剪，且历史必要性/身份代理没有实验结果。
+- **当前不能声称**：RSSM 有 AP 收益、历史被有效使用、query 身份稳定、write 回有效，
+  或对任何 baseline 有增益；也不能反过来判 RSSM 机制失败。
+- **不建议直接续到 ep13–16**。继续会把已存在的全局梯度异常和未验证的 history 语义带入
+  更高成本训练；ep12 checkpoint 只是保底的可恢复点。
+- **值得进入一个有界的小预算验证阶段**（不是直接续训）：先做 ep12 三项完整 val 对照
+  （同一 checkpoint、同一样本顺序、normal/clear/shuffle）和 query 覆盖/淘汰/切换代理；
+  并行只做 fixed-batch per-module gradient accounting。只有历史对照呈一致方向、current
+  frame 不变且 2D 不被同步破坏，才允许一次单变量修复短跑。若上述门失败，关闭该实现而非
+  继续 ep16。
+- 目标验收门：正常 mode 复现 ep12 Overall `32.3648`；三 mode 样本顺序一致；无 NaN/Inf；
+  clear/shuffle 结果可用于判断 history 必要性；per-module grad 至少能归因 state/bank/writer/
+  dense-head；任何修复短跑必须固定 18e LR 日程与有效 batch 并保留同口径 2D 保护指标。
+- **ep12–16 固定窗口：N/A（n=0）**；本 run 的 `ep1–12` 均值和 `ep8–12` 后段均值仅是实际
+  观测摘要，不是正式五轮窗口；单 seed 不作显著性。
+
+证据：主日志
+`/data/lurui/work_dirs/object_bev_rssm_18e_stop12_gpu4_seed0_20261104/train.log`、
+JSON `.../20261104_171058.log.json`（sha256 `69982ed1…`）、runtime receipt
+`.../runtime_receipts/rank_0_pid_2289357.json`、`epoch_12.pth`、
+`summary_partial.json`（仅含旧 ep1–8，已作废，不作为本节依据）。
