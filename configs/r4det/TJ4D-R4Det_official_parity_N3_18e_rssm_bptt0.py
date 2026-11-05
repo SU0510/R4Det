@@ -7,6 +7,7 @@
 # - Only explicit research deltas: MotionAlignedRSSM, N3 temporal input,
 #   BPTT0, and PDF/IGDR disabled. Mask-only VLSAM loading is omitted because
 #   its only consumer (IGDR) is disabled.
+custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook'])
 _base_ = './TJ4D-R4Det_det3d_2x4_12e_official_9418d1.py'
 
 import os
