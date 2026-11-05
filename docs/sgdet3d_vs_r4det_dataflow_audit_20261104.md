@@ -333,16 +333,30 @@ R4 官方 TJ4D detection：
 
 ### 3.12 官方 evaluator 与当前 evaluator 的区别
 
-两个官方 main 的 `TJ4D-eval.py` 是 19/19 共用函数完全一致（AST 语义比较）。但当前研究分支改了这个文件：
+两个官方 main 的 `TJ4D-eval.py` 是 19/19 共用函数完全一致（AST 语义比较）。当前研究分支的差异要分两层看：
 
-- `tools/eval_tools/TJ4D-eval.py:9-126` 新增纯 CPU 的旋转矩形/Sutherland-Hodgman IoU 实现；
-- 当前 `bev_box_overlap`、`calculate_iou_partly`、`d3_box_overlap_kernel`、`get_thresholds` 与官方不同；
-- 当前新增 `rotate_iou_cpu`，并在当前 evaluator 内部使用它。
+1. `tools/eval_tools/TJ4D-eval.py:9-126` 确实新增了一套 CPU rotated-IoU 辅助实现，但**当前 active path 并没有调用它**。当前 `bev_box_overlap` 仍然调用 `.rotate_iou.rotate_iou_gpu_eval`（`:282-284`），`rotate_iou_cpu` 目前是未使用代码。
+2. 真正的 evaluator backend 差异在
+   `mmdet3d/core/evaluation/kitti_utils/rotate_iou.py`：
+   - 两个官方 main 使用 Numba CUDA 自写 kernel；
+   - 当前分支 `bc06162`（“IoU on CUDA”）改为调用
+     `mmdet3d.ops.iou3d.boxes_iou_bev/boxes_overlap_bev`；
+   - `TJ4D-eval.py` 中其余差异主要是 `d3_box_overlap_kernel` 的并行装饰、
+     `get_thresholds` 的 jit、`calculate_iou_partly` 的进度/批处理，属于执行路径和性能差异。
+
+这不是改 AP 的类别、难度或匹配定义，但仍是数值实现替换。用 GPU4 做了 512×512 随机框的微对拍：
+
+```text
+criterion=-1 (IoU):   max |current - CPU reference| = 7.93e-6
+criterion= 2 (area):  max |current - CPU reference| = 9.35e-5
+```
+
+数值非常接近，但没有做全量 2040 帧“旧 Numba CUDA vs 新 iou3d”AP 翻转审计。直接加载官方旧 Numba CUDA evaluator 在当前环境实测发生 signal 11（segfault），因此当前环境不一定能原样运行旧 backend。
 
 这意味着：
 
 1. 官方 SG 对官方 R4 的 evaluator 合同相同；
-2. 当前分支 AP 不是“官方 evaluator 原样 + RSSM”；
+2. 当前分支 AP 不是“官方 evaluator 原样 + RSSM”，但差异首先是一个 CUDA backend/性能替换；
 3. 若要把当前分支和官方 checkpoint 做严格 AP 对照，必须固定一个 evaluator，并用同一份导出结果复算两边。
 
 ---
@@ -364,7 +378,7 @@ R4 官方 TJ4D detection：
 | anchor head 单 assigner 分支 | 修复 keyword 参数接口 | `mmdet3d/models/dense_heads/train_mixins.py:242-246,289-296` |
 | anchor grid | 已有 `AlignedAnchor3DRangeGenerator` 实验配置，cell centre 与 `216x248` 对齐 | `configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_balanced_pred_v2_anchor_aligned.py:11-43` |
 | 当前主线 anchor 数 | 官方 4 个，当前主线改为 6 个（3 个 Ped size + Cyc/Car/Truck） | `configs/r4det/TJ4D-R4Det_motion_align_rssm_det3d_N4_2x4_24e_pretrained_v2_head.py:248-266` |
-| evaluator | 当前分支用本地 CPU rotated IoU 路径，非官方原样 | `tools/eval_tools/TJ4D-eval.py:9-126,282-290,506+` |
+| evaluator backend | 官方 Numba CUDA 自写 kernel；当前分支用 `iou3d` CUDA extension | `mmdet3d/core/evaluation/kitti_utils/rotate_iou.py:1-80` |
 
 ### 4.1 关于 difficulty 的纠正
 
