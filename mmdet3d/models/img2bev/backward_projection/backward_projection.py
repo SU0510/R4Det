@@ -131,9 +131,7 @@ class BackwardProjection(BaseModule):
             masked_idx = masked_idx_list[i]
             if bev_coords.device != bev_feats_flatten.device:
                 bev_coords = bev_coords.to(bev_feats_flatten.device)
-            seed = seed_feats_list[i]
-            if seed.dim() == 3 and seed.shape[1] == 1:
-                seed = seed.squeeze(1)
+            seed = seed_feats_list[i].reshape(-1, self.embed_dims)
             bev_feats_flatten = bev_feats_flatten.index_copy(
                 0, bev_coords[unmasked_idx, -1], seed)
             if self.mlp_prior is None:
