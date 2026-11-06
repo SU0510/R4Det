@@ -115,7 +115,8 @@ class BackwardProjection(BaseModule):
             args = (imgs[i:i+1], mlvl_feats[0][i:i+1],
                     mlvl_dpt_dists[0][i:i+1], bev_queries_list[i])
             if self.with_cp and args[1].requires_grad:
-                seed_feats.append(cp.checkpoint(_cross, *args))
+                seed_feats.append(cp.checkpoint(
+                    _cross, *args, use_reentrant=False))
             else:
                 seed_feats.append(_cross(*args))
         seed_feats_list = tuple(seed_feats)
@@ -161,7 +162,8 @@ class BackwardProjection(BaseModule):
 
         if self.with_cp and bev_feats_flatten.requires_grad:
             final_bev_feats = cp.checkpoint(
-                _diffuse, imgs, *mlvl_feats, bev_feats_flatten)
+                _diffuse, imgs, *mlvl_feats, bev_feats_flatten,
+                use_reentrant=False)
         else:
             final_bev_feats = _diffuse(imgs, *mlvl_feats, bev_feats_flatten)
         #exit(0)
