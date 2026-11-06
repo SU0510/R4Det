@@ -124,18 +124,24 @@ class BackwardProjection(BaseModule):
         # Use lss_bev from forward projection with mlp for padding or just mask_embed
         pad_bev_feats_list = []
         for i in range(bs):
-            bev_feats = torch.empty((self.bev_h, self.bev_w, self.embed_dims), device=bev_queries.device)
-            bev_feats_flatten = bev_feats.reshape(-1, self.embed_dims)
+            bev_feats_flatten = bev_queries.new_zeros(
+                (self.bev_h * self.bev_w, self.embed_dims))
             # bev_feats_flatten = lss_bev_flatten[:,i:i+1,:].reshape(-1, self.embed_dims)
             unmasked_idx = unmasked_idx_list[i]
             masked_idx = masked_idx_list[i]
             if bev_coords.device != bev_feats_flatten.device:
                 bev_coords = bev_coords.to(bev_feats_flatten.device)
-            bev_feats_flatten[bev_coords[unmasked_idx, -1], :] = seed_feats_list[i]
+            bev_feats_flatten = bev_feats_flatten.index_copy(
+                0, bev_coords[unmasked_idx, -1], seed_feats_list[i])
             if self.mlp_prior is None:
-                bev_feats_flatten[bev_coords[masked_idx, -1], :] = self.mask_embed.weight.view(1, self.embed_dims).expand(masked_idx.shape[0], self.embed_dims).to(dtype)
+                prior = self.mask_embed.weight.view(
+                    1, self.embed_dims).expand(
+                        masked_idx.shape[0], self.embed_dims).to(dtype)
             else:
-                bev_feats_flatten[bev_coords[masked_idx, -1], :] = self.mlp_prior(lss_bev_flatten[masked_idx, i, :])
+                prior = self.mlp_prior(lss_bev_flatten[masked_idx, i, :])
+            if masked_idx.numel() > 0:
+                bev_feats_flatten = bev_feats_flatten.index_copy(
+                    0, bev_coords[masked_idx, -1], prior)
             pad_bev_feats = bev_feats_flatten.unsqueeze(1).to(dtype) + bev_feats_identity[:, i, :].unsqueeze(1)
             pad_bev_feats_list.append(pad_bev_feats)
 
