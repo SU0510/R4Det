@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Queue BalancedPredictiveRSSMFusion v1 without LACA, initialized from the
-# completed mask-v2 official-parity control with a fresh optimizer.
+# Queue a fresh 18e BalancedPredictiveRSSMFusion v1 run without LACA,
+# initialized from the official pretrained TJ4D checkpoint.
 set -euo pipefail
 
 REPO=/home/lurui/source/r4det_officialized_bundle_20261104
-SOURCE_WD=${SOURCE_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105}
-SOURCE_CKPT=${SOURCE_CKPT:-$SOURCE_WD/epoch_18.pth}
-SOURCE_LOG=${SOURCE_LOG:-$SOURCE_WD/train.log}
+PRETRAIN_CKPT=${PRETRAIN_CKPT:-$REPO/checkpoints/pretrained_tj4d.pth}
 CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_nolaca.py}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_from_maskv2_ep18_seed0_20261106}
-QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_nolaca_after_official_parity_20261106}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106}
+QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_nolaca_official_pretrain_20261106}
 GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
-PORT=${PORT:-27466}
+PORT=${PORT:-27467}
 
 mkdir -p "$QUEUE_WD"
 LOG="$QUEUE_WD/queue.log"
@@ -19,15 +17,8 @@ log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
 trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
 
 [[ -s "$CFG" ]] || { log "ABORT missing config: $CFG"; exit 1; }
-[[ -s "$SOURCE_LOG" ]] || { log "ABORT missing source log: $SOURCE_LOG"; exit 1; }
-
-
-[[ -s "$SOURCE_CKPT" ]] || { log "ABORT source run did not produce epoch_18.pth"; exit 64; }
-if grep -Eqi 'Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN EXCEPTION|loss[a-z_]*: (nan|inf)' "$SOURCE_LOG"; then
-  log "ABORT source log contains a fatal signature"
-  exit 64
-fi
-log "SOURCE_COMPLETE checkpoint=$SOURCE_CKPT bytes=$(stat -c %s "$SOURCE_CKPT")"
+[[ -s "$PRETRAIN_CKPT" ]] || { log "ABORT missing official pretrained checkpoint: $PRETRAIN_CKPT"; exit 64; }
+log "PRETRAIN_READY checkpoint=$PRETRAIN_CKPT bytes=$(stat -c %s "$PRETRAIN_CKPT")"
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 export CUDA_HOME=/usr/local/cuda-11.8
@@ -37,13 +28,14 @@ export PYTHONPATH="$REPO:${PYTHONPATH:-}"
 export PYTHONWARNINGS=ignore
 cd "$REPO"
 
-CFG="$CFG" SOURCE_CKPT="$SOURCE_CKPT" python - <<'PYCONTRACT'
+CFG="$CFG" PRETRAIN_CKPT="$PRETRAIN_CKPT" python - <<'PYCONTRACT'
 import os
+from pathlib import Path
 from mmcv import Config
 cfg = Config.fromfile(os.environ['CFG'])
 m = cfg.model
 tf = m.temporal_fusion
-assert cfg.load_from == os.environ['SOURCE_CKPT'], cfg.load_from
+assert Path(cfg.load_from).resolve() == Path(os.environ['PRETRAIN_CKPT']).resolve(), cfg.load_from
 assert tf.type == 'BalancedPredictiveRSSMFusion', tf.type
 assert int(tf.latent_dim) == 256 and int(tf.hidden_dim) == 128
 assert float(tf.beta_dyn) == 1.0 and float(tf.beta_rep) == 0.1
@@ -91,14 +83,14 @@ sha256sum "$CFG" > "$QUEUE_WD/launch_config.sha256"
 
 smoke_log="$QUEUE_WD/smoke.log"
 if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
-  log "SMOKE start gpu=5 checkpoint=$SOURCE_CKPT"
-  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$SOURCE_CKPT" \
+  log "SMOKE start gpu=5 checkpoint=$PRETRAIN_CKPT"
+  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$PRETRAIN_CKPT" \
     python me_rssm/sanity/smoke_fgfull_gpu.py 2 "$CFG" \
     > "$smoke_log" 2>&1 || { log "ABORT smoke failed; see $smoke_log"; exit 66; }
   grep -q '==== SMOKE: ALL OK ====' "$smoke_log" \
     || { log "ABORT smoke missing ALL OK"; exit 66; }
-  grep -Fq "SMOKE CHECKPOINT: $SOURCE_CKPT" "$smoke_log" \
-    || { log "ABORT smoke did not load the source checkpoint"; exit 66; }
+  grep -Fq "SMOKE CHECKPOINT: $PRETRAIN_CKPT" "$smoke_log" \
+    || { log "ABORT smoke did not load the official pretrained checkpoint"; exit 66; }
   date -u +%FT%TZ > "$QUEUE_WD/smoke.pass"
   log "SMOKE PASS"
 fi
@@ -115,10 +107,10 @@ mkdir -p "$RUN_WD"
 cp "$CFG" "$RUN_WD/launch_config.py"
 printf '%s\n' "$(git rev-parse HEAD)" > "$RUN_WD/source_commit.txt"
 printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$RUN_WD/source_tree.txt"
-printf '%s\n' "$SOURCE_CKPT" > "$RUN_WD/init_checkpoint.txt"
-printf '%s\n' "$SOURCE_CKPT" > "$RUN_WD/source_control_checkpoint.txt"
+printf '%s\n' "$PRETRAIN_CKPT" > "$RUN_WD/init_checkpoint.txt"
+printf '%s\n' "$PRETRAIN_CKPT" > "$RUN_WD/pretrained_checkpoint.txt"
 sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh \
-  tools/eval_tools/TJ4D-eval.py "$CFG" "$SOURCE_CKPT" > "$RUN_WD/runtime_source.sha256"
+  tools/eval_tools/TJ4D-eval.py "$CFG" "$PRETRAIN_CKPT" > "$RUN_WD/runtime_source.sha256"
 
 SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly off --deterministic --seed 0 --work-dir "$RUN_WD" \
@@ -126,7 +118,7 @@ SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
 child=$!
 echo "$child" > "$RUN_WD/launcher.pid"
 echo "$child" > "$QUEUE_WD/current_launcher.pid"
-log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=$SOURCE_CKPT work_dir=$RUN_WD pgid=$child port=$PORT"
+log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=$PRETRAIN_CKPT work_dir=$RUN_WD pgid=$child port=$PORT"
 
 reason=""
 while kill -0 "$child" 2>/dev/null; do

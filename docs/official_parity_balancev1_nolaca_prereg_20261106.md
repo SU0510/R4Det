@@ -1,7 +1,7 @@
 # Official-parity control -> BalancedPredictiveRSSM v1 without LACA, 18e (2026-11-06)
 
-Status: **armed after the user stopped the frozen-LACA attempt because it did
-not represent the intended LACA experiment. This run keeps LACA fully off.**
+Status: **armed after the user stopped the source-control-initialized attempt.
+This is a fresh 18e run from the official pretrained checkpoint, with LACA off.**
 
 ## Question
 
@@ -13,9 +13,10 @@ supervision and optimization choices are held fixed?
 
 - Source control:
   `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105`
-- Initialization: direct `load_from` of the source `epoch_18.pth`.
-- This is a new 18e run, not an in-place `--resume-from`: the next-frame
-  predictor is new, has no source weights, and starts with a fresh optimizer.
+- Initialization: direct `load_from` of the official pretrained
+  `checkpoints/pretrained_tj4d.pth`; no completed-control checkpoint is used.
+- This is a fresh 18e run, not continuation or in-place `--resume-from`: the
+  RSSM, balance-v1 and next-frame predictor start new, and the optimizer is fresh.
 - The source and target use the same official-parity dataflow, evaluator, NMS,
   initial eight-anchor head, GDC/SRP/2D/depth/FRPN/VLSAM-mask stack, N3 input,
   BPTT0, batch 2 x GA2 x DDP3, workers 2 and official AdamW/cosine schedule.
@@ -37,8 +38,8 @@ the RSSM, or additional data manipulation is included in this run.
 
 ## Frozen evaluation
 
-Primary AP comparison is against the completed source control using the full
-per-epoch curve and the repository's two reporting quantities:
+Primary AP comparison is against the completed official-parity control using the
+full per-epoch curve and the repository's two reporting quantities:
 
 - fixed-window ep12-16 Overall 3D moderate mean;
 - full-run peak with epoch;
@@ -62,8 +63,8 @@ not counted as success.
 - Queue:
   `me_rssm/sanity/queue_balancev1_nolaca_after_official_parity_20261106.sh`
 - Target work dir:
-  `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_from_maskv2_ep18_seed0_20261106`
+  `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106`
 - GPUs: 5/6/7 only.
-- Preflight: config/contract checks pass; a real-data smoke must load the source control
+- Preflight: config/contract checks pass; a real-data smoke must load the official pretrained
   checkpoint, run two train iterations and two validation samples, and print
   `SMOKE: ALL OK` before the 3-rank launch.
