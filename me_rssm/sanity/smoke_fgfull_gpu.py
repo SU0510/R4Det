@@ -66,9 +66,11 @@ def main():
     optimizer = build_optimizer(model, cfg.optimizer)
     model = MMDataParallel(model.cuda().train(), device_ids=[0])
 
+    samples_per_gpu = int(cfg.data.samples_per_gpu)
     ds = build_dataset(cfg.data.train)
-    dl = DataLoader(ds, batch_size=cfg.data.samples_per_gpu, shuffle=False,
-                    num_workers=2, collate_fn=lambda x: collate(x, samples_per_gpu=2))
+    dl = DataLoader(ds, batch_size=samples_per_gpu, shuffle=False,
+                    num_workers=2,
+                    collate_fn=lambda x: collate(x, samples_per_gpu=samples_per_gpu))
     it = iter(dl)
 
     # ---- S1: real train steps -------------------------------------------

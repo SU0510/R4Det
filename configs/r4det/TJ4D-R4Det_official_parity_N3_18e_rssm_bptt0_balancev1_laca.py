@@ -9,6 +9,8 @@
 #   - one-step next-frame prediction with pred_weight=1.0.
 # The queue merges the official backward_projection/proposal_layer_latter
 # weights into the completed control checkpoint. Predictor weights remain new.
+# Keep the control batch contract. Both LACA transformers are activation
+# checkpointed because plain LACA exceeded 24 GiB at micro-batch 2.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
 
 load_from = (
@@ -19,6 +21,7 @@ load_from = (
 
 model = dict(
     use_backward_projection=True,
+    backward_projection=dict(with_cp=True),
     temporal_fusion=dict(
         _delete_=True,
         type='BalancedPredictiveRSSMFusion',

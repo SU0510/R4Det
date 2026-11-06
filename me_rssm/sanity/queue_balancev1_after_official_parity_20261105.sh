@@ -59,6 +59,7 @@ source_state = source['state_dict']
 pretrain_state = pretrain['state_dict']
 prefixes = ('backward_projection.', 'proposal_layer_latter.')
 added = {k: v for k, v in pretrain_state.items() if k.startswith(prefixes)}
+added.pop('proposal_layer_latter.ce_loss.pos_weight', None)
 assert added, 'official checkpoint has no LACA weights'
 assert any(k.startswith('backward_projection.') for k in added)
 assert any(k.startswith('proposal_layer_latter.') for k in added)
@@ -82,6 +83,7 @@ assert float(tf.pred_weight) == 1.0
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
 assert m.use_backward_projection is True and m.use_igdr is False
 assert m.get('backward_projection') is not None
+assert m.backward_projection.with_cp is True
 assert m.get('proposal_layer') is not None
 for key in ('use_depth_supervision', 'use_props_supervision', 'use_msk2d_supervision'):
     assert getattr(m, key) is True, key

@@ -27,6 +27,8 @@ supervision and optimization choices are held fixed?
 `use_backward_projection=False -> True`, enabling LACA and its latter FRPN
 branch. The official checkpoint supplies the 97 backward-projection tensors and
 10 proposal-layer tensors; the control checkpoint supplies every shared weight.
+The LACA cross/self transformers use activation checkpointing to fit the unchanged
+micro-batch 2 on 24 GiB GPUs.
 
 `MotionAlignedRSSMFusion` -> `BalancedPredictiveRSSMFusion`:
 
