@@ -83,7 +83,9 @@ assert float(tf.pred_weight) == 1.0
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
 assert m.use_backward_projection is True and m.use_igdr is False
 assert m.get('backward_projection') is not None
-assert m.backward_projection.with_cp is True
+assert m.backward_projection.with_cp is False
+assert m.backward_projection.freeze_cross is True
+assert m.backward_projection.freeze_self is True
 assert m.get('proposal_layer') is not None
 for key in ('use_depth_supervision', 'use_props_supervision', 'use_msk2d_supervision'):
     assert getattr(m, key) is True, key

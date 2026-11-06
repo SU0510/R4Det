@@ -9,13 +9,11 @@
 #   - one-step next-frame prediction with pred_weight=1.0.
 # The queue merges the official backward_projection/proposal_layer_latter
 # weights into the completed control checkpoint. Predictor weights remain new.
-# Keep the control batch contract. Both LACA transformers are activation
-# checkpointed because plain LACA exceeded 24 GiB at micro-batch 2.
+# Keep the control batch contract. The official cross-transform is frozen as
+# a pretrained geometry/adapter feature extractor; its activations do not need
+# a backward graph. The self-transform is also frozen to fit 24 GiB; latter FRPN
+# remains trainable.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
-
-# Non-reentrant checkpointing reuses LACA parameters across history/current
-# forwards; disable DDP's unused-parameter traversal for this static graph.
-find_unused_parameters = False
 
 load_from = (
     '/data/lurui/work_dirs/'
@@ -25,7 +23,8 @@ load_from = (
 
 model = dict(
     use_backward_projection=True,
-    backward_projection=dict(with_cp=True),
+    backward_projection=dict(
+        with_cp=False, freeze_cross=True, freeze_self=True),
     temporal_fusion=dict(
         _delete_=True,
         type='BalancedPredictiveRSSMFusion',

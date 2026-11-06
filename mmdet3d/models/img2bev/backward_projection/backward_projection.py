@@ -20,11 +20,15 @@ class BackwardProjection(BaseModule):
                 positional_encoding=None,
                 mlp_prior=True,
                 with_cp=False,
+                freeze_cross=False,
+                freeze_self=False,
                 **kwargs):
         super().__init__()
         
         self.mlp_prior = mlp_prior
         self.with_cp = with_cp
+        self.freeze_cross = freeze_cross
+        self.freeze_self = freeze_self
         self.bev_h = bev_h_
         self.bev_w = bev_w_
         self.real_h = point_cloud_range[3] - point_cloud_range[0]
@@ -39,7 +43,13 @@ class BackwardProjection(BaseModule):
         self.bev_embedding = nn.Embedding(self.bev_h * self.bev_w, self.embed_dims)
         self.positional_encoding = build_positional_encoding(positional_encoding)
         self.cross_transformer = FUSION_LAYERS.build(cross_transformer) if cross_transformer is not None else None
+        if self.freeze_cross and self.cross_transformer is not None:
+            for param in self.cross_transformer.parameters():
+                param.requires_grad = False
         self.self_transformer = FUSION_LAYERS.build(self_transformer) if self_transformer is not None else None
+        if self.freeze_self and self.self_transformer is not None:
+            for param in self.self_transformer.parameters():
+                param.requires_grad = False
         self.grid_length = (self.real_h / self.bev_h, self.real_w / self.bev_w)
         self.bev_coords, self.ref_bev = self.get_voxel_indices()
         if mlp_prior:
@@ -114,7 +124,10 @@ class BackwardProjection(BaseModule):
 
             args = (imgs[i:i+1], mlvl_feats[0][i:i+1],
                     mlvl_dpt_dists[0][i:i+1], bev_queries_list[i])
-            if self.with_cp and args[1].requires_grad:
+            if self.freeze_cross:
+                with torch.no_grad():
+                    seed_feats.append(_cross(*args))
+            elif self.with_cp and args[1].requires_grad:
                 seed_feats.append(cp.checkpoint(
                     _cross, *args, use_reentrant=False))
             else:
@@ -167,7 +180,10 @@ class BackwardProjection(BaseModule):
                 prev_bev=None,
                 cam_params=cam_params)
 
-        if self.with_cp and bev_feats_flatten.requires_grad:
+        if self.freeze_self:
+            with torch.no_grad():
+                final_bev_feats = _diffuse(imgs, *mlvl_feats, bev_feats_flatten)
+        elif self.with_cp and bev_feats_flatten.requires_grad:
             final_bev_feats = cp.checkpoint(
                 _diffuse, imgs, *mlvl_feats, bev_feats_flatten,
                 use_reentrant=False)
