@@ -13,6 +13,10 @@
 # checkpointed because plain LACA exceeded 24 GiB at micro-batch 2.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
 
+# Non-reentrant checkpointing reuses LACA parameters across history/current
+# forwards; disable DDP's unused-parameter traversal for this static graph.
+find_unused_parameters = False
+
 load_from = (
     '/data/lurui/work_dirs/'
     'queue_balancev1_after_official_parity_20261105/'
