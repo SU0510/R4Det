@@ -15,6 +15,7 @@ load_from = '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_see
 
 model = dict(
     use_backward_projection=False,
+    backward_projection=None,
     temporal_fusion=dict(
         _delete_=True,
         type='BalancedPredictiveRSSMFusion',
