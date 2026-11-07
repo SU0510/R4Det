@@ -2226,6 +2226,67 @@ oracle/screen 日志与 json 结论文件。依据：box_query v1 在训练记�
 （98% → 93%）**；在跑的 `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105`
 （GPU5/6/7）进程未受影响。
 
+#### 17.5.19 第十五轮删除：已结束 run 中间 epoch + 可重建编译产物（2026-11-07，15,902 个文件，36.461 GiB）
+
+触发原因：用户确认清理上一轮检查中的 A、B 两档。删除前 `/data` 可用 **9.04 GiB**；
+本轮不删除任何正式 best/last、预测、JSON 报告、论文图或早期整段实验权重。
+
+**A：已结束 run 的中间 epoch（42 个文件 / 29.163 GiB）**
+
+| run | 删除 epoch | 保留 | 释放 |
+|---|---|---|---:|
+| `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103` | 2,4,6,8,10,12,14,16,18,22 | ep20 best / ep24 last | 6.40 GiB |
+| `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed3407_20261103` | 2,4,8,10,12,14,16 | ep6 best / ep18 last | 4.48 GiB |
+| `regression_pre_rssm_matched24e_gpu4_seed0_20261103` | 2,4,6,8,12 | ep10 best / ep14 evidence | 3.20 GiB |
+| `object_bev_rssm_18e_stop12_gpu4_seed0_20261104` | 4,6,8 | ep2/10/12 evidence | 1.60 GiB |
+| `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105` | 2,4,6,8,10,14,16 | ep12 best / ep18 last+control init | 5.77 GiB |
+| `official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106` | 2,4,6,8,10,12,14 | ep16 best / ep18 last | 5.79 GiB |
+| `motion_doppler_action_6e_gate_20261030` | 5,6 | ep9 best / ep18 last | 1.28 GiB |
+| `q_integration_matched24e_n3_bptt0_seed0_20261029_r2` | 18 | ep8 best / ep20 last | 0.64 GiB |
+
+深度引用检查后，`object_bev.../epoch_2.pth`、`missing_obs.../epoch_4/8/12.pth`、
+`c3height.../epoch_16.pth`、balanced/prior readout 的固定 probe epoch，以及
+`fgfull_N4_..._20261024/epoch_8.pth` 均未进入 A 档，因为它们被 evidence JSON 精确引用。
+
+**B：可重建编译产物（15,860 个文件 / 7.298 GiB）**
+
+| 位置 | 规则 | 文件数 | 逻辑大小 |
+|---|---|---:|---:|
+| `/data/lurui/source` | 排除在跑的 `r4det_laca_sgcb_20261105`；删除 `.o/.so/.pyc/.egg` 与 `.egg-info` | 12,938 | 5.910 GiB |
+| `/data/lurui/work_dirs` | 排除在跑 `sgcb_laca_sgcb_12e_gpu4_20261105`；删除 `.o/.so/.pyc` | 2,922 | 1.388 GiB |
+
+保留所有源码、配置、日志、`source_sha256.txt` 和各 run 产物。旧 source 快照的
+`source_sha256.txt` 中仍有 103 条对本快照构建产物的哈希记录；构建产物删除后这些条目
+会成为历史记录，复跑旧快照需重新编译。
+
+**删除前复核**
+
+- 15,902 个目标均为普通文件、`nlink=1`，无跨清单硬链接；
+- `/proc/*/fd` 扫描无进程持有；全 `/data/lurui` 无符号链接指向待删文件；
+- A 档在仓库与全部 work_dir 文本中精确路径引用 **0**；
+- B 档除同快照 `source_sha256.txt` 的 103 条自描述记录外，外部精确路径引用 **0**；
+- 8 个受影响 run 的 `latest.pth` 在删除前均指向保留 epoch。
+
+删除采用 explicit manifest + Python `os.remove`，未用通配删除。清单与检查记录：
+
+- `/data/lurui/work_dirs/cleanup_manifest_20261107_tierA_build_round15.txt`
+- `/data/lurui/work_dirs/cleanup_preflight_20261107_tierA_build_round15.basic.json`
+- `/data/lurui/work_dirs/cleanup_preflight_20261107_tierA_build_round15.refs.json`
+- `/data/lurui/work_dirs/cleanup_preflight_20261107_tierA_build_round15.buildrefs.json`
+- `/data/lurui/work_dirs/cleanup_result_20261107_tierA_build_round15.json`
+
+**删除后复验**
+
+删除 15,902 个文件、39,149,707,597 bytes（36.461 GiB），实际释放
+**39,158,616,064 bytes（36.469 GiB）**。全部 manifest 路径残留 **0**；A 档 8 个 run
+的 3,583 个保留文件大小与 mtime_ns 均未变化；144 个 work_dir 符号链接悬挂 **0**；
+8 个 run 的 epoch 集合收缩为表中保留项。在跑的 SGCB 进程 PID 1044657 存活，其源码快照
+无 manifest 路径；该快照自身运行期间写入的 `lidar2img.npy`/`pts_hom.npy` 造成约 64 KiB
+变化，与本轮删除无关。
+
+`/data` 可用 **9.04 GiB → 45.51 GiB（98% → 92%）**，`/data/lurui` 约由 209 GB
+降至 174 GB。未动早期整段实验 checkpoint、预测 pickle、特征 cache 和论文图。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
