@@ -68,7 +68,7 @@ breakdown.
 - Config:
   `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc.py`
 - DDP smoke:
-  `me_rssm/sanity/balancev1_klonly_laca_gc_ddp_smoke_2iter.py`
+  `me_rssm/sanity/TJ4D-R4Det_balancev1_klonly_laca_gc_ddp_smoke_2iter.py`
 - Queue:
   `me_rssm/sanity/queue_balancev1_klonly_laca_gc_after_nolaca_20261107.sh`
 - Target work dir:
