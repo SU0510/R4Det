@@ -192,8 +192,8 @@ sd_s = torch.load(cks[-1], map_location='cpu')['state_dict']
 sd_i = torch.load(init, map_location='cpu')['state_dict']
 pred_keys = [k for k in sd_s if 'next_frame_predictor' in k and 'running_mean' not in k and 'running_var' not in k and 'num_batches' not in k]
 assert pred_keys, 'no predictor keys in smoke checkpoint'
-diff = max((sd_s[k].float() - sd_i[k].float()).abs().max().item()
-           for k in pred_keys if k in sd_i)
+sd_overlap = [k for k in pred_keys if k in sd_i]
+diff = max((sd_s[k].float() - sd_i[k].float()).abs().max().item() for k in sd_overlap) if sd_overlap else 0.0
 if diff == 0.0:
     # init ckpt has no predictor keys -> compare against fresh init is impossible;
     # fall back: weights must not be exactly zero (xavier init guarantees spread)
