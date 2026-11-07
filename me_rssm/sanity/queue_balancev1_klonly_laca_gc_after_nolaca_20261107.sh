@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Queue full-trainable LACA + Balance-v1 + activation checkpointing after the
-# current no-LACA 18e run. The source checkpoint supplies every shared weight;
-# the official pretrained checkpoint supplies backward_projection and latter FRPN.
+# Queue full-trainable LACA + KL-only Balance-v1 + activation checkpointing
+# from the completed no-LACA 18e control. The source checkpoint supplies every
+# shared weight; the official pretrained checkpoint supplies backward_projection
+# and latter FRPN. Predictor parameters are intentionally absent.
 set -euo pipefail
 
 REPO=/home/lurui/source/r4det_officialized_bundle_20261104
-CURRENT_PID=${CURRENT_PID:-1712696}
+CURRENT_PID=${CURRENT_PID:-}
 SOURCE_WD=${SOURCE_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106}
 SOURCE_CKPT=${SOURCE_CKPT:-$SOURCE_WD/epoch_18.pth}
 SOURCE_LOG=${SOURCE_LOG:-$SOURCE_WD/train.log}
 PRETRAIN_CKPT=${PRETRAIN_CKPT:-$REPO/checkpoints/pretrained_tj4d.pth}
-CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_laca_gc.py}
-SMOKE_CFG=${SMOKE_CFG:-$REPO/me_rssm/sanity/balancev1_laca_gc_ddp_smoke_2iter.py}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_laca_gc_from_nolaca_ep18_seed0_20261107}
-QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_laca_gc_after_nolaca_20261107}
-MERGED_CKPT=${MERGED_CKPT:-$QUEUE_WD/init_balancev1_laca_gc_from_nolaca_ep18.pth}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc.py}
+SMOKE_CFG=${SMOKE_CFG:-$REPO/me_rssm/sanity/balancev1_klonly_laca_gc_ddp_smoke_2iter.py}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_from_nolaca_ep18_seed0_20261107}
+QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_klonly_laca_gc_after_nolaca_20261107}
+MERGED_CKPT=${MERGED_CKPT:-$QUEUE_WD/init_balancev1_klonly_laca_gc_from_nolaca_ep18.pth}
 GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
 PORT=${PORT:-27468}
 SMOKE_PORT=${SMOKE_PORT:-27469}
@@ -28,11 +29,15 @@ trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
 [[ -s "$SMOKE_CFG" ]] || { log "ABORT missing smoke config: $SMOKE_CFG"; exit 1; }
 [[ -s "$PRETRAIN_CKPT" ]] || { log "ABORT missing pretrained checkpoint: $PRETRAIN_CKPT"; exit 64; }
 
-log "WAIT source_pid=$CURRENT_PID source_wd=$SOURCE_WD"
-while kill -0 "$CURRENT_PID" 2>/dev/null; do
-  sleep 60
-done
-sleep 30
+if [[ -n "$CURRENT_PID" ]]; then
+  log "WAIT source_pid=$CURRENT_PID source_wd=$SOURCE_WD"
+  while kill -0 "$CURRENT_PID" 2>/dev/null; do
+    sleep 60
+  done
+  sleep 30
+else
+  log "SOURCE_PID none; using completed source checkpoint=$SOURCE_CKPT"
+fi
 
 [[ -s "$SOURCE_CKPT" ]] || { log "ABORT source epoch_18.pth missing"; exit 64; }
 if grep -Eqi 'Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN EXCEPTION|loss[a-z_]*: (nan|inf)' "$SOURCE_LOG"; then
@@ -80,7 +85,8 @@ assert bp.with_cp is False
 assert bp.freeze_cross is False and bp.freeze_self is False
 assert tf.type == 'BalancedPredictiveRSSMFusion'
 assert float(tf.beta_dyn) == 1.0 and float(tf.beta_rep) == 0.1
-assert float(tf.free_nats_per_cell) == 1.0 and float(tf.pred_weight) == 1.0
+assert float(tf.free_nats_per_cell) == 1.0
+assert tf.build_predictor is False and float(tf.pred_weight) == 0.0
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
 assert int(cfg.data.samples_per_gpu) == 2
 assert int(cfg.data.workers_per_gpu) == 2
@@ -92,7 +98,7 @@ assert int(cfg.runner.max_epochs) == 18
 assert int(cfg.checkpoint_config.interval) == 2
 assert len(cfg.custom_hooks) == 1 and cfg.custom_hooks[0].type == 'KLScaleSchedulerHook'
 assert int(cfg.custom_hooks[0].end_epoch) == 8
-print('CONTRACT PASS: full-trainable LACA + gradient checkpointing + Balance-v1; 18e')
+print('CONTRACT PASS: full-trainable LACA + gradient checkpointing + KL-only Balance-v1; 18e')
 PYCONTRACT
 
 for _ in $(seq 1 "$GPU_IDLE_WAIT_TRIES"); do

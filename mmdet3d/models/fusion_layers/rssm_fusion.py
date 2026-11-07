@@ -2129,6 +2129,7 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         beta_rep=0.1,
         free_nats_per_cell=1.0,
         pred_weight=1.0,
+        build_predictor=True,
         norm_cfg=dict(type='BN', requires_grad=True),
         act_cfg=dict(type='ReLU', inplace=True),
         align_kernel_size=3,
@@ -2140,6 +2141,7 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         self.beta_rep = beta_rep
         self.free_nats_per_cell = free_nats_per_cell
         self.pred_weight = pred_weight
+        self.build_predictor = bool(build_predictor)
         # Index 2 of forward() is not a bare KL term: it is
         # ``kl_scale * KL + pred_weight * prediction``. The detector uses
         # this marker to log the combined objective truthfully while still
@@ -2170,18 +2172,23 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             init_cfg=init_cfg,
         )
 
-        # Predictor: built AFTER super().__init__() to preserve RNG.
-        # g(h_t, mu_p) -> e_hat_{t+1} (matches encoder output shape)
-        pred_in = self.channels + self.latent_dim
-        self.next_frame_predictor = nn.Sequential(
-            ConvModule(
-                pred_in, hidden_dim, 3, padding=1,
-                norm_cfg=norm_cfg, act_cfg=act_cfg),
-            ConvModule(
-                hidden_dim, self.latent_dim, 3, padding=1,
-                norm_cfg=norm_cfg, act_cfg=None),
-        )
-        xavier_init(self.next_frame_predictor[-1], distribution='uniform')
+        # Predictor is optional so the KL-only ablation has no predictor
+        # parameters or prediction graph at all.
+        if self.build_predictor:
+            # g(h_t, mu_p) -> e_hat_{t+1} (matches encoder output shape)
+            pred_in = self.channels + self.latent_dim
+            self.next_frame_predictor = nn.Sequential(
+                ConvModule(
+                    pred_in, hidden_dim, 3, padding=1,
+                    norm_cfg=norm_cfg, act_cfg=act_cfg),
+                ConvModule(
+                    hidden_dim, self.latent_dim, 3, padding=1,
+                    norm_cfg=norm_cfg, act_cfg=None),
+            )
+            xavier_init(
+                self.next_frame_predictor[-1], distribution='uniform')
+        else:
+            self.next_frame_predictor = None
 
     def kl_loss(self, mu_q, logstd_q, mu_p, logstd_p, sample_valid=None):
         """KL balancing (L_dyn + L_rep) with per-cell free-bits.
@@ -2363,7 +2370,8 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         # ---- 7. Next-frame prediction supervision (training only) -------
         pred_loss = feat.new_zeros(())
         pred_loss_per_sample = feat.new_zeros(B)
-        if self.training and self.pred_weight > 0:
+        if (self.training and self.build_predictor
+                and self.pred_weight > 0):
             # Predict next frame's observation from current (h_t, mu_p)
             e_hat_next = self.next_frame_predictor(
                 torch.cat([h_t, mu_p], dim=1))

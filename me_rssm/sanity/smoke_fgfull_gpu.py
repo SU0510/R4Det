@@ -62,6 +62,12 @@ def main():
     if 'hidden_dim' in temporal_cfg:
         temporal_detail += f" hidden_dim={temporal_cfg.hidden_dim}"
     print(f'SMOKE seq_len={cfg.model.seq_len} {temporal_detail}')
+    if 'build_predictor' in temporal_cfg:
+        expected_predictor = bool(temporal_cfg.build_predictor)
+        predictor = getattr(model.temporal_fusion, 'next_frame_predictor', None)
+        print(f'SMOKE build_predictor={expected_predictor} '
+              f'module_present={predictor is not None}')
+        assert (predictor is not None) == expected_predictor
     load_checkpoint(model, ckpt_path, map_location='cpu', strict=False, logger=None)
     optimizer = build_optimizer(model, cfg.optimizer)
     model = MMDataParallel(model.cuda().train(), device_ids=[0])
