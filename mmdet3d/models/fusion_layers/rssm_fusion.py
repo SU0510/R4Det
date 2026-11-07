@@ -2434,3 +2434,216 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             + self.pred_weight * pred_loss_per_sample)
 
         return output, reconstruction, latent_loss, h_t, z_t, stats
+
+
+@FUSION_LAYERS.register_module()
+class InlinePredictiveRSSMFusion(MotionAlignedRSSMFusion):
+    """Mainline RSSM (element-wise free-bits KL, no balancing) + an inline
+    one-step observation predictor.
+
+    Design decisions (docs/training_runs_full.md §208/§208.8):
+    1. KL is *exactly* the mainline ``MotionAlignedRSSMFusion`` recipe:
+       per-element free-bits ``free_nats`` (1.0 nat), no L_dyn/L_rep
+       balancing, no per-cell aggregation. The balanced/per-cell variant was
+       judged negative on the 18e mainline (−1.66) and is NOT retried here.
+    2. The predictor is inline: ``e_hat = g(h_t, mu_p)`` is scored against
+       the *current* frame's ``e_t`` (detached) inside the same forward.
+       ``h_t`` is computed from the previous state only (transition runs
+       before the observation encoder), so the objective retains the
+       strict "state predicts observation" semantics of the original
+       next-frame loss while keeping every parameter on a live gradient
+       path under ``rssm_bptt_steps=0`` (the cross-frame ``_pred_buffer``
+       mechanism is dead code there: history frames run under no_grad).
+    3. The prediction loss is NOT gated by kl_scale; it is active from
+       step 1 (same convention as BalancedPredictiveRSSMFusion).
+
+    Existing checkpoints remain bitwise loadable for shared keys; the
+    predictor parameters are new and randomly initialised (last conv is
+    xavier-uniform initialised).
+    """
+
+    def __init__(
+        self,
+        in_channels,
+        out_channels,
+        kernel_size=3,
+        latent_dim=None,
+        hidden_dim=64,
+        action_dim=2,
+        kl_scale=1.0,
+        free_nats=1.0,
+        min_std=0.1,
+        init_std=0.2,
+        pred_weight=1.0,
+        norm_cfg=dict(type='BN', requires_grad=True),
+        act_cfg=dict(type='ReLU', inplace=True),
+        align_kernel_size=3,
+        align_deform_groups=1,
+        align_z_state=True,
+        init_cfg=None
+    ):
+        self.pred_weight = pred_weight
+        # Index 2 of forward() is ``kl_scale * KL + pred_weight * pred``.
+        # The detector uses this marker to log the combined objective
+        # truthfully while still adding the reconstruction loss.
+        self.rssm_index2_loss_key = 'loss_rssm_latent'
+        # Opt in to the detector's per-sample validity mask so invalid
+        # placeholder rows stay out of both KL and prediction objectives.
+        self.accepts_sample_valid = True
+
+        super().__init__(
+            in_channels=in_channels,
+            out_channels=out_channels,
+            kernel_size=kernel_size,
+            latent_dim=latent_dim,
+            hidden_dim=hidden_dim,
+            action_dim=action_dim,
+            kl_scale=kl_scale,
+            free_nats=free_nats,
+            min_std=min_std,
+            init_std=init_std,
+            norm_cfg=norm_cfg,
+            act_cfg=act_cfg,
+            align_kernel_size=align_kernel_size,
+            align_deform_groups=align_deform_groups,
+            align_z_state=align_z_state,
+            init_cfg=init_cfg,
+        )
+
+        # Predictor: built AFTER super().__init__() to preserve the RNG
+        # stream of inherited modules (same convention as the balanced
+        # variant). g(h_t, mu_p) -> e_hat_t (encoder output shape).
+        pred_in = self.channels + self.latent_dim
+        self.next_frame_predictor = nn.Sequential(
+            ConvModule(
+                pred_in, hidden_dim, 3, padding=1,
+                norm_cfg=norm_cfg, act_cfg=act_cfg),
+            ConvModule(
+                hidden_dim, self.latent_dim, 3, padding=1,
+                act_cfg=None),
+        )
+        xavier_init(self.next_frame_predictor[-1], distribution='uniform')
+
+    @auto_fp16(apply_to=['feat', 'velocity'])
+    def forward(self, feat, velocity=None, use_posterior=True,
+                deterministic=True, detach_state=True, sample_valid=None):
+        """Same interface as MotionAlignedRSSMFusion.forward().
+
+        Returns:
+            output, reconstruction, latent_loss, h_t, z_t, stats
+        """
+        B, C, H, W = feat.shape
+
+        if self.use_action:
+            if velocity is None:
+                velocity = torch.zeros(
+                    B, self.action_dim, device=feat.device)
+            velocity_map = velocity[:, :, None, None].expand(
+                B, self.action_dim, H, W)
+        else:
+            velocity_map = None
+
+        # ---- state init --------------------------------------------------
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
+            self.h_state = torch.zeros(
+                B, self.channels, H, W,
+                device=feat.device, dtype=feat.dtype)
+            self.z_state = torch.zeros(
+                B, self.latent_dim, H, W,
+                device=feat.device, dtype=feat.dtype)
+
+        if sample_valid is None:
+            sample_valid = feat.new_ones(B, dtype=torch.bool)
+        else:
+            if sample_valid.shape != (B,):
+                raise ValueError(
+                    'sample_valid must have one entry per batch sample: '
+                    f'{tuple(sample_valid.shape)} vs {(B,)}')
+            sample_valid = sample_valid.to(
+                device=feat.device, dtype=torch.bool)
+
+        # ---- motion-aware alignment --------------------------------------
+        h_aligned = self._deform_align(
+            self.h_state, feat,
+            self.align_h_offset_mask, self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                self.z_state, feat,
+                self.align_z_offset_mask, self.align_z_deform_conv)
+        else:
+            z_aligned = self.z_state
+
+        # ---- 1. transition -----------------------------------------------
+        if self.use_action:
+            x = torch.cat([z_aligned, velocity_map], dim=1)
+        else:
+            x = z_aligned
+        h_t = self.transition(x, h_aligned)
+
+        # ---- 2. prior ----------------------------------------------------
+        mu_p = self.prior_mu(h_t)
+        logstd_p = self.prior_logstd(h_t)
+
+        # ---- 3. encode observation ---------------------------------------
+        e_t = self.encoder(feat)
+
+        # ---- 4. posterior ------------------------------------------------
+        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
+        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
+
+        # ---- 5. select z_t -----------------------------------------------
+        if use_posterior:
+            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
+        else:
+            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+
+        # ---- 6. KL (mainline element-wise free-bits, no balancing) ------
+        kl_loss, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+
+        # ---- 7. Inline one-step prediction (training only) ---------------
+        # h_t depends only on the previous state (the transition ran before
+        # the observation encoder), so scoring g(h_t, mu_p) against the
+        # current e_t keeps the "state predicts observation" semantics
+        # while every parameter stays on a live gradient path even under
+        # rssm_bptt_steps=0.
+        pred_loss = feat.new_zeros(())
+        if self.training and self.pred_weight > 0:
+            e_hat = self.next_frame_predictor(
+                torch.cat([h_t, mu_p], dim=1))
+            if sample_valid.any():
+                pred_raw = F.smooth_l1_loss(
+                    e_hat, e_t.detach(), reduction='none')
+                pred_raw = pred_raw.flatten(1).mean(dim=1)
+                pred_loss = pred_raw[sample_valid].mean()
+
+        stats['stat_pred_loss'] = pred_loss.detach()
+        stats['stat_kl_scaled_mean'] = kl_loss.detach() * self.kl_scale
+        stats['stat_pred_weighted_mean'] = (
+            pred_loss.detach() * self.pred_weight)
+
+        # ---- 8. Reconstruction -------------------------------------------
+        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+
+        # ---- 9. Output ---------------------------------------------------
+        output = self.output_proj(z_t)
+        output = output + feat
+
+        # ---- 10. Store state ---------------------------------------------
+        if detach_state:
+            self.h_state = h_t.detach()
+            self.z_state = z_t.detach()
+        else:
+            self.h_state = h_t
+            self.z_state = z_t
+
+        # kl_scale gates the KL (ramped by KLScaleSchedulerHook); the
+        # prediction loss is NOT gated — active from step 1.
+        latent_loss = kl_loss * self.kl_scale + self.pred_weight * pred_loss
+        self._last_latent_loss_per_sample = (
+            self._last_kl_per_sample * self.kl_scale
+            + self.pred_weight * pred_loss)
+
+        return output, reconstruction, latent_loss, h_t, z_t, stats
