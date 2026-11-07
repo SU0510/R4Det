@@ -6,6 +6,7 @@ from mmcv.runner import BaseModule
 from mmdet3d.models.builder import FUSION_LAYERS
 import torch.utils.checkpoint as cp
 from mmcv.cnn.bricks.transformer import build_positional_encoding
+from mmdet.core import multi_apply
 @FUSION_LAYERS.register_module()
 class BackwardProjection(BaseModule):
     def __init__(self,
@@ -22,6 +23,7 @@ class BackwardProjection(BaseModule):
                 with_cp=False,
                 freeze_cross=False,
                 freeze_self=False,
+                gradient_checkpointing=False,
                 **kwargs):
         super().__init__()
         
@@ -29,6 +31,7 @@ class BackwardProjection(BaseModule):
         self.with_cp = with_cp
         self.freeze_cross = freeze_cross
         self.freeze_self = freeze_self
+        self.gradient_checkpointing = bool(gradient_checkpointing)
         self.bev_h = bev_h_
         self.bev_w = bev_w_
         self.real_h = point_cloud_range[3] - point_cloud_range[0]
@@ -77,7 +80,35 @@ class BackwardProjection(BaseModule):
             [(xv.reshape(-1, 1) + 0.5) / self.bev_h, 
              (yv.reshape(-1, 1) + 0.5) / self.bev_w], dim=-1)
 
-        return bev_coords, ref_bev    
+        return bev_coords, ref_bev
+
+    def _cross_bev_features(self, *args):
+        """Cross-transformer entry with optional activation checkpointing."""
+        if self.freeze_cross:
+            with torch.no_grad():
+                return self.cross_transformer.get_bev_features(*args)
+        if ((self.gradient_checkpointing or self.with_cp)
+                and self.training and torch.is_grad_enabled()):
+            return cp.checkpoint(
+                self.cross_transformer.get_bev_features,
+                *args, use_reentrant=False)
+        return self.cross_transformer.get_bev_features(*args)
+
+    def _diffuse_vox_features(self, imgs, mlvl_feats, bev_queries, bev_h,
+                              bev_w, ref_bev, bev_coords, unmasked_idx,
+                              cam_params, grid_length, bev_pos, img_metas,
+                              prev_bev):
+        """Self-transformer entry with optional activation checkpointing."""
+        args = (imgs, mlvl_feats, bev_queries, bev_h, bev_w, ref_bev,
+                bev_coords, unmasked_idx, cam_params, grid_length, bev_pos,
+                img_metas, prev_bev)
+        if ((self.gradient_checkpointing or self.with_cp)
+                and self.training and torch.is_grad_enabled()):
+            return cp.checkpoint(
+                self.self_transformer.diffuse_vox_features,
+                *args, use_reentrant=False)
+        return self.self_transformer.diffuse_vox_features(*args)
+
     def forward(self, imgs, mlvl_feats, proposal, cam_params, lss_bev=None, img_metas=None, mlvl_dpt_dists=None, backward_bev_mask_logit=None):
 
         bs, num_cam, _, _, _ = mlvl_feats[0].shape
@@ -104,35 +135,22 @@ class BackwardProjection(BaseModule):
         bev_pos_cross_attn = self.positional_encoding(torch.zeros((1 , self.bev_h, self.bev_w), device=bev_queries.device).to(dtype)).to(dtype)
         bev_pos_self_attn  = self.positional_encoding(torch.zeros((bs, self.bev_h, self.bev_w), device=bev_queries.device).to(dtype)).to(dtype)
         bev_coords, ref_bev = self.bev_coords.clone(), self.ref_bev.clone()
-        seed_feats = []
-        for i in range(bs):
-            def _cross(imgs_, feat_, dpt_dist_, bev_queries_):
-                return self.cross_transformer.get_bev_features(
-                    imgs_,
-                    [feat_],
-                    [dpt_dist_],
-                    bev_queries_,
-                    self.bev_h,
-                    self.bev_w,
-                    bev_coords,
-                    ref_bev,
-                    unmasked_idx_list[i],
-                    cam_params=cam_params[i],
-                    grid_length=self.grid_length,
-                    bev_pos=bev_pos_cross_attn,
-                    img_metas=img_metas[i])
-
-            args = (imgs[i:i+1], mlvl_feats[0][i:i+1],
-                    mlvl_dpt_dists[0][i:i+1], bev_queries_list[i])
-            if self.freeze_cross:
-                with torch.no_grad():
-                    seed_feats.append(_cross(*args))
-            elif self.with_cp and args[1].requires_grad:
-                seed_feats.append(cp.checkpoint(
-                    _cross, *args, use_reentrant=False))
-            else:
-                seed_feats.append(_cross(*args))
-        seed_feats_list = tuple(seed_feats)
+        seed_feats_list = multi_apply(
+            self._cross_bev_features,
+            [imgs[i:i+1] for i in range(bs)],
+            [[mlvl_feats[0][i:i+1]] for i in range(bs)],
+            [[mlvl_dpt_dists[0][i:i+1]] for i in range(bs)],
+            bev_queries_list,
+            [self.bev_h for _ in range(bs)],
+            [self.bev_w for _ in range(bs)],
+            [bev_coords for _ in range(bs)],
+            [ref_bev for _ in range(bs)],
+            unmasked_idx_list,
+            cam_params,
+            [self.grid_length for _ in range(bs)],
+            [bev_pos_cross_attn for _ in range(bs)],
+            img_metas)
+        seed_feats_list = seed_feats_list[0]
 
         # Use lss_bev from forward projection with mlp for padding or just mask_embed
         pad_bev_feats_list = []
@@ -162,33 +180,15 @@ class BackwardProjection(BaseModule):
         bev_feats_flatten = torch.cat(pad_bev_feats_list, dim=1).contiguous() # [num_queries, bs, dims]
 
         # combined to do self attention to get bev features
-        def _diffuse(imgs_, *flat_inputs):
-            mlvl_feats_ = list(flat_inputs[:-1])
-            bev_queries_ = flat_inputs[-1]
-            return self.self_transformer.diffuse_vox_features(
-                imgs=imgs_,
-                mlvl_feats=mlvl_feats_,
-                bev_queries=bev_queries_,
-                bev_h=self.bev_h,
-                bev_w=self.bev_w,
-                ref_bev=ref_bev,
-                bev_coords=bev_coords,
-                unmasked_idx=unmasked_idx,
-                grid_length=self.grid_length,
-                bev_pos=bev_pos_self_attn,
-                img_metas=img_metas,
-                prev_bev=None,
-                cam_params=cam_params)
-
+        diffuse_args = (
+            imgs, mlvl_feats, bev_feats_flatten, self.bev_h, self.bev_w,
+            ref_bev, bev_coords, unmasked_idx, cam_params, self.grid_length,
+            bev_pos_self_attn, img_metas, None)
         if self.freeze_self:
             with torch.no_grad():
-                final_bev_feats = _diffuse(imgs, *mlvl_feats, bev_feats_flatten)
-        elif self.with_cp and bev_feats_flatten.requires_grad:
-            final_bev_feats = cp.checkpoint(
-                _diffuse, imgs, *mlvl_feats, bev_feats_flatten,
-                use_reentrant=False)
+                final_bev_feats = self._diffuse_vox_features(*diffuse_args)
         else:
-            final_bev_feats = _diffuse(imgs, *mlvl_feats, bev_feats_flatten)
+            final_bev_feats = self._diffuse_vox_features(*diffuse_args)
         #exit(0)
         return final_bev_feats
 
