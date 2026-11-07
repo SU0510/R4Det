@@ -1,6 +1,6 @@
 # Two-iteration DDP smoke for full LACA + KL-only RSSM + checkpointing.
 _base_ = ['../../configs/r4det/'
-          'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc.py']
+          'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain.py']
 
 runner = dict(_delete_=True, type='IterBasedRunner', max_iters=2)
 lr_config = dict(

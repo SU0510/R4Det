@@ -1,21 +1,14 @@
 #!/usr/bin/env bash
-# Queue full-trainable LACA + KL-only Balance-v1 + activation checkpointing
-# from the completed no-LACA 18e control. The source checkpoint supplies every
-# shared weight; the official pretrained checkpoint supplies backward_projection
-# and latter FRPN. Predictor parameters are intentionally absent.
+# Official-pretrain KL-only Balance-v1 + official LACA + activation
+# checkpointing. No completed run is merged or resumed.
 set -euo pipefail
 
 REPO=/home/lurui/source/r4det_officialized_bundle_20261104
-CURRENT_PID=${CURRENT_PID:-}
-SOURCE_WD=${SOURCE_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106}
-SOURCE_CKPT=${SOURCE_CKPT:-$SOURCE_WD/epoch_18.pth}
-SOURCE_LOG=${SOURCE_LOG:-$SOURCE_WD/train.log}
 PRETRAIN_CKPT=${PRETRAIN_CKPT:-$REPO/checkpoints/pretrained_tj4d.pth}
-CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc.py}
-SMOKE_CFG=${SMOKE_CFG:-$REPO/me_rssm/sanity/TJ4D-R4Det_balancev1_klonly_laca_gc_ddp_smoke_2iter.py}
-RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_from_nolaca_ep18_seed0_20261107}
-QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_klonly_laca_gc_after_nolaca_20261107}
-MERGED_CKPT=${MERGED_CKPT:-$QUEUE_WD/init_balancev1_klonly_laca_gc_from_nolaca_ep18.pth}
+CFG=${CFG:-$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain.py}
+SMOKE_CFG=${SMOKE_CFG:-$REPO/me_rssm/sanity/TJ4D-R4Det_balancev1_klonly_laca_gc_official_pretrain_ddp_smoke_2iter.py}
+RUN_WD=${RUN_WD:-/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107}
+QUEUE_WD=${QUEUE_WD:-/data/lurui/work_dirs/queue_balancev1_klonly_laca_gc_official_pretrain_20261107}
 GPU_IDLE_WAIT_TRIES=${GPU_IDLE_WAIT_TRIES:-900}
 PORT=${PORT:-27468}
 SMOKE_PORT=${SMOKE_PORT:-27469}
@@ -27,24 +20,7 @@ trap 'rc=$?; log "QUEUE_EXIT rc=$rc"; exit $rc' EXIT
 
 [[ -s "$CFG" ]] || { log "ABORT missing config: $CFG"; exit 1; }
 [[ -s "$SMOKE_CFG" ]] || { log "ABORT missing smoke config: $SMOKE_CFG"; exit 1; }
-[[ -s "$PRETRAIN_CKPT" ]] || { log "ABORT missing pretrained checkpoint: $PRETRAIN_CKPT"; exit 64; }
-
-if [[ -n "$CURRENT_PID" ]]; then
-  log "WAIT source_pid=$CURRENT_PID source_wd=$SOURCE_WD"
-  while kill -0 "$CURRENT_PID" 2>/dev/null; do
-    sleep 60
-  done
-  sleep 30
-else
-  log "SOURCE_PID none; using completed source checkpoint=$SOURCE_CKPT"
-fi
-
-[[ -s "$SOURCE_CKPT" ]] || { log "ABORT source epoch_18.pth missing"; exit 64; }
-if grep -Eqi 'Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN EXCEPTION|loss[a-z_]*: (nan|inf)' "$SOURCE_LOG"; then
-  log "ABORT source log contains a fatal signature"
-  exit 64
-fi
-log "SOURCE_COMPLETE checkpoint=$SOURCE_CKPT bytes=$(stat -c %s "$SOURCE_CKPT")"
+[[ -s "$PRETRAIN_CKPT" ]] || { log "ABORT missing official pretrain: $PRETRAIN_CKPT"; exit 64; }
 
 export PATH=/home/lurui/envs/miniforge3/envs/r4det/bin:$PATH
 export CUDA_HOME=/usr/local/cuda-11.8
@@ -54,37 +30,24 @@ export PYTHONPATH="$REPO:${PYTHONPATH:-}"
 export PYTHONWARNINGS=ignore
 cd "$REPO"
 
-SOURCE_CKPT="$SOURCE_CKPT" PRETRAIN_CKPT="$PRETRAIN_CKPT" MERGED_CKPT="$MERGED_CKPT" python - <<'PYMERGE'
-import os
-import torch
-source = torch.load(os.environ['SOURCE_CKPT'], map_location='cpu')
-pretrain = torch.load(os.environ['PRETRAIN_CKPT'], map_location='cpu')
-state = source['state_dict']
-prefixes = ('backward_projection.', 'proposal_layer_latter.')
-added = {k: v for k, v in pretrain['state_dict'].items() if k.startswith(prefixes)}
-added.pop('proposal_layer_latter.ce_loss.pos_weight', None)
-assert added
-assert any(k.startswith('backward_projection.') for k in added)
-assert any(k.startswith('proposal_layer_latter.') for k in added)
-state.update(added)
-torch.save(dict(meta=source.get('meta', {}), state_dict=state), os.environ['MERGED_CKPT'])
-print(f'LACA MERGE PASS keys={len(added)} out={os.environ["MERGED_CKPT"]}')
-PYMERGE
-
-CFG="$CFG" MERGED_CKPT="$MERGED_CKPT" python - <<'PYCONTRACT'
+CFG="$CFG" PRETRAIN_CKPT="$PRETRAIN_CKPT" python - <<'PYCONTRACT'
 import os
 from mmcv import Config
 cfg = Config.fromfile(os.environ['CFG'])
 m = cfg.model
 tf = m.temporal_fusion
 bp = m.backward_projection
-assert cfg.load_from == os.environ['MERGED_CKPT'], cfg.load_from
+assert os.path.realpath(cfg.load_from) == os.path.realpath(
+    os.environ['PRETRAIN_CKPT']), (cfg.load_from, os.environ['PRETRAIN_CKPT'])
+assert cfg.get('resume_from', None) is None
 assert m.use_backward_projection is True and m.use_igdr is False
+assert bp.type == 'BackwardProjection'
 assert bp.gradient_checkpointing is True
 assert bp.with_cp is False
 assert bp.freeze_cross is False and bp.freeze_self is False
 assert tf.type == 'BalancedPredictiveRSSMFusion'
 assert float(tf.beta_dyn) == 1.0 and float(tf.beta_rep) == 0.1
+assert float(tf.free_nats) == 0.0
 assert float(tf.free_nats_per_cell) == 1.0
 assert tf.build_predictor is False and float(tf.pred_weight) == 0.0
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
@@ -98,33 +61,29 @@ assert int(cfg.runner.max_epochs) == 18
 assert int(cfg.checkpoint_config.interval) == 2
 assert len(cfg.custom_hooks) == 1 and cfg.custom_hooks[0].type == 'KLScaleSchedulerHook'
 assert int(cfg.custom_hooks[0].end_epoch) == 8
-print('CONTRACT PASS: full-trainable LACA + gradient checkpointing + KL-only Balance-v1; 18e')
+print('CONTRACT PASS: official pretrain + official LACA + GC + KL-only; 18e')
 PYCONTRACT
 
 for _ in $(seq 1 "$GPU_IDLE_WAIT_TRIES"); do
-  if MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)" \
-     python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' 2>/dev/null; then
+  if MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"      python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' 2>/dev/null; then
     break
   fi
   sleep 2
 done
 MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"
-MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
-  || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 65; }
+MEMORY="$MEMORY" python -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)'   || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 65; }
 log "GPU_IDLE memory=$MEMORY"
+log "INIT official_pretrain=$PRETRAIN_CKPT sha256=$(sha256sum "$PRETRAIN_CKPT" | cut -d' ' -f1)"
 
 printf '%s\n' "$(git rev-parse HEAD)" > "$QUEUE_WD/source_commit.txt"
 printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$QUEUE_WD/source_tree.txt"
-sha256sum "$CFG" "$SMOKE_CFG" > "$QUEUE_WD/launch_config.sha256"
+sha256sum "$CFG" "$SMOKE_CFG" "$PRETRAIN_CKPT" > "$QUEUE_WD/launch_config.sha256"
 
 smoke_log="$QUEUE_WD/smoke.log"
 if [[ ! -s "$QUEUE_WD/smoke.pass" ]]; then
-  log "SMOKE_DP start gpu=5 checkpoint=$MERGED_CKPT"
-  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$MERGED_CKPT" \
-    python me_rssm/sanity/smoke_fgfull_gpu.py 2 "$CFG" \
-    > "$smoke_log" 2>&1 || { log "ABORT DP smoke failed; see $smoke_log"; exit 66; }
-  grep -q '==== SMOKE: ALL OK ====' "$smoke_log" \
-    || { log "ABORT DP smoke missing ALL OK"; exit 66; }
+  log "SMOKE_DP start gpu=5 init=official_pretrain"
+  CUDA_VISIBLE_DEVICES=5 SMOKE_CHECKPOINT="$PRETRAIN_CKPT"     python me_rssm/sanity/smoke_fgfull_gpu.py 2 "$CFG"     > "$smoke_log" 2>&1 || { log "ABORT DP smoke failed; see $smoke_log"; exit 66; }
+  grep -q '==== SMOKE: ALL OK ====' "$smoke_log"     || { log "ABORT DP smoke missing ALL OK"; exit 66; }
   date -u +%FT%TZ > "$QUEUE_WD/smoke.pass"
   log "SMOKE_DP PASS"
 fi
@@ -132,10 +91,8 @@ fi
 ddp_smoke_log="$QUEUE_WD/smoke_ddp.log"
 if [[ ! -s "$QUEUE_WD/smoke_ddp.pass" ]]; then
   smoke_wd="$QUEUE_WD/smoke_ddp_2iter_$(date -u +%Y%m%dT%H%M%SZ)"
-  log "SMOKE_DDP start gpu=5,6,7 checkpoint=$MERGED_CKPT work_dir=$smoke_wd"
-  if ! SEED=0 PORT="$SMOKE_PORT" bash tools/dist_train_runtime.sh "$SMOKE_CFG" 3 \
-      --detect-anomaly off --deterministic --seed 0 --work-dir "$smoke_wd" \
-      > "$ddp_smoke_log" 2>&1; then
+  log "SMOKE_DDP start gpu=5,6,7 init=official_pretrain work_dir=$smoke_wd"
+  if ! SEED=0 PORT="$SMOKE_PORT" bash tools/dist_train_runtime.sh "$SMOKE_CFG" 3       --detect-anomaly off --deterministic --seed 0 --work-dir "$smoke_wd"       > "$ddp_smoke_log" 2>&1; then
     log "ABORT DDP smoke failed; see $ddp_smoke_log"
     exit 67
   fi
@@ -143,8 +100,7 @@ if [[ ! -s "$QUEUE_WD/smoke_ddp.pass" ]]; then
     log "ABORT DDP smoke log contains a fatal signature"
     exit 67
   fi
-  grep -q 'Iter \[2/2\]' "$ddp_smoke_log" \
-    || { log "ABORT DDP smoke did not reach Iter [2/2]"; exit 67; }
+  grep -q 'Iter \[2/2\]' "$ddp_smoke_log"     || { log "ABORT DDP smoke did not reach Iter [2/2]"; exit 67; }
   date -u +%FT%TZ > "$QUEUE_WD/smoke_ddp.pass"
   log "SMOKE_DDP PASS"
 fi
@@ -161,10 +117,9 @@ mkdir -p "$RUN_WD"
 cp "$CFG" "$RUN_WD/launch_config.py"
 printf '%s\n' "$(git rev-parse HEAD)" > "$RUN_WD/source_commit.txt"
 printf '%s\n' "$(git rev-parse HEAD^{tree})" > "$RUN_WD/source_tree.txt"
-printf '%s\n' "$MERGED_CKPT" > "$RUN_WD/init_checkpoint.txt"
-printf '%s\n' "$SOURCE_CKPT" > "$RUN_WD/source_control_checkpoint.txt"
+printf '%s\n' "$PRETRAIN_CKPT" > "$RUN_WD/init_checkpoint.txt"
 sha256sum tools/train_vod.py tools/train_vod_runtime.py tools/dist_train_runtime.sh \
-  tools/eval_tools/TJ4D-eval.py "$CFG" "$MERGED_CKPT" > "$RUN_WD/runtime_source.sha256"
+  tools/eval_tools/TJ4D-eval.py "$CFG" "$PRETRAIN_CKPT" > "$RUN_WD/runtime_source.sha256"
 
 SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
   --detect-anomaly off --deterministic --seed 0 --work-dir "$RUN_WD" \
@@ -172,7 +127,7 @@ SEED=0 PORT="$PORT" setsid bash tools/dist_train_runtime.sh "$CFG" 3 \
 child=$!
 echo "$child" > "$RUN_WD/launcher.pid"
 echo "$child" > "$QUEUE_WD/current_launcher.pid"
-log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=$MERGED_CKPT work_dir=$RUN_WD pgid=$child port=$PORT"
+log "START seed=0 gpu=5,6,7 config=$(basename "$CFG") init=official_pretrain work_dir=$RUN_WD pgid=$child port=$PORT"
 
 reason=""
 while kill -0 "$child" 2>/dev/null; do
