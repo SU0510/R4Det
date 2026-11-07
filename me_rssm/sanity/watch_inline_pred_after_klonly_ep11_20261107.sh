@@ -105,15 +105,20 @@ if [[ "$stop_old" == "1" ]]; then
 fi
 
 # ---------- phase 3: wait GPU 5/6/7 idle ----------
+gpu_idle() {  # prints memory string; rc 0 iff all of GPU 5/6/7 < 1000 MiB
+  local mem
+  mem="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"
+  printf '%s' "$mem"
+  python3 -c 'import sys; x=[int(v) for v in sys.argv[1].split()]; sys.exit(0 if x and max(x) < 1000 else 1)' "$mem"
+}
 for _ in $(seq 1 240); do
-  if MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)" && \
-     python3 -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' 2>/dev/null; then
+  if MEMORY="$(gpu_idle)"; then
     break
   fi
   sleep 30
 done
 MEMORY="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5,6,7)"
-python3 -c 'import os,sys; x=[int(v) for v in os.environ["MEMORY"].split()]; sys.exit(0 if max(x) < 1000 else 1)' \
+python3 -c 'import sys; x=[int(v) for v in sys.argv[1].split()]; sys.exit(0 if x and max(x) < 1000 else 1)' "$MEMORY" \
   || { log "ABORT GPU 5/6/7 not idle: $MEMORY MiB"; exit 62; }
 log "GPU_IDLE memory=$MEMORY"
 
