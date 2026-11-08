@@ -57,15 +57,21 @@ model = dict(
     ),
 )
 
-# Three-GPU protocol: back to distributed bs2 x GA2 (effective batch 12,
-# same as the mainline and inline_pred runs on GPU 5/6/7).
+# Three-GPU protocol: bs1 x GA4 (effective batch 12 per optimizer step,
+# same as mainline/inline_pred bs2 x GA2 — optimizer steps per epoch and
+# the epoch-based schedules are unchanged). bs2 x GA2 OOMed twice on
+# 24564 MiB cards (backward peak ~22.2 GiB + fragmentation); bs1 halves
+# the whole activation profile with ~10 GiB margin. BN here operates on
+# BEV maps (batch 1 x C x 248 x 216 => >53k spatial samples per channel),
+# so the batch-1 statistics are statistically equivalent; deviation from
+# the bs2 protocol is declared in the prereg.
 data = dict(
-    samples_per_gpu=2,
+    samples_per_gpu=1,
     workers_per_gpu=2,
 )
 optimizer_config = dict(
     _delete_=True,
     type='GradientCumulativeOptimizerHook',
-    cumulative_iters=2,
+    cumulative_iters=4,
     grad_clip=dict(max_norm=35, norm_type=2),
 )

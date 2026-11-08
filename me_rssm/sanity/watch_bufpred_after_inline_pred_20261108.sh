@@ -92,8 +92,8 @@ assert tf.publish_aligned_states is True
 assert 'beta_dyn' not in tf and 'free_nats_per_cell' not in tf
 assert m.pts_bbox_head.type == 'SGCBAnchor3DHead'
 assert int(m.seq_len) == 3 and int(m.rssm_bptt_steps) == 0
-assert int(cfg.data.samples_per_gpu) == 2
-assert int(cfg.optimizer_config.cumulative_iters) == 2
+assert int(cfg.data.samples_per_gpu) == 1
+assert int(cfg.optimizer_config.cumulative_iters) == 4
 assert int(cfg.runner.max_epochs) == 18
 assert len(cfg.custom_hooks) == 1 and cfg.custom_hooks[0].type == 'KLScaleSchedulerHook'
 print('CONTRACT PASS: SGCB+LACA+BufferedPredictive (cross-frame residual, keep_pred_grad); 18e 3-GPU')
