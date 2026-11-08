@@ -57,21 +57,21 @@ model = dict(
     ),
 )
 
-# Three-GPU protocol: bs1 x GA4 (effective batch 12 per optimizer step,
-# same as mainline/inline_pred bs2 x GA2 — optimizer steps per epoch and
-# the epoch-based schedules are unchanged). bs2 x GA2 OOMed twice on
-# 24564 MiB cards (backward peak ~22.2 GiB + fragmentation); bs1 halves
-# the whole activation profile with ~10 GiB margin. BN here operates on
-# BEV maps (batch 1 x C x 248 x 216 => >53k spatial samples per channel),
-# so the batch-1 statistics are statistically equivalent; deviation from
-# the bs2 protocol is declared in the prereg.
+# Three-GPU protocol: back to distributed bs2 x GA2 (effective batch 12,
+# same as the mainline and inline_pred runs on GPU 5/6/7). bs1 was tried
+# as the last prereg OOM rung but is a hard blocker: the depth net's
+# mlp_input BN1d sees (1, 33) in training mode and PyTorch rejects
+# batch-1 batch statistics (DP smoke 2026-11-08). bs2 stays, relying on
+# the allocator fragmentation fixes (max_split_size_mb + gc threshold)
+# that target the actual proximate cause (210 MiB request failed inside
+# 2.3 GiB physically-free but fragmented reserved space).
 data = dict(
-    samples_per_gpu=1,
+    samples_per_gpu=2,
     workers_per_gpu=2,
 )
 optimizer_config = dict(
     _delete_=True,
     type='GradientCumulativeOptimizerHook',
-    cumulative_iters=4,
+    cumulative_iters=2,
     grad_clip=dict(max_norm=35, norm_type=2),
 )
