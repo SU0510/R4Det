@@ -2287,6 +2287,47 @@ oracle/screen 日志与 json 结论文件。依据：box_query v1 在训练记�
 `/data` 可用 **9.04 GiB → 45.51 GiB（98% → 92%）**，`/data/lurui` 约由 209 GB
 降至 174 GB。未动早期整段实验 checkpoint、预测 pickle、特征 cache 和论文图。
 
+#### 17.5.20 第十六轮删除：近期停止 run 收尾 + 早期首批 checkpoint（2026-11-08，90 个权重，41.41 GiB）
+
+触发原因：用户确认「第一优先 + 早期首批 24.60G，清理掉」。删除前 `/data` 为
+**536 G / 580 G，已用 97%，可用 15 GB**，`/data/lurui` 约 203 GB。本轮只删
+checkpoint 及其关联符号链接，不删日志、报告、预测、图表、配置或协议记录。
+
+**第一优先：近期停止/smoke run 的中间权重（36 个文件 / 16.81 GiB）**
+
+| run / 类型 | 删除 | 保留 |
+|---|---|---|
+| SGCB 12e | ep2/4/6/8/10/12 | ep14 best + ep16 final evidence |
+| inline predictor | ep6/10 | ep2/4/8/12/14 |
+| KL-only LACA | ep4/6 | ep2/8/10 |
+| DDP smoke / 失败队列 / frozen-LACA 等 | 4 个 smoke `iter_2.pth`、2 个重复失败队列 init、失败 frozen-LACA ep2、SWA pilot 权重、16 个 truck reader probe 权重 | 对应日志与结论文件 |
+
+**早期首批（54 个文件 / 24.60 GiB）**
+
+删除早期整段实验权重，但排除以下保留项：
+
+- 有文档/日志精确引用的全部 `lowdim_z_*` run；
+- `run10_headv2_multiseed`、`fgfull_N4_2x4_24e_seed0`、
+  `fgfull_N4_no2d_igdr_2x4_24e_seed0/1/2`、
+  `ped_centerhead_stage1_3x2x2_12e_seed0`、`seed1_ep15_restore`、
+  `rssm_N4_2x4_24e_pretrained_v2_head`、`rssm_kl0_N4_2x4_24e`、
+  `rssm_kl0_N4_2x4_24e_seed0`、`no_temporal_N4_2x4_24e_seed0`、
+  `deterministic_latent_N4_2x4_24e_seed0`。
+
+**执行与复验**
+
+删除 **90 个 checkpoint + 35 个关联符号链接**；逻辑大小合计 **41.41 GiB**，
+实际释放 **44,468,047,872 bytes（41.41 GiB）**。manifest 残留 **0**；6,782 个保留
+文件 metadata 未变；116 个工作目录符号链接中悬挂 **0**；无 deleted-but-open 文件，
+也无候选文件被进程持有。操作使用 explicit manifest + Python `os.remove`，未用通配删除。
+
+- 清单：`/data/lurui/work_dirs/cleanup_manifest_20261108_tierA_earlyfirst_round16.txt`
+- 删除前检查：`/data/lurui/work_dirs/cleanup_preflight_20261108_tierA_earlyfirst_round16.json`
+- 删除结果：`/data/lurui/work_dirs/cleanup_result_20261108_tierA_earlyfirst_round16.json`
+
+`/data` 可用空间 **15 GB → 53 GB（97% → 91%）**，`/data/lurui` 约由 **203 GB
+降至 164 GB**。外部 `/data/yanzexin` GPU0–3 任务未触碰。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
