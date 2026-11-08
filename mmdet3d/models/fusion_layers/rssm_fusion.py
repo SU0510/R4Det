@@ -2,7 +2,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import math
-from contextlib import nullcontext
 
 from mmcv.ops import ModulatedDeformConv2d
 from mmcv.runner import BaseModule, auto_fp16
@@ -903,18 +902,52 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
         """Same interface as MotionAlignedRSSMFusion.forward() plus
         ``keep_pred_grad`` (see class docstring, point 1).
 
+        With keep_pred_grad=True the whole frame forward runs strictly
+        under no_grad (zero activation retention); the prediction path is
+        then rebuilt inside ``_forward_impl`` under ``torch.enable_grad``
+        wrapped in ``torch.utils.checkpoint``, so only the detached state
+        inputs are retained between forward and backward (~0.5 GB at
+        256ch x 216x248 B=2) and the align/transition/prior/predictor
+        activations are recomputed at backward time.
+
         Returns:
             output, reconstruction, latent_loss, h_t, z_t, stats
         """
-        # Re-enable graph building for this module's own parameters even
-        # when the caller runs under torch.no_grad() (BPTT0 burn-in). The
-        # incoming feat is used detached so the backbone stays graph-free;
-        # only fusion-internal activations are retained.
-        grad_ctx = torch.enable_grad() if keep_pred_grad else nullcontext()
-        with grad_ctx:
-            return self._forward_impl(
-                feat, velocity, use_posterior, deterministic, detach_state,
-                sample_valid, keep_pred_grad)
+        if keep_pred_grad and self.training and self.pred_weight > 0:
+            with torch.no_grad():
+                return self._forward_impl(
+                    feat, velocity, use_posterior, deterministic,
+                    detach_state, sample_valid, True)
+        return self._forward_impl(
+            feat, velocity, use_posterior, deterministic, detach_state,
+            sample_valid, False)
+
+    def _prediction_path(self, h_s, z_s, f, velocity_map):
+        """Live-graph prediction sub-path, executed under checkpoint.
+
+        Recomputes h-alignment / z-alignment / transition / prior from the
+        detached state inputs and runs the predictor. The aligned current
+        encoding enters the predictor input DETACHED (skip value only,
+        per the frozen prereg); only the temporal path carries gradient.
+        """
+        h_al = self._deform_align(
+            h_s, f, self.align_h_offset_mask, self.align_h_deform_conv)
+        if self.align_z_state:
+            z_al = self._deform_align(
+                z_s, f, self.align_z_offset_mask, self.align_z_deform_conv)
+        else:
+            z_al = z_s
+        if self.use_action:
+            x = torch.cat([z_al, velocity_map], dim=1)
+        else:
+            x = z_al
+        h_t2 = self.transition(x, h_al)
+        mu_p2 = self.prior_mu(h_t2)
+        e_t2 = self.encoder(f)
+        e_al = self._deform_align(
+            e_t2, f, self.align_z_offset_mask, self.align_z_deform_conv)
+        return self.next_frame_predictor(
+            torch.cat([h_t2, mu_p2, e_al.detach()], dim=1))
 
     def _forward_impl(self, feat, velocity=None, use_posterior=True,
                       deterministic=True, detach_state=True,
@@ -1013,7 +1046,11 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
                 e_t, feat_in,
                 self.align_z_offset_mask, self.align_z_deform_conv)
             residual_target = (e_t - e_aligned_for_target).detach()
-            if self._pred_buffer is not None:
+            if (self._pred_buffer is not None
+                    and self._pred_buffer.requires_grad):
+                # Only a graph-ful buffer (built on the keep_pred_grad
+                # frame) carries a trainable path; scoring a graph-less
+                # buffer would produce an unused constant.
                 paired_valid = sample_valid
                 if self._pred_buffer_valid is not None:
                     paired_valid = paired_valid & self._pred_buffer_valid
@@ -1024,11 +1061,21 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
                     paired_valid, pred_raw, torch.zeros_like(pred_raw))
                 if sample_valid.any():
                     pred_loss = pred_loss_per_sample[sample_valid].mean()
-            # Buffer the new prediction (keeps its graph when built under
-            # enable_grad; under plain no_grad it is graph-less and the
-            # next frame's scoring is skipped via requires_grad gate).
-            e_hat = self.next_frame_predictor(torch.cat(
-                [h_t, mu_p, e_aligned_for_target.detach()], dim=1))
+            # Buffer the new prediction. On the keep_pred_grad frame the
+            # live-graph path runs under activation checkpointing from the
+            # detached state inputs: between forward and backward only the
+            # state/feat inputs are retained; the align/transition/prior/
+            # predictor activations are recomputed at backward time.
+            if keep_pred_grad:
+                with torch.enable_grad():
+                    e_hat = torch.utils.checkpoint.checkpoint(
+                        self._prediction_path,
+                        self.h_state.detach(), self.z_state.detach(),
+                        feat_in.detach(), velocity_map,
+                        use_reentrant=False)
+            else:
+                e_hat = self.next_frame_predictor(torch.cat(
+                    [h_t, mu_p, e_aligned_for_target.detach()], dim=1))
             self._pred_buffer = e_hat
             self._pred_buffer_valid = sample_valid.clone()
         else:
