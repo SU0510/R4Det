@@ -1347,12 +1347,18 @@ class R4Det(MVXFasterRCNN):
                             'declares accepts_keep_pred_grad '
                             '(BufferedPredictiveRSSMFusion); got %s'
                             % type(self.temporal_fusion).__name__)
+                # keep_pred_grad must be passed CONDITIONALLY: the mainline
+                # fusions' forward() has no such parameter, and an
+                # unconditional kwarg would TypeError every non-buffered
+                # config at the last burn-in frame.
+                history_fusion_kwargs = dict(rssm_fusion_kwargs)
+                if rssm_keep_pred_grad:
+                    history_fusion_kwargs['keep_pred_grad'] = True
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
                     detach_state=rssm_detach_state,
-                    keep_pred_grad=rssm_keep_pred_grad,
-                    **rssm_fusion_kwargs)
+                    **history_fusion_kwargs)
                 bev_feats, rssm_recon = fusion_out[0], fusion_out[1]
                 if uses_latent_loss:
                     rssm_latent_loss = fusion_out[2]
@@ -2001,7 +2007,12 @@ class R4Det(MVXFasterRCNN):
                 # call still runs under no_grad for everything else; the
                 # fusion internally re-enables grad for its own modules and
                 # detaches the incoming feat (backbone stays graph-free).
-                keep_pred_grad = (t == burn_in - 1)
+                # Only fusions that declare accepts_keep_pred_grad opt in —
+                # mainline configs are bit-identical to before.
+                keep_pred_grad = (
+                    t == burn_in - 1
+                    and getattr(self.temporal_fusion,
+                                'accepts_keep_pred_grad', False))
                 if valid_t.any():
                     with _batch_norm_eval_if_mixed(self, valid_t):
                         with torch.no_grad():
