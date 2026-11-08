@@ -34910,3 +34910,436 @@ prior loss 仍有梯度、state BPTT 与 writer 梯度仍非零。
 子集
 `/data/lurui/work_dirs/object_bev_rssm_ep12_subset32_20261105/`。
 本阶段没有启动训练、没有完整 val AP，也没有把 32 样本结果当作正式收益。
+
+
+## 207. official_parity N3/18e + LACA ON + SGCB 逐 anchor 读出：12e 观测快验（2026-11-05 启动，GPU4 单卡，RUNNING）
+
+### 207.1 背景与唯一变量
+
+用户"一步到位"指令：以当前正在训练的 officialized bundle 配方（§todo：`official_parity_N3_18e_rssm_bptt0`，GPU5/6/7）为基座，同时打开两个**独立开关**（单变量归因留口，本 run 同开）：
+
+1. **LACA ON（观测侧，pre-RSSM）**：`use_backward_projection=True` + 官方 9418d1 的 `backward_ablation=dict(pv_logits=True, depth_prob=True, cross=3, self=2)` 与完整 `BackwardProjection`（DFA3D cross/self transformer）。LACA 是官方 9418d1 配方原生组件，被研究栈此前的配置链关闭；`pretrained_tj4d.pth` 含 97 个 backward_projection 权重键 ⇒ **热启动而非随机初始化**。位置在 LSS BEV 之后、RCFusion→RSSM 之前。
+2. **SGCB 读出头（读出侧，post-RSSM，RSSM 外部）**：新模块 `SGCBAnchor3DHead(Anchor3DHead)`。对每个 anchor（每位置 8 个 = 4 sizes×2 rots ⇒ 8 种常数 (size,rot) keypoint-offset 模式）以 decoded 中心 + 9 keypoint（中心+4角+4边中点）从 deformable 对齐后 h/z 状态、融合 BEV、radar support 图做逐 anchor no-grad 采样（分块 4096 anchors + non-reentrant checkpoint 的分块 MLP），输出逐 anchor 的有界几何残差 Δ7（末层零初始化，tanh 缩放界 trans 2.0m/size 1.0m/yaw 0.5rad）、异方差 logvar7（NLL 权重 0.05）与软门控 gate1（bias=-4，稀疏正则 0.01）；融合路径 decode→add(gate·Δ)→encode，**初始 forward 与原 Anchor3DHead 逐位一致（eps 级）**；h/z/radar ctx 全 detach ⇒ 梯度不回流 RSSM/前端。
+
+### 207.2 快照、配置与合规
+
+- **快照**：`/data/lurui/source/r4det_laca_sgcb_20261105`（`cp -a` 自 officialized bundle，基线 git 2a90473；bundle 原树与 workspace 仓库零改动）。修改/新增：`me_rssm/sgcb/{__init__,sgcb_head}.py`（541 行）、`configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py`（93 行，含官方 backward_projection 防漂移断言）、`tests/test_sgcb_head.py`、`tests/test_backward_projection_ckpt.py`、最小补丁 `R4Det.py`(+16 ctx 注入)、`rssm_fusion.py`(+11 publish_aligned_states)、`backward_projection.py`(+84/−17 默认关闭的 `gradient_checkpointing`，本 run 显式开启；RNG 保持重算、数值不变仅变慢 ~10%，bs2 无它必 OOM)。
+- **预算/日程**：单卡 GPU4，bs2×GA6=有效 batch 12（与三卡 bs2×GA2×3 对齐；累计顺序差异已声明）；LR 保持 18e cosine **不压缩**（§206 教训），watchdog 在 epoch≥12 首个 val 行后 SIGTERM（§205 先例）。
+- **启动硬性两条**：receipt `runtime_receipts/rank_0_pid_1044657.json` `detect_anomaly_effective: false` ✓；日志 `USING EVAL TOOLS OF TJ4D DATASET` ✓。
+- **启动前验收**：CPU 测试 **14 passed**（含分组正确性、逐 anchor vs 暴力参考 <1e-5、零初始化恒等、decode/encode 往返、publish flag 位级不变）；GPU4 冒烟（work-dir `sgcb_laca_smoke_gpu4_20261105`，7 次 attempt 链留档）438 iters 全 finite，恒等性 `max|refined−baseline|=3.815e-06`，nvidia-smi 平台 23744 MiB（逐 anchor 输出张量固有 +140MiB/0.6%，与分块尺寸无关）。
+
+### 207.3 运行事实（进行中）
+
+- 启动 `2026-11-05 18:35`（PID 1044657），work-dir `/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105`；GPU4 起跑即 23670 MiB / 100%。
+- SGCB 初始恒等性检查已随正式 run 保留（`SGCB_IDENTITY_CHECK=1`，零行为影响）。
+- 结果未出。**本 run 为单 seed 观测快验，不进入正式 seed 统计**；判定基线 = 同基座无 LACA/SGCB 的 official_parity 18e run（GPU5/6/7，进行中）同 epoch 点 + 三 seed matched 主线窗口（§174）作参考。
+
+### 207.4 判读计划与归因边界
+
+- 主读数：ep8 / ep12 的 Overall 3D moderate（区间均值口径下窗口不完整，按实际跨度与样本数标注）+ 逐类 Car/Truck strict、Ped/Cyc loose + BEV/2D 保护项。
+- **归因声明**：两开关同开，正/负结果均不能直接归因单组件；正结果需补 LACA-only / SGCB-only 单变量臂，负结果同样两臂各自豁免。
+- 已知风险：显存余量 ~340MiB，数据相关 OOM 尾部风险（备选 bs1×GA12，改 2 行 + 重冒烟）；SGCB keypoint 足迹用 anchor 常数几何（decoded 尺寸不进采样位置，中心用 decoded）——若模式内关键点错位需升级为 decoded 尺寸偏移版。
+- 设计文档：`docs/sgcb_readout_topconf_plan_20261105.md`（§5 设计、§6 验证门）；本 run 属该计划阶段 1 的"一步到位"变体（跳过阶段 0 探针，用户指令）。
+
+
+### 207.5 中期结果（2026-11-08 补记，run 至 ep16 仍在跑，watchdog 已按用户要求手动禁用续至 ep18）
+
+- **运行事实变更**：原 watchdog（epoch≥12 首个 val 行后 SIGTERM）于 2026-11-07 08:28 UTC 由用户要求手动禁用，run 续跑至 18e 完整周期；GPU4 仍占用（~22.7GB / 98%）。本节数字截至 ep16，ep17/18 出来后在 §207.6 收口。
+- **完整逐 epoch Overall 3D moderate**（LACA+SGCB，单 seed，val interval=1）：
+
+| ep | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3D | 23.6467 | 29.9036 | 37.8831 | 37.8429 | 43.4958 | 42.2561 | 43.8730 | 44.8142 | **47.5247** | 45.2597 | 46.5786 | 46.0598 | 46.1616 | 46.8774 | 46.3963 | 46.4998 |
+
+- **统一口径对照**（基线 = 同基座无 LACA/SGCB 的 `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105`，已完成 18e；注意 work_dirs 里的 `official_parity_N3_18e_rssm_bptt0_seed0_20261105` 是 hookregistry 失败中断 run，仅 ep1，不作基线）：
+
+| 口径 | LACA+SGCB | parity_base | Δ |
+|---|---|---|---|
+| **区间均值 ep12-16（n=5）** | **46.3990** | **44.2573** | **+2.1417** |
+| 全轮峰值 | 47.5247 @ ep9 | 45.0920 @ ep13 | +2.4327 |
+| 同 epoch ep16 | 46.4998 | 43.5105 | +2.9893 |
+| BEV ep12-16 均值 | 51.6767 | 49.6632 | +2.0135 |
+| 2D ep12-16 均值 | 52.2925 | 50.3269 | +1.9656 |
+
+- **逐类 ep12-16 均值 Δ**（strict 类 strict 口径，loose 类 loose 口径）：
+
+| 类别 | Car strict | Truck strict | Ped loose | Cyc loose |
+|---|---|---|---|---|
+| LACA+SGCB | 61.4716 | 35.2339 | 27.8738 | 61.0166 |
+| parity_base | 64.6343 | 29.5075 | 28.3417 | 54.5457 |
+| Δ | **−3.1627 ⚠️** | **+5.7264** | −0.4679 | **+6.4709** |
+
+- **⚠️ 保护门触发**：Car strict −3.1627 超过逐类下跌 ≤0.50 保护门（单 seed 单项 >2.0 同触发不稳定告警口径），是本 run 唯一红灯项。格局为典型的「类间再分配」：Truck/Cyc 大涨、Car 显著回吐，Overall 净 +2.14。BEV/2D 同步 +2.0 上下，说明共享表征无损伤，回吐集中在 3D 几何定位层面。
+- **判读边界（不变）**：单 seed、双开关同开，+2.1417 只是筛查级过投稿门（≥+2.0 三 seed paired 才算数），且不能归因单组件；Car 保护门违反意味着即使三 seed 复现 +2.1，按保护门口径也需先解释/修复 Car 回吐再谈投稿。归因臂（LACA-only / SGCB-only）与 seed1/2 在计划文档 §6 阶段 2。
+
+### 207.6 收口：用户判停，run 终止于 ep17 中段（2026-11-08，GPU4 释放）
+
+- **停止决策**：用户判断平台期成立（峰值 47.5247@ep9 后 ep12–16 窄带 46.0–46.9，LR 余弦尾部不支撑新高；基线 mask_v2 ep16–18 先例为微跌），指令停止。判定基线 = §207.5 的 ep12–16 窗口（已完整），ep17/18 不改变结论，仅损失 LR 尾部两个 val 点。
+- **终止事实**：SIGTERM 于 2026-11-08 08:13 生效，进程 1044657 停在 ep17 iter 2850/5706（lr 6.033e-06，日志无异常输出）。checkpoint 落盘 ep2–16 每 2e 齐全（8 个 .pth + latest.pth→epoch_16），探针与复验可用。
+- **⚠️ 意外发现：06:32 存在第二个启动实例**：2026-11-08 06:32:22 有进程 3813031 以**同一 config、同一 work-dir、CUDA_VISIBLE_DEVICES=4** 再次启动（父进程为 user systemd。来源已排查 2026-11-08：cron 6 条与 sanity watch 脚本均无 sgcb 引用、无 user systemd timer/service、ensure-codex-luna.py 仅改模型目录、06:25–06:45 无 AI 会话日志活动 ⇒ **排除自动队列/看门狗**；最可能为当日晨间经 SSH（校园 IP 202.141.186.237，会话 06:39 关闭）的手动 setsid/nohup 启动，会话断开后孤儿进程被 user systemd 收养）。因原实例占满 GPU4 显存，该实例及其 3 个子进程（3813094/158/221）一直卡在 CUDA 初始化未写任何日志。按用户停止指令一并 SIGTERM 清理；**无任何新增训练或 val 行，不影响已记录数据的完整性**。
+- **GPU4 状态**：全部进程清理后显存释放完成（22702→7 MiB），utilization 0%，卡已空闲可用。
+- **下一步衔接**：只读归因探针（§207.5 保护门红灯的候选归因 a/b/c/d 分割）现在具备执行条件——同 checkpoint SGCB on/off 配对 eval（单卡完整 val ≈ 19.2 分钟/次，实测值）+ 逐类 gate/Δ 导出 + Ped 分层特征探针，预计 1–1.5 小时 GPU 时。探针结果决定 decoded-footprint 修复臂（A 臂）是否立项。
+
+## 208. BalanceV1 上主线后稳定落后 −1.66 的机制级归因（2026-11-07，只读取证分析，无新训练）
+
+### 208.0 问题与取证范围
+
+用户问题：BalancedPredictive v1 12e（§116）曾被认为「稳定提升」，把该配方并入
+official_parity N3/18e 主线（BPTT0、N3、mask_v2 基座）后为何变成稳定落后。本节为
+**只读根因分析**：无新训练、无 GPU 任务；全部数字从三个 run 的原始 log.json / config /
+源码快照复核，不依赖文档既有结论。
+
+三个 run 的身份与数据来源：
+
+| run | work_dir | 融合类 | 状态 |
+|---|---|---|---|
+| 主线 18e（mask_v2） | `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105` | `MotionAlignedRSSMFusion` | 18/18 完成 |
+| BalanceV1 noLACA 18e | `official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106` | `BalancedPredictiveRSSMFusion` | 18/18 完成（ep18 val 2026-11-07 落盘） |
+| BalanceV1 12e（N4 筛查） | `balanced_pred_12e_screen_seed0`（§116） | 同上，N4/BPTT1 | 12/12 完成 |
+
+### 208.1 统一口径结果（三口径齐备）
+
+主线 vs BalanceV1 18e（同一基座、同一 init ckpt（md5 相同）、同 KLScaleSchedulerHook
+ep0–8、同 18e cosine、同 bs2×GA2×DDP3、同 eval 栈）：
+
+| 口径 | 主线（mask_v2） | BalanceV1 noLACA | Δ |
+|---|---:|---:|---:|
+| ep12–16 区间均值（n=5） | **44.2573** | 42.5992 | **−1.6581** |
+| ep14–18 区间均值（n=5） | 43.8261 | 42.7493 | −1.0768 |
+| 全轮峰值 | **45.0920 @ep13** | 43.1052 @ep9 | −1.9868 |
+
+逐 epoch Overall 3D moderate（主线 / balv1）：ep1 27.53/27.24；ep2 33.52/37.85；
+ep3 36.85/39.18；ep4 40.05/39.60；ep5 43.39/41.80；ep6 41.32/41.59；ep7 41.62/41.85；
+ep8 43.45/41.36；ep9 43.87/43.11；ep10 42.88/42.53；ep11 43.20/42.49；ep12 44.53/41.90；
+ep13 45.09/42.86；ep14 43.74/42.70；ep15 44.41/42.68；ep16 43.51/42.86；ep17 43.57/42.92；
+ep18 43.90/42.59。除 ep2/3/6/7 外 14/18 个 epoch 为负，ep8 起全程落后。
+
+### 208.2 唯一变量边界复核（config + 源码 + init）
+
+- config diff 仅四处实质差异：fusion 类、`free_nats=1.0→0.0`（被 per-cell 方案取代）、
+  新增 `beta_dyn/beta_rep/free_nats_per_cell/pred_weight`、work_dir/figures 路径。
+  主线 config 里的大块 `backward_projection=dict(...)` 是**死配置**：两个 config 的
+  model dict 中 `use_backward_projection=False` 相同，`R4Det.__init__` 里
+  `backward_projection and use_backward_projection` 才构建，两边实际都为 `None`。
+  balancev1 配置只是把死块显式置 `None`，无行为差异。
+- KL hook 两边完全一致（ep0–8、0→1.0）；LR/优化器/累积/seed/deterministic 一致；
+  init checkpoint `pretrained_tj4d.pth` md5 相同（62f27af7…）。
+- 源码快照：两 run 都跑在 `/home/lurui/source/r4det_officialized_bundle_20261104`，
+  `BalancedPredictiveRSSMFusion` 在 bundle 的 `rssm_fusion.py:2094`，继承
+  `MotionAlignedRSSMFusion`，仅覆写 `kl_loss`（balancing + per-cell free-bits）与
+  forward 中新增 next-frame prediction 支路。**结论：唯一变量 = KL 三件套
+  （balancing + per-cell free-bits + next-frame pred），无隐藏第二变量。**
+
+### 208.3 逐类拆解：拖后腿集中在 Cyc/Ped/Car，BEV 同步下降
+
+ep12–16 窗口逐类均值（balv1−主线）：Cyclist loose **−2.8842**、Pedestrian loose
+**−2.5582**、Car strict **−2.1864**、Truck strict **+0.9964**；Overall BEV
+**−1.7752**、Overall 2D **−1.0355**。BEV 与 3D 同步下降 ⇒ 不是 NMS/读出头层的排序
+问题，而是 **BEV 表征本身变差**。逐 epoch 差值呈「类别重排」形态（ep12 Cyc −7.30、
+ep13 −4.40 为最大单点，Car 在 ep4/ep14 有 −7.28/−3.48 的深坑），与 §162 MO-1 vs DP-0
+观察到的类别重排形态一致——这是该 KL 配方族的共性指纹。
+
+### 208.4 训练动力学：per-cell free-bits 从「99.8% 钳死」换成了「63% 钳死 + 残差趋零 + 预测损失回升」
+
+每 epoch 训练日志均值对比（主线 / balv1，ep18）：
+
+| 诊断量 | 主线（逐元素 free_nats=1.0） | balv1（per-cell 1.0 nat/cell） |
+|---|---:|---:|
+| `stat_kl_raw_mean` | 0.5722 | **0.0066** |
+| `stat_clamped_ratio` | 99.9% | 63.7% |
+| `stat_mu_diff_sq` | 0.00431 | **0.00081** |
+| `stat_prior_std` | 0.2782 | 0.1321 |
+| `stat_posterior_std` | 0.1093 | 0.1312 |
+| `stat_pred_loss`（balv1 独有） | — | 0.1526@ep9 → **0.2489@ep18 回升** |
+
+关键形态：balv1 的 KL raw 从 ep2 的 0.581 单调压到 0.0066——**KL 项几乎被彻底优化到
+零**（且这是在 kl_scale 只 ramp 到 1.0、权重很小的前提下仍然趋零）；与此同时
+**pred_loss 不降反升**（ep9 0.1526 → ep18 0.2489）。KL→0 与 pred_loss↑ 同时发生，
+说明动力学不是「 KL 被压死所以 prior 不动」，而是 KL balancing 的梯度方向主动把
+prior 推向 posterior（L_rep 权重虽小但 mu_diff² 从 0.0043 压到 0.0008，5 倍压缩），
+**prior 在训练分布上变成 posterior 的镜像**。
+
+### 208.5 机制级根因链（深层归因）
+
+把三件套放在 N3/BPTT0/18e 主线的部署形态下逐个分析作用路径：
+
+1. **per-cell free-bits 的量纲在 latent_dim=256 下严重错位**。per-cell KL 先对 256 个
+   latent 通道求和再 clamp(min=1.0)，等价于逐元素 floor = 1.0/256 ≈ 0.0039 nat。
+   主线逐元素 floor 是 1.0 nat。**balv1 的有效 free-bits 阈值比主线低 256 倍**。
+   原意图（「99.8% 钳死→大部分激活」）在 N4/BPTT1 12e 下成立（§116 clamped 0.14–0.19），
+   但在 N3/BPTT0/18e 下 KL 本来就更小（BPTT0 切断跨步梯度、N3 历史更短），floor
+   被穿透，KL 项失去保护、被优化到 0.0066。KL→0 的直接后果：prior 与 posterior
+   的分布差异消失，z_t（=mu_q，部署读出）与 prior 通道共享同一特征——**随机状态
+   通道的「信息增量」被系统性抹平**。
+2. **prior 镜像化 + z_state 传播 ⇒ 检测读出吃到的时序增量衰减**。`output =
+   output_proj(z_t) + feat`，时序贡献全部经由 z_t。z_t 来自 posterior(h_t, e_t)，而
+   h_t 来自上一帧 z_state 的 deform 对齐 + transition。当 KL balancing 把 mu_p→mu_q
+   压到 0.0008 的差异量级，posterior 头对 e_t 的依赖被 L_rep（KL(q‖sg(p))×0.1，
+   梯度只进 posterior）反向压制——posterior 被鼓励「别从观测里抽取 prior 预测不到的
+   信息」。在 §116 的 N4/BPTT1 筛查里这条压力被 BPTT1 的跨步梯度和更长历史部分
+   掩盖；在 N3/BPTT0 主线形态下没有缓冲，观测→latent 的信息流被直接削弱。
+   这解释 BEV 表征整体变差（BEV −1.78）与 3D 同步下降。
+3. **next-frame pred 支路把 h_t 的容量抽走向「预测下一帧 encoder 输出」**。predictor
+   输入 `cat([h_t, mu_p])`，梯度同时回流 transition/h_state 路径（h_t 未 detach）。
+   pred_loss 从 ep9 的 0.153 回升到 0.248，说明该目标在 N3/BPTT0 下并未收敛，
+   而是一个持续施压的非平稳辅助损失：它要求 h_t 携带「足够预测 e_{t+1}」的信息，
+   与检测任务对 h_t 的需求（类别判别性、几何稳定性）在共享 transition/alignment
+   参数上直接竞争。逐类上表现为对弱类（Cyc/Ped，样本少、对时序抖动最敏感）伤害
+   最大（−2.9/−2.6），对 Truck（大目标、BEV 特征冗余度高）反而 +1.0。
+4. **「12e 稳定提升」的前提本身不成立**。复核 §116：balanced_pred v1 12e 是
+   **N4/BPTT1/单卡/有效 batch 4** 的机制筛查 run，**从未有过同协议的 12e 对照
+   baseline**——它的 42.93@ep8 峰值被拿来和 DP-0（38.38@ep12/40.20@ep8，另一个
+   三件套变体）和 v2（40.18@ep9，加大 pred_weight 的更差版本）比较，都不是
+   「主线配方 + 仅加 balance 三件套」的对照。§116/§135 均已写明「AP 不与三卡
+   baseline 比口径、§107 探针是唯一判据」，且 §107 探针判决 v1 为
+   PRIOR_BELOW_PERSISTENCE（ep12 gap −0.0353/win 0.423，未过门）。因此
+   「balancev1 12e 稳定提升」是对筛查曲线的过度解读：单卡 N4 BPTT1 下它只是
+   「没有更差 + 探针略改善」，不是已证实的性能增益；换到 N3/BPTT0/三卡主线形态后，
+   唯一变量暴露在无缓冲环境下，真实效应为 −1.66。
+
+### 208.6 结论
+
+1. **拖后腿的直接载体是 BEV 表征质量**（BEV −1.78 与 3D −1.66 同步），不是检测头、
+   NMS 或 2D 分支；img_bbox 2D 基本不动（±0.3）佐证图像分支未受影响。
+2. **根因是三件套在 N3/BPTT0 形态下的三个错位**：(a) per-cell free-bits 的量纲
+   错位（有效 floor 低 256 倍，KL 失保护趋零）；(b) KL balancing 的 L_rep 分量压制
+   posterior 从观测抽取新信息，随机状态信息增量被抹平；(c) next-frame pred 损失
+   在共享 transition 参数上与检测目标竞争容量，弱类受害最深。
+3. **判负不冤**：§107 冻结探针在 12e 阶段就给出 PRIOR_BELOW_PERSISTENCE，机制门
+   从未通过；18e 主线复现的 −1.66 是该机制证据在部署形态下的外推。
+4. **负结果保留价值**：per-cell free-bits 若要再试，floor 必须按 latent_dim 重新
+   定标（如 1.0 nat/cell × latent_dim 或直接逐元素 floor）；KL balancing 与
+   next-frame pred 在 BPTT0 下不应与主线共享参数。任何后续尝试须先过 §107 探针
+   门再上主线，不得再以筛查期 AP 趋势作为「稳定提升」依据。
+
+### 208.7 证据清单
+
+- 主线 log.json：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105/20261105_054409.log.json`（ep1–18 val）
+- balv1 log.json：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106/20261106_072217.log.json`（ep1–18 val）
+- 两 config 落盘副本（各 work_dir 内）；init ckpt md5 `62f27af7c4e5ba6bd1727db90676d47a`
+- 源码：`/home/lurui/source/r4det_officialized_bundle_20261104/mmdet3d/models/fusion_layers/rssm_fusion.py`（`BalancedPredictiveRSSMFusion` L2094，`kl_loss` L2175）
+- §116（12e v1 原始记录与「AP 不横比」声明）、§135（v2 更差）、§107.9（探针判负）
+
+### 208.8 修正：BPTT0 下 next-frame predictor 是死代码——用户假设成立（2026-11-07 补充取证）
+
+用户质疑：当前是 BPTT0，predictor 可能根本没有梯度。逐行核实 + checkpoint 实证后**确认**：
+
+**梯度路径核实**（`R4Det.py` forward_train L1956+ / `rssm_fusion.py` L2292+）：
+
+1. `rssm_bptt_steps=0`、N=3 ⇒ `grad_steps=0`、`burn_in=2`：两帧历史全部在
+   `torch.no_grad()` 中前向，`_pred_buffer` 赋值后即弃图；
+2. 当前帧 forward 中 `pred_loss = smooth_l1(self._pred_buffer, e_t.detach())`：
+   **buffer 侧无 graph、target 侧被 detach ⇒ 对 predictor 参数的梯度恒为 0**；
+   当前帧自己的 `e_hat_next` 只存进 buffer，而消费它的下一 step 永远是 burn-in
+   no-grad。predictor 输出头在所有帧上都不位于任何 loss 的可微路径；
+3. DDP 不报错的原因：两 config 均设 `find_unused_parameters=True`（第 2 行），
+   predictor 被静默豁免。
+
+**checkpoint 实证**（epoch_2 vs epoch_18，r4det env）：
+
+- 12 个 `temporal_fusion.next_frame_predictor.*` 权重/偏置张量 **max|Δ| = 0.000000
+  （逐位不变，18e 从未被训练）**；
+- 仅 BN `running_mean/var/num_batches_tracked` 在变（forward 仍在跑，纯统计更新）；
+- optimizer 566 个 state entry 中 predictor 的 Adam 动量从未建立。
+
+**对 §208 结论的修正**：
+
+- §208.5 第 3 条（「pred 损失与检测目标抢容量」）**撤销**：pred 支路不进梯度、
+  不占容量，是纯死重；`stat_pred_loss` 的「回升」只是 no-grad 前向下 e_t 分布
+  漂移的观测读数，不是优化动力学。
+- §208.5 第 1、2 条（per-cell free-bits 量纲错位、L_rep 压制 posterior）**不受影响**：
+  KL 支路在当前帧是活的（loss_rssm_latent 实际进 total loss），mu_diff_sq 5 倍
+  压缩、KL raw→0.0066 的证据链完整。
+- **净归因更干净**：−1.66 现在完全由 KL balancing + per-cell free-bits 解释。
+  三件套中死掉的那件无害，活着的两件造成全部伤害。
+- §116 12e 筛查是 BPTT1（grad_steps=1、detach_state=False），predictor 当时
+  在那一帧是活的——「12e 有改善、18e 主线变死」的机制差异之一即在此：
+  **BPTT1→BPTT0 的迁移悄悄杀死了 predictor 支路**，这在当初把三件套搬上主线时
+  未被识别。
+
+**方法论教训（写死规范）**：跨 BPTT 设置移植带 buffer 状态的辅助损失支路时，
+必须先做「辅助支路梯度活跃性」检查（forward 后检查辅助头参数 `.grad` 非零、
+或对比相邻 checkpoint 辅助头权重是否逐位不变）；`find_unused_parameters=True`
+会静默掩盖参数死亡，不能依赖 DDP 报错兜底。
+
+## 209. LACA+SGCB run（§207）只读归因探针：SGCB on/off 配对 eval + gate/Δ 机制统计 + keypoint 错位量化（2026-11-08，GPU4，无训练）
+
+### 209.1 目的与协议
+
+- 回答 §207.5 保护门问题：Car strict −3.1627（vs parity_base 64.6343）归因于哪个候选
+  （a=LACA 表征、b=类间竞争/联训、c=SGCB 部署期伤害 Car、d=keypoint 错位），并为
+  decoded-footprint 修复臂（A 臂）立项提供直接证据。
+- 快照 `/data/lurui/source/r4det_laca_sgcb_20261105`（2a90473）**零改动**，全部新增文件在
+  `diagnostics_20261108/`；checkpoint `epoch_16.pth` 只读；仅用 GPU4（起/止均 `4, 7 MiB`，
+  GPU0-3/5-7 未触碰）。
+- 协议：`tools/test_vod.py --eval bbox --gpu-id 0 --launcher none`，2040 帧，两臂日志各含
+  1 行 `USING EVAL TOOLS OF TJ4D DATASET`，`Traceback/RuntimeError/CUDA error/OOM` 命中 0。
+  `--detect-anomaly off` 说明：eval 工具无该参数（属 `train_vod_runtime.py` 训练协议），
+  eval 路径从不开启 anomaly（等价 off）。需 `PYTHONPATH=<snapshot>`（否则 import 到
+  workspace 的 mmdet3d，缺 `kl_hook`）。
+
+### 209.2 探针 1：同 checkpoint SGCB on/off 配对 eval（唯一变量 = Δ 界）
+
+- off 臂合法性（纯配置，无模型代码改动）：`sgcb_head.py` L262 `delta = tanh(·)*bounds`
+  之外**无加性项**，三界全 0 ⇒ Δ≡0 ⇒ off = decode→add(0)→encode 恒等回路；运行时自证
+  `SGCB_IDENTITY_CHECK=1` 下 `max|refined−baseline bbox_pred| = 3.815e-06`（与该 run 启动
+  冒烟一致）。诊断 config：`diagnostics_20261108/TJ4D-R4Det_diag_sgcb_identity_off_20261108.py`。
+- 结果（`probe1_ap_paired.json`，81 键全有效差异；img_bbox 2D 头 27 键两臂逐位相同，预期）：
+
+| 口径 | on | off | off−on（SGCB 部署期贡献） |
+|---|---|---|---|
+| **Overall_3D_moderate** | **46.7876** | **43.7152** | **−3.0724（SGCB +3.07）** |
+| Car_3D_moderate_strict | 62.0788 | 48.5799 | **−13.4989（SGCB +13.50）** |
+| Truck_3D_moderate_strict | 35.0929 | 35.8648 | +0.7719（SGCB −0.77） |
+| Cyclist_3D_moderate_strict | 29.8994 | 23.2107 | −6.6887（SGCB +6.69） |
+| Pedestrian_3D_moderate_strict | 0.2194 | 0.6697 | +0.4503（SGCB −0.45） |
+| Pedestrian_3D_moderate_loose | 29.1187 | 30.4834 | +1.3647（SGCB −1.36） |
+| Overall_BEV_moderate / 2D_moderate | 51.8572 / 52.4495 | 51.7737 / 52.0562 | −0.0835 / −0.3933 |
+
+- **按预登记判读规则：on≥off ⇒ 候选 c 排除**。关键背景：off 臂 Car strict 48.58 ≪ 基线
+  64.63，off Overall 43.72 ≈ parity_base ep16 43.51；即联训后 parent head 自身 Car 定位
+  已比基线低 ~16 分，部署期由 SGCB 拉回 +13.5 至 62.08（仍 −2.6）。SGCB 是补偿者不是伤害者；
+  Car −3.16 归因落在表征/联训侧（候选 a/b 支持）。
+
+### 209.3 探针 2：逐类 gate/Δ 机制统计（全 2040 帧 + raw 数组落盘）
+
+- 摘要（`probe2_gate_delta_stats.json`；正样本 = head 协议 per-class MaxIoUAssigner，
+  与 `anchor_target_3d_single` 同逻辑）：gate 均值全体 0.0046–0.0055、正样本 0.037–0.071，
+  正样本 gate>0.3 占比 Car 0.09%（其余 0%），GT 被 gate>0.3 覆盖 Car 0.19%（其余 0%）；
+  Δ 饱和率（|Δ_d|/bound>0.95）：**w 维四类全部 100%**、l 45.5–47.0%、h 86.2–86.9%、
+  trans/yaw <0.1%；|Δ_trans| 均值 1.75–1.81 m（界 2.0）。
+- Δ vs GT 残差（正样本）：Car corr(cx)=−0.147/sign=0.429，Truck 同为负（−0.181/0.416）
+  ——"Car 错而 Truck 对"判别不成立；sign(w)=1.000/sign(l)=0.000（Car）= Δ 尺寸维是
+  恒定符号的饱和输出。**结论：Δ 头塌缩为近常数、界饱和的系统性形变，不是逐 anchor
+  GT 残差回归器**。
+- 前景分桶（probe2d，raw 数组 240 帧，GT 距离代理）：gate 随前景单调 12 倍开启
+  （Car 0-1m: 0.049 vs 背景 0.004），但实际施加修正 **|gate·Δ_trans| 正样本仅 0.075–0.077 m、
+  背景 0.007 m** —— SGCB 部署期贡献 = 门控的厘米级系统性形变（对 0.7-IoU strict 口径的
+  系统性尺寸偏差极敏感，与 +13.5 Car strict 自洽）。
+- raw 数组：`raw_meta.npz` + `raw_frames_*.npz`（gate/delta/logvar/decoff/mode/GT/匹配，
+  f16，**1/3 均匀子采样 680 帧、9.4G**；`/data` 96% 满仅剩 26G 的硬约束，摘要统计仍覆盖
+  全部 2040 帧）。gate 在 top-score anchor 上的直接测量未完成（probe2c 脚本遇 eval 历史帧
+  分支 `keep_pred_grad` 接线问题，时间盒内放弃，已用距离分桶替代）。
+
+### 209.4 探针 2b：keypoint 错位量化（A 臂直接依据，CPU 离线，680 帧）
+
+anchor 常数 (size,rot) 模式 keypoint vs decoded footprint keypoint 的 BEV 距离
+（`probe2b_keypoint_misalign.json`，每类 655,672,320 keypoint）：
+
+| 类别 | mean | P90 | >0.5m 占比 | corner mean | centre mean |
+|---|---|---|---|---|---|
+| Pedestrian | 0.286 | 0.604 | **19.7%** | 0.367 | 0.046 |
+| Cyclist | 0.171 | 0.338 | 1.9% | 0.209 | 0.088 |
+| Car | 0.279 | 0.541 | **12.6%** | 0.317 | 0.199 |
+| Truck | **1.606** | **3.562** | **85.8%** | 2.079 | 0.646 |
+
+角点 ≫ 中心点，Truck 最严重。**A 臂（decoded-footprint 采样）建议立项**；预期受益排序
+Truck > Ped ≈ Car > Cyc，对 Car 回吐本身预期帮助有限。
+
+### 209.5 探针 3：Ped 分层特征 ridge 探针（参考信息，486 帧 / 5,320 正样本）
+
+published aligned h/z（512-d）对 Ped 中心残差**无**线性增益（ΔR² −0.13/−0.79）；融合 BEV
+（256-d）弱增益（ΔR² +0.065/+0.169，ΔMAE −4/−12mm，identity MAE 0.123/0.099 m）。
+与 Δ 头塌缩观察一致：对齐状态中可线性读出的 Ped 定位信息不足以支撑逐 anchor 回归。
+
+### 209.6 归因结论与边界
+
+- 候选 c **排除**（配对 +13.50 Car strict）；a/b **支持**（off 臂 Car 48.58 ≪ 基线 64.63，
+  逐类再分配与系统性尺寸偏差在无 SGCB 时已存在）；d 的"错位"属实但与 Car 下跌无关（降权）。
+- 单 checkpoint（ep16）、单 seed、双开关同开；a/b 最终拆分仍需 LACA-only / SGCB-only
+  归因臂（§207.4 预登记的 §6 阶段 2）。本探针 eval 口径（test_mode=True, bs1）与训练期
+  val 存在 ~0.3 级系统差（on 46.79 vs 记录 ep16 46.50），配对结论不受影响。
+- 运行 receipt 与逐项证据：`diagnostics_20261108/RECEIPT.md`、`REPORT.md`。
+
+## 209. inline predictor（主线 KL + 内联 e_t 目标）× LACA 18e：判负——pred_loss 0.0006 假象、探针 PRIOR_BELOW_PERSISTENCE、深 V 失稳（2026-11-07 启动，GPU 5/6/7 三卡）
+
+**配置** `TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_inline_pred_laca.py`（继承 klonly_laca_gc 链），
+`InlinePredictiveRSSMFusion`（commit 38c6412）：主线逐元素 free_nats=1.0 KL +
+内联 predictor `g(h_t,mu_p)→ê_t`，`smooth_l1(ê_t, sg(e_t))`，pred_weight=1.0
+不被 kl_scale 门控。预注册 `docs/inline_pred_laca_prereg_20261107.md`。
+
+**运行事实**：看守自动交接（klonly ep11=42.6472 < 43.70 → 停旧起新，两次看守
+脚本 bug 修复 ab9049c/4dfe8ef，模型零改动）；18:36 UTC 启动，显存峰值
+21729 MB，0 OOM/NaN，~2.05 s/iter。ep14 仍在跑（用户指示跑满 18e 取完整
+窗口；判负已定）。
+
+**逐 epoch Overall_3D_moderate**：21.69 / 35.12 / 36.36 / 32.16 / 43.14 /
+41.10 / 39.57 / **36.09（深 V 谷底）** / 42.92 / 41.67 / 43.20 / **43.87（ep12
+门 43.53 压线过）** / 42.75 / …（ep14+ 待补）。ep12–13 对主线同期 −0.7/−2.3；
+主线 ep13 已冲 45.09，追赶数学上关闭，**判负**。ep8 谷底逐类（3D moderate
+strict）：Car 52.80 vs 主线 65.14（−12.3），全类同跌 → BEV 表征系统性劣化；
+Ped strict 0.22 为主线本身特性（主线 ep8 = 0.13）。
+
+**KL/机制诊断（与 klonly_laca 对照的关键新事实）**：主线 KL 配方下 std 不饱和
+（posterior ~0.19 / prior ~0.42–0.46 vs klonly 双饱和 1.0/1.0）——**klonly 的
+std 双饱和病是 balanced/per-cell KL 配方造成，非 LACA×RSSM 方差参数化冲突**
+（预注册 §7.3 的悬念裁决）。kl_raw 0.43–0.62 平台、clamped 99.3–99.9%，
+KL 形态门全过。
+
+**§107 冻结探针（2026-11-08，GPU4 共享，64 序列/32 cal/stride 8）**：
+
+| run | next_frame h=1 verdict | r2_gap | win | cal_gap |
+|---|---|---:|---:|---:|
+| inline ep8（谷底） | PRIOR_BELOW_PERSISTENCE | −0.228 | 0.318 | −0.174 |
+| inline ep12 | PRIOR_BELOW_PERSISTENCE | −0.215 | 0.307 | −0.230 |
+| klonly ep8（无 predictor 对照） | PRIOR_BELOW_PERSISTENCE | −0.162 | 0.405 | −0.138 |
+
+same_frame 轴 prior 大胜（ep12 gap +1.108，win 0.666）而 next_frame 惨败 →
+**prior 是当前帧再编码器而非预测器**。pred_loss 0.15→0.0006 的「收敛」与探针
+恶化并存 → 泄漏解（deform-align 吃 feat_t）+ 公共模态（~82%）双重糊弄坐实，
+预注册 §8.2 声明的第三结构性风险由「风险」升级为「实证」。
+
+**梯度活性实证**（checkpoint 权重）：predictor ep2→ep4 max|Δ|=0.113（活）；
+inline vs klonly 共享路径漂移比 ep2→ep8：transition 0.43 / prior_mu 0.56 /
+align 0.48–0.73 → pred 梯度确实穿过 predictor 改写了共享时序权重——**活的
+梯度被引向错误目标**（与 §208.8 死梯度是两种不同失败）。
+
+**深 V 机制图景**：塌陷（ep7–8）与 KL ramp 末档（0.75/0.88）重合，ramp 完成
+（ep9 起 1.0 恒定）后反弹至 42.9 并稳住 → 两个损失源叠加最强点引爆，渡过后
+在劣化平衡点稳定；权重漂移数据显示 pred 梯度把 alignment/transition 拉离
+klonly 轨迹。
+
+**结论**：① inline 目标（e_t + alignment 泄漏通道）在主线协议下判负，且比
+KL 配方失败更重（ep8 −7.4 vs 主线）；② predictor 三次实验的三病根（死梯度/
+因果泄漏/公共模态）至此各有独立实验证据；③ 修复 = 跨帧残差目标 + keep_pred_grad
+局部梯度（§210 预注册）。
+
+## 210. laca_sgcb_bufpred：SGCB + LACA + BufferedPredictiveRSSMFusion（v2 跨帧残差 predictor）18e 预注册（2026-11-08，GPU 5/6/7，PENDING→看守自动启动）
+
+**前置事实（本日盘点）**：§207 SGCB 单卡 run 已延至 ep16+（ep17 [2850/5706]
+处进程被外部带走死亡，无 OOM/NaN/系统 OOM 记录，KEEP_TRAINING_TO_EP18 在
+案；ep16 数据完整）。**ep12–16 = 46.3990，全轮峰 47.5247@ep9，last 46.4998
+@ep16**（单卡 GA6 协议单列，不与三卡直接比）；probe1 同 checkpoint on/off
+配对：46.7876 vs 43.7152（**+3.0724**）——SGCB 读出增益量级真实。另一会话
+代理的 probe2/2b/2c 候选级诊断在 GPU4 继续进行中。
+
+**新实现**（worktree `/data/lurui/source/r4det_laca_sgcb_20261105`，branch
+codex/official-parity-20261105）：
+
+- `BufferedPredictiveRSSMFusion`（commit 6ca6d72）：跨帧 buffer（帧 t 的
+  `g(h_t,mu_p,align_z(e_t).detach())` 在帧 t+1 评 `sg(e_{t+1}−align_z(e_{t+1}))`
+  残差）；KL 完全走主线父类；publish_aligned_states 透传 SGCB。
+- detector 口子（badb6cf）：burn-in 循环对 t==burn_in−1 帧传
+  `rssm_keep_pred_grad=True`；fusion 在 no_grad 内 `enable_grad()` 只为自身
+  模块建图、feat detach 进 fusion——**只保留 predictor 需要的梯度**
+  （fusion 子图 ~0.8–1.4 GB，backbone/LACA 零图）。kwarg 条件传参，主线
+  签名零改动（自查修复：无条件传参会让全部主线配置 TypeError）。
+- config `TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred.py`：
+  三卡 bs2×GA2（有效 batch 12 与主线一致），18e，LACA+gc，SGCBAnchor3DHead。
+- **CPU 单测 9/9**：三级梯度活性（buffer graph→predictor/prior_mu/transition）、
+  graph-less buffer 安全、eval/KL 与主线父类逐位一致、残差恒等式、掩码/全无效
+  /reset。checkpoint 兼容与已验证 SGCB run 完全一致（RSSM 本就随机初始化）。
+- 预注册 `docs/laca_sgcb_bufpred_prereg_20261108.md`（冻结）：三病根一次关闭
+  （死梯度/因果泄漏/公共模态），**多变量声明**（相对 SGCB 单卡 = +predictor
+  +协议；相对 inline = +SGCB +接线），验收门：KL 形态 / ep2-ep4 权重活性 /
+  ep8+ep12 探针主判 / ep12 ≥43.53 / pred 形态。
+- 看守 `watch_bufpred_after_inline_pred_20261108.sh`（commit 98c4911，pid
+  4116193）：等 inline_pred ep18 → GPU 空闲 → 契约/单卡/DDP 2-iter 冒烟
+  （stat_pred_loss 非零 = 跨帧 graph 通路活）→ predictor 权重门 → 启动 →
+  低频监护。工作目录
+  `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108`，
+  日志 `/data/lurui/work_dirs/queue_laca_sgcb_bufpred_20261108/watch.log`。
+
+**归因声明**：正/负结果均不能单变量归因；拆分需后续臂（SGCB+LACA 无
+predictor 分离 predictor 贡献）。单卡 SGCB 的 +2.1/+3.07 量级若在三卡复现，
+SGCB 本身即为论文主结果候选，predictor 为机制增强层。
