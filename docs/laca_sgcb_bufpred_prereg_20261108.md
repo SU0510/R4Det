@@ -93,3 +93,17 @@ predictor 臂（分离 predictor 贡献）；若为负，优先归因顺序：�
 - 显存 OOM 超出升级梯（fusion 子图自带 recompute：predictor 输入 detach 一路
   → stride-2 → bs 调整）可解范围 → STOP 重设计；
 - std 饱和 / kl_raw 趋零 → 与 KL 配方相关的形态病，记录归因。
+
+---
+
+## 8. 启动后补记（2026-11-08，不改动任何验收门）
+
+- **OOM 抢救链**：首次启动死于 backward 期碎片（allocated 21.47GB + 210MB
+  请求失败，reserved 22.89GB，物理空闲 2.3GB）。修复：checkpoint 预测路径
+  复用主 pass `e_aligned_for_target`（省 encoder/align 重算瞬态 ~0.8GB）+
+  `max_split_size_mb:128,garbage_collection_threshold:0.6`。
+- **bs1×GA4 否决**（升级梯最后级）：深度网 `mlp_input` BN1d 训练态吃
+  `(1, 33)`，PyTorch 拒绝 batch-1 统计——不改主线共享代码不可跑。回退
+  bs2×GA2，协议与主线/inline 完全一致（有效 batch 12），**无协议偏离**。
+- 最终 13:13:56 UTC 启动，Epoch[1][50/1902] 越过致死窗口，stat_pred_loss
+  非零；明细见 `docs/training_runs_full.md` §210.1。

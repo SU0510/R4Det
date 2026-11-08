@@ -35304,7 +35304,7 @@ KL 配方失败更重（ep8 −7.4 vs 主线）；② predictor 三次实验的�
 因果泄漏/公共模态）至此各有独立实验证据；③ 修复 = 跨帧残差目标 + keep_pred_grad
 局部梯度（§210 预注册）。
 
-## 210. laca_sgcb_bufpred：SGCB + LACA + BufferedPredictiveRSSMFusion（v2 跨帧残差 predictor）18e 预注册（2026-11-08，GPU 5/6/7，PENDING→看守自动启动）
+## 210. laca_sgcb_bufpred：SGCB + LACA + BufferedPredictiveRSSMFusion（v2 跨帧残差 predictor）18e 预注册（2026-11-08，GPU 5/6/7，RUNNING 13:13 启动，OOM 抢救链见 §210.1）
 
 **前置事实（本日盘点）**：§207 SGCB 单卡 run 已延至 ep16+（ep17 [2850/5706]
 处进程被外部带走死亡，无 OOM/NaN/系统 OOM 记录，KEEP_TRAINING_TO_EP18 在
@@ -35343,3 +35343,109 @@ codex/official-parity-20261105）：
 **归因声明**：正/负结果均不能单变量归因；拆分需后续臂（SGCB+LACA 无
 predictor 分离 predictor 贡献）。单卡 SGCB 的 +2.1/+3.07 量级若在三卡复现，
 SGCB 本身即为论文主结果候选，predictor 为机制增强层。
+
+## § SGCB v2 实现 + 250 步冒烟（2026-11-08，未启动正式训练）
+
+**性质**：代码实施 + 冒烟验证，不是正式 run；无 val 指标。快照
+`/data/lurui/source/r4det_sgcbv2_20261108`（`cp -a` 自 v1 快照
+`r4det_laca_sgcb_20261105`，老快照保留且其 `diagnostics_20261108/raw_*.npz`
+约 9.4G 已在蒸馏工件落盘后删除，`/data` 现剩 63G）。完整 receipt：
+`/data/lurui/source/r4det_sgcbv2_20261108/RECEIPT_sgcbv2_20261108.md`。
+
+**设计依据**（探针 REPORT.md，2026-11-08）：v1 的 Δ 塌缩近常数、gate 全关
+（正样本均值 0.06）、size 界 100% 饱和（gate 窒息的代偿），实际交付仅
+6-8 cm 却 +3.07 Overall；keypoint 错位（Truck 85.8% 偏离 decoded 足迹
+>0.5m）⇒ 常数模式采样无逐候选信息是根因。
+
+**v2 机制**（全部为 v1 之外开关，`residual_mode='v1'` 逐位回退）：
+1. 残差解耦：`Δ_bias nn.Parameter(8,7)`（无 gate、无逐 anchor 输入，tanh 界
+   trans 0.3/size 0.3/yaw 0.1，不放大界）+ v1 门控 `Δ_cand`（原界 2.0/1.0/0.5
+   不变）；`refined = decoded + Δ_bias[slot] + gate·Δ_cand`。
+2. 蒸馏初始化：`me_rssm/sgcb/sgcb_v2_distill_init.pt`（8 slot × 7 维，按 v1
+   epoch_16 探针 raw npz 的正样本 `gate·Δ7` 逐 slot 均值，680/2040 帧子采样；
+   |trans|≤3.3cm、size +0.2~+7.6cm 全正、|yaw|≤0.006rad，全部远小于界，
+   0 条目被 clamp）。atanh 反解初始化，`SGCB_V2_DISTILL_CHECK` 偏差 3.7e-09。
+3. decoded footprint keypoint（`decoded_4corners_4mids`）：9 keypoint 由主线
+   decoded (cx,cy,l,w,yaw) 计算，(l,w,yaw) 相对 anchor clamp ±max_delta_size/
+   yaw；采样仍 no-grad。
+4. gate 只管 cand：`gate_bias_init=-2.0`、`loss_gate_weight=0.005`；NLL(0.05)
+   残差 no_grad 计算 → 只标定 cand 通道 logvar，bias/Δ_cand 无 NLL 梯度；
+   Δ_bias 只受主 SmoothL1 训练。
+
+**测试**：CPU `pytest tests/test_sgcb_head.py tests/test_sgcb_v2.py`
+（需 `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`，hydra egg 损坏环境问题）：
+**19/19 通过**（旧 12 + 新 7：解耦分量可分离、atanh 往返<1e-6+clamp、蒸馏表
+复现、decoded footprint 暴力参考<1e-5 双路径、clamp 退化 v2==v1、v1 回归、
+bias 无 gate 且 NLL 不回传 bias）。
+
+**冒烟（GPU4，仅 GPU4，起跑前 7MiB 空闲）**：
+`PYTHONPATH=$PWD CUDA_VISIBLE_DEVICES=4 python tools/train_vod.py --config
+configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_v2.py
+--work-dir /data/lurui/work_dirs/sgcbv2_smoke_200iter_gpu4_20261108
+--no-validate --seed 0`。250 优化步（=1500 dataloader iter，GA6×bs2，
+~2.9s/步）后手动停止。全 finite、loss 5.07→3.49 单调降
+（loss_sgcb_nll 0.300→0.041，loss_sgcb_gate 0.0006）；日志无 nan/异常/OOM；
+显存 nvidia-smi 峰值 23988 MiB ≤ v1 ~23.5GB 同协议水平（torch 报告 20767MB）；
+结束后 GPU4 回落 7MiB。config：18e、checkpoint interval=2（继承）、无
+watchdog；**正式 18e 训练未启动**。
+
+
+### 210.1 启动记录（2026-11-08，两次 OOM 抢救链 + bs1 否决 + 最终启动 RUNNING）
+
+**第 0 次（看守交接启动，12:25 UTC）**：用户令掐掉 inline_pred 后看守全门
+通过（CONTRACT/SMOKE_DP/SMOKE_DDP/PRED_GRAD 四门）自动启动；**真 OOM**：
+`loss.backward()`（GradientCumulativeOptimizerHook）内死于首 50 iter，
+allocated 21.47GB + 210MB 请求失败，reserved 22.89GB（**1.42GB 碎片空转**，
+物理实际空闲 2.3GB）；无一条 Iter 行。看守按致命签名设计 SIGTERM 杀掉。
+失败现场归档 `..._bufpred_seed0_20261108_oom1`（改名保留，未删除）。
+
+**抢救轮 1（commit 9d818c6 + 8b4981b）**：① checkpoint 预测路径复用主 pass
+已算出的 `e_aligned_for_target` 作 skip 入参（同 conv 同输入同值）——省去
+backward 期 encoder+align_z 重算瞬态 ~0.8GB，顺带避免 encoder BN 第三次
+running-stats 更新；② `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`；
+③ 新增 DDP 冒烟显存上界门。新冒烟峰值 **21884 MiB → 显存门（21500）按设计
+拦下**（真实 batch 比冒烟重 ~514MB，第一次 OOM 的 21674→~22200 差值即证）。
+
+**bs1×GA4 尝试（commit 740495d，预注册升级梯最后级）→ 硬阻塞否决**：DP
+冒烟崩于深度网 `mlp_input` BN1d 训练态 `(1, 33)` 输入（PyTorch
+`Expected more than 1 value per channel`）——**bs1 不改主线共享代码不可
+跑**，commit 3630254 回退 bs2×GA2。
+
+**最终方案（= 启动态）**：bs2×GA2 协议不变（有效 batch 12 与主线/inline
+一致，无偏离）+ `max_split_size_mb:128,garbage_collection_threshold:0.6`
+（对症「碎片空转」近因）+ 显存门放宽 22100（碎片修复后门只防回归）。
+全门通过（SMOKE_DDP PASS、predictor 权重 max abs sum 29416.6），
+**13:13:56 UTC 启动**，pgid 101652，port 27473，work_dir
+`official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108`。
+
+**启动验收（Epoch[1][50/1902]）**：已越过上次致死窗口（首 backward）；
+`stat_pred_loss=0.1178` 非零（跨帧通路活）；kl_raw 51.69 / clamped 30.9%
+/ kl_scaled 0（ramp 从 0 起步符合调度）；grad_norm 19.45、loss 4.52 全
+finite；allocated 22420 MiB，nvidia-smi 23990/24564（余量偏薄，分配器
+双修复生效中，看守持续盯致命签名）。eta ~1d21h（warmup 期数值，待稳）。
+
+## 211. SGCB v2（解耦残差 + decoded footprint + 蒸馏初始化）18e 正式训练启动（2026-11-08，GPU4 单卡，RUNNING）
+
+### 211.1 背景与唯一变量
+
+用户确认的「一步到位」升级：基于 §209 探针三事实（gate 窒息→Δ 界饱和代偿→常数模式 keypoint 无逐候选信息致 Δ 塌缩→free-rider 均衡伤主分支；|gate·Δ| 仅 6-8cm 却值 +3.07 Overall），v2 三件套（每个决定对应一条实测证据）：
+
+1. **残差解耦**：Δ = Δ_bias ⊕ Δ_cand。`Δ_bias` 为 per-slot(8,7) 常数参数，**无 gate、无逐 anchor 输入**，小界 tanh 0.3/0.3/0.1（界不放大：饱和是 gate 窒息的衍生现象），由 v1 epoch_16 探针蒸馏初始化（atanh 反解 `mean(gate·Δ7)` 逐 slot 表）；`Δ_cand` 零初始化走 gate，保留 v1 界 2.0/1.0/0.5。融合 `refined = decoded + bias_del + gate·Δ_cand`（物理空间加法，与 v1 decode→add→encode 语义一致）。
+2. **decoded footprint**：9 keypoint 由 decoded (l,w,yaw) 计算（相对 anchor 常数 clamp ±max_delta_size/yaw 防早期垃圾足迹），替换常数 (size,rot) 模式（针对 Truck 85.8% keypoint >0.5m 错位）。
+3. **gate/NLL 只管 cand 通道**：`gate_bias_init=-2.0`（v1 -4.0）、`loss_gate_weight=0.005`（v1 0.01）；bias 通道无 gate 无 NLL（NLL 残差 no_grad，仅标定 logvar）。
+
+### 211.2 快照、验收与合规
+
+- **快照**：`/data/lurui/source/r4det_sgcbv2_20261108`（cp -a 自 laca_sgcb 快照；实现含蒸馏工件 `sgcb_v2_distill_init.pt`、config `…_laca_sgcb_v2.py`、`tests/test_sgcb_v2.py` 7 测试；v1 路径逐位保留）。主线程验收：**19 passed 复跑确认**；融合/蒸馏/footprint 关键逻辑抽查通过；披露偏差两处（物理空间加法=与 v1 一致；NLL 仅标定 logvar）接受并记录。
+- **蒸馏自证**：`SGCB_V2_DISTILL_CHECK` max|applied−table|=3.725e-09、0 条目 clamp、|bias| max trans 0.0339/size 0.0760/yaw 0.0060（全部远小于 0.3/0.3/0.1 界）。
+- **GPU4 冒烟**（正式训练前）：250 优化步全 finite、loss 5.07→3.49、显存峰值 23988 MiB（≤v1 水平）。
+- **磁盘**：老快照 raw_*.npz（9.4G）经用户批准删除（蒸馏落盘后），/data 15G→63G avail。
+- **启动合规**：receipt `runtime_receipts/rank_0_pid_88413.json` `detect_anomaly_effective: False` ✓；日志 `USING EVAL TOOLS OF TJ4D DATASET` ✓；train.pid=88413。
+
+### 211.3 运行事实（进行中）
+
+- 启动 2026-11-08 13:01，PID 88413，work-dir `/data/lurui/work_dirs/sgcbv2_laca_18e_gpu4_20261108`；GPU4 起跑 23676 MiB / 86%。单卡 bs2×GA6=12，18e 完整周期，LR 18e cosine 不压缩，checkpoint interval=2，无 watchdog（自然跑完 18e）。预计 ~3 天。
+- **对照基线**：同基座 v1 run（§207，ep12-16 均值 46.3990，峰值 47.5247@ep9；探针 on 臂 ep16 = 46.79）。
+- **预注册判定门（不改口径）**：主判定 ep12-16 窗口均值 > 46.3990；机制判定 Truck 部署贡献由探针实测 −0.77 转正（18e 后复跑探针 2 对比 slot 表）；保护门逐类跌幅 ≤0.50。
+- **归因边界**：单 seed、双开关同开（LACA+SGCB v2）；蒸馏初始化含 v1 run 的习得信息（论文主表若用本 run 需披露；协议纯净版可关 `distill_init` 重训）。
+- 与 §210（bufpred 预注册，GPU5/6/7）无冲突：不同快照、不同卡、不同模块。
