@@ -922,13 +922,16 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             feat, velocity, use_posterior, deterministic, detach_state,
             sample_valid, False)
 
-    def _prediction_path(self, h_s, z_s, f, velocity_map):
+    def _prediction_path(self, h_s, z_s, f, e_al_d, velocity_map):
         """Live-graph prediction sub-path, executed under checkpoint.
 
         Recomputes h-alignment / z-alignment / transition / prior from the
         detached state inputs and runs the predictor. The aligned current
-        encoding enters the predictor input DETACHED (skip value only,
-        per the frozen prereg); only the temporal path carries gradient.
+        encoding enters as a DETACHED value precomputed by the main pass
+        (`e_aligned_for_target` — identical convs on identical inputs), so
+        the encoder/alignment are not recomputed at backward time and the
+        encoder BN avoids a redundant update; only the temporal path
+        (align/transition/prior/predictor) carries gradient.
         """
         h_al = self._deform_align(
             h_s, f, self.align_h_offset_mask, self.align_h_deform_conv)
@@ -943,11 +946,8 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             x = z_al
         h_t2 = self.transition(x, h_al)
         mu_p2 = self.prior_mu(h_t2)
-        e_t2 = self.encoder(f)
-        e_al = self._deform_align(
-            e_t2, f, self.align_z_offset_mask, self.align_z_deform_conv)
         return self.next_frame_predictor(
-            torch.cat([h_t2, mu_p2, e_al.detach()], dim=1))
+            torch.cat([h_t2, mu_p2, e_al_d.detach()], dim=1))
 
     def _forward_impl(self, feat, velocity=None, use_posterior=True,
                       deterministic=True, detach_state=True,
@@ -1064,14 +1064,17 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
             # Buffer the new prediction. On the keep_pred_grad frame the
             # live-graph path runs under activation checkpointing from the
             # detached state inputs: between forward and backward only the
-            # state/feat inputs are retained; the align/transition/prior/
-            # predictor activations are recomputed at backward time.
+            # state/feat/target-skip inputs are retained; the align/
+            # transition/prior/predictor activations are recomputed at
+            # backward time. The skip value reuses the main pass's
+            # e_aligned_for_target (identical convs, no recompute).
             if keep_pred_grad:
                 with torch.enable_grad():
                     e_hat = torch.utils.checkpoint.checkpoint(
                         self._prediction_path,
                         self.h_state.detach(), self.z_state.detach(),
-                        feat_in.detach(), velocity_map,
+                        feat_in.detach(), e_aligned_for_target.detach(),
+                        velocity_map,
                         use_reentrant=False)
             else:
                 e_hat = self.next_frame_predictor(torch.cat(
