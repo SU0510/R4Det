@@ -1140,12 +1140,20 @@ class R4Det(MVXFasterRCNN):
 
     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
                      rssm_detach_state=True, rssm_deterministic=None,
-                     rssm_history_losses=None, curr_frame_supervision=True):
+                     rssm_history_losses=None, curr_frame_supervision=True,
+                     rssm_keep_pred_grad=False):
         """Extract features from images and points.
 
         curr_frame_supervision=False is used for history frames during
         training. FRPN/MRF3Net/GT-BEV-mask preparation is only consumed by
         current-frame losses, so history frames skip it.
+
+        rssm_keep_pred_grad=True is set by the training loop on the LAST
+        burn-in frame for BufferedPredictiveRSSMFusion: the call still runs
+        under torch.no_grad() (backbone/LACA stay graph-free) but the fusion
+        re-enables grad for its own modules so the buffered cross-frame
+        prediction carries a live computation graph (§208.8 fix). No other
+        fusion type reads the flag.
         """
         self._highres_radar_scatter = None
         self._native_pts_levels = None
@@ -1329,10 +1337,22 @@ class R4Det(MVXFasterRCNN):
             if feat_or_dict == 0:
                 # Prev frame: run RSSM to update internal h/z state
                 bev_feats_cache = bev_feats
+                if rssm_keep_pred_grad:
+                    # Only BufferedPredictiveRSSMFusion understands the flag;
+                    # passing it to any other fusion is a config bug.
+                    if not getattr(self.temporal_fusion,
+                                   'accepts_keep_pred_grad', False):
+                        raise RuntimeError(
+                            'rssm_keep_pred_grad=True requires a fusion that '
+                            'declares accepts_keep_pred_grad '
+                            '(BufferedPredictiveRSSMFusion); got %s'
+                            % type(self.temporal_fusion).__name__)
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
-                    detach_state=rssm_detach_state, **rssm_fusion_kwargs)
+                    detach_state=rssm_detach_state,
+                    keep_pred_grad=rssm_keep_pred_grad,
+                    **rssm_fusion_kwargs)
                 bev_feats, rssm_recon = fusion_out[0], fusion_out[1]
                 if uses_latent_loss:
                     rssm_latent_loss = fusion_out[2]
@@ -1396,6 +1416,22 @@ class R4Det(MVXFasterRCNN):
 
         if feat_or_dict == 0:
             return bev_feats
+        # SGCB context injection (me_rssm/sgcb): current frame only, after
+        # temporal fusion and before the box head runs. The aligned RSSM
+        # states published by MotionAlignedRSSMFusion plus a detached radar
+        # occupancy channel are handed to SGCBAnchor3DHead; everything is
+        # detached so SGCB gradients never reach the RSSM / front-end.
+        # use_sgcb=False (every other config) -> zero behaviour change.
+        if getattr(self.pts_bbox_head, 'use_sgcb',
+                   False) and self.temporal_fusion is not None:
+            _sgcb_aligned = getattr(self.temporal_fusion, '_sgcb_aligned',
+                                    None)
+            if _sgcb_aligned is not None:
+                self.pts_bbox_head.set_sgcb_ctx(dict(
+                    h=_sgcb_aligned[0].detach(),
+                    z=_sgcb_aligned[1].detach(),
+                    radar_occ=pts_bev_feats.detach().abs().mean(
+                        dim=1, keepdim=True)))
         if self.backward_projection is not None and self.lift_method == 'LSS':
             bev_mask = torch.ones((B, 1, self.bev_h_, self.bev_w_), dtype=torch.bool).to(img.device)
             search_img_feats = img_feats[index]
@@ -1960,13 +1996,20 @@ class R4Det(MVXFasterRCNN):
             burn_in = history_steps - grad_steps
             for t in range(burn_in):
                 valid_t = frame_valid[t]
+                # LAST burn-in frame: let the fusion build a live graph for
+                # its cross-frame prediction buffer (BPTT0 §208.8 fix). The
+                # call still runs under no_grad for everything else; the
+                # fusion internally re-enables grad for its own modules and
+                # detaches the incoming feat (backbone stays graph-free).
+                keep_pred_grad = (t == burn_in - 1)
                 if valid_t.any():
                     with _batch_norm_eval_if_mixed(self, valid_t):
                         with torch.no_grad():
                             self.extract_feat(
                                 frame_points[t], frame_img[t],
                                 frame_img_metas[t], is_valid_mask=valid_t,
-                                feat_or_dict=0)
+                                feat_or_dict=0,
+                                rssm_keep_pred_grad=keep_pred_grad)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
 
