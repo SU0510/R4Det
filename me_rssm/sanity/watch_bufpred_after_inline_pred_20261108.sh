@@ -67,6 +67,10 @@ export CUDA_HOME=/usr/local/cuda-11.8
 export CUDAHOSTCXX=/usr/bin/g++-11 CC=/usr/bin/gcc-11 CXX=/usr/bin/g++-11
 export PYTHONPATH="$REPO:${PYTHONPATH:-}"
 export PYTHONWARNINGS=ignore
+# OOM rescue (2026-11-08): first real run died in backward at 21.47GB
+# allocated + 210MB request with 22.89GB reserved (1.42GB fragmentation
+# gap). Cap the allocator's split threshold to reduce fragmentation.
+export PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128
 cd "$REPO"
 
 [[ -s "$CFG" && -s "$SMOKE_CFG" && -e "$INIT_CKPT" ]] || { log "ABORT missing artifacts"; exit 63; }
@@ -113,6 +117,18 @@ if grep -Eqi 'Traceback \(most recent call last\)|CUDA out of memory|CAUGHT AN E
   log "ABORT DDP smoke log contains a fatal signature"; exit 66
 fi
 grep -q 'Iter \[2/2\]' "$ddp_smoke_log" || { log "ABORT DDP smoke did not reach Iter [2/2]"; exit 66; }
+# memory bound (2026-11-08 OOM lesson): the first smoke measured 21674 MiB
+# allocated vs an OOM at ~22199 MiB — only ~525 MiB margin, and the real run
+# died on heavier first batches. Gate the smoke peak so a borderline pass
+# cannot reach the launch phase.
+python3 - "$ddp_smoke_log" <<'PY' || { log "ABORT smoke memory above 21500 MiB bound"; exit 66; }
+import re, sys
+vals = [int(v) for v in re.findall(r'memory: (\d+)', open(sys.argv[1]).read())]
+assert vals, 'no memory field in smoke log'
+peak = max(vals)
+print(f'SMOKE_MEMORY peak={peak} MiB (bound 21500)')
+assert peak <= 21500
+PY
 # predictor liveness: stat_pred_loss must appear and be nonzero (cross-frame
 # graph path live from iteration 1: frame1 keep_pred_grad -> frame2 scoring)
 python3 - "$ddp_smoke_log" <<'PY' || { log "ABORT stat_pred_loss not positive in DDP smoke"; exit 67; }
