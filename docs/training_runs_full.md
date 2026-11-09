@@ -35530,3 +35530,75 @@ launcher+3 rank；首次 pkill 模式匹配到执行 shell 自身致输出中断
 - **预注册判定门（不改口径）**：主判定 ep12-16 窗口均值 > 46.3990；机制判定 Truck 部署贡献由探针实测 −0.77 转正（18e 后复跑探针 2 对比 slot 表）；保护门逐类跌幅 ≤0.50。
 - **归因边界**：单 seed、双开关同开（LACA+SGCB v2）；蒸馏初始化含 v1 run 的习得信息（论文主表若用本 run 需披露；协议纯净版可关 `distill_init` 重训）。
 - 与 §210（bufpred 预注册，GPU5/6/7）无冲突：不同快照、不同卡、不同模块。
+
+## 212. B-b 臂：fusion-only 选择性 bptt1 + BufferedPredictive 残差 predictor——实现完成、两次 launch OOM 未启动（2026-11-09，GPU 5/6/7，STATUS: 用户暂停，待代码级削峰后重试）
+
+### 212.1 动机与定位
+
+predictor 线四连败未覆盖的实验格：**递归死梯度**。bufpred（§210）修复了 predictor 自身死梯度，但 t=2 用的 h_1/z_1 仍 detach——KL/检测梯度不穿过 t=1；B-b 把 t=1 改为 fusion 子图带图（backbone/LACA/深度网钉死零梯度，feat_1 双入口 detach），使 t=2 的 KL+检测损失第一次直接流进递归连接。与 §180（bptt1×绝对目标×balanced KL）、bufpred（bptt0×残差目标）共同构成 {bptt0,bptt1}×{绝对,残差} 目标格覆盖；若 B-b 探针仍 FAIL，predictor 线可无争议关闭转 Analysis。
+
+### 212.2 实现（快照 `/data/lurui/source/r4det_fusionbptt1_20261109`，cp -a 自 laca_sgcb 快照）
+
+- `rssm_fusion.py`：新类 `FusionOnlyBPTTBufferedPredictiveRSSMFusion`（L1121-1400）——`accepts_fusion_only_bptt` 契约 flag；`_forward_fusion_bptt` 双入口 detach（feat_in=feat.detach() 共用 posterior encoder 与 deform-align）+ buffer 按值捕获（防 backward 重算读到翻转状态）+ `checkpoint(use_reentrant=False)` 完整 fusion 前向重建；`_fusion_bptt_recompute` 纯函数无副作用。KL 配方零改动（主线逐元素 free_nats + kl_scale；t=1 history KL 同配方同 ramp）。
+- `R4Det.py`：`rssm_fusion_only_bptt`（默认 False）+ fail-fast 契约校验 + folded 循环 fusion-only 分支（t=1 整帧 no_grad 但状态带图）+ history loss 收集局部 enable_grad。
+- 新配置 `..._bptt1_fusiononly_laca_sgcb_bufpred.py`（唯一变量组：bptt_steps=1 + fusion_only flag）；预注册 `docs/fusion_only_bptt1_prereg_20261109.md`（验收门：ep8/ep12 探针 cal_gap>0 且 win>0.5；ep12 AP ≥43.53；停止条件=探针 FAIL 则线关闭）。
+- **CPU 验收（主线程复跑确认）：19/19 通过**（9 bufpred 回归 + 10 新测试：三级梯度活性、KL 门控、对父类 eval 逐位一致、flag 关闭与 bufpred 逐位一致）；CPU 端到端 smoke 反传后 transition/align/posterior/predictor 梯度全非零。
+- 已知披露：BN 双更新（checkpoint 重算，bufpred predictor 路径有先例）；显存净增估算 +1.0-1.5GB（**事后被 launch 证实**）。
+
+### 212.3 Launch 尝试（两次均 OOM 于首 backward，未产生任何 iter）
+
+- **尝试 1（14:05，gc_threshold 0.9）**：DDP 3 卡 bs2×GA2、port 27489、work_dir `official_parity_N3_18e_rssm_bptt1_fusiononly_laca_sgcb_bufpred_seed0_20261109`。14:07:39 首 backward OOM：请求 210MB、已分配 22.27GB、物理余尽。ranks 卡死 NCCL 等待（100% util 空转），已 kill。
+- **尝试 2（14:19，gc_threshold 0.6，回退阶梯末档）**：同点同量 OOM（GPU1/210MB）。
+- **根因裁决**：gc 只能回收缓存块、动不了已分配内存；两次同点失败 ⇒ **非碎片问题，是真实容量溢出**——B-b 峰值分配 ≈ bufpred（22.5GB）+1GB+ > 可用 ~23.2GB。**allocator 旋钮（0.9/0.8/0.6）均无解**，需代码级削峰。
+- **现场清理（14:3x 用户指令）**：全部 B-b 进程 kill（pkill 模式注意：rank cmdline 为相对路径，需按 `master_port` 或 PID 匹配，`grep fusionbptt1` 匹配不到）；GPU5/6/7 释放至 7 MiB；§211 SGCB v2（GPU4）不受影响。work_dir 保留两次 OOM 现场（launch_nohup.log + 20261109_140526.log）。
+
+### 212.4 待办（用户暂停状态，恢复时按此顺序）
+
+1. **代码级削峰（必做）**：候选按优先级——(a) t=2 当前帧 fusion 前向也 checkpoint（省 ~0.8-1.4GB，BN 双更新披露，eval 逐位不变）；(b) 关闭 t=0→t=1 predictor 对（只留 t=1→t=2 对，省 ~0.3-0.6GB，递归假设不受损）；(c) 备用：跳过 t=1 history recon（语义偏离，需预注册修订）。削峰后 CPU 单测回归 + GPU 前 50 iter 速度/显存双验证再正式启动。
+2. 启动护栏沿用 §212.2 预注册（gc 阶梯、前 50 iter time>4s 排查、bs2 硬约束）。
+3. bufpred 线悬置项（§210.2）：epoch_8.pth 的 §107 补跑探针（零训练单卡）待用户决定是否执行。
+4. 加速事实存档：bufpred 慢 2.6×（4.4 vs 1.7s/iter）根因=gc_threshold 0.6 在 92% 稳态下的 GC 风暴；torch 2.0.1 无 expandable_segments（2.1+），后续 run 默认 gc_threshold 0.9 起步。
+
+## 213. CBM（候选级概率 belief 记忆）+ SGCB v1 三卡 18e 正式启动（2026-11-09，GPU 5/6/7，RUNNING 17:43）
+
+**性质**：predictor 线的载体级替代（密集帧级预测 → 候选级 belief 状态，一步到位方案的研究依据 =
+`docs/agent_reports_20261109/A_repo_asset_failure_map.md` 22 笔失败台账 + `B_external_survey.md` 34 篇文献
++ 4 仓库代码级调研；密集预测文献零正例、DriveWorld RSSM −3.5 外部互证、实例级记忆/证据门控为已验证增益区）。
+**与 bufpred 的关系**：predictor 押注换载体重生——belief 的 predict 步即原 predictor 意图，载体从全分辨率
+密集图换成 256 张候选卡片（detach 写入、无跨帧梯度图）。
+
+**网络改动（相对主线 mask_v2 44.2573/45.0920@ep13，多变量叠层声明）**：
+① LACA（BackwardProjection，gc，ablation pv_logits/depth_prob/cross=3/self=2）；
+② publish_aligned_states=True（detach h/z 发布，RSSM 输出零改动）；
+③ SGCB v1 头（keypoint 采样 + Δ/gate 精修 + NLL/gate，零初始化恒等起步）；
+④ **CBM（本 run 唯一变量）**：256 槽（anchor7+vel2+emb128 detach+σ2+conf+age）、predict→correct、
+detach 写入（无跨帧梯度图）、软死亡/新生、ctx 投影**零初始化**（~115,712 新参数 <1M，T8）注入
+SGCB trunk（cbm-off eval = LACA+SGCB 三卡首测数，run 内自分离）。
+机制常量冻结：K=256/τ=0.3/匹配门 1.5m/σ_obs=0.3/增长 0.1/收缩 0.8(floor 0.15)/vel EMA 0.7/0.3/
+conf +0.2×0.95 死亡<0.3/新生 0.5/age≤5/probe_frames='last'。
+
+**实现与验证（commit codex/cbm-20261109）**：`me_rssm/cbm/`（memory+T1-T10）+ `sgcb_head.py` 纯增量集成
++ R4Det.py 6 处零删除钩子 + config（**cumulative_iters=2 显式覆盖**（单卡 GA6 遗产险致有效 batch 36）+
+契约断言五条）。测试 **T1-T10 10/10 PASS**（T2 拦获两个 §208.8 类死梯度 bug：cards 散射图边、
+step_and_gather no_grad 包裹；T10 证实评分帧记忆非空——burn-in 无头输出，靠 no_grad 记忆探针 pass 补）。
+**加速项**：chunk 拆分（`sample_norecompute`，no_grad 采样出 checkpoint，~25MB/chunk 保留换采样免重算）
+**T11 逐位等价 PASS**（前向/bbox_pred 梯度/cards 梯度/全参数梯度 torch.equal；默认 False，
+CBM config 显式开启）；**find_unused_parameters=False 实验关闭**：DETAIL 冒烟定位未收梯参数 =
+`img_roi_head.bbox_head.shared_fcs.{0,1}`（2D 分支数据条件性梯度，9418d1 起历史 True 的根因，非 CBM），
+按 prereg 回退条款维持 True 并记录。
+
+**冒烟（三卡 2-iter，端口 27557）**：2/2 完成、零致命、torch memory 20581 MiB（门 22100 ✓）、
+loss/loss_sgcb_nll=0.198 有限。
+
+**启动（17:43:11 UTC）**：看门狗 `watch_cbm_20261109.sh`（300s 轮询、resume≤8、PID 文件判定、
+完成=epoch_18.pth、端口 27560），work_dir
+`official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbm_seed0_20261109`。**Iter-50 验收 PASS**：
+memory 21135（门内）、零 Traceback/OOM；s/iter 5.10 为 warmup 值（稳态待 ep1 结算；
+bufpred 稳态 4.33 + 探针 pass ~0.2 − 拆分 ~0.2 预期 ~4.3-4.5）。
+
+**验收门（prereg 草案冻结，`docs/cbm_prereg_20261109_DRAFT.md`）**：①关联质量统计（零训练探针）
+②权重活性 ep2 vs ep4 ③**DVC 同容量硬阈值对照**（SGDet3D++ 式，概率版必须击败）④概率必要性阶梯
+sample→mean/KL→0/fixed-noise ⑤AP 门 ep12 ≥ max(主线−1.0, cbm-off−1.0) ⑥弱观测分层。
+口径：窗口 ep12-16 + 峰值+epoch + best saved；对照 = 主线 mask_v2 / SGCB v1 单卡（46.3990/47.5247@ep9，
+协议单列）/ **cbm-off（本 ckpt）**。已知声明：对主线三变量叠层（cbm-off 拆 CBM；LACA/SGCB 拆分仍缺，
+必答行 #9）；单 seed；interval=2 奇数轮无 val/权重（漏峰已知代价）。
