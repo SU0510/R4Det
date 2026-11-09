@@ -124,7 +124,8 @@ class SGCBRefiner(nn.Module):
                  min_refined_size=0.1,
                  sample_chunk_anchors=8192,
                  canvas_ctx_channels=0,
-                 cbm_ctx_channels=0):
+                 cbm_ctx_channels=0,
+                 sample_norecompute=False):
         super().__init__()
         self.in_channels_level = in_channels_level
         self.ctx_channels = ctx_channels
@@ -138,6 +139,13 @@ class SGCBRefiner(nn.Module):
         self.sample_chunk_anchors = int(sample_chunk_anchors)
         self.canvas_ctx_channels = int(canvas_ctx_channels)
         self.cbm_ctx_channels = int(cbm_ctx_channels)
+        # Split the chunk into no-grad sampling (run once, outputs kept)
+        # + checkpointed MLP: kills the checkpoint backward's wasteful
+        # recompute of the gradient-free grid_sample pass. Values are
+        # bit-identical to the fused path (deterministic ops, no BN);
+        # costs ~25 MB per 4096-anchor chunk of retained sampled context.
+        # Default False keeps every frozen prereg's behaviour untouched.
+        self.sample_norecompute = bool(sample_norecompute)
 
         # level_feat + h + z + radar occupancy scalar (+ optional canvas
         # context + optional CBM card projection), per anchor
@@ -263,6 +271,23 @@ class SGCBRefiner(nn.Module):
         gradient-carrying stage of the CBM path. ``None`` (or
         ``cbm_ctx_channels == 0``) keeps the cbm columns exactly zero.
         """
+        x = self._anchor_sample_chunk(
+            level_feat, h, z, radar_occ, canvas, pos, offsets_norm,
+            mode_ids, start, end)
+        return self._anchor_mlp_chunk(x, cbm, cbm_proj, start, end,
+                                      pos.size(1))
+
+    def _anchor_sample_chunk(self, level_feat, h, z, radar_occ, canvas,
+                             pos, offsets_norm, mode_ids, start, end):
+        """No-grad keypoint sampling for one chunk (pure feature readout).
+
+        Split out of ``_anchor_chunk`` for ``sample_norecompute=True``:
+        the sampling is deterministic and gradient-free, so recomputing it
+        inside the checkpoint backward is pure waste; running it once and
+        keeping the sampled context (~25 MB per 4096-anchor chunk) lets
+        the checkpoint cover only the MLP. Values are bit-identical to
+        the fused path (same ops, no RNG, no BN).
+        """
         B = level_feat.size(0)
         with torch.no_grad():
             off = offsets_norm[mode_ids[start:end]]        # (c, 9, 2)
@@ -301,20 +326,27 @@ class SGCBRefiner(nn.Module):
                         feat_level.size(0), feat_level.size(1),
                         self.canvas_ctx_channels))
             x = torch.cat(ctx_feats, dim=-1)
+        return x
+
+    def _anchor_mlp_chunk(self, x, cbm, cbm_proj, start, end, n_loc):
+        """CBM card columns + trunk/heads for one chunk (checkpointed).
+
+        ``x`` is the sampled context from ``_anchor_sample_chunk``. The
+        CBM scatter runs OUTSIDE ``no_grad`` on purpose: the value copy
+        must carry the autograd edge from the cards (whose emb columns
+        come from the trainable ``emb_proj``) into the rows; a no_grad
+        scatter would sever the emb_proj chain entirely. The index
+        tensors are plain longs (no graph).
+        """
+        B, c = x.size(0), x.size(1)
         # CBM card columns (me_rssm/cbm): scatter this chunk's matched
-        # cards, project through the memory's trainable ctx_proj. The
-        # projection runs outside the no_grad block above so its graph
-        # survives; its input is a detached card buffer. With no payload
-        # the columns are exactly zero (identity clause, mirrors canvas).
+        # cards, project through the memory's trainable ctx_proj. With no
+        # payload the columns are exactly zero (identity clause, mirrors
+        # canvas).
         if self.cbm_ctx_channels > 0:
-            N = pos.size(1)
+            N = n_loc
             if cbm is not None and cbm_proj is not None:
                 flat_idx, cards = cbm
-                # NOTE: the scatter runs OUTSIDE no_grad on purpose -- the
-                # value copy must carry the autograd edge from the cards
-                # (whose emb columns come from the trainable emb_proj) into
-                # rows; a no_grad scatter would sever the emb_proj chain
-                # entirely. The index tensors are plain longs (no graph).
                 b_ids = torch.div(flat_idx, N, rounding_mode='floor')
                 a_ids = flat_idx - b_ids * N
                 m = (a_ids >= start) & (a_ids < end)
@@ -322,8 +354,8 @@ class SGCBRefiner(nn.Module):
                 rows[b_ids[m], a_ids[m] - start] = cards[m]
                 proj = cbm_proj(rows)                  # (B, c, cbm channels)
             else:
-                proj = level_feat.new_zeros(B, end - start,
-                                            self.cbm_ctx_channels)
+                proj = x.new_zeros(B, end - start,
+                                   self.cbm_ctx_channels)
             x = torch.cat([x, proj], dim=-1)
         hidden = self.trunk(x)                             # (B, c, hidden)
         bounds = hidden.new_tensor([
@@ -417,15 +449,28 @@ class SGCBRefiner(nn.Module):
         chunk = max(1, self.sample_chunk_anchors)
         for start in range(0, n_loc, chunk):
             end = min(start + chunk, n_loc)
-            work = partial(self._anchor_chunk, cbm=cbm, cbm_proj=cbm_proj,
-                           start=start, end=end)
-            if self.training and torch.is_grad_enabled():
-                d, lv, g = cp.checkpoint(
-                    work, level_feat, h, z, radar_occ, canvas, pos,
-                    offsets_norm, mode_ids, use_reentrant=False)
+            if (self.training and torch.is_grad_enabled()
+                    and self.sample_norecompute):
+                # Sampling once (kept, ~25 MB/chunk); checkpoint covers
+                # only the MLP — no gradient-free recompute in backward.
+                with torch.no_grad():
+                    x_ctx = self._anchor_sample_chunk(
+                        level_feat, h, z, radar_occ, canvas, pos,
+                        offsets_norm, mode_ids, start, end)
+                work = partial(self._anchor_mlp_chunk, cbm=cbm,
+                               cbm_proj=cbm_proj, start=start, end=end,
+                               n_loc=n_loc)
+                d, lv, g = cp.checkpoint(work, x_ctx, use_reentrant=False)
             else:
-                d, lv, g = work(level_feat, h, z, radar_occ, canvas, pos,
-                                offsets_norm, mode_ids)
+                work = partial(self._anchor_chunk, cbm=cbm,
+                               cbm_proj=cbm_proj, start=start, end=end)
+                if self.training and torch.is_grad_enabled():
+                    d, lv, g = cp.checkpoint(
+                        work, level_feat, h, z, radar_occ, canvas, pos,
+                        offsets_norm, mode_ids, use_reentrant=False)
+                else:
+                    d, lv, g = work(level_feat, h, z, radar_occ, canvas,
+                                    pos, offsets_norm, mode_ids)
             deltas.append(d)
             logvars.append(lv)
             gates.append(g)

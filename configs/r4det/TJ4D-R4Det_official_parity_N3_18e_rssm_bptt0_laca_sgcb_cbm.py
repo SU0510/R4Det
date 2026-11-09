@@ -34,6 +34,16 @@ _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py'
 
 model = dict(
     pts_bbox_head=dict(
+        sgcb=dict(
+            # chunk-split speedup (2026-11-09): run the no-grad keypoint
+            # sampling once outside the checkpoint and checkpoint only the
+            # MLP — kills the gradient-free recompute in backward
+            # (est. -0.15..-0.3 s/iter). Bit-exactness: T11
+            # (me_rssm/sgcb/test_chunk_split.py), forward + all gradients
+            # equal to the fused path. Default False keeps every frozen
+            # prereg's behaviour untouched; this run opts in.
+            sample_norecompute=True,
+        ),
         cbm=dict(
             k_slots=256,
             emb_dim=128,
