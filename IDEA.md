@@ -324,3 +324,50 @@ BPTT0 下历史帧 no_grad，N 增大的成本主要是历史帧 forward（无 b
     来源：motion_injection_proposals_20261028。风险：训练初期 feat
     差分无意义（encoder 未收敛）；方案四与 §70.6 已否的差分重建前提
     有类比风险，注意。
+
+---
+
+# 5. Ped 弱类路线：anchor 几何之后改什么（2026-11-09 讨论收敛）
+
+> 目标口径修正（用户定调）：**不管 Ped strict，主攻 Ped loose**。量级依据：
+> Overall_3D_moderate 里 Ped strict +1 仅贡献 ~+0.1（当前 ≈0 无杠杆），
+> Ped loose +5 贡献 ~+0.6——loose 是 Ped 唯一有 Overall 杠杆的口径。
+> ⚠️ 与 bufpred run 的弱类黄旗（ep6-7 Ped loose 25.7→15.9）联动：任何
+> Ped 臂等 ep8/ep12 判定后再立项。
+
+## 5.1 先立墓碑：直接改 anchor 几何已四种全败
+
+| 方案 | 结果 |
+|---|---|
+| Ped×3 anchor（head-v2 Run 10） | loose +0.67，strict 噪声带 0.08-0.42 |
+| Ped 7D refine（§29.8，detach+零初始化） | 失败 |
+| Ped CenterHead + 0.16m 高分辨率 BEV（§31-39） | 失败 |
+| 尺寸先验 / 有界残差 / IoU bug 修复 | 失败 |
+
+head-v2 主线 Overall +2.66 的归因是 Car/Cyc/Truck loose（共享头标定），
+**Ped×3 本身贡献 ≈0**——head-v2 的成功不背书「给 Ped 动 anchor」。
+
+## 5.2 双假设与阶梯（顺序执行，1 的结果决定 2/3 做不做）
+
+- **A（信息上限）**：4 波束雷达 ~15 点/行人、0.32m 格 2×2.5 格/行人——数据里
+  没有 0.25m 精度的 w 信息；strict 随 GT 尺寸单调（§29.6）是佐证；SGCB NLL
+  精修下 Ped strict 仍 0.08 是弱证据。
+- **B（表征上限）**：信息在，编码丢——yaw bin+残差、w 裸 SmoothL1 读不出
+  亚格细节。
+
+1. **零训练核查（先行，~1 天）**：现成 checkpoint，Ped 样本按雷达点数/BEV
+   支持度分桶 × w/yaw 误差分布。强相关 → A 坐实，Ped strict 降权、论文如实
+   报告；不相关 → B 有戏，进 2/3。
+2. **表征改造（B 的最小实现，代码量小，Ped-only 单变量）**：yaw bin+残差 →
+   sin/cos 连续回归（对症 33% >0.9rad）；w/l 裸 delta → log-size 编码
+   （行人/Truck 尺寸方差同治）。
+3. **2D→3D 证据注入（唯一未碰信息源，loose 主攻形态）**：Ped loose 的门是
+   **打分/召回**不是框质量（center 74% 已 ≤0.35m；§131 raw→topK 丢 1551 GT
+   但 topK 预算 ±0.03 ⇒ 候选在、分不够）。图像 2D 分支 Ped 2D 43-56，把
+   2D 框宽度/长宽比/2D 证据作为 Ped cls score 的辅助监督或 ROI 特征注入
+   ——这同时是「输入图像分辨率臂（480×640→960×1280）」通向 3D 指标的
+   传导路径。工程量中等；与 2 正交可叠。
+
+## 5.3 状态
+
+想法阶段。1 为零训练只读核查，可先行；2/3 实施前单独 prereg。
