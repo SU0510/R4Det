@@ -160,6 +160,12 @@ BPTT0 下历史帧 no_grad，N 增大的成本主要是历史帧 forward（无 b
 - DDP 税事实（2026-11-08 实测）：SGCB 头的小算子图使 DDP 每 iter 管理
   开销放大 ~1.5s（单进程 ~2.5s vs 三卡 4.39s）；若未来铺多个三卡实验，
   可先做 find_unused_parameters=False + 全参数保底梯度 的优化再铺。
+- SGCB 采样 checkpoint 拆分（2026-11-09 用户排定）：no_grad 采样挪出
+  checkpoint 段（现状 backward 重算时连无梯度的 grid_sample 也重算，
+  采样成本白付两遍），采样结果保留 ~26-100MB/level，梯度逐位等价；
+  预估 −0.3s/iter（SGCB 本体 0.9s 中采样占大头）。
+  **执行时机：CBM 实现落地后**（同文件 `sgcb_head.py` 冲突规避），
+  验收 = 前向数值逐位不变 + 梯度范围不变 双等价测试。
 
 ---
 
