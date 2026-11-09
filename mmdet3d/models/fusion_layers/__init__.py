@@ -16,6 +16,7 @@ from .rssm_fusion import (
     LowDimFutureConsistentLatentFusion,
     BalancedPredictiveRSSMFusion,
     BufferedPredictiveRSSMFusion,
+    CanvasDynamicsRSSMFusion,
 )
 from .concat_conv_fusion import ConcatConvFusion
 from .geometry_multiscale_fusion import GeometryPairedMultiScaleFusion
@@ -30,5 +31,6 @@ __all__ = [
     'LowDimFutureConsistentLatentFusion',
     'BalancedPredictiveRSSMFusion',
     'BufferedPredictiveRSSMFusion',
+    'CanvasDynamicsRSSMFusion',
     'ConcatConvFusion', 'GeometryPairedMultiScaleFusion', 'PedHighresBranch'
 ]

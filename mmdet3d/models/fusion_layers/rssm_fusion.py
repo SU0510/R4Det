@@ -1116,6 +1116,630 @@ class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
 
 
 @FUSION_LAYERS.register_module()
+class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
+    """Motion-aligned RSSM + additive low-resolution dynamics canvas.
+
+    Prereg (frozen): docs/canvas_dynamics_prereg_20261109.md. The dense
+    MotionAligned path (deformable alignment, transition, prior, posterior,
+    per-element-free-bits KL, decoder, output_proj + feat residual, state
+    carry, publish_aligned_states) is reproduced ONE-TO-ONE below; with
+    ``canvas_channels=0`` (the default) no canvas submodule exists and
+    forward() delegates to the parent, so the canvas-off behaviour is
+    bit-identical to ``MotionAlignedRSSMFusion``.
+
+    With the canvas enabled, a stride-``canvas_stride`` canvas of
+    ``canvas_channels`` channels (h_c, z_c) runs BESIDE the dense path:
+
+    1. obs_summary = ConvStride2(e_t.detach()) — the canvas consumes the
+       DETACHED encoding, so the encoder/backbone receive zero gradient
+       from the whole canvas branch (prereg §3.1).
+    2. obs-blind evolution: h_c^pre = CanvasCellH(align_canvas(z_c^{t-1}),
+       h_c^{t-1}); the canvas align offset conv sees ONLY the canvas state
+       (feat/e conditioning structurally excluded, prereg §3.2).
+    3. Assimilation: z_c^t ~ posterior_canvas(cat[h_c^pre, obs_summary])
+       with the mainline ``kl_loss`` reused on the canvas dims (per-element
+       free_nats, kl_scale, min_std/init_std); h_c^post =
+       CanvasCellA(obs_summary, h_c^pre).
+    4. Same-frame predictor (no cross-frame buffer): e_c =
+       predictor_canvas(cat[h_c^pre, mu_p_canvas(h_c^pre)]) is scored
+       against the detached canvas residual
+       r_c = obs_summary - align_canvas(obs_summary)
+       (smooth_l1, per-sample mean, masked by ``sample_valid``). On the
+       keep_pred_grad frame the whole forward runs under no_grad and the
+       prediction path is rebuilt in-graph under torch.utils.checkpoint
+       from the DETACHED canvas entry states (bufpred 9d818c6 pattern: the
+       detached target is the reused main-pass tensor; the canvas predictor
+       has no observation skip input by design). A live-graph frame scores
+       its own same-frame prediction in-graph (this is what keeps
+       ``stat_pred_loss`` non-zero at the current frame under BPTT0); a
+       graph-less burn-in frame still runs the predictor (BN statistics
+       parity) but scores nothing — pred_loss stays exactly 0.
+    5. Write-back: out = out_dense + g * up_bilinear(lowpass_fixed(z_c^post))
+       with a zero-initialised learnable gate g in R^canvas_channels and a
+       FIXED depthwise Gaussian low-pass (register_buffer, sigma =
+       kernel/3.6, normalised at build time). The add node does NOT detach
+       feat (the detection gradient through the residual is the mainline
+       path itself); z_c/g are not detached.
+    6. invalid frames (sample_valid): canvas states do not update for
+       invalid samples; an all-invalid sequence skips the write-back
+       entirely (output = the dense parent output — explicit skip, no
+       zero-content argument).
+    7. publish_canvas_ctx=True publishes h_c^post.detach() as
+       ``_sgcb_canvas`` for the detector's SGCB context injection
+       (``set_sgcb_ctx(canvas_ctx=...)`` channel).
+
+    Detector contract markers mirror BufferedPredictiveRSSMFusion: index 2
+    is ``kl_scale * KL + pred_weight * pred`` (``rssm_index2_loss_key``),
+    and ``accepts_sample_valid`` / ``accepts_keep_pred_grad`` are declared
+    only when the canvas is ON (canvas-off keeps the exact parent
+    contract).
+    """
+
+    def __init__(
+        self,
+        in_channels,
+        out_channels,
+        kernel_size=3,
+        latent_dim=None,
+        hidden_dim=64,
+        action_dim=2,
+        kl_scale=1.0,
+        free_nats=0.0,
+        min_std=0.1,
+        init_std=0.2,
+        canvas_channels=0,
+        canvas_stride=2,
+        pred_weight=1.0,
+        lowpass_kernel=9,
+        publish_canvas_ctx=True,
+        norm_cfg=dict(type='BN', requires_grad=True),
+        act_cfg=dict(type='ReLU', inplace=True),
+        align_kernel_size=3,
+        align_deform_groups=1,
+        align_z_state=True,
+        publish_aligned_states=False,
+        init_cfg=None
+    ):
+        # canvas_channels <= 0 disables the canvas entirely: no canvas
+        # submodule is built and forward() delegates to the parent
+        # (bit-identical to MotionAlignedRSSMFusion). The run config turns
+        # the canvas on explicitly (canvas_channels=128, stride 2).
+        self.canvas_channels = int(canvas_channels)
+        self.canvas_stride = int(canvas_stride)
+        self.pred_weight = pred_weight
+        self.lowpass_kernel = int(lowpass_kernel)
+        self.publish_canvas_ctx = publish_canvas_ctx
+        self._sgcb_canvas = None
+        self.h_c_state = None
+        self.z_c_state = None
+        # Detector contracts (same markers as BufferedPredictiveRSSMFusion):
+        # index 2 of forward() is kl_scale*KL + pred_weight*pred; the
+        # sample-validity / keep_pred_grad kwargs are accepted only when the
+        # canvas is ON so the canvas-off path keeps the parent signature.
+        self.rssm_index2_loss_key = 'loss_rssm_latent'
+        self.accepts_sample_valid = self.canvas_channels > 0
+        self.accepts_keep_pred_grad = self.canvas_channels > 0
+
+        # Parent builds the full dense path (encoder, transition, prior,
+        # posterior, decoder, output_proj, alignment) and calls
+        # init_weights(); canvas modules are built AFTER super().__init__()
+        # to preserve the RNG stream of the dense path (same convention as
+        # the balanced/inline/buffered predictor variants) — a same-seed
+        # MotionAlignedRSSMFusion carries identical dense weights.
+        super().__init__(
+            in_channels=in_channels,
+            out_channels=out_channels,
+            kernel_size=kernel_size,
+            latent_dim=latent_dim,
+            hidden_dim=hidden_dim,
+            action_dim=action_dim,
+            kl_scale=kl_scale,
+            free_nats=free_nats,
+            min_std=min_std,
+            init_std=init_std,
+            norm_cfg=norm_cfg,
+            act_cfg=act_cfg,
+            align_kernel_size=align_kernel_size,
+            align_deform_groups=align_deform_groups,
+            align_z_state=align_z_state,
+            publish_aligned_states=publish_aligned_states,
+            init_cfg=init_cfg,
+        )
+
+        if self.canvas_channels == 0:
+            return
+
+        # ------------------------------------------------------------------
+        # Canvas submodules. Fixed build order (RNG-stream documentation):
+        # obs_summary -> cell_history -> cell_assim -> canvas align ->
+        # canvas prior/posterior -> predictor (pred_weight>0 only) ->
+        # gate/lowpass.
+        # ------------------------------------------------------------------
+        # 1. observation summary: stride-2 conv on the DETACHED encoding.
+        #    norm/act follow the parent cfg.
+        self.canvas_obs_summary = ConvModule(
+            self.latent_dim,
+            self.canvas_channels,
+            3,
+            stride=self.canvas_stride,
+            padding=1,
+            norm_cfg=norm_cfg,
+            act_cfg=act_cfg,
+        )
+        # 2./3. two INDEPENDENT ConvGRU cells: state evolution (history) and
+        # assimilation (same-frame observation update).
+        self.canvas_cell_history = ConvGRUCell(
+            input_dim=self.canvas_channels,
+            hidden_dim=self.canvas_channels,
+            kernel_size=kernel_size,
+        )
+        self.canvas_cell_assim = ConvGRUCell(
+            input_dim=self.canvas_channels,
+            hidden_dim=self.canvas_channels,
+            kernel_size=kernel_size,
+        )
+        # align_canvas: the offset conv input is the canvas state ONLY
+        # (obs-blind — feat/e conditioning is structurally impossible here).
+        k2 = align_kernel_size * align_kernel_size
+        canvas_offset_channels = 3 * align_deform_groups * k2
+        self.canvas_align_offset_mask = nn.Conv2d(
+            self.canvas_channels,
+            canvas_offset_channels,
+            kernel_size=align_kernel_size,
+            padding=align_kernel_size // 2,
+        )
+        self.canvas_align_deform_conv = ModulatedDeformConv2d(
+            in_channels=self.canvas_channels,
+            out_channels=self.canvas_channels,
+            kernel_size=align_kernel_size,
+            padding=align_kernel_size // 2,
+            deform_groups=align_deform_groups,
+            bias=False,
+        )
+        # Canvas prior / posterior heads (mainline conv layout on the
+        # canvas dims; logstd bias override in _init_canvas_weights).
+        self.canvas_prior_mu = nn.Conv2d(
+            self.canvas_channels, self.canvas_channels, 3, padding=1)
+        self.canvas_prior_logstd = nn.Conv2d(
+            self.canvas_channels, self.canvas_channels, 3, padding=1)
+        self.canvas_posterior_mu = nn.Conv2d(
+            2 * self.canvas_channels, self.canvas_channels, 3, padding=1)
+        self.canvas_posterior_logstd = nn.Conv2d(
+            2 * self.canvas_channels, self.canvas_channels, 3, padding=1)
+        # Same-frame canvas-residual predictor, built only when used
+        # (pred_weight > 0), AFTER the canvas state modules — RNG order.
+        if self.pred_weight > 0:
+            pred_in = 2 * self.canvas_channels
+            self.canvas_predictor = nn.Sequential(
+                ConvModule(
+                    pred_in, hidden_dim, 3, padding=1,
+                    norm_cfg=norm_cfg, act_cfg=act_cfg),
+                ConvModule(
+                    hidden_dim, self.canvas_channels, 3, padding=1,
+                    act_cfg=None),
+            )
+            xavier_init(self.canvas_predictor[-1], distribution='uniform')
+        # Additive write-back: zero-initialised per-channel gate (identity
+        # at init — same precedent as the zero-init alignment warp) and the
+        # FIXED depthwise Gaussian low-pass (buffer, not trained).
+        self.canvas_gate = nn.Parameter(torch.zeros(self.canvas_channels))
+        self.register_buffer(
+            'canvas_lowpass_kernel',
+            self._make_lowpass_kernel(
+                self.lowpass_kernel, self.canvas_channels))
+        # Overlay canvas init on top of the already-run parent init
+        # (same pattern as MotionAlignedRSSMFusion._init_alignment_weights).
+        self._init_canvas_weights()
+
+    @staticmethod
+    def _make_lowpass_kernel(kernel_size, channels):
+        """Normalised 2D Gaussian depthwise kernel (C, 1, K, K), sigma = K/3.6."""
+        sigma = kernel_size / 3.6
+        ax = torch.arange(kernel_size, dtype=torch.float32)
+        ax = ax - (kernel_size - 1) / 2.0
+        g1d = torch.exp(-(ax ** 2) / (2.0 * sigma ** 2))
+        g2d = torch.outer(g1d, g1d)
+        g2d = g2d / g2d.sum()
+        return g2d.view(1, 1, kernel_size, kernel_size).repeat(channels, 1, 1, 1)
+
+    def _init_canvas_weights(self):
+        """Canvas-side init: xavier heads, identity align warp, logstd bias.
+
+        Mirrors the parent's dense init conventions (BEVRSSMTemporalFusion.
+        init_weights + MotionAlignedRSSMFusion._init_alignment_weights) on
+        the canvas modules. No-op when the canvas is disabled.
+        """
+        if getattr(self, 'canvas_prior_mu', None) is None:
+            return
+        for m in [self.canvas_prior_mu, self.canvas_prior_logstd,
+                  self.canvas_posterior_mu, self.canvas_posterior_logstd]:
+            if hasattr(m, 'weight'):
+                xavier_init(m, distribution='uniform')
+        for cell in [self.canvas_cell_history, self.canvas_cell_assim]:
+            for conv in [cell.reset_conv, cell.update_conv,
+                         cell.candidate_conv]:
+                if hasattr(conv, 'weight'):
+                    xavier_init(conv, distribution='uniform')
+                if hasattr(conv, 'bias') and conv.bias is not None:
+                    nn.init.uniform_(conv.bias, -0.1, 0.1)
+        # identity warp at init: zero offsets keep every sampling point at
+        # its input pixel; unsaturated mask (sigmoid(0)=.5) x centre tap 2
+        # reproduces the parent alignment's identity convention.
+        nn.init.constant_(self.canvas_align_offset_mask.weight, 0)
+        nn.init.constant_(self.canvas_align_offset_mask.bias, 0)
+        nn.init.constant_(self.canvas_align_deform_conv.weight, 0)
+        centre = self.align_kernel_size // 2
+        for channel in range(min(
+                self.canvas_align_deform_conv.in_channels,
+                self.canvas_align_deform_conv.out_channels)):
+            self.canvas_align_deform_conv.weight.data[
+                channel, channel, centre, centre] = 2.0
+        # Canvas logstd bias: initial std = init_std (mainline convention).
+        bias_val = self._logstd_bias_value()
+        nn.init.constant_(self.canvas_prior_logstd.bias, bias_val)
+        nn.init.constant_(self.canvas_posterior_logstd.bias, bias_val)
+
+    def init_weights(self):
+        """Parent init + canvas overlay (no-op while canvas modules are absent)."""
+        super().init_weights()
+        self._init_canvas_weights()
+
+    def reset_state(self):
+        """Reset recurrent state (dense via parent + canvas states)."""
+        super().reset_state()
+        self.h_c_state = None
+        self.z_c_state = None
+
+    def reset_for_samples(self, mask):
+        """Zero the canvas state of specific samples (parent convention)."""
+        super().reset_for_samples(mask)
+        if self.canvas_channels == 0:
+            return
+        if self.h_c_state is not None and mask.any():
+            keep = ~mask.to(
+                device=self.h_c_state.device, dtype=torch.bool)
+            keep = keep[:, None, None, None]
+            self.h_c_state = torch.where(
+                keep, self.h_c_state, torch.zeros_like(self.h_c_state))
+            self.z_c_state = torch.where(
+                keep, self.z_c_state, torch.zeros_like(self.z_c_state))
+
+    # ------------------------------------------------------------------
+    # canvas building blocks
+    # ------------------------------------------------------------------
+    def _canvas_align(self, state):
+        """Deformable alignment of a canvas state, obs-blind by construction.
+
+        Same warp template as the parent ``_deform_align`` except that the
+        offset/mask conv consumes ONLY the canvas state — feat/e cannot
+        condition the offsets (prereg §3.2 hard constraint).
+        """
+        offset_and_mask = self.canvas_align_offset_mask(state)
+        k2 = self.align_kernel_size * self.align_kernel_size
+        o1 = 2 * self.align_deform_groups * k2
+        offset = offset_and_mask[:, :o1, :, :]
+        mask = offset_and_mask[:, o1:, :, :].sigmoid()
+        return self.canvas_align_deform_conv(state, offset, mask)
+
+    def _canvas_prediction_path(self, h_c_prev, z_c_prev):
+        """In-graph obs-blind prediction sub-path, executed under checkpoint.
+
+        Recomputes canvas alignment / history cell / prior from the
+        DETACHED canvas entry states and runs the predictor. No observation
+        enters this path (input = cat[h_c^pre, mu_p(h_c^pre)]), so the
+        predictor is blind to the scored frame by construction.
+        """
+        z_c_al = self._canvas_align(z_c_prev)
+        h_c_pre = self.canvas_cell_history(z_c_al, h_c_prev)
+        mu_p_c = self.canvas_prior_mu(h_c_pre)
+        return self.canvas_predictor(torch.cat([h_c_pre, mu_p_c], dim=1))
+
+    # ------------------------------------------------------------------
+    # forward
+    # ------------------------------------------------------------------
+    @auto_fp16(apply_to=['feat', 'velocity'])
+    def forward(self, feat, velocity=None, use_posterior=True,
+                deterministic=True, detach_state=True, sample_valid=None,
+                keep_pred_grad=False):
+        """MotionAligned forward + additive canvas branch.
+
+        With ``keep_pred_grad=True`` (detector sets it on the LAST burn-in
+        frame) the whole frame runs under no_grad and the canvas prediction
+        path is rebuilt in-graph inside ``_forward_impl`` under
+        ``torch.utils.checkpoint`` (bufpred memory pattern).
+
+        Returns:
+            output, reconstruction, latent_loss, h_t, z_t, stats
+        """
+        if self.canvas_channels == 0:
+            # Canvas OFF: exact parent code path. The detector never passes
+            # sample_valid/keep_pred_grad here (accepts_* markers False),
+            # matching MotionAlignedRSSMFusion's signature.
+            return super().forward(
+                feat, velocity, use_posterior, deterministic, detach_state)
+        if keep_pred_grad and self.training and self.pred_weight > 0:
+            with torch.no_grad():
+                return self._forward_impl(
+                    feat, velocity, use_posterior, deterministic,
+                    detach_state, sample_valid, True)
+        return self._forward_impl(
+            feat, velocity, use_posterior, deterministic, detach_state,
+            sample_valid, False)
+
+    def _forward_impl(self, feat, velocity=None, use_posterior=True,
+                      deterministic=True, detach_state=True,
+                      sample_valid=None, keep_pred_grad=False):
+        # Steps 0-6 and 7-9 below are the parent MotionAlignedRSSMFusion
+        # forward verbatim (same ops, same order); the canvas branch only
+        # ADDS computations between step 6 and step 7 and an additive term
+        # at step 8, so the dense path stays bit-identical.
+        B, C, H, W = feat.shape
+        # Under a no_grad burn-in call with keep_pred_grad the input feat
+        # arrives without a graph; detach is a no-op there but makes the
+        # boundary explicit (bufpred convention).
+        feat_in = feat.detach() if keep_pred_grad else feat
+
+        if self.use_action:
+            if velocity is None:
+                velocity = torch.zeros(
+                    B, self.action_dim, device=feat_in.device)
+            velocity_map = velocity[:, :, None, None].expand(
+                B, self.action_dim, H, W)
+        else:
+            velocity_map = None
+
+        # ---- dense state init -------------------------------------------
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or self.h_state.device != feat_in.device
+                or self.h_state.dtype != feat_in.dtype):
+            self.h_state = torch.zeros(
+                B, self.channels, H, W,
+                device=feat_in.device, dtype=feat_in.dtype)
+            self.z_state = torch.zeros(
+                B, self.latent_dim, H, W,
+                device=feat_in.device, dtype=feat_in.dtype)
+
+        if sample_valid is None:
+            sample_valid = feat_in.new_ones(B, dtype=torch.bool)
+        else:
+            if sample_valid.shape != (B,):
+                raise ValueError(
+                    'sample_valid must have one entry per batch sample: '
+                    f'{tuple(sample_valid.shape)} vs {(B,)}')
+            sample_valid = sample_valid.to(
+                device=feat_in.device, dtype=torch.bool)
+
+        # ---- motion-aware alignment of historical state (parent) --------
+        h_aligned = self._deform_align(
+            self.h_state, feat_in,
+            self.align_h_offset_mask, self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                self.z_state, feat_in,
+                self.align_z_offset_mask, self.align_z_deform_conv)
+        else:
+            z_aligned = self.z_state
+        if self.publish_aligned_states:
+            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
+
+        # ---- 1. dense transition -----------------------------------------
+        if self.use_action:
+            x = torch.cat([z_aligned, velocity_map], dim=1)
+        else:
+            x = z_aligned
+        h_t = self.transition(x, h_aligned)
+
+        # ---- 2. dense prior -----------------------------------------------
+        mu_p = self.prior_mu(h_t)
+        logstd_p = self.prior_logstd(h_t)
+
+        # ---- 3. encode observation ----------------------------------------
+        e_t = self.encoder(feat_in)
+
+        # ---- 4. dense posterior -------------------------------------------
+        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
+        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
+
+        # ---- 5. select z_t -------------------------------------------------
+        if use_posterior:
+            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
+        else:
+            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+
+        # ---- 6. dense KL ----------------------------------------------------
+        kl_dense, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+        # Capture the DENSE per-sample view BEFORE the canvas kl_loss call
+        # below overwrites self._last_kl_per_sample.
+        kl_dense_per_sample = self._last_kl_per_sample
+
+        # ==================================================================
+        # canvas branch (additive; consumes e_t.detach() / canvas states
+        # only — encoder gradient from the canvas is structurally zero)
+        # ==================================================================
+        obs_summary = self.canvas_obs_summary(e_t.detach())
+        B_c, C_c, Hc, Wc = obs_summary.shape
+
+        # ---- canvas state init --------------------------------------------
+        if (self.h_c_state is None
+                or tuple(self.h_c_state.shape) != (B_c, C_c, Hc, Wc)
+                or self.h_c_state.device != obs_summary.device
+                or self.h_c_state.dtype != obs_summary.dtype):
+            self.h_c_state = torch.zeros(
+                B_c, C_c, Hc, Wc,
+                device=obs_summary.device, dtype=obs_summary.dtype)
+            self.z_c_state = torch.zeros(
+                B_c, C_c, Hc, Wc,
+                device=obs_summary.device, dtype=obs_summary.dtype)
+
+        # ---- obs-blind state evolution (align offset from canvas only) ----
+        z_c_aligned = self._canvas_align(self.z_c_state)
+        h_c_pre = self.canvas_cell_history(z_c_aligned, self.h_c_state)
+
+        # ---- canvas prior ---------------------------------------------------
+        mu_p_c = self.canvas_prior_mu(h_c_pre)
+        logstd_p_c = self.canvas_prior_logstd(h_c_pre)
+
+        # ---- canvas posterior (assimilation) --------------------------------
+        mu_q_c = self.canvas_posterior_mu(
+            torch.cat([h_c_pre, obs_summary], dim=1))
+        logstd_q_c = self.canvas_posterior_logstd(
+            torch.cat([h_c_pre, obs_summary], dim=1))
+
+        # ---- select z_c (parent sample semantics; sample_valid masks the
+        #      STATE update below, matching the reset_for_samples convention)
+        if use_posterior:
+            z_c_post = (mu_q_c if deterministic
+                        else self.sample(mu_q_c, logstd_q_c))
+        else:
+            z_c_post = (mu_p_c if deterministic
+                        else self.sample(mu_p_c, logstd_p_c))
+
+        # ---- canvas KL: mainline kl_loss reused on the canvas dims ---------
+        kl_canvas, canvas_stats = self.kl_loss(
+            mu_q_c, logstd_q_c, mu_p_c, logstd_p_c)
+        for key, value in canvas_stats.items():
+            stats['stat_canvas_' + key[len('stat_'):]] = value
+
+        # ---- invalid frames: canvas state does not update -------------------
+        valid = sample_valid.view(-1, 1, 1, 1)
+        h_c_post = self.canvas_cell_assim(obs_summary, h_c_pre)
+        h_c_post = torch.where(valid, h_c_post, self.h_c_state)
+        z_c_post = torch.where(valid, z_c_post, self.z_c_state)
+
+        # ---- same-frame canvas-residual prediction (training only) ----------
+        pred_loss = obs_summary.new_zeros(())
+        pred_loss_per_sample = obs_summary.new_zeros(B_c)
+        if self.training and self.pred_weight > 0:
+            # Residual target: the current canvas summary warped by the
+            # model's own canvas alignment (common map cancels). Detached —
+            # the target never back-props into the current frame's
+            # obs_summary/alignment (bufpred target convention). This is
+            # also the reused main-pass tensor for the checkpointed path.
+            obs_summary_aligned = self._canvas_align(obs_summary)
+            residual_target = (obs_summary - obs_summary_aligned).detach()
+            if keep_pred_grad:
+                # Whole frame under no_grad: rebuild the obs-blind
+                # prediction path in-graph from the DETACHED canvas entry
+                # states. Between forward and backward only the state
+                # inputs are retained; align/cell/prior/predictor
+                # activations are recomputed at backward time. (The
+                # predictor BN re-updates its running stats on the
+                # recompute — accepted checkpoint+BN precedent, bufpred.)
+                with torch.enable_grad():
+                    e_c = torch.utils.checkpoint.checkpoint(
+                        self._canvas_prediction_path,
+                        self.h_c_state.detach(), self.z_c_state.detach(),
+                        use_reentrant=False)
+                pred_raw = F.smooth_l1_loss(
+                    e_c, residual_target, reduction='none')
+                pred_raw = pred_raw.flatten(1).mean(dim=1)
+                pred_loss_per_sample = torch.where(
+                    sample_valid, pred_raw, torch.zeros_like(pred_raw))
+                if sample_valid.any():
+                    pred_loss = pred_loss_per_sample[sample_valid].mean()
+            elif torch.is_grad_enabled():
+                # Live-graph frame (current frame / BPTT fold frame): the
+                # same-frame prediction is scored IN-GRAPH. h_c^pre derives
+                # from the detached canvas entry states only, so the
+                # gradient reaches exclusively canvas modules and
+                # stat_pred_loss stays non-zero at the current frame.
+                pred_raw = F.smooth_l1_loss(
+                    self.canvas_predictor(
+                        torch.cat([h_c_pre, mu_p_c], dim=1)),
+                    residual_target, reduction='none')
+                pred_raw = pred_raw.flatten(1).mean(dim=1)
+                pred_loss_per_sample = torch.where(
+                    sample_valid, pred_raw, torch.zeros_like(pred_raw))
+                if sample_valid.any():
+                    pred_loss = pred_loss_per_sample[sample_valid].mean()
+            else:
+                # Graph-less burn-in frame: the predictor still runs (BN
+                # statistics parity with the live frames) but nothing
+                # gradient-bearing is scored — pred_loss stays exactly 0
+                # (bufpred convention for graph-less buffers).
+                with torch.no_grad():
+                    self.canvas_predictor(
+                        torch.cat([h_c_pre, mu_p_c], dim=1))
+
+        stats['stat_pred_loss'] = pred_loss.detach()
+        stats['stat_kl_scaled_mean'] = (
+            (kl_dense + kl_canvas).detach() * self.kl_scale)
+        stats['stat_pred_weighted_mean'] = (
+            pred_loss.detach() * self.pred_weight)
+
+        # ---- write-back: fixed low-pass + bilinear upsample + zero-init gate
+        canvas_writeback = None
+        if sample_valid.any():
+            lowpassed = F.conv2d(
+                z_c_post, self.canvas_lowpass_kernel,
+                padding=self.lowpass_kernel // 2, groups=self.canvas_channels)
+            gated = self.canvas_gate.view(1, -1, 1, 1) * F.interpolate(
+                lowpassed, size=(H, W), mode='bilinear',
+                align_corners=False)
+            if self.channels == self.canvas_channels:
+                canvas_writeback = gated
+            else:
+                # SPEC GAP (flagged to the coordinator, prereg §3.5): the
+                # frozen canvas is 128ch while the dense output is 256ch, so
+                # the literal "out_dense + g*up(lowpass(z_c^post))" cannot
+                # broadcast. No learnable layer is allowed ("可学习仅 g"),
+                # so the gated field is shared across the
+                # out_channels/canvas_channels channel groups (canvas
+                # channel k drives output channels k, k+128, ...). Every
+                # frozen quantity is preserved (128ch canvas, g in R^128
+                # zero-init, fixed low-pass, band-limited field, g=0
+                # identity); swap this shim for the author-intended map
+                # without touching anything else.
+                assert self.channels % self.canvas_channels == 0, (
+                    'canvas write-back needs out_channels divisible by '
+                    'canvas_channels')
+                canvas_writeback = gated.repeat(
+                    1, self.channels // self.canvas_channels, 1, 1)
+
+        # ---- publish canvas ctx (SGCB channel, mirrors _sgcb_aligned) -------
+        if self.publish_canvas_ctx:
+            self._sgcb_canvas = h_c_post.detach()
+
+        # ---- store canvas state (carry semantics = parent detach_state) -----
+        if detach_state:
+            self.h_c_state = h_c_post.detach()
+            self.z_c_state = z_c_post.detach()
+        else:
+            self.h_c_state = h_c_post
+            self.z_c_state = z_c_post
+        # ==================================================================
+
+        # ---- 7. reconstruction (parent, verbatim) ---------------------------
+        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+
+        # ---- 8. output: parent residual + additive canvas write-back --------
+        output = self.output_proj(z_t)
+        output = output + feat_in
+        if canvas_writeback is not None:
+            output = output + canvas_writeback
+
+        # ---- 9. store dense state (parent, verbatim) -------------------------
+        if detach_state:
+            self.h_state = h_t.detach()
+            self.z_state = z_t.detach()
+        else:
+            self.h_state = h_t
+            self.z_state = z_t
+
+        # kl_scale gates BOTH KLs (dense + canvas share the ramp);
+        # the prediction loss is NOT gated — active from step 1.
+        latent_loss = (
+            (kl_dense + kl_canvas) * self.kl_scale
+            + self.pred_weight * pred_loss)
+        self._last_latent_loss_per_sample = (
+            (kl_dense_per_sample + self._last_kl_per_sample) * self.kl_scale
+            + self.pred_weight * pred_loss_per_sample)
+
+        return output, reconstruction, latent_loss, h_t, z_t, stats
+
+
+@FUSION_LAYERS.register_module()
 class DeterministicMotionAlignedLatentFusion(MotionAlignedRSSMFusion):
     """Motion-aligned recurrent fusion with a deterministic latent state.
 
