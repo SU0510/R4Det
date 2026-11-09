@@ -128,3 +128,167 @@ BPTT0 下历史帧 no_grad，N 增大的成本主要是历史帧 forward（无 b
 - DDP 税事实（2026-11-08 实测）：SGCB 头的小算子图使 DDP 每 iter 管理
   开销放大 ~1.5s（单进程 ~2.5s vs 三卡 4.39s）；若未来铺多个三卡实验，
   可先做 find_unused_parameters=False + 全参数保底梯度 的优化再铺。
+
+---
+
+# 历史想法挖掘（2026-11-09，代理全库扫描，经用户圈定收录 A/B/D 组）
+
+> 来源：todo.md 全文 + training_runs_full.md §104–§211 + bottleneck 审计 +
+> prediction_line_idea_bank（≈45 条，执行/淘汰日志为空，冻结于 10-25）+
+> geometry plan / motion proposals / paper reset / SGCB plan / 各 prereg。
+> 已剔除：已执行实验、§1–§3 已录条目、C 组（GP-MSF 电池、track-NMS、
+> 互补读出移植、零训练探针族、补账探针——暂缓）、E 组（C1-D、被剪臂
+> 补训——基本被新结论取代）。单来源条目均已标注。
+
+## 4.1 A 组：主线直接预留臂（与 §209–§211 互证，收录价值最高）
+
+1. **LACA-only / SGCB-only 单变量归因臂 + SGCB v2 纯净版（关蒸馏初始化）**。
+   §207 双开关同开 +2.14/+3.07 不能归因单组件（§209.6 已排除候选 c，a/b
+   待拆）；v2 蒸馏表含 v1 习得信息，论文主表若用需纯净版重训。
+   来源：§207.4/§209.6/§211.3、sgcb_readout_topconf_plan §6。状态：预留臂。
+   触发：v2 run 结算后；§207.5 保护门（Car strict −3.16）解释。
+   风险：单卡 GA6 口径不与三卡横比；Car 回吐未解释前不得投稿。
+2. **bufpred 归因臂：SGCB+LACA 无 predictor 分离臂**。prereg 明文：正/负
+   结果均不能单变量归因；为正需补此臂分离 predictor 贡献。
+   来源：bufpred prereg §2、§210 归因声明。状态：预留臂。
+   触发：§210 ep12 结果后。风险：探针 PRIOR_BELOW_PERSISTENCE 复发即止损。
+3. **DL-0：deterministic latent 同结构对照 + 随机件三臂**。用现成
+   `DeterministicMotionAlignedLatentFusion` 冻结同结构对照（移除
+   prior/std/sampling/KL），后续 {RSSM}×{posterior+noise}×{deterministic}
+   三臂 matched——「为什么用 RSSM 不是 GRU」的论文必答行，草案+启动硬门
+   已写（DRAFT/NOT LAUNCHED）。
+   来源：rssm_paper_research_reset §6、BN-10、todo 论文主线。
+   触发：论文主线第一优先；seed0 健康筛→≥3 seed 配对；通过后才拆
+   sample→mean、KL→0。风险：类移除层改变二次初始化/RNG；禁止单变量归因；
+   deterministic−RSSM ≥ +0.30 ⇒ 停概率包调参。
+4. **读出重设计双案：臂 R（RMS 去耦合残差）+ G3（逐位置门控注入）**。
+   `output=feat+res_scale·(r/rms(r))`、output_proj 保持 Xavier 非零初始化、
+   res_scale≈0.05；G3 为 `feat+g(h,z)·r`。§104.38 head 绑定残差绝对幅度的
+   正面解，设计已冻结从未实现。
+   来源：todo「readout 重设计双臂」、BN-01/EXP-06/07、geometry G3。
+   触发：§104.38 gating「先 readout 后降维」；验收=α 平台+β=1 不崩+
+   specific_frac↑。风险：机制门过≠AP 升；res_scale 被推回大量级=head
+   确需强时序项的负证据；与 SGCB 路线需先做边界声明。
+5. **recon-off 消融（recon_loss_weight=0 单变量全 val AP）**。recon 占总
+   loss ≈0.18% 但「数值可忽略≠无贡献」未证；decoder 是否是 z 的观测锚
+   从未被消融，最便宜的决定性实验之一。
+   来源：BN-11、todo §105-①、§104.40。触发：GPU4 空隙 12e 单卡；
+   机制门=specific_frac/shuffle_z 敏感度。风险：若无差 ⇒ 候选裁支但
+   「删支路属未证机制变更」（§25 KL0 三 seed −1.05 先例）。
+6. **align_z 通道混合不变检验（reduced-rank/CCA 探针）**。§107.4 遗留
+   疑点：z_aligned 对 mu_q 逐通道 cal_r2 仅 0.099 vs 未对齐 z 0.557；
+   逐元素 R² 系统性低估混合通道，需秩缩减回归/CCA/线性 readout 定裁。
+   §107 机制拼图最后一块。
+   来源：todo §107.4、BN-16 V-1。状态：探针级，零训练，独立可做。
+   风险：只能记疑点，不得写成「对齐毁掉信息」；口径假象则关闭。
+7. **ObjectBEV 三根因证伪 + ep12 normal/clear/shuffle 三 mode 完整 val
+   对照**。三假设各配最小证伪：①writer residual 梯度会计（分组 grad
+   norm）②KL 尺度/方向项占比 ③query 生命周期/匹配致历史语义不稳。
+   来源：§206.7/§206.8（§206.9 只做了 prior-anchor 梯度隔离一小步）。
+   触发：「不直接续训 ep13–16」的门。风险：修复短跑失败即关闭该实现
+   而非续 ep16；ep12 窗口 n=0 非正式。
+
+## 4.2 B 组：WM/预测线条件臂（启动门多被负结果挡住，记「挂起」勿当「待办」）
+
+8. **WM-3 prior-only 多步 rollout（h=1/2/3）**。从 mu_p 连续生成多步，
+   报逐 horizon R²/win、塌缩率与 AP 保护门。来源：idea bank §15.2、
+   todo L2115。**挂起**：启动门（单步过 persistence）已被 §191/§209
+   inline 探针负结果挡住；单步未过时不许靠降 pred loss/加权重救。
+9. **WM-4 prior 实际消费者（缺失观测/遮挡/延迟/未来帧/候选运动场景）**。
+   定义至少一个真实使用场景做任务级验收；普通全观测 AP 只作保护门。
+   来源：idea bank §15.2、todo L2116。**挂起**：依赖 WM-1/2 有正信号
+   （当前无）；禁止把 PPR readout 的 AP/same-frame R² 当预测能力。
+10. **WM-5 Dreamer-faithful carrier bundle**（categorical+unimix+action+
+    8-16 帧窗口+full BPTT 完整语义包一次测试，不拆孤立超参网格）。
+    来源：idea bank §15.2、todo L2117。**高成本条件挂起**：仅 WM-2/WM-3
+    有 PASS/PARTIAL⁺ 才启动；categorical/unimix 后置（仅低维 z 多峰
+    表达不足时引入）；登记为负结果的风险。
+14. **预测目标变体族：T-2 下帧前景 mask 预测 / T-3 未来框辅助检测 /
+    T-4 CPC 对比 / T-6 多步 overshoot**。mask 目标免疫「回归到均值」
+    （82% 公共模态）；T-3 让 prior-rolled 特征直接过检测头对 t+1 GT 算
+    检测损失（最强任务对齐）；T-4 InfoNCE 判别式抗多解。
+    来源：idea bank §4、prediction_line_plan M9/M15。状态：未执行
+    （bank 日志为空）。注意：bank 冻结于 10-25，早于 §209；T 类被
+    「prior=当前帧再编码器」证据削弱但未逐条证伪；T-3 显存 +~15%、
+    辅助梯度压垮主损失；禁止只换单步绝对 future 目标（§15.4）。
+15. **压力变体族：P-1 连续段丢弃 / P-2 空间 patch 丢 / P-4 反课程 /
+    P-5 软丢弃**。段丢弃 forcing h≥2 rollout 逼真多步动力学；patch 遮挡
+    =空间预测；p 0.5→0.15 反课程。已执行的只有逐帧 Bernoulli drop
+    （§160 FAIL），该族整体降权。来源：idea bank §3。
+    触发：two_step 轴显著大于 next_frame 轴为 P-1 验证。
+    风险：P-2/P-3 需上游分模态 BEV，实现重。
+16. **prior 结构/优化族：X-1 prior 组独立 lr（config-only）/ X-2 检测
+    梯度隔离 / S-1 冻结-蒸馏两阶段 / S-3 预测门控混合 / S-7 EMA 靶后验**。
+    paramwise_cfg 对 prior/transition/predictor 加 3×/0.3× lr；stop-grad
+    检测损失回答「检测梯度对 prior 是老师还是噪声」；S-1 与本文 §1
+    两阶段想法同族（合并看待，S-1 是对 prior 侧的版本）。
+    来源：idea bank §5/§6（X-2=主队列 M14）。触发：X-1 零成本 config；
+    S-1 kill=BN 漂移毁 AP；S-3 kill=g 全饱和。
+    风险：§208.8 教训——跨 BPTT 移植辅助支路必先验梯度活跃性。
+17. **时序信用分配阶梯：BPTT2/3 → 流式 TBPTT（状态跨 step 携带）→
+    4 帧全监督（+EXP-68）**。BPTT 曲线只有 0/1 两点，2 是未测第三点
+    （预期负但消融表需要）；真流式 TBPTT 与 4 帧全监督从未立项；
+    EXP-68=h 状态跨 iteration 携带的最小安全子集。
+    来源：todo §104.32、BN-14 EXP-52/68、idea bank S-10。
+    触发：仅当 SGCB 阶段 1 显示「信息在但梯度到不了」时启用。
+    风险：BPTT1 已负（§151）；改时序语义须 100-iter 冒烟+val reset
+    口径两写；显存爆。
+
+## 4.3 D 组：结构/数据/协议级（大工程，条件触发）
+
+12. **G2 速度辅助头 + 运动补偿精修（+G5 时序特征给尺寸头）**。头加 2 维
+    (vx,vy)，GT 用序列相邻帧同目标位移（免费监督）；推理时 −v·Δt 补偿或
+    作回归输入。G5：尺寸 embedding 里采 h_t 特征。「时序信息有用」最硬的
+    可检验形式；G1 已被 SGCB 路线实质实现（勿重复）。
+    来源：geometry plan §1 G 簇。风险：TJ4D 无 ego pose，须审核误配率；
+    对象未来监督须可靠对应。
+18. **输入/模态鲁棒族：EXP-57 radar 点丢弃 p=0.2 / EXP-58 相机历史帧丢
+    p=0.25 / EXP-59 非对称模态窗口 / EXP-60 BEV 通道 dropout / D-1
+    stride 1/2 混采**。输入级 drop 与 drop-pred 正交，打低雷达支持
+    strata；模态冗余从未测（相机历史只取 1/3 省 ~40% 前向）；通道
+    dropout 对症 85.6% 公共模。来源：BN-14 §12.8.5、idea bank §7。
+    触发：EXP-66 载体×stride-2 交叉臂为「最激进载体」，双正才启动。
+    风险：改数据层须防与 §107 探针口径冲突。
+20. **EMA hook（EXP-43/H1）+ BN-recal 收尾（BN-13 C-1）**。训练内 EMA
+    （0.999）治逐轮 ±1-2 波动，与事后 SWA 不同相问题免疫；SWA 裸平均
+    已负（§161），SWA×BN-recal 组合未跑。
+    来源：BN-13、geometry H1。触发：并入下一个全新 run 挂 hook。
+    风险：EMA 预期不涨 AP 只降方差；跨 epoch 相位问题（§157 峰值搬家）。
+22. **corrected 家族结构复测：EXP-51 hidden_dim 128→64（+EXP-70
+    Truck×3 anchor 复测）**。legacy 硬规律「N3 配 hdim64」从未在新代码
+    验证，而 corrected 基线恰是 N3+hdim128——若迁移成立主线基线本身
+    还有 ~1 点空间。来源：BN-14 §12.8.3。
+    触发：24e 单变量；与 §151「Truck 对结构改动最敏感 +5.05」呼应。
+    风险：单点超参卡须单独预注册；每周同类 ≤1 张。
+23. **工程提速族：workers 2→4 / evaluation.interval 1→2 / burn-in 帧跳
+    decoder/output_proj/KL（2.4%）/ 同样本 4→1 backbone 合并（3-8%）/
+    7 帧 clip 复用（2.29× 上限）**。全部已核账未执行；burn-in 跳过
+    零风险；backbone 合并是「唯一未否掉的结构性收益」。
+    来源：todo 训练效率 1/2/3、BN-14 T-1/T-2/T-3。
+    风险：合并/复用改 BN 数值须逐位或 AP 等价验收；7 帧 clip 属协议变更。
+24. **全文近邻与独立确认协议（五篇近邻全文 + scene-disjoint dev/confirm
+    划分 + VoD 第二数据集）**。CRT-Fusion/RCBEVDet++/CVFusion/
+    Sparse4D-Radar/SGDet3D++ 仅摘要级核验；同一 val 上百次自适应选择
+    有选择偏差，需冻结设计后整段 scene 隔离确认集。
+    来源：paper_reset §3/§4/§8、todo。触发：DL-0 之前/并行。
+    风险：「待验证假设，不是已证明的新颖性」；历史帧不得跨分区。
+25. **条件立项：对象几何 belief（reset §7 证据契约）**。先在 train 内
+    scene-disjoint 分层量化 raw/final coverage 与 z/h/yaw 残差；概率
+    必要性=控制常量方差/温度校准/fixed-noise 后 held-out 仍降 NLL；
+    最小实现=对象级 state/update/consumer。
+    来源：paper_reset §7、todo。触发：仅当 DL-0/独立任务 probe 显示
+    概率条件增益。风险：机制与 AP 双门不过不叠新模块；
+    不重复失败 ridge carrier（§200）。
+26. **结构方向 3/6/7 + 方向 5 对象中心 RSSM（完整版）**。方向3 联合
+    depth-height/局部 sparse 3D 表示；方向6 雷达点-局部区域层级编码
+    重写早期聚合；方向7 对象/几何蒸馏（需强 teacher，条件后置）；
+    方向5 对象 birth/关联/局部 posterior/直接读出（有工程验证但被
+    §203 B2 安全门阻断/§206 无对照）。来源：todo 结构级候选池、
+    rssm_architecture_options_20261013（老文档，注意时效）。
+    风险：不一次堆七项；方向 7 严禁 val/test 泄漏；无 ego pose 假定。
+27. **运动注入方案二/三/四：光流引导可学习运动场 / 双尺度对齐残差
+    信号 / 多帧 BEV 差分+方向分解**。三套完整设计（架构改动+检查清单）
+    已写；只有方案一（Doppler action）被执行且判负（§176/§178）。
+    来源：motion_injection_proposals_20261028。风险：训练初期 feat
+    差分无意义（encoder 未收敛）；方案四与 §70.6 已否的差分重建前提
+    有类比风险，注意。
