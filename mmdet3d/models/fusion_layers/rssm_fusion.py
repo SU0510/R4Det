@@ -1671,10 +1671,15 @@ class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
             pred_loss.detach() * self.pred_weight)
 
         # ---- write-back: fixed low-pass + bilinear upsample + zero-init gate
+        # Source = h_c^post (M3's explicit consumer statement: "供写回和
+        # SGCB 上下文消费"). z_c^post keeps the KL branch only. This also
+        # gives cell_assim its sole in-graph gradient consumer (BPTT0:
+        # state carry and ctx publish are detached), so every canvas param
+        # trains and find_unused_parameters=False stays viable.
         canvas_writeback = None
         if sample_valid.any():
             lowpassed = F.conv2d(
-                z_c_post, self.canvas_lowpass_kernel,
+                h_c_post, self.canvas_lowpass_kernel,
                 padding=self.lowpass_kernel // 2, groups=self.canvas_channels)
             gated = self.canvas_gate.view(1, -1, 1, 1) * F.interpolate(
                 lowpassed, size=(H, W), mode='bilinear',
@@ -1682,17 +1687,16 @@ class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
             if self.channels == self.canvas_channels:
                 canvas_writeback = gated
             else:
-                # SPEC GAP (flagged to the coordinator, prereg §3.5): the
-                # frozen canvas is 128ch while the dense output is 256ch, so
-                # the literal "out_dense + g*up(lowpass(z_c^post))" cannot
-                # broadcast. No learnable layer is allowed ("可学习仅 g"),
-                # so the gated field is shared across the
+                # SPEC GAP (ruled by the coordinator, prereg addendum 1):
+                # the frozen canvas is 128ch while the dense output is
+                # 256ch, so the gated field cannot broadcast literally.
+                # No learnable layer is allowed ("可学习仅 g"), so the
+                # gated field is shared across the
                 # out_channels/canvas_channels channel groups (canvas
                 # channel k drives output channels k, k+128, ...). Every
                 # frozen quantity is preserved (128ch canvas, g in R^128
                 # zero-init, fixed low-pass, band-limited field, g=0
-                # identity); swap this shim for the author-intended map
-                # without touching anything else.
+                # identity).
                 assert self.channels % self.canvas_channels == 0, (
                     'canvas write-back needs out_channels divisible by '
                     'canvas_channels')

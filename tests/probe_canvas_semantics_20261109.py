@@ -265,7 +265,10 @@ def test_gradient_scope():
     # detection loss is linear in the fused output and its d/dg = field is
     # live from step 1. Fill g with a nonzero value to expose the exact
     # same computational paths (g -> mul -> up_bilinear <- conv(lowpass) <-
-    # z_c^post <- posterior <- obs_summary) for the gradient-scope check.
+    # h_c^post <- cell_assim <- [obs_summary, h_c^pre]) for the
+    # gradient-scope check. Addendum 1: the write-back source is h_c^post
+    # (M3 consumer statement); z_c^post keeps the KL branch only, so its
+    # gradient is exactly 0 under kl_scale=0.
     with torch.no_grad():
         m.canvas_gate.fill_(0.5)
     valid = torch.ones(B, dtype=torch.bool)
@@ -274,6 +277,9 @@ def test_gradient_scope():
     z_cap = {}
     handle = m.canvas_posterior_mu.register_forward_hook(
         lambda _m, _i, out: z_cap.update(z=out))
+    h_cap = {}
+    handle_h = m.canvas_cell_assim.register_forward_hook(
+        lambda _m, _i, out: h_cap.update(h=out))
     try:
         with torch.no_grad():
             m.reset_state()
@@ -283,9 +289,11 @@ def test_gradient_scope():
         out_cur = m(f2, detach_state=True, sample_valid=valid)
     finally:
         handle.remove()
-    # mu_q_c is an intermediate (non-leaf) tensor: retain its grad so the
-    # z_c^post check below can read it after the backward pass.
+        handle_h.remove()
+    # mu_q_c / h_c^post are intermediates (non-leaf): retain their grads so
+    # the scope checks below can read them after the backward pass.
     z_cap['z'].retain_grad()
+    h_cap['h'].retain_grad()
     latent_kpg = out_kpg[2]
     latent_cur, output_cur = out_cur[2], out_cur[0]
     assert latent_kpg.requires_grad, (
@@ -293,9 +301,9 @@ def test_gradient_scope():
     assert z_cap['z'].requires_grad
 
     # Faithful in-graph recomputation of the write-back term (same live g,
-    # z_c^post, fixed kernel and bilinear as the module's own step 8).
+    # h_c^post, fixed kernel and bilinear as the module's own step 8).
     wb = m.canvas_gate.view(1, -1, 1, 1) * F.interpolate(
-        F.conv2d(z_cap['z'], m.canvas_lowpass_kernel,
+        F.conv2d(h_cap['h'], m.canvas_lowpass_kernel,
                  padding=m.lowpass_kernel // 2, groups=CANVAS_CH),
         size=(H, W), mode='bilinear', align_corners=False)
     (latent_cur + latent_kpg + wb.abs().mean()).backward()
@@ -306,7 +314,7 @@ def test_gradient_scope():
 
     scope = {
         'g': gsum(m.canvas_gate),
-        'z_c_post': z_cap['z'].grad.abs().sum().item(),
+        'h_c_post': h_cap['h'].grad.abs().sum().item(),
         'posterior_mu': gsum(m.canvas_posterior_mu.weight),
         'prior_mu': gsum(m.canvas_prior_mu.weight),
         'cell_history': gsum(m.canvas_cell_history.update_conv.weight),
@@ -320,25 +328,29 @@ def test_gradient_scope():
     }
     for k, v in scope.items():
         print(f'T4 grad[{k}] = {v:.4e}')
-    for k in ('g', 'z_c_post', 'posterior_mu', 'prior_mu', 'cell_history',
+    for k in ('g', 'h_c_post', 'prior_mu', 'cell_history',
               'align_offset', 'align_deform', 'obs_summary', 'predictor'):
         assert scope[k] > 0, f'{k} lost gradient'
     assert scope['encoder'] == 0.0, 'encoder received canvas-side gradient'
-    # Structural facts under this frozen design (documented, not bugs):
-    # - canvas_cell_assim: h_c^post feeds only the detached state carry and
-    #   the detached ctx publish -> the cell never enters the backward
-    #   graph within a frame under BPTT0 (grad is None; flagged to the
-    #   coordinator as the find_unused_parameters=False risk).
-    # - canvas_posterior_logstd: only the KL head touches logstd and
-    #   kl_scale=0 here (in-graph, gradient exactly 0); in the real run
-    #   (kl_scale ramp -> 1) it trains.
+    # Structural facts under this frozen design (addendum 1, documented):
+    # - write-back source = h_c^post (M3 consumer statement), so
+    #   canvas_cell_assim HAS an in-frame consumer and must train;
+    # - z_c^post / canvas posterior heads keep the KL branch only -> the
+    #   whole posterior path is exactly 0 under kl_scale=0 (in the real
+    #   run the kl ramp trains it) — this is the addendum-1 consequence,
+    #   not a bug;
+    # - canvas_posterior_logstd: same KL-only isolation.
     assim_w = m.canvas_cell_assim.update_conv.weight
-    assert assim_w.grad is None or \
-        float(assim_w.grad.abs().sum()) == 0.0, (
-        'cell_assim unexpectedly received in-frame gradient')
+    assert assim_w.grad is not None and \
+        float(assim_w.grad.abs().sum()) > 0.0, (
+        'cell_assim lost its in-frame gradient (write-back source broken)')
+    assert z_cap['z'].grad is None or \
+        float(z_cap['z'].grad.abs().sum()) == 0.0, (
+        'z_c^post received non-KL gradient under kl_scale=0')
+    assert gsum(m.canvas_posterior_mu.weight) == 0.0
     assert gsum(m.canvas_posterior_logstd.weight) == 0.0
-    print('T4 structural zeros under kl_scale=0: cell_assim grad '
-          f'absent/zero, posterior_logstd=0 (kl_scale=0 isolation)')
+    print('T4 structural facts under kl_scale=0: cell_assim live via '
+          'write-back (addendum 1), posterior path KL-isolated to 0')
 
 
 # ---------------------------------------------------------------------------
