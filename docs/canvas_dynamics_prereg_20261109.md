@@ -118,3 +118,29 @@ ctx h/z、主线 KL）一位不动；画布并行其上。
 - [ ] 契约检查：CanvasDynamicsRSSMFusion / canvas 128@108×124 / free_nats
       1.0 / pred_weight 1.0 / publish canvas_ctx / SGCBAnchor3DHead(v1) /
       N3 BPTT0 / 18e / bs2×GA2 / interval=2 / 无 beta_dyn。
+
+---
+
+## 8. 启动前修订 1（2026-11-09 实现验收裁决，不改动任何验收门）
+
+实现代理交付后主线程裁决三事（CPU 8/8 复验通过后冻结）：
+
+1. **写回源改为 `h_c^post`**（§3.5 修正）：M4 公式字面的 `z_canvas` 与
+   M3 的消费者声明（"供**写回**和 SGCB 上下文消费"）矛盾，按 M3 取
+   h^post。依据：(a) 否则 BPTT0 下 `cell_assim` 无任何图内消费者、
+   **永久冻结在随机初始化**，ctx 注入退化为随机投影，M5 目的落空；
+   (b) 全部画布参数获得图内梯度，`find_unused_parameters=False` 恢复
+   可行（冒烟最终确认）；(c) 冻结量不变（g∈R^128 零初始化恒等、固定核、
+   band-limited）。`z_c^post` 保留 KL 支路——T4 在 kl_scale=0 隔离下
+   posterior 路径梯度恰为 0 是本裁决的预期后果，真实 run 由 kl ramp
+   训练。通道映射沿用实现的通道组共享 shim（k → k, k+128，零新增参数）。
+2. **当前帧图内评分接受**（§3.4 澄清）：keep_pred_grad 帧 checkpoint
+   评分 + 当前帧 in-graph 评分 + 无图 burn-in 帧评分恒 0。BPTT0 丢弃
+   burn-in 帧损失、冒烟门要求 stat_pred_loss 非零、门 2/6 要求活性，
+   三者共同推出当前帧必须图内评分——与 M3 同帧语义一致，非偏离。
+3. **T4 结构断言更新**：cell_assim 必须有梯度（>0）；posterior 路径在
+   kl_scale=0 隔离下 ==0（记录性）。
+
+另记：worktree 在实现中途出现外部分支操作（`codex/cbm-20261109` 自
+4436b85 分出，reflog 可查），主线程已核实两分支现同指 c251b51、无改写
+无删除，canvas 提交完整落在两分支上；发射前保持同步。
