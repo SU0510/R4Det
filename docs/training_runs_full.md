@@ -35345,7 +35345,7 @@ KL 配方失败更重（ep8 −7.4 vs 主线）；② predictor 三次实验的�
 因果泄漏/公共模态）至此各有独立实验证据；③ 修复 = 跨帧残差目标 + keep_pred_grad
 局部梯度（§210 预注册）。
 
-## 210. laca_sgcb_bufpred：SGCB + LACA + BufferedPredictiveRSSMFusion（v2 跨帧残差 predictor）18e 预注册（2026-11-08，GPU 5/6/7，RUNNING 13:13 启动，OOM 抢救链见 §210.1）
+## 210. laca_sgcb_bufpred：SGCB + LACA + BufferedPredictiveRSSMFusion（v2 跨帧残差 predictor）18e 预注册（2026-11-08，GPU 5/6/7；13:13 启动，**2026-11-09 13:58 用户主导提前终止于 ep11，见 §210.2**）
 
 **前置事实（本日盘点）**：§207 SGCB 单卡 run 已延至 ep16+（ep17 [2850/5706]
 处进程被外部带走死亡，无 OOM/NaN/系统 OOM 记录，KEEP_TRAINING_TO_EP18 在
@@ -35464,6 +35464,46 @@ running-stats 更新；② `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`；
 / kl_scaled 0（ramp 从 0 起步符合调度）；grad_norm 19.45、loss 4.52 全
 finite；allocated 22420 MiB，nvidia-smi 23990/24564（余量偏薄，分配器
 双修复生效中，看守持续盯致命签名）。eta ~1d21h（warmup 期数值，待稳）。
+
+### 210.2 用户主导提前终止（2026-11-09 13:58 UTC，ep11[300/1902] 处 kill，非门触发）
+
+**决策**：用户指令「停掉吧」。判据为**指定对照**（prereg §2 H2：SGCB 单卡
+观测 run）口径下的差距——ep9 44.32 vs 47.52@ep9（−3.2）、窗口口径 best
+saved 42.77 vs 46.3990（−3.6），且 lr 已入 cosine 后段（8.3e-5）、曲线形状
+不支持在剩余 8e 内追平 → predictor 在三卡形态下未在 SGCB 之上兑现 AP
+（与 inline_pred −1.3 同向，prediction 线 AP 不兑现第三次）。注意：对主线
+同期并未落后（ep9 +0.45 / ep10 −0.11，最深 ep8 −2.37 已收复）；§207 的
++2.14/+3.07 在此口径下未能复现。差距归因按 prereg §2 为 predictor 效应 +
+单卡→三卡协议效应两份，本 run 内不可解。
+
+**prereg 门结算（终止时点）**：门 1（KL 稳态形态）未到判点（kl_raw
+0.20-0.23、clamped 99.7%、std 不饱和，ramp ep8 走完后未见塌缩）；**门 2
+PASS**（ep2 vs ep4 predictor 权重 max|Δ|=0.1237，共享路径 prior_mu 0.0989 /
+transition 0.0689 同动）；**门 3（§107 探针，主判）未跑**——ep8.pth 在盘、
+探针未执行，机制判决悬置；门 4（ep12 ≥43.53）未到正式判点，但 ep9 44.32
+已越阈值；门 5 pred_loss 0.118→0.052 平台（残差目标，形态正常）。
+
+**逐 epoch 曲线**（Overall_3D_moderate）：ep1 26.9046 / ep2 34.4583 /
+ep3 36.8999 / ep4 37.9369 / **ep5 43.6541** / ep6 40.9919 / ep7 40.0381 /
+ep8 41.0837 / **ep9 44.3218（全轮峰值，权重未落盘，interval=2 奇数坑，
+Run 10 ep11 同款损失）** / ep10 42.7744（=best saved）。best saved
+ep10 42.7744。逐类收复形态：ep8 Ped loose 15.9→26.3、Cyc loose 51.0→52.9
+（ep6-7 弱类黄旗随 KL ramp 完成自愈，与主线/ balancev1 同形）。
+
+**运行健康（终止时点）**：零 OOM/NaN/Traceback；memory 22535 稳定；
+4.33-4.41 s/iter；grad_norm 15.7-17.5。与 inline_pred 对照的唯一变量
+（SGCB 加入）未复现其深 V。
+
+**终止执行**：先杀看守（98207，防 resume 拉起）再杀训练组（pkill 命中
+launcher+3 rank；首次 pkill 模式匹配到执行 shell 自身致输出中断，GPU 已
+正确清空，补杀看守完成）。GPU 5/6/7 释放（7 MiB）；GPU4 的 SGCB v2 run
+（§211）未受影响。work_dir 保留 epoch_2/4/6/8/10.pth + latest（epoch_10）。
+
+**归因边界（如实）**：提前终止属用户主导的协议修订，不冒充门触发；探针
+未跑，本 run 对「v2 predictor 机制是否活」**无可判结论**——若后续需要该
+判决，可用 epoch_8.pth 补跑 §107 冻结探针（零训练，单卡即可）。AP 侧结论
+仅到「三卡形态下 predictor 未兑现 SGCB 之上的增量」，协议效应未分离
+（prereg 预留的无 predictor 分离臂，IDEA §4.1 #2，随本终止一并挂起）。
 
 ## 211. SGCB v2（解耦残差 + decoded footprint + 蒸馏初始化）18e 正式训练启动（2026-11-08，GPU4 单卡，RUNNING）
 
