@@ -59,6 +59,8 @@ from torch.utils import checkpoint as cp
 from mmdet3d.models.builder import HEADS
 from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
 
+from me_rssm.cbm.cbm_memory import CandidateBeliefMemory
+
 LOGVAR_MIN, LOGVAR_MAX = -6.0, 4.0
 
 # 9 BEV keypoints in the box frame, as multipliers of the half extents:
@@ -102,6 +104,12 @@ class SGCBRefiner(nn.Module):
             the key absent the canvas columns of the trunk input are zero,
             so they contribute exactly zero regardless of the learned
             weights (prereg M5: key absent -> bit-identical behaviour).
+        cbm_ctx_channels (int): Width of the optional CBM context columns
+            (the CandidateBeliefMemory card projection, me_rssm/cbm).
+            0 (default) keeps the trunk input exactly the pre-CBM v1
+            layout; with no CBM payload the cbm columns of the trunk input
+            are zero, so they contribute exactly zero regardless of the
+            learned weights (identity clause, same as canvas above).
     """
 
     def __init__(self,
@@ -115,7 +123,8 @@ class SGCBRefiner(nn.Module):
                  detach_ctx=True,
                  min_refined_size=0.1,
                  sample_chunk_anchors=8192,
-                 canvas_ctx_channels=0):
+                 canvas_ctx_channels=0,
+                 cbm_ctx_channels=0):
         super().__init__()
         self.in_channels_level = in_channels_level
         self.ctx_channels = ctx_channels
@@ -128,11 +137,12 @@ class SGCBRefiner(nn.Module):
         self.min_refined_size = float(min_refined_size)
         self.sample_chunk_anchors = int(sample_chunk_anchors)
         self.canvas_ctx_channels = int(canvas_ctx_channels)
+        self.cbm_ctx_channels = int(cbm_ctx_channels)
 
         # level_feat + h + z + radar occupancy scalar (+ optional canvas
-        # context), per anchor
+        # context + optional CBM card projection), per anchor
         in_dim = (in_channels_level + 2 * ctx_channels + 1
-                  + self.canvas_ctx_channels)
+                  + self.canvas_ctx_channels + self.cbm_ctx_channels)
         self.trunk = nn.Sequential(
             nn.Linear(in_dim, hidden_dims),
             nn.GELU(),
@@ -227,7 +237,8 @@ class SGCBRefiner(nn.Module):
     # per-anchor chunk: no-grad sampling -> checkpointed MLP
     # ------------------------------------------------------------------
     def _anchor_chunk(self, level_feat, h, z, radar_occ, canvas, pos,
-                      offsets_norm, mode_ids, start=0, end=None):
+                      offsets_norm, mode_ids, cbm=None, cbm_proj=None,
+                      start=0, end=None):
         """One chunk of the per-anchor pipeline.
 
         Sampling runs under ``torch.no_grad()`` (pure feature readout); the
@@ -241,6 +252,16 @@ class SGCBRefiner(nn.Module):
         ``canvas_ctx_channels == 0``) keeps the trunk input exactly the
         pre-canvas v1 layout — with the channels configured but the key
         absent the canvas columns are zero, contributing exactly zero.
+
+        ``cbm`` is the optional sparse CBM consumption payload
+        ``(flat_idx, cards)`` from ``CandidateBeliefMemory.step_and_gather``
+        (flat anchor indices into ``B*N`` and detached card rows); the
+        chunk scatters the cards of its anchor range into a dense (B, chunk,
+        card_dim) block and projects them through ``cbm_proj`` (the
+        memory's trainable ``ctx_proj``, zero-initialised). The projection
+        and its cat run OUTSIDE the no_grad block: they are the only
+        gradient-carrying stage of the CBM path. ``None`` (or
+        ``cbm_ctx_channels == 0``) keeps the cbm columns exactly zero.
         """
         B = level_feat.size(0)
         with torch.no_grad():
@@ -280,6 +301,30 @@ class SGCBRefiner(nn.Module):
                         feat_level.size(0), feat_level.size(1),
                         self.canvas_ctx_channels))
             x = torch.cat(ctx_feats, dim=-1)
+        # CBM card columns (me_rssm/cbm): scatter this chunk's matched
+        # cards, project through the memory's trainable ctx_proj. The
+        # projection runs outside the no_grad block above so its graph
+        # survives; its input is a detached card buffer. With no payload
+        # the columns are exactly zero (identity clause, mirrors canvas).
+        if self.cbm_ctx_channels > 0:
+            N = pos.size(1)
+            if cbm is not None and cbm_proj is not None:
+                flat_idx, cards = cbm
+                # NOTE: the scatter runs OUTSIDE no_grad on purpose -- the
+                # value copy must carry the autograd edge from the cards
+                # (whose emb columns come from the trainable emb_proj) into
+                # rows; a no_grad scatter would sever the emb_proj chain
+                # entirely. The index tensors are plain longs (no graph).
+                b_ids = torch.div(flat_idx, N, rounding_mode='floor')
+                a_ids = flat_idx - b_ids * N
+                m = (a_ids >= start) & (a_ids < end)
+                rows = cards.new_zeros(B, end - start, cards.size(-1))
+                rows[b_ids[m], a_ids[m] - start] = cards[m]
+                proj = cbm_proj(rows)                  # (B, c, cbm channels)
+            else:
+                proj = level_feat.new_zeros(B, end - start,
+                                            self.cbm_ctx_channels)
+            x = torch.cat([x, proj], dim=-1)
         hidden = self.trunk(x)                             # (B, c, hidden)
         bounds = hidden.new_tensor([
             self.max_delta_trans, self.max_delta_trans, self.max_delta_trans,
@@ -294,7 +339,7 @@ class SGCBRefiner(nn.Module):
     # ------------------------------------------------------------------
     # forward
     # ------------------------------------------------------------------
-    def forward(self, head, level_feat, level_index, bbox_pred):
+    def forward(self, head, level_feat, level_index, bbox_pred, cbm=None):
         """Refine one level's ``bbox_pred`` anchor-by-anchor.
 
         Args:
@@ -305,6 +350,10 @@ class SGCBRefiner(nn.Module):
             level_index (int): Feature level index.
             bbox_pred (torch.Tensor): ``(B, num_anchors*7, H, W)`` parent
                 regression output in code space.
+            cbm (tuple | None): Optional sparse CBM consumption payload
+                ``(flat_idx, cards)`` computed by the head BEFORE this
+                call (me_rssm/cbm); ``None`` keeps the cbm trunk columns
+                exactly zero (identity clause).
 
         Returns:
             torch.Tensor: Refined ``bbox_pred``, same shape/layout.
@@ -356,11 +405,20 @@ class SGCBRefiner(nn.Module):
         # Per-anchor context -> delta/logvar/gate, chunked. Training wraps
         # each chunk in a non-reentrant checkpoint so only the chunk outputs
         # stay alive (the sampling is recomputed in backward).
+        cbm_proj = None
+        if self.cbm_ctx_channels > 0 and cbm is not None:
+            memory = getattr(head, 'cbm_memory', None)
+            if memory is None:
+                raise RuntimeError(
+                    'cbm payload provided but the owning head has no '
+                    'cbm_memory; the head must be built with cbm=dict(...)')
+            cbm_proj = memory.project_ctx
         deltas, logvars, gates = [], [], []
         chunk = max(1, self.sample_chunk_anchors)
         for start in range(0, n_loc, chunk):
             end = min(start + chunk, n_loc)
-            work = partial(self._anchor_chunk, start=start, end=end)
+            work = partial(self._anchor_chunk, cbm=cbm, cbm_proj=cbm_proj,
+                           start=start, end=end)
             if self.training and torch.is_grad_enabled():
                 d, lv, g = cp.checkpoint(
                     work, level_feat, h, z, radar_occ, canvas, pos,
@@ -410,9 +468,18 @@ class SGCBAnchor3DHead(Anchor3DHead):
             (``canvas_ctx`` published by CanvasDynamicsRSSMFusion).
             Default 0 keeps the v1 trunk input layout exactly; the trunk
             widens only when this is > 0 (prereg M5: 769 -> 897 with 128).
+        cbm (dict | None): Optional CandidateBeliefMemory settings
+            (me_rssm/cbm). ``None`` (default and the behaviour of every
+            existing config) keeps the head exactly the pre-CBM SGCB-v1
+            head; with a dict the head owns a memory, runs one memory
+            update per head forward on the decoded candidates, and injects
+            the projected belief cards into the refiner trunk. The CBM
+            projections are zero-initialised, so a CBM-enabled head is
+            bit-identical to the v1 head at init.
     """
 
-    def __init__(self, sgcb=None, canvas_ctx_channels=0, *args, **kwargs):
+    def __init__(self, sgcb=None, canvas_ctx_channels=0, cbm=None,
+                 *args, **kwargs):
         super().__init__(*args, **kwargs)
         sgcb = dict(sgcb or {})
         if sgcb.get('keypoints', 'center_4corners_4mids') != \
@@ -423,6 +490,33 @@ class SGCBAnchor3DHead(Anchor3DHead):
         self.use_sgcb = True
         self.sgcb_cfg = sgcb
         self.canvas_ctx_channels = int(canvas_ctx_channels)
+        # ---- CandidateBeliefMemory integration (me_rssm/cbm) ----------
+        self.use_cbm = cbm is not None
+        self._cbm_active = self.use_cbm
+        self._cbm_sparse = None
+        if self.use_cbm:
+            cbm_cfg = dict(cbm)
+            self.cbm_memory = CandidateBeliefMemory(
+                k_slots=cbm_cfg.get('k_slots', 256),
+                ctx_channels=sgcb.get('ctx_channels', 256),
+                emb_dim=cbm_cfg.get('emb_dim', 128),
+                score_tau=cbm_cfg.get('score_tau', 0.3),
+                match_dist=cbm_cfg.get('match_dist', 1.5),
+                sigma_obs=cbm_cfg.get('sigma_obs', 0.3),
+                pc_range=self.anchor_generator.ranges[0])
+            # History-frame probe schedule (see R4Det
+            # _cbm_observe_history_frame): 'last' = only frame N-2 (frozen
+            # v1 default; memory lifetime = one predict->correct step into
+            # the scoring frame), 'all' = every history frame.
+            self.cbm_probe_frames = str(cbm_cfg.get('probe_frames', 'last'))
+            if self.cbm_probe_frames not in ('last', 'all'):
+                raise ValueError(
+                    "cbm.probe_frames must be 'last' or 'all', got "
+                    f"{self.cbm_probe_frames!r}")
+            cbm_ctx_channels = self.cbm_memory.emb_dim
+        else:
+            self.cbm_memory = None
+            cbm_ctx_channels = 0
         self._sgcb_nll_weight = float(sgcb.get('loss_nll_weight', 0.05))
         self._sgcb_gate_weight = float(sgcb.get('loss_gate_weight', 0.01))
         self._sgcb_debug_identity = (
@@ -446,7 +540,8 @@ class SGCBAnchor3DHead(Anchor3DHead):
             detach_ctx=sgcb.get('detach_ctx', True),
             min_refined_size=sgcb.get('min_refined_size', 0.1),
             sample_chunk_anchors=sgcb.get('sample_chunk_anchors', 8192),
-            canvas_ctx_channels=self.canvas_ctx_channels)
+            canvas_ctx_channels=self.canvas_ctx_channels,
+            cbm_ctx_channels=cbm_ctx_channels)
 
     # ------------------------------------------------------------------
     # context interface (called by the detector)
@@ -468,6 +563,102 @@ class SGCBAnchor3DHead(Anchor3DHead):
         self.sgcb_ctx = ctx
 
     # ------------------------------------------------------------------
+    # CBM integration (me_rssm/cbm)
+    # ------------------------------------------------------------------
+    def set_cbm_active(self, active):
+        """Eval-time on/off pairing switch (the cbm-off eval instrument).
+
+        ``False`` skips every memory query AND update and feeds no CBM
+        payload to the refiner, so the cbm trunk columns are exactly zero
+        and the head reproduces the pre-CBM SGCB-v1 behaviour bit-for-bit
+        regardless of the (trained) projection weights. ``True`` restores
+        the CBM path. Memory STATE is left untouched by the switch, so an
+        off->on->off sequence inside one eval sweep is well-defined.
+        """
+        self._cbm_active = bool(active)
+
+    def cbm_observe(self, bev_feats, ctx, sample_valid=None):
+        """Burn-in frame candidate observation (called by the detector).
+
+        Runs the PARENT ``Anchor3DHead.forward_single`` under no_grad on
+        this frame's fused BEV feature (the same input layout the scoring
+        frame head would consume), decodes the candidates and feeds them
+        to the memory. Pure observation: no refinement, no consumption, no
+        graph. With CBM inactive this is a no-op (cbm-off eval).
+
+        NOTE on input distribution: for LACA configs the scoring frame's
+        head input is the backward-projection-refined feature while this
+        hook sees the plain fused feature (the backward projection runs
+        current-frame only). The candidate set therefore differs slightly
+        between burn-in and scoring frames; the association gate (1.5 m)
+        absorbs the drift. Frozen v1 approximation.
+        """
+        if self.cbm_memory is None or not self._cbm_active:
+            return
+        with torch.no_grad():
+            cls_score, bbox_pred, _ = Anchor3DHead.forward_single(
+                self, bev_feats)
+            B, _, H, W = bev_feats.shape
+            anchors, _, _ = self.sgcb_refiner._anchor_context(
+                self, (H, W), bev_feats.device)
+            n_loc = anchors.size(0)
+            flat = bbox_pred.permute(0, 2, 3, 1).reshape(
+                B, n_loc, self.box_code_size)
+            decoded = self.bbox_coder.decode(anchors, flat)  # (B, N, 7)
+            # per-anchor max-class sigmoid probability: the conv channel
+            # axis is [anchor * num_classes + class] (mmdet3d layout), so
+            # (B, H, W, A*nc) -> (B, H*W*A, nc) is a pure reinterpretation
+            n_cls = self.cls_out_channels // self.num_anchors
+            prob = cls_score.permute(0, 2, 3, 1).reshape(
+                B, n_loc, n_cls).sigmoid().max(dim=-1).values  # (B, N)
+            self.cbm_memory.observe(
+                decoded, prob, ctx, sample_valid=sample_valid)
+
+    def _cbm_level(self, x, cls_score, bbox_pred, level_index):
+        """Scoring-frame memory update + per-anchor card payload.
+
+        Runs INSIDE ``forward_single`` before the refiner: predict ->
+        associate -> correct -> newborn -> soft death on this frame's
+        decoded candidates (the parent output BEFORE SGCB refinement),
+        then gathers the matched cards. The memory update happens once per
+        head forward (level 0); deeper levels of a multi-level head
+        consume the same post-update payload. Card inputs are detached;
+        only the memory's projections are trainable.
+        """
+        if self.cbm_memory is None or not self._cbm_active \
+                or self.sgcb_refiner.cbm_ctx_channels == 0:
+            return None
+        ctx = self.sgcb_ctx
+        if ctx is None:
+            raise RuntimeError(
+                'cbm=True but set_sgcb_ctx() was never called for this '
+                'frame; the detector must publish the aligned RSSM states '
+                'before the head forward.')
+        with torch.no_grad():
+            B, _, H, W = x.shape
+            anchors, _, _ = self.sgcb_refiner._anchor_context(
+                self, (H, W), x.device)
+            n_loc = anchors.size(0)
+            flat = bbox_pred.permute(0, 2, 3, 1).reshape(
+                B, n_loc, self.box_code_size)
+            decoded = self.bbox_coder.decode(anchors, flat)  # (B, N, 7)
+            # per-anchor max-class sigmoid probability (channel = anchor *
+            # num_classes + class, mmdet3d layout; see cbm_observe)
+            n_cls = self.cls_out_channels // self.num_anchors
+            prob = cls_score.permute(0, 2, 3, 1).reshape(
+                B, n_loc, n_cls).sigmoid().max(dim=-1).values  # (B, N)
+        # NOTE: step_and_gather runs OUTSIDE the no_grad block ON PURPOSE:
+        # its consumption gather applies the trainable emb_proj to the
+        # stored card features, and that output must carry the autograd
+        # edge into the trunk columns (a no_grad gather would make
+        # emb_proj dead code -- the SS208.8 trap). The memory UPDATE
+        # itself stays no_grad inside step_and_gather.
+        if level_index == 0:
+            self._cbm_sparse = self.cbm_memory.step_and_gather(
+                decoded, prob, ctx)
+        return self._cbm_sparse
+
+    # ------------------------------------------------------------------
     # forward
     # ------------------------------------------------------------------
     def init_weights(self):
@@ -476,6 +667,10 @@ class SGCBAnchor3DHead(Anchor3DHead):
         # re-assert the identity-at-init contract explicitly (same pattern
         # as the Truck branches above).
         self.sgcb_refiner.init_weights()
+        if self.cbm_memory is not None:
+            # Same discipline for the CBM projections: zero-init identity
+            # (the whole CBM contribution is exactly zero at init).
+            self.cbm_memory.init_weights()
 
     def forward(self, feats, cls_logit_residual=None):
         self._sgcb_level_counter = 0
@@ -489,7 +684,13 @@ class SGCBAnchor3DHead(Anchor3DHead):
             level_index = self._sgcb_level_counter
             self._sgcb_level_counter += 1
             pre_refine = bbox_pred
-            bbox_pred = self.sgcb_refiner(self, x, level_index, bbox_pred)
+            # CBM consumption payload (me_rssm/cbm): memory update on this
+            # frame's decoded candidates + matched-card gather, BEFORE the
+            # refiner (the trunk consumes the payload as extra columns).
+            # None for every non-CBM config and for cbm-off eval.
+            cbm = self._cbm_level(x, cls_score, bbox_pred, level_index)
+            bbox_pred = self.sgcb_refiner(self, x, level_index, bbox_pred,
+                                          cbm=cbm)
             if self._sgcb_debug_identity and not self._sgcb_identity_logged:
                 max_abs = float(
                     (bbox_pred.detach() - pre_refine.detach()).abs().max())

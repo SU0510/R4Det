@@ -1138,6 +1138,48 @@ class R4Det(MVXFasterRCNN):
             return
         fusion.cls_readout_anchor_slots = int(num_anchors)
 
+    def _cbm_observe_history_frame(self, frame_index, sample_valid):
+        """CBM (me_rssm/cbm) history-frame memory probe, per history frame.
+
+        The detection head only runs on the scoring frame, so without this
+        probe the candidate memory would be empty at consumption time and
+        the whole module would silently degrade to its identity (the
+        SS208.8 dead-code trap). The probe runs the parent head convs
+        under no_grad on the fused history feature (skipping refiner /
+        NLL / assignment / loss entirely), decodes the candidates and
+        feeds the top-K set to the memory. Cost: one head-conv pass per
+        probed frame (no backbone re-run, no graph).
+
+        ``cbm_probe_frames``: 'last' (frozen v1 default) probes only the
+        last history frame -- memory lifetime = one predict->correct step
+        into the scoring frame; 'all' probes every history frame (the
+        original per-frame evolution: slots carry age-2/age-1 generations,
+        ~+1 head-conv pass per extra history frame).
+
+        The probe consumes the data stashed by extract_feat
+        (feat_or_dict=0) for THIS frame; the stash is always cleared so a
+        skipped frame can never leak stale data into a later probe.
+        """
+        head = self.pts_bbox_head
+        if not getattr(head, 'use_cbm', False):
+            return
+        bev = getattr(self, '_cbm_frame_bev', None)
+        ctx = getattr(self, '_cbm_frame_ctx', None)
+        self._cbm_frame_bev = None
+        self._cbm_frame_ctx = None
+        probe = True
+        if str(getattr(head, 'cbm_probe_frames', 'last')) == 'last' \
+                and frame_index != self.seq_len - 2:
+            probe = False
+        if not probe:
+            return
+        if bev is None or ctx is None:
+            raise RuntimeError(
+                'CBM probe ran without a stashed history frame; '
+                '_cbm_observe_history_frame must be called right after '
+                'extract_feat(feat_or_dict=0) of the same frame.')
+        head.cbm_observe(bev, ctx, sample_valid=sample_valid)
+
     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
                      rssm_detach_state=True, rssm_deterministic=None,
                      rssm_history_losses=None, curr_frame_supervision=True,
@@ -1421,6 +1463,31 @@ class R4Det(MVXFasterRCNN):
                     bev_feats = torch.where(mask_expanded, bev_feats, bev_feats_cache)
 
         if feat_or_dict == 0:
+            # CBM (me_rssm/cbm) history-frame probe DATA stash: the memory
+            # probe itself runs at the history-loop call sites (which know
+            # the frame index and enforce cbm_probe_frames 'last'|'all'),
+            # but only this branch has the radar occupancy source and the
+            # fusion's freshly published aligned states in scope. Purely
+            # gated by use_cbm -- every other config returns exactly as
+            # before. The head input layout is the fusion output transposed
+            # (the non-LACA pts_feats path); for LACA configs that is the
+            # frozen v1 approximation documented in cbm_observe.
+            if getattr(self.pts_bbox_head, 'use_cbm', False):
+                _cbm_aligned = getattr(self.temporal_fusion,
+                                       '_sgcb_aligned', None)
+                if _cbm_aligned is None:
+                    raise RuntimeError(
+                        'pts_bbox_head cbm=True requires '
+                        'publish_aligned_states=True on the temporal '
+                        'fusion (the memory pools the published aligned '
+                        'h/z states); got %s'
+                        % type(self.temporal_fusion).__name__)
+                self._cbm_frame_bev = bev_feats.permute(0, 1, 3, 2)
+                self._cbm_frame_ctx = dict(
+                    h=_cbm_aligned[0].detach(),
+                    z=_cbm_aligned[1].detach(),
+                    radar_occ=pts_bev_feats.detach().abs().mean(
+                        dim=1, keepdim=True))
             return bev_feats
         # SGCB context injection (me_rssm/sgcb): current frame only, after
         # temporal fusion and before the box head runs. The aligned RSSM
@@ -1761,6 +1828,10 @@ class R4Det(MVXFasterRCNN):
 
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
+        # CBM (me_rssm/cbm): reset the candidate memory at the sample
+        # boundary, same lifecycle as the RSSM state (eval path).
+        if getattr(self.pts_bbox_head, 'use_cbm', False):
+            self.pts_bbox_head.cbm_memory.reset()
         if self.temporal_fusion is not None:
             for t in range(N - 1):
                 valid_t = frame_valid[t]
@@ -1769,8 +1840,17 @@ class R4Det(MVXFasterRCNN):
                         self.extract_feat(frame_points[t], frame_img[t], frame_img_metas[t],
                                           is_valid_mask=valid_t, feat_or_dict=0,
                                           curr_frame_supervision=False)
+                    # CBM (me_rssm/cbm) history-frame memory probe (same
+                    # 'last' | 'all' semantics as the training path).
+                    self._cbm_observe_history_frame(t, valid_t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
+                    # CBM (me_rssm/cbm): samples with an invalid history
+                    # frame lose their memory (same semantics as the
+                    # fusion's per-sample state reset).
+                    if getattr(self.pts_bbox_head, 'use_cbm', False):
+                        self.pts_bbox_head.cbm_memory.reset_samples(
+                            ~valid_t)
 
         if gt_bboxes_3d is not None:
             for i in range(len(frame_img_metas[N - 1])):
@@ -1999,6 +2079,10 @@ class R4Det(MVXFasterRCNN):
         # Always reset RSSM state at the start of each training step
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
+        # CBM (me_rssm/cbm): the candidate memory lives within one sample
+        # sequence -- reset at the same boundary as the RSSM state.
+        if getattr(self.pts_bbox_head, 'use_cbm', False):
+            self.pts_bbox_head.cbm_memory.reset()
 
         if self.temporal_fusion is not None:
             # Older frames serve as burn-in state without gradient.
@@ -2029,8 +2113,17 @@ class R4Det(MVXFasterRCNN):
                                 frame_img_metas[t], is_valid_mask=valid_t,
                                 feat_or_dict=0,
                                 rssm_keep_pred_grad=keep_pred_grad)
+                    # CBM (me_rssm/cbm) history-frame memory probe (no_grad
+                    # head-conv pass; 'last' | 'all' per head config).
+                    self._cbm_observe_history_frame(t, valid_t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
+                    # CBM (me_rssm/cbm): samples with an invalid history
+                    # frame lose their memory (same semantics as the
+                    # fusion's per-sample state reset).
+                    if getattr(self.pts_bbox_head, 'use_cbm', False):
+                        self.pts_bbox_head.cbm_memory.reset_samples(
+                            ~valid_t)
 
             history_rssm_losses = []
             for t in range(burn_in, N - 1):
@@ -2057,8 +2150,17 @@ class R4Det(MVXFasterRCNN):
                                     'latent_loss_is_primary', False)
                                 else None),
                             curr_frame_supervision=False)
+                    # CBM (me_rssm/cbm) history-frame memory probe (BPTT>0
+                    # folded window; 'last' probes only frame N-2 overall).
+                    self._cbm_observe_history_frame(t, valid_t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
+                    # CBM (me_rssm/cbm): samples with an invalid history
+                    # frame lose their memory (same semantics as the
+                    # fusion's per-sample state reset).
+                    if getattr(self.pts_bbox_head, 'use_cbm', False):
+                        self.pts_bbox_head.cbm_memory.reset_samples(
+                            ~valid_t)
 
         # Current frame: full RSSM forward with gradients. Pass the LAST
         # history frame's validity — if the most recent history frame was
