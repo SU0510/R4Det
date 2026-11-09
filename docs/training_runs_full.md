@@ -35602,3 +35602,16 @@ sample→mean/KL→0/fixed-noise ⑤AP 门 ep12 ≥ max(主线−1.0, cbm-off−
 口径：窗口 ep12-16 + 峰值+epoch + best saved；对照 = 主线 mask_v2 / SGCB v1 单卡（46.3990/47.5247@ep9，
 协议单列）/ **cbm-off（本 ckpt）**。已知声明：对主线三变量叠层（cbm-off 拆 CBM；LACA/SGCB 拆分仍缺，
 必答行 #9）；单 seed；interval=2 奇数轮无 val/权重（漏峰已知代价）。
+
+### 213.1 ep1 健康验收（2026-11-09 21:15 UTC，PASS）
+
+- **ep1 完成、ep2 进行中**（21:07 时点 Epoch[2][900/1902]）；ep1 val Overall_3D_moderate
+  = **18.9189**（同族 ep1 散布 23.65/26.05/26.90 之下，ep1 单点高噪声已知——bufpred 自身
+  ep1→ep2 跳 +7.6；判据在 ep2-4 轨迹与 ep8/ep12 cbm-off 配对，不作单点反应）。
+- **稳态 s/iter = 4.10-4.18**（iter 500/1000/1500/1900 采样），**优于 bufpred 的 4.33**
+  （+探针 pass −chunk 拆分 净省 ~0.2s 实测兑现）；memory 21186 稳定；loss 4.23→1.67→1.39
+  单调下降；grad_norm 18.9；零 Traceback/OOM/NaN。
+- find_unused=False 关闭的根因已named：`img_roi_head.bbox_head.shared_fcs.{0,1}`
+  （2D 分支数据条件性梯度，非 CBM；9418d1 起 True 的根因）。
+- BN 污染假设排除：头 conv_cls/conv_reg 为裸 Conv2d、stem 为 GN（无 running stats），
+  探针 pass 无统计污染面。
