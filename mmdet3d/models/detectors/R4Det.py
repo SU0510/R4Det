@@ -1433,11 +1433,19 @@ class R4Det(MVXFasterRCNN):
             _sgcb_aligned = getattr(self.temporal_fusion, '_sgcb_aligned',
                                     None)
             if _sgcb_aligned is not None:
-                self.pts_bbox_head.set_sgcb_ctx(dict(
+                _sgcb_ctx = dict(
                     h=_sgcb_aligned[0].detach(),
                     z=_sgcb_aligned[1].detach(),
                     radar_occ=pts_bev_feats.detach().abs().mean(
-                        dim=1, keepdim=True)))
+                        dim=1, keepdim=True))
+                # CanvasDynamics hook: the fusion publishes h_c^post.detach()
+                # as ``_sgcb_canvas`` when its canvas branch is enabled; the
+                # key is simply absent for every other fusion/config.
+                _sgcb_canvas = getattr(self.temporal_fusion, '_sgcb_canvas',
+                                       None)
+                if _sgcb_canvas is not None:
+                    _sgcb_ctx['canvas_ctx'] = _sgcb_canvas.detach()
+                self.pts_bbox_head.set_sgcb_ctx(_sgcb_ctx)
         if self.backward_projection is not None and self.lift_method == 'LSS':
             bev_mask = torch.ones((B, 1, self.bev_h_, self.bev_w_), dtype=torch.bool).to(img.device)
             search_img_feats = img_feats[index]
