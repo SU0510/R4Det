@@ -368,6 +368,23 @@ head-v2 主线 Overall +2.66 的归因是 Car/Cyc/Truck loose（共享头标定�
    ——这同时是「输入图像分辨率臂（480×640→960×1280）」通向 3D 指标的
    传导路径。工程量中等；与 2 正交可叠。
 
-## 5.3 状态
+## 5.3 head-v2 整包臂 vs 孤立 anchor 操作（2026-11-09 补，两层效应必须分开）
 
-想法阶段。1 为零训练只读核查，可先行；2/3 实施前单独 prereg。
+- **整包 +2.7~2.9**（旧栈实测）：Ped×3 + anchor_class_mapping + IoU-proxy
+  标定信号三件同上；Run 10 三 seed best 40.88 vs Run 9 37.94 = +2.94
+  （峰值口径 +2.66）。逐类拆解：增益走 Car/Cyc/Truck loose（共享头标定
+  机制），Ped anchor 部分自身 ≈0。
+- **孤立 anchor 操作（末期扫描唯一能做的）**：Ped×3 单独 loose +0.67 /
+  Truck×3 单独 −1.2 净损——先验 ~0，且低于单 seed 可判定阈值。
+- **结论**：head-v2 的 +2.9 属于标定捆绑，不背书孤立 anchor 调整；但它
+  给了**整包臂**真实期望值——把「多 anchor + mapping + IoU-proxy 标定」
+  作为当前官方 parity 线的单变量 bundle 臂（config-only 为主）排入
+  ep12 后矩阵。成本：4→6 slots 预训练头失配（头重训）+ SGCB mode
+  table/refiner 通道 28→42 接线冒烟（新组合从未同跑）。风险：旧线增益
+  换栈缩水（Q-only 先例）；IoU-proxy 组件在当前线需先确认与 use_iou_branch
+  的对应关系（该分支现配置禁用、且 §171 完整 integration 有 NOT RETAINED
+  前科——标定组件的形态须按 detached/受控口径重审，不得直接端到端开）。
+
+## 5.4 状态
+
+想法阶段。1 为零训练只读核查，可先行；2/3 与 5.3 整包臂实施前单独 prereg。
