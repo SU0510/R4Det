@@ -1620,9 +1620,11 @@ class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
             residual_target = (obs_summary - obs_summary_aligned).detach()
             if keep_pred_grad:
                 # Whole frame under no_grad: rebuild the obs-blind
-                # prediction path in-graph from the DETACHED canvas entry
-                # states. Between forward and backward only the state
-                # inputs are retained; align/cell/prior/predictor
+                # prediction path AND its same-frame score in-graph from
+                # the DETACHED canvas entry states (the smooth_l1 must sit
+                # inside enable_grad too, or the loss would be a
+                # graph-less constant). Between forward and backward only
+                # the state inputs are retained; align/cell/prior/predictor
                 # activations are recomputed at backward time. (The
                 # predictor BN re-updates its running stats on the
                 # recompute — accepted checkpoint+BN precedent, bufpred.)
@@ -1631,13 +1633,13 @@ class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
                         self._canvas_prediction_path,
                         self.h_c_state.detach(), self.z_c_state.detach(),
                         use_reentrant=False)
-                pred_raw = F.smooth_l1_loss(
-                    e_c, residual_target, reduction='none')
-                pred_raw = pred_raw.flatten(1).mean(dim=1)
-                pred_loss_per_sample = torch.where(
-                    sample_valid, pred_raw, torch.zeros_like(pred_raw))
-                if sample_valid.any():
-                    pred_loss = pred_loss_per_sample[sample_valid].mean()
+                    pred_raw = F.smooth_l1_loss(
+                        e_c, residual_target, reduction='none')
+                    pred_raw = pred_raw.flatten(1).mean(dim=1)
+                    pred_loss_per_sample = torch.where(
+                        sample_valid, pred_raw, torch.zeros_like(pred_raw))
+                    if sample_valid.any():
+                        pred_loss = pred_loss_per_sample[sample_valid].mean()
             elif torch.is_grad_enabled():
                 # Live-graph frame (current frame / BPTT fold frame): the
                 # same-frame prediction is scored IN-GRAPH. h_c^pre derives
@@ -1729,12 +1731,26 @@ class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
 
         # kl_scale gates BOTH KLs (dense + canvas share the ramp);
         # the prediction loss is NOT gated — active from step 1.
-        latent_loss = (
-            (kl_dense + kl_canvas) * self.kl_scale
-            + self.pred_weight * pred_loss)
-        self._last_latent_loss_per_sample = (
-            (kl_dense_per_sample + self._last_kl_per_sample) * self.kl_scale
-            + self.pred_weight * pred_loss_per_sample)
+        # On the keep_pred_grad frame the composition MUST run under
+        # enable_grad: the ambient no_grad would strip the graph from the
+        # freshly rebuilt prediction term (ops under no_grad never produce
+        # requires-grad results), killing the checkpointed gradient path.
+        if keep_pred_grad and self.training and self.pred_weight > 0:
+            with torch.enable_grad():
+                latent_loss = (
+                    (kl_dense + kl_canvas) * self.kl_scale
+                    + self.pred_weight * pred_loss)
+                self._last_latent_loss_per_sample = (
+                    (kl_dense_per_sample + self._last_kl_per_sample)
+                    * self.kl_scale
+                    + self.pred_weight * pred_loss_per_sample)
+        else:
+            latent_loss = (
+                (kl_dense + kl_canvas) * self.kl_scale
+                + self.pred_weight * pred_loss)
+            self._last_latent_loss_per_sample = (
+                (kl_dense_per_sample + self._last_kl_per_sample) * self.kl_scale
+                + self.pred_weight * pred_loss_per_sample)
 
         return output, reconstruction, latent_loss, h_t, z_t, stats
 
