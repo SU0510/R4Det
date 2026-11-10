@@ -424,6 +424,7 @@ class R4Det(MVXFasterRCNN):
                  freeze_images=True,
                  freeze_depths=False,
                  freeze_radars=False,
+                 freeze_roi_bbox=False,
                  camera_stream='LSS',
                  point_cloud_range=None,
                  grid_config=None,
@@ -481,6 +482,17 @@ class R4Det(MVXFasterRCNN):
 
         self.roi_head = self.img_roi_head
         self.rpn_head = self.img_rpn_head if hasattr(self, 'img_rpn_head') else None
+        # Optional: freeze the 2D ROI bbox head (2026-11-10). The 50-iter
+        # grad-presence audit (docs/evidence/grad_presence_audit_20261110.json)
+        # showed img_roi_head.bbox_head's params never receive gradients in
+        # the temporal training regime (the bbox training block never runs;
+        # mask_head IS alive and must stay trainable). Registering them as
+        # trainable while they are dead trips find_unused_parameters=False;
+        # freezing them is a zero-semantics change (no forward-value change,
+        # AdamW never touched them) and unlocks the DDP speedup. Default
+        # False keeps every frozen prereg's behaviour untouched.
+        # Application happens next to freeze_img_model() below (after the
+        # freeze_* attributes are assigned).
         if self.pts_voxel_encoder:
             # self.pts_dim = self.pts_voxel_encoder.in_channels
             self.pts_dim = kwargs['pts_voxel_encoder']['in_channels']
@@ -497,6 +509,7 @@ class R4Det(MVXFasterRCNN):
         self.freeze_images = freeze_images
         self.freeze_depths = freeze_depths
         self.freeze_radars = freeze_radars
+        self.freeze_roi_bbox = freeze_roi_bbox
         self.lift_method = camera_stream
         if self.lift_method != 'LSS':
             raise NotImplementedError(
@@ -609,6 +622,16 @@ class R4Det(MVXFasterRCNN):
         self.init_weights()
         if self.freeze_images: self.freeze_img_model()
         if self.freeze_radars: self.freeze_pts_model()
+        # 2026-11-10: freeze the 2D ROI bbox head (grad-presence audit:
+        # docs/evidence/grad_presence_audit_20261110.json — its 8 params
+        # never receive gradients; the bbox training block never runs in
+        # this chain while mask_head IS alive). Zero semantics: requires_grad
+        # never affects forward, AdamW never touched them. Unlocks
+        # find_unused_parameters=False (the DDP-False smoke blocker).
+        if self.freeze_roi_bbox and self.img_roi_head is not None and \
+                hasattr(self.img_roi_head, 'bbox_head'):
+            for param in self.img_roi_head.bbox_head.parameters():
+                param.requires_grad = False
         self._frozen_eval_modules = []
         if self.dense_head_only:
             self._freeze_for_dense_head_only()

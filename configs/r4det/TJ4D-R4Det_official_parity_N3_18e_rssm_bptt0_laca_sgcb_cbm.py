@@ -32,7 +32,14 @@ custom_imports = dict(
     imports=['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb', 'me_rssm.cbm'])
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py'
 
+# 2026-11-10 speed package: freeze the 2D ROI bbox head (8 params,
+# grad-dead by 50-iter audit + structural isolation; zero semantics) +
+# find_unused_parameters=False (top-level key). Saves the ~0.3-0.7 s/iter
+# graph traversal tax. mask_head stays trainable (it IS alive — 25/50).
+find_unused_parameters = False
+
 model = dict(
+    freeze_roi_bbox=True,
     pts_bbox_head=dict(
         sgcb=dict(
             # chunk-split speedup (2026-11-09): run the no-grad keypoint
