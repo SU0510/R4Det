@@ -324,17 +324,24 @@ def test_t2_gradient_discipline():
     for name, buf in vars(memory).items():
         if name.startswith('_slot_') and isinstance(buf, torch.Tensor):
             assert buf.requires_grad is False, name
-    # the projections ARE trainable and receive gradients. At the ZERO
-    # INIT, emb_proj's gradient is structurally zero (it is blocked by the
-    # zero ctx_proj WEIGHTS in the backward chain: d(loss)/d(emb_out) =
-    # W_ctx^T * d(loss)/d(ctx_out) = 0); ctx_proj itself gets a real
-    # gradient through the (nonzero) card scalars, so from iteration 2
-    # onward the emb chain is unblocked. Phase 2 below proves the unblock.
+    # the projections ARE trainable and receive gradients. The 2026-11-10
+    # deadlock fix (T12) puts a tiny nonzero init on the ctx_proj emb
+    # columns, so the emb_proj gradient is NONZERO already on the first
+    # backward. Before that fix both projections were zero-init and each
+    # was the other's only gradient source -> the emb chain never opened
+    # (verified dead at ep2/ep4/ep6 on the 2026-11-09 run).
     assert memory.emb_proj.weight.grad is not None
-    assert float(memory.emb_proj.weight.grad.abs().sum()) == 0.0
+    assert float(memory.emb_proj.weight.grad.abs().sum()) > 0.0, (
+        'deadlock regression: the emb_proj gradient must be nonzero at the '
+        'zero-init emb_proj / nonzero ctx_proj emb-column init')
     assert memory.ctx_proj.weight.grad is not None
     assert float(memory.ctx_proj.weight.grad.abs().sum()) > 0
     assert memory.ctx_proj.bias.grad is not None
+    # ctx_proj's emb columns still get EXACTLY zero gradient at this step
+    # (their input emb_all is exactly zero); they unblock from the step
+    # after emb_all becomes nonzero -- T12 proves that second hop.
+    assert float(
+        memory.ctx_proj.weight.grad[:, :memory.emb_dim].abs().sum()) == 0.0
     # the SGCB trunk stays live through the cbm columns
     assert float(head.sgcb_refiner.trunk[0].weight.grad.abs().sum()) > 0
     assert float(head.sgcb_refiner.delta_head.weight.grad.abs().sum()) > 0
@@ -621,9 +628,16 @@ def test_t9_identity_at_init_with_live_slot():
     head_on = _build_head(cbm=dict(CBM_CFG))
     head_off = _build_head(cbm=None)
     _copy_common_weights(head_off, head_on)
-    # zero-init projections: the whole CBM contribution is exactly zero
+    # zero-init projections: the whole CBM contribution is exactly zero.
+    # ctx_proj carries the tiny deadlock-break init on its emb columns
+    # (2026-11-10, T12): nonzero weights, but their input block (the card
+    # emb, sourced from the zero-init emb_proj) is exactly zero, so the
+    # columns contribute exactly nothing and the identity holds.
     assert float(head_on.cbm_memory.emb_proj.weight.abs().sum()) == 0.0
-    assert float(head_on.cbm_memory.ctx_proj.weight.abs().sum()) == 0.0
+    _w = head_on.cbm_memory.ctx_proj.weight
+    _e = head_on.cbm_memory.emb_dim
+    assert float(_w[:, _e:].abs().sum()) == 0.0
+    assert float(_w[:, :_e].abs().max()) > 0.0
     head_on.eval()
     head_off.eval()
     ctx, _ = _make_ctx()
@@ -779,3 +793,64 @@ def test_t10_detector_frame_sequence():
     assert 'self._cbm_frame_bev = bev_feats.permute(0, 1, 3, 2)' in branch
     assert 'radar_occ=pts_bev_feats.detach().abs().mean(' in branch
     assert "'_sgcb_aligned'" in branch
+
+
+# ----------------------------------------------------------------------
+# T12 (2026-11-10): deadlock-break regression -- the emb chain must OPEN
+# ----------------------------------------------------------------------
+def test_t12_deadlock_break_emb_chain():
+    """The emb_proj <-> ctx_proj mutual zero-init lock must not survive.
+
+    History: the 2026-11-09 run's checkpoints had ``emb_proj`` AND the 128
+    ``ctx_proj`` emb columns EXACTLY zero at ep2/ep4/ep6 while the 5
+    scalar columns trained -- the module ran as a 5-scalar context in
+    disguise (cbm-on vs cbm-off pairing: delta = +0.05, noise). Cause:
+    both projections were zero-initialised and each was the other's only
+    gradient source. This test walks the unlock sequence:
+      (1) emb_proj is still zero-init at start (init function unchanged),
+      (2) the ctx_proj emb columns carry the tiny nonzero break init,
+          while its scalar columns stay exactly zero (identity contract),
+      (3) the FIRST backward already gives emb_proj a nonzero gradient,
+      (4) after a few SGD steps emb_proj leaves exactly zero and the
+          ctx_proj emb columns receive gradient as well.
+    """
+    head = _build_head(cbm=dict(CBM_CFG))
+    head.train()
+    memory = head.cbm_memory
+    emb_dim = memory.emb_dim
+    assert float(memory.emb_proj.weight.abs().sum()) == 0.0
+    assert float(memory.ctx_proj.weight[:, :emb_dim].abs().max()) > 0.0
+    assert float(memory.ctx_proj.weight[:, emb_dim:].abs().sum()) == 0.0
+
+    row = 17
+    box = [12.0, 4.0, -1.163, 1.84, 4.56, 1.70, 0.0]
+    _seed_slot(memory, 0, box, conf=0.5, feat_seed=3, batch_size=B)
+    _seed_slot(memory, 1, box, conf=0.5, feat_seed=4, batch_size=B)
+    torch.manual_seed(5)
+    head.sgcb_refiner.delta_head.weight.data.normal_(0, 0.01)
+    ctx, _ = _make_ctx(live=True)
+    head.set_sgcb_ctx(ctx)
+    level_feat = torch.randn(B, C_LVL, H, W)
+    cls_score = _craft_cls_score(head, {0: [row], 1: [row]})
+    optim = torch.optim.SGD(memory.parameters(), lr=0.5)
+
+    for step in range(3):
+        optim.zero_grad()
+        bp = _craft_bbox_pred(head, {0: {row: box}, 1: {row: box}})
+        cbm = head._cbm_level(level_feat, cls_score, bp, 0)
+        assert cbm is not None and cbm[0].numel() == B
+        head.sgcb_refiner(head, level_feat, 0, bp, cbm=cbm) \
+            .sum().backward()
+        emb_grad = float(memory.emb_proj.weight.grad.abs().sum())
+        if step == 0:
+            assert float(memory.emb_proj.weight.abs().sum()) == 0.0
+            assert emb_grad > 0.0, (
+                'deadlock regression: emb_proj gradient is exactly zero on '
+                'the first backward -- the break init is missing/dead')
+        optim.step()
+
+    assert float(memory.emb_proj.weight.abs().sum()) > 0.0, (
+        'emb_proj never left the zero init after SGD steps')
+    assert float(
+        memory.ctx_proj.weight.grad[:, :emb_dim].abs().sum()) > 0.0, (
+        'ctx_proj emb columns never unblocked (emb_all stayed zero)')

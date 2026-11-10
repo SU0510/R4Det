@@ -59,6 +59,13 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+# Tiny nonzero init for the ctx_proj emb columns; breaks the emb_proj <->
+# ctx_proj mutual zero-init deadlock (see init_weights / T12). The value is
+# functionally irrelevant at init (the card emb block is exactly zero, so
+# those columns contribute exactly nothing); it only has to be nonzero so
+# dL/dW_emb does not vanish on the first backward.
+DEADLOCK_BREAK_STD = 1e-3
+
 
 class CandidateBeliefMemory(nn.Module):
     """Candidate-level belief memory (one card per tracked candidate).
@@ -168,11 +175,28 @@ class CandidateBeliefMemory(nn.Module):
     # init
     # ------------------------------------------------------------------
     def init_weights(self):
-        """Re-assert the zero-init identity contract after any outer pass."""
+        """Re-assert the zero-init identity contract after any outer pass.
+
+        Deadlock break (2026-11-10): both projections are zero-initialised
+        and each is the other's only gradient source on the card-emb block
+        (dL/dW_emb ~ W_ctx[:, :emb] = 0, dL/dW_ctx[:, :emb] ~ emb_all = 0),
+        so training can never leave the all-zero state. Verified on the
+        2026-11-09 run's checkpoints: emb_proj and the 128 ctx_proj emb
+        columns were EXACTLY zero at ep2/ep4/ep6 while the 5 scalar columns
+        trained (the module was a 5-scalar context in disguise). A tiny
+        nonzero init on the ctx_proj emb columns keeps the FUNCTION at init
+        identical (the card emb block is exactly zero, so those columns
+        contribute nothing) but gives emb_proj a nonzero gradient on the
+        first backward; once emb_all is nonzero, the ctx_proj emb columns
+        unblock as well. Regression test: T12.
+        """
         nn.init.zeros_(self.emb_proj.weight)
         nn.init.zeros_(self.emb_proj.bias)
         nn.init.zeros_(self.ctx_proj.weight)
         nn.init.zeros_(self.ctx_proj.bias)
+        with torch.no_grad():
+            self.ctx_proj.weight[:, :self.emb_dim].normal_(
+                0.0, DEADLOCK_BREAK_STD)
 
     # ------------------------------------------------------------------
     # state lifecycle (fusion reset_state / reset_for_samples convention)
