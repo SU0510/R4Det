@@ -2328,6 +2328,52 @@ checkpoint 及其关联符号链接，不删日志、报告、预测、图表、
 `/data` 可用空间 **15 GB → 53 GB（97% → 91%）**，`/data/lurui` 约由 **203 GB
 降至 164 GB**。外部 `/data/yanzexin` GPU0–3 任务未触碰。
 
+#### 17.5.21 第十七轮删除：完成态 smoke/audit 权重 + 已收口 run 中间 epoch A+B（2026-11-12，13 个权重，11.12 GiB）
+
+触发原因：用户确认「清A+B」。删除前 `/data` 为 **522 G / 580 G，`df` 已用
+95%、可用 29 GB**；`/data/lurui/work_dirs` 约 181 GB。两个活跃 run
+`official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110` 与
+`sgcbv1_dfpt_co12stop_gpu4_20261111` 全程排除。
+
+**A：完成态 smoke / audit 权重（5 个文件 / 5.11 GiB）**
+
+| run / 文件 | 删除量 | 说明 |
+|---|---:|---|
+| `queue_laca_sgcb_bufpred_20261108/smoke_ddp_2iter_*/iter_2.pth` | 3.08 GiB | 3 次启动前 DDP 冒烟 |
+| `grad_audit_gpu4/iter_50.pth` | 1.02 GiB | 50-iter 冻结参数梯度审计 |
+| `cbm_ddp_smoke_true/iter_2.pth` | 1.02 GiB | CBM 2-iter DDP 冒烟 |
+
+同目录 5 个只指向上述权重的 `latest.pth` 一并删除。
+
+**B：已收口 run 的中间 epoch（8 个文件 / 6.00 GiB）**
+
+| run | 删除 epoch | 保留 |
+|---|---|---|
+| LACA+SGCB bufpred | 6 | 2/4 权重活性、8 待探针、10 best/last |
+| SGCB v2 从头训 | 2、4 | 6/8 bias drift 证据、10 last |
+| KL-only LACA | 2 | 8 探针对照、10 last |
+| SGCB v2 warm-start 6e | 1、2、4、5 | 3 best saved（+0.08 峰值）、6 last |
+
+原 B 清单中的旧 CBM 死锁 run `epoch_4.pth` **未删除**：删除前深扫发现它被
+`cbm_resume_smoke/runtime_receipts/` 下 12 份历史 receipt 精确引用，继续作为
+resume 证据保留。
+
+**执行与复验**
+
+删除 **13 个权重 + 5 个符号链接**，权重 payload **11,937,735,735 bytes（11.12 GiB）**。
+删除前检查确认：权重均为 `nlink=1` 普通文件；无进程 fd 持有；无额外符号链接指向候选；
+仓库、source 与 work_dir 文本中无候选精确引用。操作使用 explicit manifest + Python
+`os.remove`，未用通配删除。
+
+- 清单：`/data/lurui/work_dirs/cleanup_manifest_20261112_tierAB_round17.txt`
+- 删除前检查：`/data/lurui/work_dirs/cleanup_preflight_20261112_tierAB_round17.json`
+- 删除结果：`/data/lurui/work_dirs/cleanup_result_20261112_tierAB_round17.json`
+
+删除后：manifest 残留 **0**；全 work_dirs 的 118 个 `.pth` 符号链接悬挂 **0**；
+无 deleted-but-open 文件；受影响 run 的 `latest.pth` 均正常，active runs 未受影响。
+`/data` 可用 **28.32 GiB → 39.43 GiB（`df` 95% → 93%）**，`work_dirs` 约由
+**181 GB → 170 GB**。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
