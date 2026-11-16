@@ -1,0 +1,47 @@
+# Single-GPU SGCB-only cell of the 2x2 attribution factorial (2026-11-16).
+#
+# baseline + SGCB head, WITHOUT LACA. Together with the baseline cell
+# (gpu1base, GPU6), the LACA-only cell (§224, GPU4) and v1 = LACA+SGCB
+# (§207), this completes the {LACA}x{SGCB} factorial on the single-GPU
+# GA6 protocol and splits v1's +2.14 into module shares.
+# SGCB block copied VERBATIM from the v1 config (laca_sgcb); the LACA
+# block (use_backward_projection / backward_ablation /
+# backward_projection) is deliberately ABSENT -- base default off.
+custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb'])
+_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
+
+model = dict(
+    temporal_fusion=dict(publish_aligned_states=True),
+    pts_bbox_head=dict(
+        type='SGCBAnchor3DHead',
+        sgcb=dict(
+            keypoints='center_4corners_4mids',
+            hidden_dims=256,
+            max_delta_trans=2.0,
+            max_delta_size=1.0,
+            max_delta_yaw=0.5,
+            loss_nll_weight=0.05,
+            loss_gate_weight=0.01,
+            detach_ctx=True,
+            sample_chunk_anchors=4096,
+        ),
+    ),
+)
+
+data = dict(samples_per_gpu=2, workers_per_gpu=4)
+optimizer_config = dict(cumulative_iters=6)
+
+
+def _contract_checks():
+    from mmcv import Config
+    base = Config.fromfile('configs/r4det/'
+                           'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py')
+    m = base.model
+    assert m.pts_bbox_head.type == 'Anchor3DHead'
+    assert not m.get('use_backward_projection', False), (
+        'LACA must stay OFF in the SGCB-only cell')
+    assert base.data.samples_per_gpu == 2
+    assert optimizer_config['cumulative_iters'] == 6
+
+
+_contract_checks()
