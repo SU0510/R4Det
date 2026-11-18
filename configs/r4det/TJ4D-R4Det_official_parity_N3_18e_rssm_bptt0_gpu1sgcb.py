@@ -7,7 +7,13 @@
 # SGCB block copied VERBATIM from the v1 config (laca_sgcb); the LACA
 # block (use_backward_projection / backward_ablation /
 # backward_projection) is deliberately ABSENT -- base default off.
-custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb'])
+# 2026-11-18 NaN incident: me_rssm.nan_guard registers
+# NaNGuardCumulativeOptimizerHook (infrastructure patch, disclosed).
+# It only acts on non-finite loss/grad steps (skip + structured log); on
+# every finite step it is bit-identical to GradientCumulativeOptimizerHook
+# and is a no-op for any config that does not explicitly select it by type.
+custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb',
+                               'me_rssm.nan_guard'])
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
 
 model = dict(
@@ -33,7 +39,13 @@ data = dict(samples_per_gpu=2, workers_per_gpu=4)
 # EvalHook) -- the RAM-pressure SIGKILLs at epoch-end val windows then cost
 # ZERO epochs (each epoch is already on disk when its val starts).
 checkpoint_config = dict(interval=1)
-optimizer_config = dict(cumulative_iters=6)
+# 2026-11-18 NaN incident infrastructure patch (disclosed): NaNGuard skips
+# backward+step only on non-finite loss/grad iters; normal steps are
+# bit-identical to GradientCumulativeOptimizerHook (cumulative_iters=6
+# preserved). Other arms/configs are untouched and the guard stays OFF by
+# default -- it only activates because this config names it by type.
+optimizer_config = dict(type='NaNGuardCumulativeOptimizerHook',
+                        cumulative_iters=6)
 
 
 def _contract_checks():
