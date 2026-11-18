@@ -29,6 +29,10 @@ model = dict(
 )
 
 data = dict(samples_per_gpu=2, workers_per_gpu=4)
+# 2026-11-18: interval 1 + save-before-val (CheckpointHook registers before
+# EvalHook) -- the RAM-pressure SIGKILLs at epoch-end val windows then cost
+# ZERO epochs (each epoch is already on disk when its val starts).
+checkpoint_config = dict(interval=1)
 optimizer_config = dict(cumulative_iters=6)
 
 

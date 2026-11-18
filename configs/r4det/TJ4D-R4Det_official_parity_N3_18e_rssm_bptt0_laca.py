@@ -57,6 +57,8 @@ data = dict(
 
 # Single-GPU gradient accumulation: 2 x 6 = 12, matching the three-GPU
 # bs2 x GA2 x 3 mainline effective batch AND the v1 protocol exactly.
+# 2026-11-18: interval 1 + save-before-val (see gpu1sgcb.py note).
+checkpoint_config = dict(interval=1)
 optimizer_config = dict(cumulative_iters=6)
 
 del _official
