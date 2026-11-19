@@ -2363,6 +2363,37 @@ checkpoint 及其关联符号链接，不删日志、报告、预测、图表、
 `/data` 可用空间 **15 GB → 53 GB（97% → 91%）**，`/data/lurui` 约由 **203 GB
 降至 164 GB**。外部 `/data/yanzexin` GPU0–3 任务未触碰。
 
+#### 17.5.23 第十九轮删除：死方向审计输入降级释放 tier-1（2026-11-19，19 个权重 + verifier cache，~16 GB）
+
+触发原因：用户对 Tier-1 七目录做了**必要性复审**（区别于引用核对）：核对确认
+全部被引用，但多数引用属"曾作为输入"的历史效力——box_query、prior
+prediction、A8 等 October 方向已收口，权重不会再被运行。用户裁决：
+①论文 baseline 已改用新基线（mask_v2 44.26 三卡 / sgcbv1_repro 45.15 单卡），
+旧 matched-24e 三 seed 权重（fgfull seed0/seed1）随之降级；②ped 线（run10）
+暂不删。子代理引用核对结论与逐条 SHA256 引用清单见本轮执行前存档。
+
+**删除清单（19 个权重 + 1 个 cache 目录，~16 GB，manifest
+`cleanup_manifest_20261119_tier1_deaddirections_round19.txt`）**
+
+| run / 项 | 删除 | 保留 |
+|---|---|---|
+| tj4d_hypothesis_verifier_screen_20261018 | **cache/ 3.8G**（box_query 中间产物，方向已收口） | ep16（2.6M）、全部 manifest/summary JSON |
+| missing_obs_12e_screen | ep4/8/9/12（probe 输入已兑现为 evidence JSON + SHA256 记录） | 日志、config |
+| a8_code_weight_z_h | ep14/16/18/24（§189.6 审计已完成，AP_GO_FAIL 已归档） | 日志、config、审计 JSON |
+| fgfull_N3_bptt0_2x4_seed0 | ep12/14/16/24（audit replay 已完成；非论文基准） | 日志、config |
+| fgfull_N3_postfix_matched24e_seed0 | ep8/14/18/24（**旧论文基准权重，随基线切换降级**） | 日志、config、全部 evidence |
+| fgfull_N4_2x4_seed1 | ep16/20（同上，旧三 seed 半边） | 日志、config、1.7G 探针产物 |
+| run10_headv2_multiseed | **不删**（ped 线 pending 用户后续决定） | 全部 |
+
+**效力声明**：被删权重的所有结论性数字均已落盘于 `docs/evidence/*.json`
+与本文档各节；`docs/` 与 `tools/me_rssm` 中对删除路径的既有引用自此降级为
+**仅文档效力**（数字与 SHA256 仍在，物理文件不再可重放）。后续若需重放，
+需重训对应 run。
+
+**执行与复验**：删除 19 个权重 + 5 个随之悬空的 `latest.pth` 链接 +
+verifier cache 目录；删除后 `/data` = **507 G 已用 / 44 G 可用（93%）**
+（较第十八轮后再净释放 ~16 GB，两轮合计 32 GB，98%→93%）。
+
 #### 17.5.22 第十八轮删除：已完结/判负 run 的中间 epoch tier-0（2026-11-19，17 个权重，16.0 GB）
 
 触发原因：用户确认「先处理 t0」。删除前 `/data` 为 **539 G / 580 G，已用
