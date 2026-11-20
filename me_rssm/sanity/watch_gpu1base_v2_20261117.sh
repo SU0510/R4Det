@@ -6,7 +6,7 @@
 set -uo pipefail
 REPO=/data/lurui/source/r4det_laca_sgcb_20261105
 PY=/home/lurui/envs/miniforge3/envs/r4det/bin/python
-CFG=$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu1sgcb.py
+CFG=$REPO/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu1base.py
 RUN_WD=/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116
 PORT=27570
 MAX_RESUME=30
