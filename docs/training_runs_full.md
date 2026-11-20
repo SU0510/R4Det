@@ -36690,8 +36690,13 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
 
 ### 227.1 laca_gpu4 / gpu1base 停止事实与 §224/§225 结算闭合
 
-- **停止**：2026-11-20 20:2x UTC+8，用户裁决「都停了吧」。本会话 kill 两个
-  launcher 树 + v2 watchdog；GPU1 上 `yanzexin/_support_protect_full18_20261120`
+- **停止**：2026-11-20 20:2x UTC+8，用户裁决「都停了吧」。**第一次只 kill
+  launcher 树、未杀 v2 watchdog，两脚本（`watch_laca_gpu4_v2` /
+  `watch_gpu1base_v2`，systemd --user 守护的循环脚本）数分钟内即将训练重新
+  拉起（用户复查发现）**；第二次先杀 watchdog 本体（122620/80827）再
+  kill -9 进程树（22:3x UTC+8），GPU4/6 归零复验通过、无再拉起。
+  `watch_gpu1sgcb_v2`（80828）**故意保留**（GPU7 的 SGCB 配对臂在跑）。
+  GPU1 上 `yanzexin/_support_protect_full18_20261120`
   为外部任务，未触碰。注意：两臂正是 §225.3 当日 freshopt 恢复的 run
   （恢复 ~05:25-05:29 UTC，停止在其后 ~7 小时），恢复后的 ep17 段训练进度
   随停止丢失（ep17 权重因 ckpt interval=2 未落盘，恢复点为 ep16 freshopt）；
@@ -36734,3 +36739,40 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
 - 结论：decoded-footprint 联训在中期与 v1 复现臂差 −2 量级、无超基线信号，
   **几何读出线维持关闭（§212-ws 判决不变）**，本 run 归档为该线最后一张牌的
   负读数。
+
+## 227. EID 单卡 18e 发射（2026-11-20，用户指令「在 GPU4 开始单卡 18e」；队列武装）
+
+### 227.1 单卡协议与判定门（prereg 单卡适配，发射前冻结）
+
+- **基线更新**：§225 gpu1base 单卡臂已出 ep12-16 = **43.6526**（n=5；逐 ep
+  43.9032/42.5347/44.0595/43.7643/44.0015；全轮峰值 44.2228@ep17、ep8=42.6088）。
+  单卡协议天然低于三卡（mask_v2 三卡 44.2573）≈0.6 ⇒ **判定门全部换单卡基线**，
+  三卡 writeback 44.7836 降为参考并读（协议差异已声明）。
+- **config**：`…_writeback_eid_gpu1.py`（快照；= writeback_eid + §225 同款单卡
+  覆盖 `workers_per_gpu=4` + `cumulative_iters=6`，bs2×GA6=12 与三卡有效 batch
+  逐字一致；merge 验证 PASS）。判定门：**ep8 中期 ≤41.6088（基线−1.0）停；
+  ep12-16 ≥43.9526（+0.30）强正 / <43.6526 关线；Ped/Cyc 配对跌幅 >0.50 违反
+  保护门**（DC 签名止损）。
+- **判负先例核对（用户问「以前做过吗」的检索结论）**：EID 组合未做过，但六条
+  祖先线全 FAIL——DC-1/2（证据场/ego-warp 进 fusion 内部，AP 门双 FAIL）、
+  MCI/MCI-v2、Doppler action 24e（−1.39）、C1、候选 A（同一条 cls 残差通路但
+  喂 z）。EID 唯一未经训练验证的区分 = 注入点移到读出端 + ego 补偿静态身份。
+
+### 227.2 执行事实（GPU4 被占 → 自含队列）
+
+- **GPU4 复占**：发射时 §224 LACA-only 臂（另一会话，ep17[250/1902]）已在卡上
+  （23.7GB，14min 前重启续训），预计 ~2h 后跑完 18e 释放。8 卡全满且均合法。
+- **队列方案**（`queue_eid_gpu4.sh`，systemd 单元 `eid_queue`，09:55:19 UTC
+  active；重启免疫）：轮询 GPU4（LACA PID 退出 + 显存 <2GB）→ G0 探针
+  （ep16 ckpt，ep14 已被清理）→ **预注册判读自动化**（≥2/3 通道 AUC≥0.70
+  =B_ALIVE 保 aux；≤0.55×2 =B_DEAD 生成 noaux config；中间带保 aux 降级
+  叙事）→ 200-iter 冒烟（机械门：零 Traceback，超时 kill 后查 log）→
+  自动发射 G1（systemd `eid_gpu4`，port 27580）。
+- **发射中修复三处**：①G0 脚本缺 meta_info 注入（build 即崩）——补
+  train_vod 同款注入；②G0 ckpt 指向已清理的 ep14——改 ep16；③G0 双重
+  load_checkpoint——去重。
+- **产物路径**：队列日志 `$WORK/queue.log`（work_dirs/eid_gpu1_seed0_20261120）；
+  G0 证据 `docs/evidence/eid_g0_linear_ep16.json`；G1 work-dir 同目录。
+- **ETA**：GPU4 释放 ≈12:00 UTC（20:00 +8）→ G0 ≈14:00 UTC → 冒烟+发射
+  ≈15:30 UTC（23:30 +8）→ 18e 完成约 11-23。中期/终审门全部写进
+  queue.log 可审计；本会话按需复查，不轮询。
