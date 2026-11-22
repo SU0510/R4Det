@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2760" height="1000" viewBox="0 0 2760 1000">
+<rect width="2760" height="1000" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1A1A1A"/></marker><marker id="arrBlu" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6C8EBF"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8A33D"/></marker><marker id="arrBlk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8E7CC3"/></marker><marker id="arrGry" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker></defs>
+<text x="1380" y="46" font-family="DejaVu Sans" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">R4Det + SGCB v1: Overall Architecture (post-fusion focus)</text>
+<text x="1380" y="78" font-family="DejaVu Sans" font-size="16" font-weight="normal" fill="#666666" text-anchor="middle">camera / radar backbones condensed — focus on fusion, RSSM temporal fusion, and the SGCB readout</text>
+<polygon points="50.0,292.0 110.0,272.0 110.0,202.0 50.0,222.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="120.0,228.0 163.0,238.0 163.0,272.0 120.0,282.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="100" y="338" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Multi-view</text>
+<text x="100" y="364" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Images</text>
+<polyline points="173.0,250.0 228.0,250.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="234" y="196" width="360" height="108" rx="16" fill="#FDEBC8" stroke="#E8A33D" stroke-width="3.5"/>
+<polygon points="273.0,261.0 317.0,241.0 317.0,205.0 273.0,225.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="257.0,275.0 301.0,255.0 301.0,219.0 257.0,239.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="330" y="240" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">Camera Backbone</text>
+<text x="330" y="264" font-family="DejaVu Sans" font-size="13.5" font-weight="normal" fill="#666666" text-anchor="start">ResNet50 + FPN · DepthNet</text>
+<text x="330" y="286" font-family="DejaVu Sans" font-size="13.5" font-weight="normal" fill="#666666" text-anchor="start">LSS lift to BEV — omitted</text>
+<polyline points="594.0,250.0 648.0,250.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polygon points="650.0,248.0 760.0,248.0 788.5,229.6 678.5,229.6" fill="#FDEBC8" stroke="#E8A33D" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="760.0,248.0 788.5,229.6 788.5,301.6 760.0,320.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="650.0,320.0 760.0,320.0 760.0,248.0 650.0,248.0" fill="#FDEBC8" stroke="#E8A33D" stroke-width="3" stroke-linejoin="round"/>
+<line x1="686.6666666666666" y1="320" x2="686.6666666666666" y2="248" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="686.6666666666666" y1="248" x2="696.1733333333333" y2="241.86666666666667" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="723.3333333333334" y1="320" x2="723.3333333333334" y2="248" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="723.3333333333334" y1="248" x2="742.3466666666667" y2="235.73333333333332" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="650" y1="284.0" x2="760" y2="284.0" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="760" y1="284.0" x2="788.52" y2="265.6" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="769.5066666666667" y1="241.86666666666667" x2="769.5066666666667" y2="313.8666666666667" stroke="#E8A33D" stroke-width="1.6"/>
+<line x1="779.0133333333333" y1="235.73333333333332" x2="779.0133333333333" y2="307.73333333333335" stroke="#E8A33D" stroke-width="1.6"/>
+<text x="719" y="358" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Camera Feat.</text>
+<text x="719" y="384" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">(in BEV)</text>
+<path d="M 77 686 A 14 14 0 0 1 77 714" fill="none" stroke="#6C8EBF" stroke-width="3.4"/>
+<path d="M 90 673 A 27 27 0 0 1 90 727" fill="none" stroke="#6C8EBF" stroke-width="3.4"/>
+<path d="M 103 660 A 40 40 0 0 1 103 740" fill="none" stroke="#6C8EBF" stroke-width="3.4"/>
+<circle cx="63" cy="700" r="6" fill="#6C8EBF"/>
+<text x="115" y="788" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">4D Radar</text>
+<text x="115" y="814" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Points</text>
+<polyline points="173.0,700.0 228.0,700.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="234" y="646" width="360" height="108" rx="16" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="3.5"/>
+<rect x="258" y="668" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="258" y="689" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="258" y="710" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="279" y="668" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="279" y="689" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="279" y="710" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="300" y="668" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="300" y="689" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<rect x="300" y="710" width="16" height="16" rx="3" fill="white" stroke="#6C8EBF" stroke-width="2"/>
+<text x="330" y="690" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">Radar Backbone</text>
+<text x="330" y="714" font-family="DejaVu Sans" font-size="13.5" font-weight="normal" fill="#666666" text-anchor="start">PillarFeatureNet · Scatter</text>
+<text x="330" y="736" font-family="DejaVu Sans" font-size="13.5" font-weight="normal" fill="#666666" text-anchor="start">SECOND + FPN — omitted</text>
+<polyline points="594.0,700.0 648.0,700.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polygon points="650.0,698.0 760.0,698.0 788.5,679.6 678.5,679.6" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="760.0,698.0 788.5,679.6 788.5,751.6 760.0,770.0" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="650.0,770.0 760.0,770.0 760.0,698.0 650.0,698.0" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="3" stroke-linejoin="round"/>
+<line x1="686.6666666666666" y1="770" x2="686.6666666666666" y2="698" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="686.6666666666666" y1="698" x2="696.1733333333333" y2="691.8666666666667" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="723.3333333333334" y1="770" x2="723.3333333333334" y2="698" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="723.3333333333334" y1="698" x2="742.3466666666667" y2="685.7333333333333" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="650" y1="734.0" x2="760" y2="734.0" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="760" y1="734.0" x2="788.52" y2="715.6" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="769.5066666666667" y1="691.8666666666667" x2="769.5066666666667" y2="763.8666666666667" stroke="#6C8EBF" stroke-width="1.6"/>
+<line x1="779.0133333333333" y1="685.7333333333333" x2="779.0133333333333" y2="757.7333333333333" stroke="#6C8EBF" stroke-width="1.6"/>
+<text x="719" y="808" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Radar Feat.</text>
+<text x="719" y="834" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">(in BEV)</text>
+<polyline points="788.0,290.0 838.0,290.0 838.0,482.0 895.0,482.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polyline points="788.0,730.0 872.0,730.0 872.0,518.0 895.0,518.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="900" y="454" width="225" height="92" rx="16" fill="#F5F5F5" stroke="#999999" stroke-width="3.5"/>
+<rect x="933" y="477" width="40" height="46" rx="8" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.6"/>
+<rect x="1053" y="477" width="40" height="46" rx="8" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="2.6"/>
+<text x="1013" y="510" font-family="DejaVu Sans" font-size="26" font-weight="bold" fill="#1A1A1A" text-anchor="middle">+</text>
+<text x="1012" y="588" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">RC-BEV Fusion</text>
+<text x="1012" y="614" font-family="DejaVu Sans" font-size="17" font-weight="normal" fill="#666666" text-anchor="middle">concat + conv</text>
+<polyline points="1125.0,500.0 1178.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polygon points="1225.0,466.0 1305.0,466.0 1326.1,452.4 1246.1,452.4" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1305.0,466.0 1326.1,452.4 1326.1,496.4 1305.0,510.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1225.0,510.0 1305.0,510.0 1305.0,466.0 1225.0,466.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1205.0,480.0 1285.0,480.0 1306.1,466.4 1226.1,466.4" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1285.0,480.0 1306.1,466.4 1306.1,510.4 1285.0,524.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1205.0,524.0 1285.0,524.0 1285.0,480.0 1205.0,480.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1185.0,494.0 1265.0,494.0 1286.1,480.4 1206.1,480.4" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1265.0,494.0 1286.1,480.4 1286.1,524.4 1265.0,538.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="1185.0,538.0 1265.0,538.0 1265.0,494.0 1185.0,494.0" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.6" stroke-linejoin="round"/>
+<line x1="1211.6666666666667" y1="538" x2="1211.6666666666667" y2="494" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1211.6666666666667" y1="494" x2="1218.6933333333334" y2="489.46666666666664" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1238.3333333333333" y1="538" x2="1238.3333333333333" y2="494" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1238.3333333333333" y1="494" x2="1252.3866666666665" y2="484.93333333333334" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1185" y1="516.0" x2="1265" y2="516.0" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1265" y1="516.0" x2="1286.08" y2="502.4" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1272.0266666666666" y1="489.46666666666664" x2="1272.0266666666666" y2="533.4666666666667" stroke="#8E7CC3" stroke-width="1.6"/>
+<line x1="1279.0533333333333" y1="484.93333333333334" x2="1279.0533333333333" y2="528.9333333333333" stroke="#8E7CC3" stroke-width="1.6"/>
+<text x="1258" y="588" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Fused BEV Feat.</text>
+<text x="1258" y="614" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#666666" text-anchor="middle">(t−N … t)</text>
+<polyline points="1326.0,500.0 1398.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<text x="1362" y="484" font-family="DejaVu Sans" font-size="14" font-weight="normal" fill="#666666" text-anchor="middle">x_t</text>
+<rect x="1405" y="434" width="320" height="132" rx="16" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="3.5"/>
+<text x="1565" y="462" font-family="DejaVu Sans" font-size="15.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Motion-Aligned RSSM</text>
+<polygon points="1440.0,492.0 1580.0,492.0 1568.0,506.0 1428.0,506.0" fill="#C4B5E8" stroke="#8E7CC3" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1440.0,518.0 1580.0,518.0 1568.0,532.0 1428.0,532.0" fill="#C4B5E8" stroke="#8E7CC3" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="1638" cy="512" r="16" fill="white" stroke="#8E7CC3" stroke-width="2.6"/>
+<text x="1638" y="519" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="middle">z</text>
+<text x="1565" y="552" font-family="DejaVu Sans" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">deform. align · Trans. GRU · gated agg.</text>
+<path d="M 1480 432 C 1480 402, 1600 402, 1600 430" fill="none" stroke="#333333" stroke-width="3" marker-end="url(#arrBlk)"/>
+<text x="1540" y="394" font-family="DejaVu Sans" font-size="14" font-weight="normal" fill="#666666" text-anchor="middle">h, z → next frame (BPTT)</text>
+<polyline points="1725.0,500.0 1778.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="1778" y="454" width="255" height="92" rx="16" fill="#F5F5F5" stroke="#999999" stroke-width="3.5"/>
+<polygon points="1806.0,528.0 1866.0,512.0 1922.0,528.0 1862.0,544.0" fill="#E8E8E8" stroke="#888888" stroke-width="2" stroke-linejoin="round"/>
+<g stroke="#B85450" stroke-width="2.4" fill="none">
+<polygon points="1826,520 1848,512 1862,518 1840,526"/>
+<line x1="1826" y1="520" x2="1826" y2="508"/><line x1="1848" y1="512" x2="1848" y2="500"/>
+<line x1="1862" y1="518" x2="1862" y2="506"/><line x1="1840" y1="526" x2="1840" y2="514"/>
+</g>
+<text x="1905" y="588" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">3D Detection</text>
+<text x="1905" y="614" font-family="DejaVu Sans" font-size="17" font-weight="normal" fill="#666666" text-anchor="middle">Anchor3DHead (head-v2)</text>
+<polyline points="2033.0,500.0 2083.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="2083" y="474" width="120" height="52" rx="8" fill="#FFFFFF" stroke="#757575" stroke-width="2"/>
+<text x="2143" y="496" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#444444" text-anchor="middle">box_main</text>
+<text x="2143" y="514" font-family="DejaVu Sans" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="middle">candidates</text>
+<polyline points="2203.0,500.0 2253.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<circle cx="2275" cy="500" r="22" fill="white" stroke="#444444" stroke-width="2.8"/>
+<text x="2275" y="510" font-family="DejaVu Sans" font-size="24" font-weight="bold" fill="#1A1A1A" text-anchor="middle">+</text>
+<polyline points="2297.0,500.0 2347.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="2347" y="474" width="160" height="52" rx="8" fill="#FFF3E6" stroke="#E8722C" stroke-width="2"/>
+<text x="2427" y="496" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#7A4A12" text-anchor="middle">box_final</text>
+<text x="2427" y="514" font-family="DejaVu Sans" font-size="10.5" font-weight="normal" fill="#7A4A12" text-anchor="middle">= box_main + wa·Δa</text>
+<polyline points="2507.0,500.0 2557.0,500.0" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polygon points="2561.0,498.0 2623.0,498.0 2641.6,486.0 2579.6,486.0" fill="#EDEDED" stroke="#999999" stroke-width="2.4" stroke-linejoin="round"/>
+<polygon points="2623.0,498.0 2641.6,486.0 2641.6,528.0 2623.0,540.0" fill="#EDEDED" stroke="#999999" stroke-width="2.4" stroke-linejoin="round"/>
+<polygon points="2561.0,540.0 2623.0,540.0 2623.0,498.0 2561.0,498.0" fill="#EDEDED" stroke="#999999" stroke-width="2.4" stroke-linejoin="round"/>
+<line x1="2581.6666666666665" y1="540" x2="2581.6666666666665" y2="498" stroke="#999999" stroke-width="1.6"/>
+<line x1="2581.6666666666665" y1="498" x2="2587.8666666666663" y2="494.0" stroke="#999999" stroke-width="1.6"/>
+<line x1="2602.3333333333335" y1="540" x2="2602.3333333333335" y2="498" stroke="#999999" stroke-width="1.6"/>
+<line x1="2602.3333333333335" y1="498" x2="2614.7333333333336" y2="490.0" stroke="#999999" stroke-width="1.6"/>
+<line x1="2561" y1="519.0" x2="2623" y2="519.0" stroke="#999999" stroke-width="1.6"/>
+<line x1="2623" y1="519.0" x2="2641.6" y2="507.0" stroke="#999999" stroke-width="1.6"/>
+<line x1="2629.2" y1="494.0" x2="2629.2" y2="536.0" stroke="#999999" stroke-width="1.6"/>
+<line x1="2635.4" y1="490.0" x2="2635.4" y2="532.0" stroke="#999999" stroke-width="1.6"/>
+<polygon points="2578.0,470.0 2612.0,470.0 2625.6,461.2 2591.6,461.2" fill="none" stroke="#B85450" stroke-width="2.8" stroke-linejoin="round"/>
+<polygon points="2612.0,470.0 2625.6,461.2 2625.6,487.2 2612.0,496.0" fill="none" stroke="#B85450" stroke-width="2.8" stroke-linejoin="round"/>
+<polygon points="2578.0,496.0 2612.0,496.0 2612.0,470.0 2578.0,470.0" fill="none" stroke="#B85450" stroke-width="2.8" stroke-linejoin="round"/>
+<text x="2600" y="588" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">3D Boxes</text>
+<rect x="900" y="668" width="1760" height="208" rx="14" fill="#FFF8F0" stroke="#E8722C" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="1780" y="698" font-family="DejaVu Sans" font-size="13.5" font-weight="bold" fill="#B46504" text-anchor="middle">SGCB readout head (new) · per-anchor BEV-keypoint geometry readout · &lt; 100K params</text>
+<rect x="930" y="716" width="350" height="54" rx="7" fill="#FFFFFF" stroke="#757575" stroke-width="1.8"/>
+<text x="1105.0" y="738" font-family="DejaVu Sans" font-size="12" font-weight="bold" fill="#757575" text-anchor="middle">9 BEV keypoints / anchor</text>
+<text x="1105.0" y="755" font-family="DejaVu Sans" font-size="9.5" font-weight="normal" fill="#444444" text-anchor="middle">center + 4 corners + 4 edge mids</text>
+<rect x="1380" y="716" width="350" height="54" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="1555.0" y="738" font-family="DejaVu Sans" font-size="12" font-weight="bold" fill="#E8722C" text-anchor="middle">bilinear pooling</text>
+<text x="1555.0" y="755" font-family="DejaVu Sans" font-size="9.5" font-weight="normal" fill="#444444" text-anchor="middle">BEV feat. · h_aligned · z_aligned · radar_occ</text>
+<rect x="1830" y="716" width="350" height="54" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="2005.0" y="738" font-family="DejaVu Sans" font-size="12" font-weight="bold" fill="#E8722C" text-anchor="middle">shared MLP ×2</text>
+<text x="2005.0" y="755" font-family="DejaVu Sans" font-size="9.5" font-weight="normal" fill="#444444" text-anchor="middle">hidden 256 · weights shared over all anchors</text>
+<rect x="2280" y="716" width="350" height="54" rx="7" fill="#FFFFFF" stroke="#757575" stroke-width="1.8" stroke-dasharray="5 3"/>
+<text x="2455.0" y="738" font-family="DejaVu Sans" font-size="12" font-weight="bold" fill="#757575" text-anchor="middle">Δa · σa · wa</text>
+<text x="2455.0" y="755" font-family="DejaVu Sans" font-size="9.5" font-weight="normal" fill="#444444" text-anchor="middle">tanh ±2m/1m/0.5rad · logvar∈[−6,4] · sigmoid(−4)</text>
+<polyline points="1288.0,743.0 1372.0,743.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="1738.0,743.0 1822.0,743.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="2188.0,743.0 2272.0,743.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="930" y="792" width="630" height="40" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="1245.0" y="814" font-family="DejaVu Sans" font-size="11.5" font-weight="bold" fill="#4CAF50" text-anchor="middle">identity at init: wa ≈ 0.018, Δa ≡ 0</text>
+<rect x="1640" y="792" width="990" height="40" rx="7" fill="#FFFFFF" stroke="#757575" stroke-width="1.8"/>
+<text x="2135.0" y="814" font-family="DejaVu Sans" font-size="11.5" font-weight="bold" fill="#757575" text-anchor="middle">native head loss + Gaussian NLL (w=0.05) + gate reg (w=0.01) · ctx detached — no grad into RSSM</text>
+<polyline points="1440.0,566.0 1440.0,664.0" fill="none" stroke="#E8722C" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrOrg)"/>
+<text x="1462" y="612" font-family="DejaVu Sans" font-size="12.5" font-weight="normal" fill="#B46504" text-anchor="start">(3) publish (detach)</text>
+<text x="1462" y="634" font-family="DejaVu Sans" font-size="12.5" font-weight="normal" fill="#B46504" text-anchor="start">h/z + x_t + radar_occ</text>
+<polyline points="2275.0,664.0 2275.0,530.0" fill="none" stroke="#444444" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrB)"/>
+<text x="2288" y="600" font-family="DejaVu Sans" font-size="12.5" font-weight="bold" fill="#B46504" text-anchor="start">wa·Δa</text>
+<rect x="50" y="946" width="34" height="24" rx="6" fill="#FDEBC8" stroke="#E8A33D" stroke-width="2.4"/>
+<text x="94" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="start">Camera branch</text>
+<rect x="270" y="946" width="34" height="24" rx="6" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="2.4"/>
+<text x="314" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="start">Radar branch</text>
+<rect x="490" y="946" width="34" height="24" rx="6" fill="#DCD0F0" stroke="#8E7CC3" stroke-width="2.4"/>
+<text x="534" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="start">Motion-Aligned RSSM (mainline)</text>
+<rect x="1010" y="946" width="34" height="24" rx="6" fill="#FFF8F0" stroke="#E8722C" stroke-width="2.4"/>
+<text x="1054" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="start">SGCB head (new · only trainable add-on)</text>
+<line x1="1570" y1="958" x2="1630" y2="958" stroke="#E8722C" stroke-width="3" stroke-dasharray="8 6"/>
+<text x="1640" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="start">publish (detach, no grad)</text>
+<text x="2720" y="964" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#666666" text-anchor="end">Run: LACA+SGCB 12e obs. · BPTT: 0 · ctx detach</text>
+</svg>

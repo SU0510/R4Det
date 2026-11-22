@@ -1,0 +1,70 @@
+<svg width="1560" height="460" viewBox="0 0 1560 460" xmlns="http://www.w3.org/2000/svg">
+<rect width="1560" height="460" fill="#FFFFFF"/>
+<text x="120" y="38" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="start">全轮峰值配对：主线 vs Ours（LACA+SGCB，同基座 18e · 单 seed）</text>
+<text x="120" y="60" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">峰值口径：全轮最高单点（Ours @ep9 · 主线 @ep13）；逐类口径 Car/Truck strict · Ped/Cyc loose，moderate</text>
+<rect x="24" y="176" width="1512" height="42" fill="#E4F1DB"/>
+<text x="554.0" y="92" font-family="Noto Serif" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">AP</text>
+<text x="580.0" y="92" font-family="Noto Serif" font-size="12" font-weight="bold" fill="#1A1A1A" text-anchor="middle">3D</text>
+<text x="620.0" y="92" font-family="Noto Serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle">(%)</text>
+<text x="1167.0" y="92" font-family="Noto Serif" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">AP</text>
+<text x="1197.0" y="92" font-family="Noto Serif" font-size="12" font-weight="bold" fill="#1A1A1A" text-anchor="middle">BEV</text>
+<text x="1247.0" y="92" font-family="Noto Serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle">(%)</text>
+<text x="400" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Car</text>
+<text x="528" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Pedestrian</text>
+<text x="656" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Cyclist</text>
+<text x="784" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Truck</text>
+<text x="892" y="122" font-family="Noto Serif" font-size="15.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle">mAP</text>
+<text x="925" y="115" font-family="Noto Serif" font-size="11" font-weight="bold" fill="#1A1A1A" text-anchor="middle">3D</text>
+<text x="1030" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Car</text>
+<text x="1156" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Pedestrian</text>
+<text x="1282" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Cyclist</text>
+<text x="1396" y="122" font-family="Noto Serif" font-size="14.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Truck</text>
+<text x="1490" y="122" font-family="Noto Serif" font-size="15.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle">mAP</text>
+<text x="1523" y="115" font-family="Noto Serif" font-size="11" font-weight="bold" fill="#1A1A1A" text-anchor="middle">BEV</text>
+<line x1="24" y1="2" x2="1536" y2="2" stroke="#333333" stroke-width="2.4"/>
+<line x1="24" y1="68" x2="1536" y2="68" stroke="#333333" stroke-width="1.2"/>
+<line x1="24" y1="134" x2="1536" y2="134" stroke="#333333" stroke-width="2.2"/>
+<text x="40" y="161.0" font-family="Noto Sans CJK SC" font-size="15.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">主线（无 LACA / SGCB）</text>
+<text x="302" y="161.0" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="end">@ep13</text>
+<text x="400" y="161.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">65.22</text>
+<text x="528" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">27.81</text>
+<text x="656" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">56.99</text>
+<text x="784" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">30.35</text>
+<text x="892" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">45.09</text>
+<text x="1030" y="161.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">73.80</text>
+<text x="1156" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">30.65</text>
+<text x="1282" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">58.39</text>
+<text x="1396" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">39.34</text>
+<text x="1490" y="161.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">50.54</text>
+<text x="40" y="203.0" font-family="Noto Sans CJK SC" font-size="15.5" font-weight="bold" fill="#1A1A1A" text-anchor="start">Ours（LACA + SGCB）</text>
+<text x="302" y="203.0" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#B46504" text-anchor="end">@ep9</text>
+<text x="400" y="203.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">59.97</text>
+<text x="528" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">31.01</text>
+<text x="656" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">60.65</text>
+<text x="784" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">38.48</text>
+<text x="892" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">47.52</text>
+<text x="1030" y="203.0" font-family="Noto Serif" font-size="16" font-weight="normal" fill="#1A1A1A" text-anchor="middle">69.46</text>
+<text x="1156" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">32.65</text>
+<text x="1282" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">62.23</text>
+<text x="1396" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">48.41</text>
+<text x="1490" y="203.0" font-family="Noto Serif" font-size="16" font-weight="bold" fill="#1A1A1A" text-anchor="middle">53.19</text>
+<text x="40" y="254" font-family="Noto Sans CJK SC" font-size="14.5" font-weight="bold" fill="#555555" text-anchor="start">Δ（Ours − 主线）</text>
+<text x="400" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#B03A3A" text-anchor="middle">-5.25</text>
+<text x="528" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+3.20</text>
+<text x="656" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+3.65</text>
+<text x="784" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+8.12</text>
+<text x="892" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+2.43</text>
+<text x="1030" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#B03A3A" text-anchor="middle">-4.34</text>
+<text x="1156" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+2.00</text>
+<text x="1282" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+3.84</text>
+<text x="1396" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+9.08</text>
+<text x="1490" y="254" font-family="Noto Serif" font-size="14.5" font-weight="bold" fill="#1B7A2F" text-anchor="middle">+2.65</text>
+<line x1="24" y1="218" x2="1536" y2="218" stroke="#333333" stroke-width="1.4"/>
+<line x1="24" y1="268" x2="1536" y2="268" stroke="#333333" stroke-width="1.4"/>
+<line x1="24" y1="273" x2="1536" y2="273" stroke="#333333" stroke-width="1.2"/>
+<line x1="316" y1="134" x2="316" y2="262" stroke="#333333" stroke-width="1.1"/>
+<line x1="946" y1="134" x2="946" y2="262" stroke="#333333" stroke-width="1.1"/>
+<text x="24" y="306" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#555555" text-anchor="start">主线 = official_parity N3/18e mask_v2（同基座、无 LACA/SGCB，GPU5/6/7 三卡）；Ours = 同基座 + LACA + SGCB（GPU4 单卡）——卡数不同，BN/梯度累积口径有差异，观察级对比。</text>
+<text x="24" y="329" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#555555" text-anchor="start">两行均为单 seed 峰值点：3D 峰值差 +2.43（47.52 @ep9 vs 45.09 @ep13）；窗口均值口径 ep12–16：46.40 vs 44.26（+2.14）。</text>
+<text x="24" y="352" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#555555" text-anchor="start">格局为类间再分配：Truck / Cyc / Ped 上涨，Car 3D −5.25 回吐（窗口口径 Car strict −3.16，保护门红灯）。</text>
+</svg>
