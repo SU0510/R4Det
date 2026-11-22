@@ -30,6 +30,14 @@
 - [ ] **Box-query corrected 真实 3 帧 smoke**：待 GPU5/6/7 同时满足 used≤1,024MiB、util≤5%
   后运行；不得绕过 guard。当前 NOT_RUN，真实输出 parity、forward 冻结 digest、history/reset
   与投影均未验证。本 smoke 非性能实验、非 seed，区间均值/全轮峰值 N/A。
+- [ ] **B-b 臂（fusion-only bptt1 + 残差 predictor）代码级削峰后重启**（2026-11-09，§212）：
+  实现与 CPU 验收已完成（19/19，快照 `r4det_fusionbptt1_20261109`，预注册
+  `docs/fusion_only_bptt1_prereg_20261109.md`）；两次 launch 均 OOM 于首 backward，
+  根因=真实容量溢出（峰值 ≈ bufpred+1GB > 可用 23.2GB），allocator 旋钮无解。
+  待办：(a) t=2 fusion 前向 checkpoint 化（省 ~0.8-1.4GB）；(b) 备选关闭 t=0→t=1
+  predictor 对；削峰后 CPU 回归 + GPU 前 50 iter 双验证再启动。
+- [ ] **bufpred §107 补跑探针（悬置）**：epoch_8.pth 在盘，探针未执行（§210.2 门 3），
+  零训练单卡即可；用户决定是否执行。
 
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 
@@ -481,7 +489,10 @@
 > B 线 N4 重基线 → §163；近失带 Arm1 → §164；A6a → §165；C3 高度分箱 → §166；
 > Cyclist 损伤判别 + seed 噪声地板 → §167（2026-10-27）；Drop-Pred → §160、MO-1 → §162
 > 均已结算（MO-1 为 UNRESOLVED，scale-attribution 只读诊断 wrapper 不改变判决）；seed1 校准、
-> C3 与 A6a 机制审计已回填 §168。seed2 三 seed 基线进行中；其完成前不启动新结构臂。
+> C3 与 A6a 机制审计已回填 §168。seed2 已完成并冻结三 seed 论文基准 `37.8594 ± 0.8128`（§174，2026-10-29）。
+> 2026-11-11 完整性复查补遗：klonly_laca_gc 臂（2026-11-07，此前仅以交接注记存在）已补记 §218；
+> §209/§212 撞号与 §211.0/§211.4 误插已在 training_runs_full 归位并加勘误标识
+> （§209-探针/§209-inline、§212-Bb/§212-ws）。
 
 ### 近失带几何修复线（A 簇：可微旋转 3D IoU 回归损失）
 
@@ -2115,3 +2126,24 @@
 - [ ] **WM-3 prior-only 多步 rollout（条件排队）**：在 WM-1/WM-2 胜者上从 `mu_p` 连续生成 h=1/2/3，禁止未来观测泄漏，报告逐 horizon R²/win、塌缩率与 AP 保护门；单步未过 persistence 不启动。
 - [ ] **WM-4 prior 实际消费者（条件排队）**：定义缺失观测、遮挡、延迟补偿、未来帧或候选运动中的至少一个真实使用场景；普通全观测当前帧 AP 只作保护门，不能单独作为预测能力验收。
 - [ ] **WM-5 Dreamer-faithful carrier bundle（条件/高成本）**：仅当 WM-2/WM-3 有 PASS/PARTIAL⁺ 时，作为一个完整语义包测试 categorical+unimix、action、8–16 帧窗口、full BPTT 与每步 latent loss；不拆成孤立超参网格。
+
+### EID（回波身份解耦）立项与 CPU 实现（2026-11-17，§226.9）
+
+- [x] Probe 8 立项证据四问（§226.1-226.8）：T2 全量更正 24.6% union（75.4% 持续无回波）、
+  T3 ego 补偿持久率 79.7%、T4 动静分离 0.8% vs 22-94%、FP 验尸静态靶区 29.6%（thr0.3）。
+- [x] 预登记草案：`docs/eid_prereg_20261117_DRAFT.md`（G0 kill-test / G1 18e 主门 / G2
+  消融阶梯三道独立门；§5 数值门待用户批准）。
+- [x] 模块实现：`me_rssm/eid/`（2,319 参数，三组件）+ 17/17 测试；快照 R4Det.py 7 处
+  零删除钩子 + 接线回归（源码锚点契约防漂移）。
+- [x] G1 config：`TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_eid.py`
+  （workspace+快照双份，merge PASS；启动必须从快照根目录 cwd）。
+- [ ] G0 kill-test（GPU ~2h，等空卡）：`tools/probe_eid_g0_linear.py`，判据 ≥2/3 通道
+  AUC≥0.70 → B 组件保留；≤0.55 → 移除 aux 头只跑场+读出。
+- [ ] 200-iter 冒烟（GPU）：aux loss 的 history 帧 grad 上下文、显存、s/iter、
+  loss_eid_ident 是否下降。
+- [ ] G1 18e 三卡主臂（GPU ~2.9 天，writeback 基座 44.7836 单变量）：预注册门
+  ep8 ≤−1.0 止损、ep12-16 ≥+0.30 强正 / <0 关线、Ped/Cyc 配对保护 −0.50、
+  机制门 M1-M4（FP 压制 ≥15%、>40m recall、ECE、aux acc）。
+- [ ] G2 消融阶梯（仅 G1≥0 时）：场on/cov off、纯场诊断、λ∈{0.6,1.0}、时间 shuffle 同容量。
+- [ ] 论文素材沉淀：DC-RSSM 系身份场失败 vs EID 读出注入的对照叙事；
+  T2 持续无回波定量刻画进 Analysis 章。

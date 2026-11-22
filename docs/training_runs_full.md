@@ -36904,3 +36904,96 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
   §209-探针已证与 Car 下跌无关；decoded 尺寸偏移版从未实施，且 §220.6 的
   anchor 侧同款修复（truck2sz 双槽）已判负——**若未来复活 SGCB 线，decoded 版
   仅作为共生框架内的增强候选，不是债务**。
+
+### 229.3 执行：gpu1sgcb 提前收官落地（2026-11-22，用户确认）
+
+- **终止点**：ep17[100/5706]（终止时 iter 记录；ep17/18 无 val 落盘，§229.1 的
+  ep12-16 窗口 43.3690 / 峰 44.1137@ep12 为最终结算，不再变化）。
+- **操作顺序按 §229.1 教训**：先杀 watch_gpu1sgcb_v2（80828）→ 按 PGID 杀
+  launcher 树（80845）；GPU7 复验 7 MiB。
+- **"SGCB 修复版"查证结论（用户指令"你先查查"）**：三条候选线均不可直接跑——
+  dfpt decoded-footprint 联训判负关闭（§227.4）、§212-ws warm-start FAIL、
+  decoded 尺寸偏移版从未实施且其 anchor 侧同款修复（truck2sz）已判负（§229.3 备注）。
+  **无可直接发射的 SGCB 修复版臂**；GPU7 已释放待用户定义修复版（若指 decoded 版，
+  需先实现 keypoint 采样 decoded 尺寸化 + 测试 + 预登记，且置于共生框架内）。
+
+## 230 decoded-kp 隔离臂发射（fresh 18e，GPU7 单卡，2026-11-22；6e warm-start 设计被用户否决）
+
+- **设计变更记录（用户裁决，2026-11-22）**：原方案 = 6e warm-start 筛查
+  （load_from 母 run epoch_16.pth，配对基线 §209-探针复读 46.7876，过门 +0.30），
+  已于 03:47:12Z 按 v1 预登记发射（commit 0729e1a）；用户裁决**放弃**——
+  warm-start 对几何类改动有假阴性偏置（头的 keypoint 采样几何正是本臂唯一变量，
+  warm-start 权重绑定在 anchor 常数几何输入上，6e 尾部 LR 不足以重新适应，
+  §212-ws 的"平移"读数对几何改动不可靠），改 **fresh 18e 全程训练**，协议对齐
+  v1 锚版同协议家族。旧 6e run 按 §229.1 顺序终止（先 watchdog 2171177 →
+  launcher 树 PGID 2171182）：终止点 ep1[150/5706]，GPU7 复位 7 MiB
+  （04:01Z）；work_dir `..._dkp_ws6e_seed0_20261122` 保留作中止证据，ws6e
+  config 加 SUPERSEDED 横幅不再续跑；6e 预登记 v1 由 git 历史（0729e1a）保存。
+- **隔离变量（不变）**：对 v1 快照 `/data/lurui/source/r4det_laca_sgcb_20261105`
+  的唯一模型改动 = `sgcb.keypoints: 'center_4corners_4mids' ->
+  'decoded_4corners_4mids'`：8 个非中心 BEV keypoint 偏移改由 decoded
+  (w, l, yaw) 决定（clamp 到 anchor ±max_delta_size / ±max_delta_yaw，早期
+  垃圾 box 不出 anchor 足印），中心仍随 decoded 中心（v1 语义）。实现 = v2
+  快照 `/data/lurui/source/r4det_sgcbv2_20261108/me_rssm/sgcb/sgcb_head.py`
+  的 `decoded_4corners_4mids` 机制最小侵入移植进 v1 CBM/canvas 采样管线
+  （`_anchor_sample_chunk` 新增 `kpt_params` 分支；默认分支逐字未动）。
+  **不带入** v2 cand 通道 / decoupled residual / distill_init / gate_bias
+  （−4.0 保持）。与三次前身（§211 从头训 / §212-ws warm-start / §217 联训，
+  全捆绑判负）的关系 = 唯一未被单独测过的成分（keypoint 几何）× 共生框架
+  （§229.2 交互项 +1.6752）× fresh 全程的单变量隔离检验。
+- **位级契约证据（默认行为逐位不变）**：DKP6 zero-code 时 decoded 模式与
+  anchor 模式 **torch.equal 位级一致**（grid 与 bbox 全 0 diff——移植数学精确
+  退化回模式表）；DKP4 默认 config（不带 keypoints 键）输出与全部参数梯度
+  逐位等于显式 v1 值（checkpoint 路径含）；既有 test_chunk_split /
+  test_cbm **13 passed** 未动。`me_rssm/sgcb/test_decoded_kp.py` DKP1–DKP7
+  **7 passed**（DKP1/3 几何含 clamp、DKP2 anchor 模式 = decoded 中心 +
+  anchor 模式偏移、DKP5 alive、DKP7 已改指 18e config 合同）。
+- **门（预登记 v2 冻结，先冻结后发射）**：`docs/sgcb_decodedkp18e_prereg_20261122.md`
+  （git mv 自 ws6e 名）——对照 = v1 锚版同协议家族（fresh 18e，seed0，单卡
+  GA6）window ep12-16：§207 = **46.3990** / §225.3 复现 = **45.1484**，即锚带
+  **45.15–46.40**（run 间散布 1.25 分 §225.3 已披露）。中期停跑门：ep8 val
+  ≤ **41.6**（基线 43.65 − 2.0）判停。主判定 window ep12-16 五点等权：
+  ≥ **46.40** 强正（decoded 改进坐实）/ **45.15–46.40** 平价（线保持开放，
+  待多 seed 收窄）/ < **45.15** 负（支持终审关闭，不再追加形态）。
+  保护门：Ped/Cyc 配对跌幅 > 0.50 违反（参考 = 两 v1 锚 run ep12-16 逐类
+  均值 Ped_loose 27.2531 / Cyc_strict 30.2491 / Cyc_loose 59.1682；loose
+  主判 strict 记录；违反时按 §207 保护门红灯处置）。
+- **基建（已披露零语义设施，本臂启用）**：optimizer
+  `NaNGuardCumulativeOptimizerHook`（me_rssm/nan_guard，有限步与
+  GradientCumulativeOptimizerHook 位级一致）+ `checkpoint_config interval=1`
+  （save-before-val，GPU7 有 val 期 SIGKILL 前科）。
+- **运行事实**：work_dir
+  `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122`；
+  config
+  `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e.py`
+  （base = laca_sgcb v1 逐字链；无 epoch_16 warm start，load_from 保持 base
+  的 pretrained_tj4d.pth；runner max_epochs=18；seed0；单卡 GA6 =
+  samples_per_gpu 2 × cumulative_iters 6 = 12；workers 4；config 内联合同
+  断言 parse 时生效）。watchdog
+  `me_rssm/sanity/watch_dkp18e_20261122.sh`（port 27576、resume 预算 8、
+  epoch_18 完成、adopt-if-alive pid>0 守卫）。CPU smoke
+  `me_rssm/sanity/smoke_dkp18e_cpu_20261122.py` ALL PASS（S1 合同字段 /
+  S2 全模型 CPU build + v1 不变量 gate −4.0/zero-delta/无 cbm/canvas/
+  trunk 769 + NaN-guard hook 注册 / S3 键差与 v1 base 构建完全一致：
+  freshly-init 56 + ckpt-extra 38）。
+- **发射与首验（UTC，汇报 +8h）**：watchdog 正式 LAUNCHED 04:07:27Z
+  （12:07:27 UTC+8），launcher 2188277 / 训练主进程 2188360（runtime receipt
+  `rank_0_pid_2188360.json`）；GPU7 起量 7 MiB → 23724 MiB（04:08Z，12:08
+  UTC+8），04:16:13Z 复点 23428 MiB / util 93%；fresh 加载行 04:07:48Z
+  （pretrained_tj4d.pth，无 epoch_16）；`USING EVAL TOOLS OF TJ4D DATASET`
+  行存在（launch.log 第 2 行）；NaNGuard hook 注册行存在；首验 iter100 =
+  04:14:30Z（12:14:30 UTC+8）**loss 4.0896 有限**（fresh 起步量级：
+  loss_cls 1.0443 / loss_bbox 1.4691 / loss_rssm_recon 0.5918 /
+  loss_sgcb_nll 0.1374 / loss_sgcb_gate 0.0002——SGCB 头活且同为 fresh
+  初始化量级）；GA6 生效（每 epoch 5706 iters）；ETA 自报 ~4d18h（18e 含
+  val，warmup 后收敛）。
+- **下一步**：跑满 18e；ep8 中期门先行判读（≤41.6 判停）；ep12-16 窗口齐后
+  按门结算（强正/平价/负 + 保护门），结果回填本节与预登记文件；期间不动
+  GPU4/5/6，不追加任何形态。
+
+### 223.3 收口：复现越界（2026-11-22）
+
+- **ep12-16 = 45.1484**，vs §207 46.3990 = **−1.2506**，超出预注册 ±1.0 复现带；vs mask_v2 44.2573 = **+0.8911**。全轮峰值 45.9422@ep13（§207：47.5247@ep9）。逐类：Car 61.47 / Truck 35.17（vs §207 35.23）/ Ped 26.63（−1.24）/ Cyc 57.32（−3.70，主要落差源）。
+- **判读**：同一协议同 seed 的两次 run 差 1.25——超过单 run sd（0.81-1.30）的合理范围边缘，SGCB v1 的单卡增益**样本间不稳定**（+2.14 / +0.89 两样本，均值 ~+1.5）。结合 §221 三卡 −0.72：SGCB 增益 = 「平均 +0.8~1.5、跨协议与跨 run 高方差」。**论文主张必须降格**：不能以 +2.14 单点呈现；「协议/方差敏感性」本身入 Analysis。
+- Cyc −3.70 是两次差异的主源（§207 的 Cyc +6.47 在复现中缩水），与 §221 三卡 Cyc 归零一致——SGCB 的 Cyc 增益是全部证据里最脆的一环。
+- 服务 inactive；GPU5 释放后被其他作业占用。
