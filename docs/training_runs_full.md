@@ -36776,3 +36776,131 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
 - **ETA**：GPU4 释放 ≈12:00 UTC（20:00 +8）→ G0 ≈14:00 UTC → 冒烟+发射
   ≈15:30 UTC（23:30 +8）→ 18e 完成约 11-23。中期/终审门全部写进
   queue.log 可审计；本会话按需复查，不轮询。
+
+## 228. DVC 确定性候选记忆：预登记 + 实现 + GPU6 发射（2026-11-20）
+
+### 228.1 立项（用户确认「GPU6 做新的方向」后选定）
+
+- **预登记**：`docs/dvc_prereg_20261120_DRAFT.md`（§5 数值门待用户批准后已按
+  默认建议值执行：τ_v=1.0 / max_age=5 / s0=0.1 / ep8≤41.6088 停 / 主门
+  ep12-16 vs gpu1base 43.6526，+0.30 强正、<0 关线、Ped/Cyc −0.50 保护）。
+- **matched-GRU 排除理由**：§194 已做过三 seed（RSSM−GRU −0.1298 UNRESOLVED，
+  旧 24e 协议），重跑价值低。
+- **定位**：记忆消融阶梯的「确定性记忆」格（{无记忆=基线，确定性=DVC，
+  概率=CBM 已判负}）；与 EID（GPU4，另一会话）正交——EID 是物理身份场，
+  DVC 是 dense 网格历史**融合特征**记忆 + 矛盾门控硬替换（SGDet3D++ Eq.14
+  改编，SGDet3D++ 同容量对照 +2.75 为文献锚）。
+
+### 228.2 实现（全 CPU 验证，10/10 测试 PASS）
+
+- `me_rssm/dvc/`：`DVCField`（零参数状态：F_hist/v_hist/age/valid，pose-free
+  ego 解算 + 整数格移位（probe8 协议），保守替换规则 + 软死亡，retention/
+  contradiction/coverage 统计）+ `DVCReadout`（6,864 参数：f_proj 256→16 +
+  w1 52→32 非零 1e-3 + w2 32→32 零初始化，identity 起步精确零）+
+  `DVCManager`。
+- **测试抓到 2 个真 bug 已修**：cons 通道维度塌缩（stack vs cat）；**软死亡
+  缺失**——valid 永不被 aging 清零（原实现 valid 只在 refresh 时置 1，现改
+  为 `valid = (age < max_age)` 派生式）。
+- 快照钩子：R4Det.py dvc 版 7 处（kwarg/build/step/train 注入/test 注入/
+  双 reset），与 EID 钩子共存且独立 opt-in；**train 路径 outs[0] 是 list**
+  （多 level 形态）——首版直接替换会破坏结构，改为「唯一 4D level 位置
+  替换，0 或 >1 命中即 fail-closed 跳过」。
+- **config**：`…_dvc_gpu1.py`（= official_parity 主线 + Motion encoder 换装
+  （**零参数，pretrained 键不变**，§170 先例；首版错放在顶层——encoder 键
+  在此链属 model 嵌套，已修）+ 单卡覆盖 workers4/GA6 + dvc 块）。merge 验证
+  PASS；构建验证：DVC 臂 dvc_manager 就位、**基座双中性**（dvc/eid manager
+  均 None）、仅 6 个新 tensor（strict=False 兼容）。
+
+### 228.3 发射（GPU6，队列 dvc_queue）
+
+- 三次失败三次修复后冒烟通过：①PYTHONPATH 未设（kl_hook import 崩，§219.3
+  教训）；②`$PYTHONPATH` unbound（set -u）；③outs[0] list 形态（见上）。
+- **冒烟健康**（12:59 UTC 起）：零 Traceback、loss 3.16→3.09 单调降、
+  显存 20.9GB、DVC 残差在环。冒烟 200 优化步后队列自动 rm smoke 并发射
+  18e（systemd `dvc_watch` ep8≤41.6088 自含止损）。
+- **ETA**：18e ≈ 26h（2.4s/iter × 1902 × 18 + val）→ ~11-21 晚出 ep12-16
+  窗口前半，11-22 完整窗口 + 终审。
+- 队列日志：`/data/lurui/work_dirs/dvc_gpu1_seed0_20261120/queue.log`。
+
+### 227.3 发射故障链与修复（2026-11-20，六次队列迭代；每次均自动停在判读门，无盲发）
+
+1. **G0-run1（10:05）**：`R4Det` 缺 `dataset_type`——`meta_info.project_name`
+   不含 'tj4d' 导致属性从未赋值。修：注入名改 `tj4d_eid_g0_probe`。
+2. **G0-run2（10:09-10:27）**：前向 2040 帧全跑通但收集为零——**重大设计失误**：
+   writeback 基座的 voxel/middle encoder 是普通版，`velocity_bev` 根本不存在
+   （此前 merge 验证只查 eid 块漏了 bus 生产端）。修：EID gpu1 config 补
+   `RadarPillarFeatureNetMotion` + `PointPillarsScatterMotion` + `import
+   me_rssm`；参数契约复验 = **新键 0 / 缺失 0**（Motion 对零参数，§170/§176
+   真实管线背书）；EID 新增仍仅 8 tensor。
+3. **G0-run3（12:34）**：`aux.conv` 期待 32 通道收到 256——`latent_channels=32`
+   是我拍脑袋填的，真实 `latent_dim=256`（writeback 链 merged dump 确认）。
+   修：三份 EID config 同步 32→256。
+4. **G0-run4（12:43）**：`_apply_eid_cls_residual` 收到 list——head.forward
+   是 multi_apply 的 tuple-of-lists（outs[0] 为 per-level cls 列表）。修：
+   helper 解包单层列表 + wiring 测试镜像（含 outs 中性断言重构）。
+5. **G0-run5（12:59-13:01）**：**数据收集成功**（120 帧 z+身份目标），AUC
+   判读已出（B_ALIVE），但 json dump 踩旧变量 `seq_buf`（重写数据块后残留）。
+   修：frames_collected 改由 Z.shape 推导。
+6. **G0-run6（13:09）rc=0 → 冒烟崩**：`PYTHONPATH=$SNAP` 缺失
+   （`mmdet3d.kl_hook` 解析到 site-packages 旧装）——补 train_vod 惯例。
+7. **冒烟-run2（13:21）**：`tgt(5维 B,3,1,H,W) × logp(4维)` 在 **bs2** 下
+   batch 维对到类别维（dim1 3 vs 2）——G0 单帧侥幸通过、冒烟暴露。修：
+   IdentityField.tgt 改 4 维 (B,3,H,W)（源头 stack 去多余 [:,None]）+ 新增
+   **batch=2 回归测试**（此前 aux 从未在多 batch 测过——测试盲区）。
+8. **冒烟-run3（13:35 起，RUNNING）**：Epoch[1][1850/5706] ≈308 优化步，
+   loss 全 finite，`loss_eid_ident ≈0.062` 已进 loss 字典并参与训练；
+   90min 超时兜底后自动发射 G1。
+
+**G0 终读数（两次独立收集，逐位一致区间内）**：
+static **0.8389** / dynamic **0.8028** / empty **0.9392**（判据线 0.70）——
+**三/三全过，B_ALIVE**，aux 头保留。注意如实记录：val 帧身份 cell 稀疏，
+holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**机制证据
+（小样本）**，不外推为定位精度。证据 `docs/evidence/eid_g0_linear_ep16.json`。
+
+## 229. gpu1sgcb 提前收官 + 2×2 因子矩阵正式结算（2026-11-22）
+
+### 229.1 SGCB-only 窗口结算（同协议单卡，trainer-val，ep12-16 n=5）
+
+- **曲线**（ep1-16）：23.5437 / 26.0049 / 33.9301 / 34.0960 / 37.6717 / 39.2441 /
+  40.7631 / 42.4044 / 41.3144 / 40.7326 / 43.1515 / 44.1137 / 43.6192 / 42.9664 /
+  43.1942 / 42.9516。
+- **ep12-16 窗口 = (44.1137+43.6192+42.9664+43.1942+42.9516)/5 = 43.3690**；
+  全轮峰 44.1137@ep12（best saved 同点，interval=1 权重在盘）。
+- **配对差 vs base（43.6526）逐点**：+0.21 / +1.09 / −1.09 / −0.57 / −1.05，
+  均值 **−0.2836**。
+- **裁决**：SGCB 主效应 **−0.28（判负，落在同批噪声带 ±0.3-0.5 内）**——
+  SGCB 单变量无增益；与 §207 的 +2.1417（对旧基线）和 §209-探针的 on/off
+  +3.0724 形成鲜明对照，后者被 repro/2×2 系列证实为协议+运行方差+共生效应
+  的混合读数（见 229.2）。
+- 运行事实：本 run 为 §225.2 NaN 事故后的 NaNGuard scratch 重启版（守卫基建
+  已披露）；窗口五点无一次 NaN/非有限步触发需要干预的记录。
+
+### 229.2 2×2 因子矩阵（同批同 seed0，单卡 GA6，ep12-16 n=5）
+
+| 配置 | 窗口均值 | 全轮峰 | 主效应 |
+|---|---|---|---|
+| base（无 LACA 无 SGCB） | 43.6526 | 44.2228@ep17 | — |
+| + LACA（§224） | 43.3566 | 44.7003@ep12 | **−0.30** |
+| + SGCB（本节） | 43.3690 | 44.1137@ep12 | **−0.28** |
+| + LACA + SGCB（v1 seed0 复现，§225.3） | 45.1484 | 45.9422@ep13 | 联合 +1.50 |
+
+- **交互项（synergy）= 45.1484 − 43.6526 − (−0.2958) − (−0.2836) ≈ +1.6752**。
+  同批三臂互为对照（同期发射、同 seed0、同协议），交互量级远超同批噪声
+  （base/LACA 两臂同批逐点差 ±0.3-0.5）——**LACA×SGCB 共生效应首次定量坐实**：
+  两个模块单独为负、叠加后 +1.50。§211（蒸馏预载破坏共生均衡判负）与 §209-探针
+  （Δ 头塌缩/keypoint 错位降权）的机制叙事在此获得定量支撑。
+- **不确定度**：交互项的 seed 方差未测（seed3407 窗口 11-23 出齐后补第二样本）；
+  §225.3 实测的 run 间散布 1.25 分提示交互项的置信区间需双 seed 收窄后再写死。
+- **口径注记**：全表为 trainer-val；probe7（§223）已证 trainer vs standalone
+  四臂窄带 −0.11~−0.43、方向一致，臂间相对比较不受口径影响。
+
+### 229.3 gpu1sgcb 提前收官决定（待执行，用户确认）
+
+- 窗口/峰值/守卫版证据已齐，ep17-18 仅余尾部两点（无决策增量），用户确认
+  掐掉后按 §227.1 教训执行：**先杀 `watch_gpu1sgcb_v2`（80828）再杀进程树**，
+  GPU7 释放 ~9.5h。收官后补 ep17/18 终止 epoch 记录。
+- **错误几何备注**（来自 11-21 讨论）：SGCB keypoint = decoded 中心 + anchor
+  常数模式偏移（`sgcb_head.py:426`），错位为代码固有属性（全体 SGCB run 共享），
+  §209-探针已证与 Car 下跌无关；decoded 尺寸偏移版从未实施，且 §220.6 的
+  anchor 侧同款修复（truck2sz 双槽）已判负——**若未来复活 SGCB 线，decoded 版
+  仅作为共生框架内的增强候选，不是债务**。
