@@ -1,3 +1,11 @@
+# [SUPERSEDED 2026-11-22] This 6e warm-start screening design was REJECTED by
+# the user (false-negative bias of warm-start for geometric head changes: the
+# head is bound to the anchor-geometry keypoint input, and 6e tail-LR cannot
+# re-adapt). The arm now runs FRESH 18e: see
+# configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e.py
+# and docs/sgcb_decodedkp18e_prereg_20261122.md. The aborted launch (ep1[150],
+# 2026-11-22 03:47-04:01 UTC) is kept as evidence in its work_dir; this config
+# is NOT to be relaunched.
 # §230 decoded-kp isolation arm: SGCB keypoint geometry ONLY (ws6e, GPU7).
 #
 # Base: TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py (v1, verbatim).

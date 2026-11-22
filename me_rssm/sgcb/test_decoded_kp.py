@@ -329,22 +329,39 @@ def test_dkp6_zero_code_reduces_to_anchor_mode_bit_identically():
 
 
 # ----------------------------------------------------------------------
-# config wiring contract (§230 arm): the ws6e config must set exactly the
-# one model-level variable; asserted on the real config file at import.
+# config wiring contract (§230 arm, fresh 18e after the user rejected the
+# 6e warm-start design): the 18e config must set exactly the one
+# model-level variable on the verbatim v1 chain, plus the two disclosed
+# zero-semantic infrastructure switches.
 # ----------------------------------------------------------------------
-def test_dkp7_ws6e_config_contract():
+def test_dkp7_18e_config_contract():
     cfg_path = (SNAPSHOT_ROOT / 'configs' / 'r4det' /
                 'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_'
-                'decodedkp_ws6e.py')
+                'decodedkp_18e.py')
     if not cfg_path.exists():
-        pytest.skip('ws6e config not present yet')
+        pytest.skip('18e config not present yet')
     from mmcv import Config
     cfg = Config.fromfile(str(cfg_path))
     assert cfg.model.pts_bbox_head.type == 'SGCBAnchor3DHead'
     assert cfg.model.pts_bbox_head.sgcb.keypoints == 'decoded_4corners_4mids'
-    assert cfg.load_from == ('/data/lurui/work_dirs/'
-                             'sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth')
-    assert cfg.runner.max_epochs == 6
-    assert cfg.data.samples_per_gpu == 2
+    # every other sgcb field inherited verbatim from the v1 base
+    base = Config.fromfile(str(
+        SNAPSHOT_ROOT / 'configs' / 'r4det' /
+        'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py'))
+    for k, v in base.model.pts_bbox_head.sgcb.items():
+        if k == 'keypoints':
+            continue
+        assert cfg.model.pts_bbox_head.sgcb[k] == v, (
+            f'sgcb.{k} drifted from the v1 base')
+    # fresh protocol: base pretrained init, NO epoch_16 warm start
+    assert cfg.load_from == ('/home/lurui/workspace/R4Det/checkpoints/'
+                             'pretrained_tj4d.pth')
+    assert cfg.resume_from is None
+    assert cfg.runner.max_epochs == 18
+    # disclosed zero-semantic infrastructure
+    assert cfg.optimizer_config.type == 'NaNGuardCumulativeOptimizerHook'
     assert cfg.optimizer_config.cumulative_iters == 6
+    assert cfg.checkpoint_config.interval == 1
+    assert 'me_rssm.nan_guard' in cfg.custom_imports.imports
+    assert cfg.data.samples_per_gpu == 2
     assert cfg.data.workers_per_gpu == 4
