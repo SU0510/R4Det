@@ -110,6 +110,11 @@ class SGCBRefiner(nn.Module):
             layout; with no CBM payload the cbm columns of the trunk input
             are zero, so they contribute exactly zero regardless of the
             learned weights (identity clause, same as canvas above).
+        keypoints (str): ``'center_4corners_4mids'`` (default, frozen v1)
+            or ``'decoded_4corners_4mids'`` (v2 port, §230): the 8
+            non-centre keypoint offsets come from the decoded footprint
+            (clamped to the anchor +-max_delta_size / +-max_delta_yaw)
+            instead of the anchor constant mode table.
     """
 
     def __init__(self,
@@ -125,7 +130,8 @@ class SGCBRefiner(nn.Module):
                  sample_chunk_anchors=8192,
                  canvas_ctx_channels=0,
                  cbm_ctx_channels=0,
-                 sample_norecompute=False):
+                 sample_norecompute=False,
+                 keypoints='center_4corners_4mids'):
         super().__init__()
         self.in_channels_level = in_channels_level
         self.ctx_channels = ctx_channels
@@ -139,6 +145,25 @@ class SGCBRefiner(nn.Module):
         self.sample_chunk_anchors = int(sample_chunk_anchors)
         self.canvas_ctx_channels = int(canvas_ctx_channels)
         self.cbm_ctx_channels = int(cbm_ctx_channels)
+        # Keypoint placement (§230 decoded-kp isolation arm, ported from the
+        # v2 snapshot me_rssm/sgcb/sgcb_head.py). 'center_4corners_4mids'
+        # (default) is the frozen v1 behaviour: decoded centre + per-mode
+        # CONSTANT anchor-size/rot offsets. 'decoded_4corners_4mids' uses
+        # the decoded (w, l, yaw) -- clamped to anchor +-max_delta_size /
+        # +-max_delta_yaw -- for the 8 non-centre keypoint offsets. Only
+        # this is ported: NOT the v2 cand channel / decoupled residual /
+        # distill_init / gate_bias change. Default value and default code
+        # path are untouched (config without the key stays bit-identical).
+        if keypoints not in ('center_4corners_4mids',
+                             'decoded_4corners_4mids'):
+            raise ValueError(
+                f"keypoints must be 'center_4corners_4mids' or "
+                f"'decoded_4corners_4mids', got {keypoints!r}")
+        self.keypoints = keypoints
+        self.register_buffer(
+            '_kpt_units',
+            torch.tensor(_KEYPOINT_LOCAL_UNITS),   # (9, 2) local unit offsets
+            persistent=False)
         # Split the chunk into no-grad sampling (run once, outputs kept)
         # + checkpointed MLP: kills the checkpoint backward's wasteful
         # recompute of the gradient-free grid_sample pass. Values are
@@ -245,8 +270,8 @@ class SGCBRefiner(nn.Module):
     # per-anchor chunk: no-grad sampling -> checkpointed MLP
     # ------------------------------------------------------------------
     def _anchor_chunk(self, level_feat, h, z, radar_occ, canvas, pos,
-                      offsets_norm, mode_ids, cbm=None, cbm_proj=None,
-                      start=0, end=None):
+                      offsets_norm, mode_ids, kpt_params=None, extent=None,
+                      cbm=None, cbm_proj=None, start=0, end=None):
         """One chunk of the per-anchor pipeline.
 
         Sampling runs under ``torch.no_grad()`` (pure feature readout); the
@@ -273,12 +298,13 @@ class SGCBRefiner(nn.Module):
         """
         x = self._anchor_sample_chunk(
             level_feat, h, z, radar_occ, canvas, pos, offsets_norm,
-            mode_ids, start, end)
+            mode_ids, kpt_params, extent, start, end)
         return self._anchor_mlp_chunk(x, cbm, cbm_proj, start, end,
                                       pos.size(1))
 
     def _anchor_sample_chunk(self, level_feat, h, z, radar_occ, canvas,
-                             pos, offsets_norm, mode_ids, start, end):
+                             pos, offsets_norm, mode_ids, kpt_params=None,
+                             extent=None, start=0, end=None):
         """No-grad keypoint sampling for one chunk (pure feature readout).
 
         Split out of ``_anchor_chunk`` for ``sample_norecompute=True``:
@@ -290,9 +316,21 @@ class SGCBRefiner(nn.Module):
         """
         B = level_feat.size(0)
         with torch.no_grad():
-            off = offsets_norm[mode_ids[start:end]]        # (c, 9, 2)
-            kpt = pos[:, start:end].unsqueeze(-2) \
-                + off.unsqueeze(0)                         # (B, c, 9, 2)
+            if kpt_params is not None:
+                # decoded footprint (v2 port, §230): per-anchor
+                # (half_w, half_l, cos, sin); offsets from the decoded
+                # size/yaw instead of the anchor constant mode table.
+                prm = kpt_params[:, start:end]             # (B, c, 4)
+                local = self._kpt_units * prm[..., :2].unsqueeze(-2)
+                cos, sin = prm[..., 2:3], prm[..., 3:4]
+                wx = local[..., 0] * cos - local[..., 1] * sin
+                wy = local[..., 0] * sin + local[..., 1] * cos
+                off = torch.stack([wx, wy], dim=-1) / extent  # (B, c, 9, 2)
+                kpt = pos[:, start:end].unsqueeze(-2) + off
+            else:
+                off = offsets_norm[mode_ids[start:end]]    # (c, 9, 2)
+                kpt = pos[:, start:end].unsqueeze(-2) \
+                    + off.unsqueeze(0)                     # (B, c, 9, 2)
             # [y, x] maps (level_feat, radar_occ): grid = (x, y);
             # [x, y] maps (published h/z / canvas_ctx): grid = (y, x).
             gy = torch.stack(
@@ -428,11 +466,30 @@ class SGCBRefiner(nn.Module):
         # the sampling grid, so the main regression is never touched by it.
         # Only the per-anchor centres are kept persistent; the full-grid
         # tensors are built (and freed) per chunk inside _anchor_chunk.
+        # v2 port (§230): 'decoded_4corners_4mids' derives the 8
+        # non-centre offsets from the decoded (w, l, yaw) -- clamped to
+        # anchor +-max_delta_size / +-max_delta_yaw so an early-training
+        # garbage box cannot place keypoints wildly off the anchor
+        # footprint -- instead of the anchor constant mode table.
         with torch.no_grad():
             pc = head.anchor_generator.ranges[0]
             u = (decoded[..., 0].detach() - pc[0]) / (pc[3] - pc[0])
             v = (decoded[..., 1].detach() - pc[1]) / (pc[4] - pc[1])
             pos = torch.stack([u, v], dim=-1)              # (B, N, 2) in [0,1]
+            extent = None
+            kpt_params = None
+            if self.keypoints == 'decoded_4corners_4mids':
+                extent = torch.tensor(
+                    [pc[3] - pc[0], pc[4] - pc[1]], device=device)
+                a_w, a_l, a_rot = anchors[:, 3], anchors[:, 4], anchors[:, 6]
+                ms, my = self.max_delta_size, self.max_delta_yaw
+                eff_w = (decoded[..., 3].detach() - a_w).clamp(-ms, ms) + a_w
+                eff_l = (decoded[..., 4].detach() - a_l).clamp(-ms, ms) + a_l
+                eff_yaw = \
+                    (decoded[..., 6].detach() - a_rot).clamp(-my, my) + a_rot
+                kpt_params = torch.stack([
+                    eff_w * 0.5, eff_l * 0.5,
+                    torch.cos(eff_yaw), torch.sin(eff_yaw)], dim=-1)
 
         # Per-anchor context -> delta/logvar/gate, chunked. Training wraps
         # each chunk in a non-reentrant checkpoint so only the chunk outputs
@@ -456,7 +513,8 @@ class SGCBRefiner(nn.Module):
                 with torch.no_grad():
                     x_ctx = self._anchor_sample_chunk(
                         level_feat, h, z, radar_occ, canvas, pos,
-                        offsets_norm, mode_ids, start, end)
+                        offsets_norm, mode_ids, kpt_params, extent,
+                        start, end)
                 work = partial(self._anchor_mlp_chunk, cbm=cbm,
                                cbm_proj=cbm_proj, start=start, end=end,
                                n_loc=n_loc)
@@ -467,10 +525,12 @@ class SGCBRefiner(nn.Module):
                 if self.training and torch.is_grad_enabled():
                     d, lv, g = cp.checkpoint(
                         work, level_feat, h, z, radar_occ, canvas, pos,
-                        offsets_norm, mode_ids, use_reentrant=False)
+                        offsets_norm, mode_ids, kpt_params, extent,
+                        use_reentrant=False)
                 else:
                     d, lv, g = work(level_feat, h, z, radar_occ, canvas,
-                                    pos, offsets_norm, mode_ids)
+                                    pos, offsets_norm, mode_ids,
+                                    kpt_params, extent)
             deltas.append(d)
             logvars.append(lv)
             gates.append(g)
@@ -506,9 +566,10 @@ class SGCBAnchor3DHead(Anchor3DHead):
 
     Args:
         sgcb (dict | None): Refiner settings; see :class:`SGCBRefiner`.
-            ``keypoints`` currently only supports
-            ``'center_4corners_4mids'``. All other head args are inherited
-            unchanged from :class:`Anchor3DHead`.
+            ``keypoints`` supports ``'center_4corners_4mids'`` (frozen v1
+            default) and ``'decoded_4corners_4mids'`` (v2 port, §230).
+            All other head args are inherited unchanged from
+            :class:`Anchor3DHead`.
         canvas_ctx_channels (int): Channels of the optional canvas context
             (``canvas_ctx`` published by CanvasDynamicsRSSMFusion).
             Default 0 keeps the v1 trunk input layout exactly; the trunk
@@ -527,11 +588,12 @@ class SGCBAnchor3DHead(Anchor3DHead):
                  *args, **kwargs):
         super().__init__(*args, **kwargs)
         sgcb = dict(sgcb or {})
-        if sgcb.get('keypoints', 'center_4corners_4mids') != \
-                'center_4corners_4mids':
+        keypoints = sgcb.get('keypoints', 'center_4corners_4mids')
+        if keypoints not in ('center_4corners_4mids',
+                             'decoded_4corners_4mids'):
             raise ValueError(
-                "sgcb.keypoints must be 'center_4corners_4mids', got "
-                f"{sgcb.get('keypoints')!r}")
+                "sgcb.keypoints must be 'center_4corners_4mids' or "
+                f"'decoded_4corners_4mids', got {keypoints!r}")
         self.use_sgcb = True
         self.sgcb_cfg = sgcb
         self.canvas_ctx_channels = int(canvas_ctx_channels)
@@ -585,6 +647,7 @@ class SGCBAnchor3DHead(Anchor3DHead):
             detach_ctx=sgcb.get('detach_ctx', True),
             min_refined_size=sgcb.get('min_refined_size', 0.1),
             sample_chunk_anchors=sgcb.get('sample_chunk_anchors', 8192),
+            keypoints=keypoints,
             canvas_ctx_channels=self.canvas_ctx_channels,
             cbm_ctx_channels=cbm_ctx_channels)
 
