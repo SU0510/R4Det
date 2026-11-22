@@ -38,6 +38,16 @@
   predictor 对；削峰后 CPU 回归 + GPU 前 50 iter 双验证再启动。
 - [ ] **bufpred §107 补跑探针（悬置）**：epoch_8.pth 在盘，探针未执行（§210.2 门 3），
   零训练单卡即可；用户决定是否执行。
+- [ ] **v1 多 seed 复现：seed 42/1234/2026 暂停待补跑**（2026-11-22，用户裁决
+  「现在跑没什么意义」）：原队列 `queue_v1_seeds_20261119.sh`（多 seed 循环 +
+  babysit/resume 预算 10，快照 `r4det_laca_sgcb_20261105`）已于 11-22 杀停，
+  3407 由专用 babysitter `babysit_seed3407_only_20261122.sh`（work_dirs 下，
+  同 resume 逻辑）接管跑完。**当前进度**：seed0 窗口 45.1484（§225.3）、
+  seed3407 窗口 11-23 出齐（其 ep12-16 与 seed0 差值 = 双 seed 交互方差样本）。
+  **补跑条件**：待 seed3407 窗口与 §229.2 双 seed 交互项结论落地后，由用户
+  决定是否需要第三/四个 seed 收窄置信区间；启动方式 = 复制原队列脚本、
+  `for SEED in 42 1234 2026`、逐 seed fresh 18e（bs2×GA6，GPU5 串行，
+  port 27574 沿用）。三个 seed 全部未开跑（work_dir 均未创建）。
 
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 
