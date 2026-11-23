@@ -2468,6 +2468,83 @@ resume 证据保留。
 `/data` 可用 **28.32 GiB → 39.43 GiB（`df` 95% → 93%）**，`work_dirs` 约由
 **181 GB → 170 GB**。
 
+#### 17.5.24 第二十轮删除：>14d 停写 run 中间 epoch + 清理记录假阳性纠偏（2026-11-23，59 个权重，36.278 GiB）
+
+触发原因：用户报告 `/data` 爆满。删除前 `/data` 已用 **551 GiB / 可用 0 / 100%**，连
+manifest 都无法写入本卷。`/data/lurui` 219 GB，其中 `work_dirs` 215 GB、`.pth` 权重占
+187.5 GB（511 个目录）；日志/`pkl`/`json` 仅约 7 GB，清日志无意义。本卷另有 332 GB
+属其他用户（`yanzexin` 147 GB、`view_of_delft_PUBLIC` 103 GB、`TJ4D` 82 GB 训练数据），
+本轮未触碰，可清理面只有 `/data/lurui`。
+
+**候选与保护规则**
+
+候选为 >14 天未写入的 run 目录，排除当天仍在写入的 5 个活体目录
+（`sgcbv1_repro18e_gpu5_seed3407_20261119`、`sgcbv1_gpu4_repro2_seed0_20261122`、
+`writeback_gpu1_seed0_20261122`、
+`official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122`、
+`official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp_ws6e_seed0_20261122`）。
+每个候选目录保留：最新 epoch、全部 `best*.pth`、被代码/脚本以绝对路径精确引用的权重
+（现存 19 个），以及被 **§17.5.x 之外的实质记录**以 `epoch_N.pth` 文件名点名且记录日期
+不早于 2026-10-23 的权重。
+
+| 档 | 内容 | 文件 | 逻辑大小 | 处置 |
+|---|---|---:|---:|---|
+| A | >14d 停写 run 的中间 epoch | 47 | 28.477 GiB | 删除 |
+| B | 仅被 §17.5.x 删除清单点名的假阳性 | 6 | 3.922 GiB | 删除 |
+| C | 实质记录点名但记录日期 < 2026-10-23 | 6 | 3.879 GiB | **移出卷归档，未删** |
+
+B 档是本轮自查出的规则错误：A 档的保护判据为「run 名 ±14 行内出现 `epoch_N.pth`」，
+而 §17.5.x 各轮**删除清单**本身就大量书写 `epoch_N.pth`，于是"已删/待删"被读成"仍需保留"。
+按小节号（`17.5` / `17.5.*`）剥离该类引用后，量化为 6 个文件 3.922 GiB。
+
+C 档不删除的原因是其中两个属全轮峰值证据：`balanced_pred_12e_screen_seed0/epoch_8.pth`
+（§116，42.9290 @ep8）与 `gpmsf_formal24e_dense_bptt0_seed0/epoch_15.pth`
+（§104.24.14 ep12–16 同 seed 更正对照）。移到 `/home/lurui/data_archive_20261123/`
+对 `/data` 的释放量与删除完全相同，但保留原位复测能力。
+
+**删除前复核**
+
+- 53 个待删目标均为普通文件、非符号链接、文件名严格匹配 `epoch_<N>.pth`；
+- 任一目录中被删 epoch 均严格小于该目录现存最大 epoch（"最新 epoch 被删"命中 **0**）；
+- 5 个活体目录零命中；代码/脚本绝对路径引用的现存权重零命中；
+- 本轮**未做** `nlink` 与 `/proc/*/fd` 前置扫描（第 15/17 轮做过），改为事后复验覆盖。
+
+**执行与复验**
+
+采用 explicit JSON manifest + Python `os.remove` / `shutil.move`，未用通配删除。
+逻辑合计 **38,953,324,989 bytes（36.278 GiB）**；卷上实际释放
+**38,951,751,680 bytes（36.274 GiB）**。事后复验：59 条 manifest 路径在 `/data` 残留 **0**；
+归档 6 个文件全部落盘可读；`/proc/*/fd` deleted-but-open 持有 **0**；`work_dirs` 内
+`.pth` 符号链接悬挂 **0**；无目录出现"最大现存 epoch 小于被删 epoch"；
+`mci_pred_24e_seed0` 与 4 个活体目录的 `latest.pth` 指向均有效。
+
+`/data` 已用 **551 GiB → 513.9 GiB**，可用 **0 → 36.27 GiB（`df` 100% → 94%）**；
+`/data/lurui` **219 GB → 183 GB**。根卷 `/` 因 C 档归档由 83% 升至 85%（+3.879 GiB）。
+
+清单与产物（`/data` 当时 0 可用，manifest 只能落 `/home`）：
+
+- `/home/lurui/data_cleanup_manifest_20261123.txt`（A 档 47 条，含大小与日期）
+- `/home/lurui/data_cleanup_round1_list_20261123.json`（A 档路径）
+- `/home/lurui/data_archive_20261123_manifest.txt`（B/C 档 12 条，逐条 DELETED/MOVED + 出处小节号）
+- `/home/lurui/data_cleanup_round2_list_20261123.json`（B/C 档路径）
+- `/home/lurui/data_archive_20261123/`（C 档 6 个权重，扁平命名 `<run>__epoch_N.pth`）
+
+**两条留给后续的方法学事实**
+
+1. 逐 epoch 结果表会让 ±14 行窗口的文件名引用判据大面积误命中：本轮实测被"引用"救下的中间
+   epoch 共 20 个 / 12.4 GiB，其中 6 个（3.9 GiB）纯属删除清单污染；剩余 14 个里也只有 2 个
+   （1.28 GiB）的引用记录晚于一个月。后续清理应以**代码/脚本绝对路径**与**显式 probe 记录**
+   为依赖判据，不要以正文 epoch 号为判据。
+2. 既有缺陷（非本轮造成）：代码与脚本中硬编码 37 个
+   `/data/lurui/work_dirs/…/epoch_N.pth` 路径，其中 **18 个在本轮之前就已不存在**——由前几轮
+   §17.5.x 删除所致，部分整个 run 目录已消失。这些探针脚本的默认权重路径长期悬空，
+   复跑前需加存在性检查或改路径。
+
+附带（不释放空间）：本轮停掉 3 个 37–39 天前的 `watch_formal24e_status.sh` 观测进程
+（pid 791232 / 1339869 / 3947847，目标 run 分别止于 2026-10-15 / 10-15 / 10-17）。该脚本
+第 8 行自述 "Read-only: it never signals any process"，故停掉不影响任何训练；另 2 个
+（`gpmsf_ep1_probes/watch_status.sh` 当日仍写日志、`writeback…/watch_wb1.sh` 盯活体目录）保留。
+
 ## 18. 论文最终报告口径（定稿）
 
 > 初写于 2026-08-22；2026-09-24 按本文件顶部的统一记录口径重写。
