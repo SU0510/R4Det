@@ -37074,3 +37074,134 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
 - **判读**：同一协议同 seed 的两次 run 差 1.25——超过单 run sd（0.81-1.30）的合理范围边缘，SGCB v1 的单卡增益**样本间不稳定**（+2.14 / +0.89 两样本，均值 ~+1.5）。结合 §221 三卡 −0.72：SGCB 增益 = 「平均 +0.8~1.5、跨协议与跨 run 高方差」。**论文主张必须降格**：不能以 +2.14 单点呈现；「协议/方差敏感性」本身入 Analysis。
 - Cyc −3.70 是两次差异的主源（§207 的 Cyc +6.47 在复现中缩水），与 §221 三卡 Cyc 归零一致——SGCB 的 Cyc 增益是全部证据里最脆的一环。
 - 服务 inactive；GPU5 释放后被其他作业占用。
+
+## 228. DVC 单变量臂收口 + 停跑执行（2026-11-22，用户裁决；主线程代执行停跑）
+
+### 228.1 判定（他会话发射，本线程按落盘 log.json 复算确认）
+
+- **run**：`dvc_gpu1_seed0_20261120`（GPU6 单卡，SGDet3D++ 式确定性稠密记忆：
+  径向速度矛盾门控硬替换 + identity 起步读出；预注册门 ep12-16 ≥43.9526 强正）。
+- **复算窗口**：ep12-16 = 45.02/44.13/44.46/43.70/43.92，**均值 44.2460**（与
+  会话汇报 44.25 一致）vs gpu1base 43.6526 = **+0.5934 > +0.30 强正门 → 判正**。
+  全轮峰值 45.02@ep12；best saved = ep16 ckpt（在盘）。配对差
+  +1.12/+1.60/+0.40/−0.06/−0.08（尾两点贴平 = LR cosine 尾段效应，base 同步抬）。
+- **定性**：2×2 系列以来第一个**干净单变量**正结果（writeback +0.53 有
+  基座差异混杂，DVC 无第二变量）。文献锚 SGDet3D++ +2.75，复现 +0.59，
+  方向一致、幅度温和。**主线程排序教训入档**：11-17 终审扫描曾以
+  「注入位置与 CBM 负结果一侧相同」把 DVC 排到 EID 之后——CBM 失败的是
+  学习式嵌入记忆，DVC 是免学习物理规则记忆，形态不同；「物理信号优于
+  学习信号」的 L3 纪律本应支持 DVC 优先。排序权重错误，由结果纠正。
+- **后续动作（用户已批方向）**：DVC 升主线——seed 复现、机制统计量
+  （保留率/矛盾召回/纯度，SGDet3D++ 同款）、与 writeback 叠加阶梯。
+
+### 228.2 停跑执行（主线程代他会话收尾）
+
+- 顺序：`systemctl --user stop dvc_watch` → `stop dvc_train`（防 watchdog
+  自动重启）→ 清残留进程 → **GPU6 释放 7 MiB、compute apps 0**。
+- ep17[900/5706] 处停；ep17/18 不在预注册判定内，ep12-16 n=5 已完整，
+  ep16 checkpoint 在盘（best saved 可用性保留）。
+
+## 229. Writeback 单卡臂发射（单卡 2×2 补全 1/2；2026-11-22，GPU6，用户指令）
+
+- **目的**：writeback +0.53（44.7836）为三卡协议测得（§222），单卡效应缺失。
+  本臂 = gpu1base 协议 + writeback-concat fusion **唯一变量**（无 eid、无
+  Motion encoder、无 Doppler bus），补全单卡 2×2：
+  base 43.6526 ✓ | DVC 44.2460 ✓（§228，+0.59 强正）| **本臂** | DVC+w-back（排队，GPU4 EID 收口后）。
+- **config**：`…_writeback_gpu1.py`（快照）= writeback_concat 三卡 config +
+  §225 同款单卡覆盖（GA6、workers 4）。**构建级等价验证**：与三卡 writeback
+  state_dict 零新增零缺失、参数量相同、`eid_manager=None`、encoder 普通版。
+- **预注册判定门（config 头注释冻结）**：ep8 中期 ≤41.6088 停；ep12-16
+  ≥43.9526 强正 / 0~+0.30 弱正可记 / <43.6526 负（writeback 增益为三卡特有）。
+  判读联动：both 臂 vs 本臂 = DVC 在 writeback 上的增量；vs DVC = writeback
+  在 DVC 上的增量。
+- **发射**：11-22 15:35 UTC 起跑，systemd `wb1card`（port 27582）+ `wb1watch`
+  （resume≤8、300s 轮询、fresh-relaunch 分支）。首验：Epoch[1][200/5706]、
+  1.753 s/iter、memory 17748 MiB、零 Traceback、receipt anomaly-off ✓、
+  fusion 类型 ✓。ETA ep16 ≈ 11-24 晚（UTC+8）。
+
+### 230.1 EID G1 终审：弱正 + 保护门违反 → FAIL / NOT RETAINED（2026-11-22，用户指令掐停后收口）
+
+- **统一口径**：ep12-16 = 43.8993/42.5402/44.3066/43.6000/**44.2131**，均值
+  **43.7118** vs gpu1base 43.6526 = **+0.0592**（未过 +0.30 强正门，弱正带
+  下沿）；全轮峰值 **44.6675 @ ep11**（窗口外）；best saved = ep16 ckpt
+  （44.2131）。ep8 中期门 41.6967 > 41.6088 未触发。
+- **逐类保护门（预注册 Ped/Cyc 配对跌幅 >0.50 违反）**：Ped loose
+  **−1.8954** ✗、Ped strict −2.2660、Cyc loose **−0.9501** ✗、Cyc strict
+  −0.7569；Car strict +2.0397、Truck strict +1.0426。**DC 家族签名第六次
+  复现**（Car/Truck 涨、Ped/Cyc 跌）——但 Overall 由家族的负值转为 +0.06
+  持平：有界残差（s0=0.1）把伤害限幅了。按预注册，保护门违反 ⇒ **组件不可
+  入主线**；主门弱正亦不构成主张。总判定 **FAIL / NOT RETAINED**。
+- **机制归因（论文素材）**：①G0 B_ALIVE（0.839/0.803/0.939）证明 z 能编码
+  回波身份——载体不是瓶颈；②AP 未兑现 + Ped/Cyc 下跌指向**消费方式错误**：
+  身份先验直接调类分时，行人/骑行者常邻静态结构（护栏/建筑），静态证据
+  压制其类分——「身份 → 类分」是有害通路，「身份 → 检测其他侧」未测。
+  ③与 CBM 对照：学习式记忆（−0.21）与物理先验读出（+0.06 平）都不成立，
+  而确定性规则记忆（DVC +0.59）成立——三者构成「机制形态决定成败」的
+  连续谱证据。
+- **执行**：ep16 val 落盘后 eid_stop16 自动 SIGTERM（用户指令"窗口齐了就掐"），
+  GPU4 → sgcbv1 重跑接管（§230.2）。
+
+### 230.2 sgcbv1 GPU4 重跑（复现性检验，用户指令；2026-11-22 发射，RUNNING）
+
+- **假设**：用户怀疑 GPU 对 SGCB 效应影响大——§207 v1 = GPU4 seed0 = 46.3990
+  (+2.14)；现有对照 = §221 三卡塌陷 43.54、§223 repro GPU5 **seed3407**
+  （双变量：GPU+seed，且还在 ep3）、§225 gpu1sgcb GPU7 seed0（ep8 中）。本臂
+  = **同快照 r4det_laca_sgcb_20261105、同 config、同 seed0、同 GPU4**，
+  与 §207 的差别只剩时间/环境——纯复现性测试（若掉 → 46.40 本身不可靠）。
+- **执行事故披露**：链式发射初版用 `--on-active=0` 试图建 unit 不启动，
+  实际立即运行撞上 GPU4 的 EID 尾段——30 秒内发现并 pkill（无 checkpoint
+  损失，EID ep16 val 未受影响）。v2 chain 改轮询 unit 状态，正确触发。
+- **发射**：15:44 UTC，`sgcbv1repro2.service` + watchdog（resume≤8）。
+  work-dir `sgcbv1_gpu4_repro2_seed0_20261122`。首验：零 Traceback、
+  receipt anomaly-off ✓、loss 含 loss_sgcb_nll/gate（SGCB config 在位）。
+  **判读口径（§223 先例）**：ep12-16 vs 46.3990，|Δ| ≤ 1.0（≈1σ）⇒ §207
+  复现成立；< 46.40 − 1.0 ⇒ §207 数字降级为不可靠。
+
+## 231. /data 写满连环事故 + GPU4 FLR 修复尝试（2026-11-23 22:13 UTC+8 事发）
+
+### 231.1 事故链与根因（已定性，非 GPU 硬件故障）
+
+- **22:13 UTC+8（14:13 UTC）四训练同时暴毙**：/data 写满（0 字节可用，当日
+  中午尚余 44G，dkp interval=1 权重 + 多 run ckpt 12 小时内吃满）。死亡机制
+  = `radar2depth.py:35` 每帧 `np.save('pts_hom.npy', pts_hom)`（相对路径 →
+  落在源码目录）OSError → DataLoader worker 集体死 → 训练退出。seed3407
+  launch.log 留有完整 OSError 链实证；repro2/writeback 同秒死（同一 /data）。
+  dmesg 零 Xid/NVRM ⇒ **非 GPU 驱动/硬件事件**。
+- **各 run 损失盘点**：seed3407 死前 ep12-16 窗口已齐（43.05，定格）；dvc
+  窗口已裁决（+0.59 强正，§227 续）；eid 已自动停（43.73 平价）——三者
+  **无数据损失**；repro2 死于 ep6 中段（窗口 0/5 点，等 GPU4 修复后续跑）。
+- **处置**：用户紧急清理 + 另一会话 §17.5.24 第二十轮清理（36.3 GiB），
+  /data 恢复 95%（29G 可用）。
+
+### 231.2 恢复执行（systemd --user 免疫形态）
+
+- **dkp18e → GPU7**：resume-from ep6，unit `dkp_resume.service`，15:50 UTC
+  起计算（GPU7 77%/23.9G）✅。
+- **writeback → GPU6**：resume-from ep7，unit `wb1_chained.service`（原版
+  launch.sh 端口 27582→27594），与 dkp 并行计算 ✅。
+- **dvc：不续**——窗口已裁决（+0.59），用户此前裁决 ep17/18 无决策增量。
+- **seed3407：不续**（用户 11-22 裁决）——ep16 窗口已齐，ep17/18 无决策增量；
+  babysitter 已杀，todo 保留 42/1234/2026 补跑方式。
+- **repro2：两次 GPU4 resume 均失败**（详见 231.3），挂起等 GPU4 修复。
+
+### 231.3 GPU4 FLR 修复尝试（未完成，卡处于驱动失联态）
+
+- **现象**：repro2 resume 在 GPU4 上两次死于 `RuntimeError: cuDNN error:
+  CUDNN_STATUS_NOT_INITIALIZED`（可跑数个 iter，死在 loss.backward()）；
+  同负载 GPU6/7 一次成功 ⇒ 非 code/config/磁盘问题。
+- **诊断**：`nvidia-smi` 对比发现 **GPU4 PCIe link gen 卡在 Gen1**
+  （GPU6/7 = Gen4，16 分之一带宽）——toy 探针（~2GB 分配 + conv fwd/bwd、
+  20GB fill、12-iter 训练式分配循环）全部通过，真负载必死，与链路降级一致；
+  dmesg 零 Xid（无内核级故障记录），Retired/Remapped Rows 干净。
+- **FLR 尝试**（用户 sudo，16:22 UTC+8）：
+  `echo flr > /sys/bus/pci/devices/0000:85:00.0/reset_method` +
+  `echo 1 > .../reset` 执行成功，但卡进入**驱动失联态**（nvidia-smi 全列
+  ERR!、gen N/A）——FLR 后 GeForce 驱动未自动重绑定的已知形态。
+- **待执行**（用户手上）：`echo 1 | sudo tee /sys/bus/pci/devices/0000:85:00.0/remove`
+  挂住已 Ctrl+C；下一步 `echo 1 | sudo tee /sys/bus/pci/rescan`（可重复）。
+  rescan 后仍失联 ⇒ 剩余手段 = 整机重启（用户为管理员，可自行执行）。
+- **经验教训（停 run 必读）**：①`/data` 满是全训练单点故障源——
+  `pts_hom.npy` 相对路径写源码目录的设计未修，**/data 余量 <5G 时应主动
+  停新训练**；②(interval=1 的 run（dkp）12h 可吃 ~13G ckpt，长 run 需配
+  定期清中间点；③kill 训练先杀 watchdog/队列再杀进程树（§227.1）；④
+  systemd --user resume 单元 = zcode 重启免疫的正确形态（本节三个 unit）。
