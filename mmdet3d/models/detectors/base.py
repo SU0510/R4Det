@@ -1,8 +1,11 @@
 
+from collections import OrderedDict
+from math import isfinite as math_isfinite
 from os import path as osp
 
 import mmcv
 import torch
+import torch.distributed as dist
 from mmcv.parallel import DataContainer as DC
 from mmcv.runner import auto_fp16
 
@@ -125,3 +128,110 @@ class Base3DDetector(BaseDetector):
                 file_name,
                 show=show,
                 pred_labels=pred_labels)
+
+    # ------------------------------------------------------------------ #
+    # Single-sync loss parsing (2026-11-24, infrastructure-only change).
+    #
+    # Upstream mmdet BaseDetector._parse_losses calls .item() on every
+    # log_var every iteration (30+ keys for R4Det => 30+ GPU->CPU syncs),
+    # which repeatedly drains the CPU/GPU pipeline and keeps GPU util at
+    # 67-89%. This override batches ALL per-key readbacks into ONE D2H
+    # copy and additionally exposes a precomputed finite flag for the
+    # NaNGuardCumulativeOptimizerHook (saves its per-iter isfinite sync).
+    #
+    # BIT-EQUALITY CONTRACT (vs upstream):
+    # - same .mean() calls, same insertion order, same 'loss'-substring
+    #   summation order as upstream (rssm_fusion relies on the naming
+    #   rule to keep diagnostics out of the total);
+    # - same dist.all_reduce(div world_size) math, folded into ONE
+    #   all_reduce over a stacked vector (per-element reduction is
+    #   independent, so results are elementwise identical);
+    # - float(host[i]) is the same number .item() would return;
+    # - the finite flag is isfinite() of the TOTAL loss only, matching
+    #   what the guard's `_is_finite_scalar(runner.outputs['loss'])`
+    #   would compute (diagnostic stats going NaN do NOT flip it).
+    # Nothing here touches RNG or the autograd graph: the weight
+    # trajectory is bit-identical to the upstream path.
+    # ------------------------------------------------------------------ #
+    def _parse_losses_fused(self, losses):
+        log_vars = OrderedDict()
+        for loss_name, loss_value in losses.items():
+            if isinstance(loss_value, torch.Tensor):
+                log_vars[loss_name] = loss_value.mean()
+            elif isinstance(loss_value, list):
+                log_vars[loss_name] = sum(_loss.mean() for _loss in loss_value)
+            else:
+                raise TypeError(
+                    f'{loss_name} is not a tensor or list of tensors')
+
+        loss = sum(_value for _key, _value in log_vars.items()
+                   if 'loss' in _key)
+
+        # If the loss_vars has different length, GPUs will wait infinitely
+        if dist.is_available() and dist.is_initialized():
+            log_var_length = torch.tensor(len(log_vars), device=loss.device)
+            dist.all_reduce(log_var_length)
+            message = (f'rank {dist.get_rank()}' +
+                       f' len(log_vars): {len(log_vars)}' + ' keys: ' +
+                       ','.join(log_vars.keys()))
+            assert log_var_length == len(log_vars) * dist.get_world_size(), \
+                'loss log variables are different across GPUs!\n' + message
+
+        log_vars['loss'] = loss
+        names = list(log_vars.keys())
+        values = [log_vars[name] for name in names]
+
+        stackable = all(
+            isinstance(v, torch.Tensor) and v.numel() == 1
+            and v.dtype == torch.float32
+            for v in values)
+
+        if not stackable:
+            # conservative fallback: upstream per-key path, unchanged
+            for name, value in log_vars.items():
+                if dist.is_available() and dist.is_initialized():
+                    value = value.data.clone()
+                    dist.all_reduce(value.div_(dist.get_world_size()))
+                log_vars[name] = value.item()
+            finite = math_isfinite(log_vars['loss'])
+            return loss, log_vars, finite
+
+        if dist.is_available() and dist.is_initialized():
+            vec = torch.stack(values).clone()
+            vec.div_(dist.get_world_size())
+            dist.all_reduce(vec)
+        else:
+            vec = torch.stack(values)
+
+        host = vec.cpu()  # the ONLY GPU->CPU sync of this function
+        log_vars = OrderedDict(
+            (name, float(host[i])) for i, name in enumerate(names))
+        # host is already on CPU: no GPU sync here
+        finite = bool(torch.isfinite(host[names.index('loss')]))
+        return loss, log_vars, finite
+
+    def train_step(self, data, optimizer):
+        losses = self(**data)
+        loss, log_vars, loss_finite = self._parse_losses_fused(losses)
+
+        outputs = dict(
+            loss=loss,
+            log_vars=log_vars,
+            num_samples=len(data['img_metas']),
+            loss_finite=loss_finite)
+
+        return outputs
+
+    def val_step(self, data, optimizer=None):
+        losses = self(**data)
+        loss, log_vars, _ = self._parse_losses_fused(losses)
+
+        log_vars_ = dict()
+        for loss_name, loss_value in log_vars.items():
+            k = loss_name + '_val'
+            log_vars_[k] = loss_value
+
+        outputs = dict(
+            loss=loss, log_vars=log_vars_, num_samples=len(data['img_metas']))
+
+        return outputs

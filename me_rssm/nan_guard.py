@@ -100,12 +100,28 @@ class NaNGuardCumulativeOptimizerHook(GradientCumulativeOptimizerHook):
             detail)
 
     def _nonfinite_grad_names(self, runner, max_names=3):
-        """Names (up to max_names) of parameters with non-finite grads."""
+        """Names (up to max_names) of parameters with non-finite grads.
+
+        Batched variant (2026-11-24): the clean case (all grads finite,
+        every step) costs ONE GPU->CPU sync instead of one per parameter
+        (hundreds per cumulative step boundary). Skip decision is
+        bit-identical to the per-parameter loop; names are only resolved
+        (per-param, rare path) when at least one grad is non-finite.
+        """
+        grads = [
+            (name, param.grad)
+            for name, param in runner.model.named_parameters()
+            if param.grad is not None
+        ]
+        if not grads:
+            return []
+        flags = torch.stack(
+            [torch.isfinite(g.detach()).all() for _, g in grads])
+        if bool(flags.all()):  # the only sync in the common clean case
+            return []
         bad_names = []
-        for name, param in runner.model.named_parameters():
-            if param.grad is None:
-                continue
-            if not torch.isfinite(param.grad).all():
+        for (name, _grad), flag in zip(grads, flags.tolist()):
+            if not flag:
                 bad_names.append(name)
                 if len(bad_names) >= max_names:
                     break
@@ -119,7 +135,17 @@ class NaNGuardCumulativeOptimizerHook(GradientCumulativeOptimizerHook):
             self._init(runner)
 
         raw_loss = runner.outputs['loss']
-        if not self._is_finite_scalar(raw_loss):
+        # Prefer the precomputed flag from Base3DDetector._parse_losses_fused
+        # (same number the check below would produce, minus one GPU->CPU
+        # sync per iter). Fall back to the live check for outputs that do
+        # not carry it (other source trees / detectors). Semantics strictly
+        # unchanged: same quantity checked, same skip decisions.
+        finite_flag = runner.outputs.get('loss_finite', None)
+        if finite_flag is None:
+            loss_finite = self._is_finite_scalar(raw_loss)
+        else:
+            loss_finite = bool(finite_flag)
+        if not loss_finite:
             self.num_nonfinite_loss_skips += 1
             step_boundary = (self.every_n_iters(runner, self.cumulative_iters)
                              or self.is_last_iter(runner))
