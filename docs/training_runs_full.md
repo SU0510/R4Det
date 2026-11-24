@@ -37205,3 +37205,349 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
   停新训练**；②(interval=1 的 run（dkp）12h 可吃 ~13G ckpt，长 run 需配
   定期清中间点；③kill 训练先杀 watchdog/队列再杀进程树（§227.1）；④
   systemd --user resume 单元 = zcode 重启免疫的正确形态（本节三个 unit）。
+
+### 231.4 GPU5 发射前健康检查：CUDA 设备编号自 4 起整体前移一位（2026-11-24 00:48–00:50 UTC+8 实测；只读探针 + 一次误触 GPU6 披露）
+
+- **背景**：用户拟在 GPU5 发射新方向。发射前检查发现 nvidia-smi 上 GPU5 空闲（7 MiB）但 PCIe gen 显示 1（GPU6/7 = 4），遂做发射前健康探针。
+- **探针 1（`CUDA_VISIBLE_DEVICES=5`，cuDNN conv 负载）**：首步 196 MiB 分配即 OOM；进程内读数 total 23.52 GiB / free 163.88 MiB，与 GPU6 上 writeback 进程的占用吻合。
+- **探针 2（定位）**：无 CVD 时 NVML 计数 8、`cudaGetDeviceCount` = **7**（torch 报 `device >= 0 && device < num_gpus` 内部断言）；`CUDA_VISIBLE_DEVICES=4` 申请 1 GiB 并持有 6 s，物理 **GPU5** used 7→1440 MiB、GPU4 不变 ⇒ **CVD=4 → 物理 GPU5**。即 GPU4 对 CUDA 运行时不可见，数字编号 N≥4 落在物理 N+1。
+- **结论**：
+  1. 探针 1 实际落在物理 GPU6（writeback 单卡臂所在卡），reserve 22 MiB 后失败退出。事后核对 writeback 于 16:49:59 UTC 正常写出 `Epoch [7][650]`、Traceback 0、进程状态 R——**未受伤，但属误触，如实披露**。
+  2. GPU5 本身可用（1 GiB 分配成功）。空闲卡即显示 Gen1，**单凭空闲读数不能判定链路降级**。
+  3. §231.3 以「GPU4 PCIe Gen1」作为链路降级证据因此不可靠；repro2 两次 cuDNN 失败的根因（GPU4 自身 vs. 当时 CVD=4 已落到别的卡）**待复核，本节不改判**。
+  4. GPU4 现状：nvidia-smi 可列出（7 MiB，util/gen 为 [N/A]，compute apps 列有 pid [N/A] 的条目），CUDA 运行时不可见。
+  5. **错位发生时间很新**：GPU6 writeback（pid 3814245，约 16:21 UTC 启动）与 GPU7 dkp（pid 3785434，约 15:52 UTC 启动）进程环境分别为 `CUDA_VISIBLE_DEVICES=6` / `=7`，且实际落在物理 GPU6 / GPU7 ⇒ 启动时编号尚未错位；错位发生在 **16:21–16:48 UTC（00:21–00:48 UTC+8）之间**。**后果**：这两个 run 若按原数字重启，`=6` 将落到物理 GPU7（与 dkp 撞卡）、`=7` 无效——重启必须改用 UUID。当时未见存活的自助重启/watchdog 进程（`ps` 按 `watch_*`/`queue_*` 检索为空）。
+- **操作纪律**：GPU4 恢复前，发射必须用 UUID 指定卡（GPU5 `GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745` / GPU6 `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2` / GPU7 `GPU-a29849fe-add2-351c-878e-b6b103bb091e`），不得用数字索引。
+- **附带观察（未处理）**：本用户名下有 6 个约 28 天前遗留的 multiprocessing spawn 子进程（pid 2818934/2818935/2819160/2819169/2819966/2820100）持有 `/dev/nvidia*` fd，nvidia-smi 未见其占用显存。
+- 本节无新 val；区间均值 / 全轮峰值 / best saved 均不适用。
+
+## 232. 静态杂波压误检的 AP 上界探针：过门线经「理想上界」臂判 GO，可部署规则判负，方向关闭（2026-11-24 01:47–02:06 UTC+8，CPU 只读，无 GPU / 无训练）
+
+### 232.0 摘要
+
+- **动机**：§226.8「约 30% 高分 FP 落在 Doppler 静态支撑上」只有计数，没有 AP 量级；立项前先量上界（用户指令：GPU5 跑新方向，先 CPU 量上界、过门再上 GPU，是否上 GPU 由主线程决定）。预注册先写后算：`docs/evidence/static_fp_ap_bound_20261123/PROTOCOL.md`；脚本 `tools/probe_static_fp_ap_bound_20261123.py`；报告 `report.md` / `result.json` 同目录。
+- **一句话结论**：预注册过门线**机械判 GO，但只经「理想上界」臂**（V1 +1.43 ≥ +1.0）；**可部署规则判负**（最好一格 +0.015，远低于 +0.30 线，且符号随标签口径变）。根因是 **Doppler 静态性对车辆不具判别力**：Car / Truck 的评估器 TP 中 **36.2% / 41.3%** 本身就是静态主导（停驻车辆）。**方向关闭，不发训练臂，GPU5 未占用。**
+
+### 232.1 口径
+
+- **输入**：`probe5_death_chain/probe5_dump.npz`，480 帧（2040 帧 val 的均匀子样本，远距目标偏多），143,643 行检测（`score_thr=0.0` / `max_num=300`）。权重经主线程核对 dump meta：`sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth`，即 **v1（LACA+SGCB）ep16，强权重**（全量 2040 帧训练内 val 记录 Overall 46.50，仅作合理性参照，不是验证）。注意这与 §213 的 `probe5_cbm_off_ep6`（2040 帧）是两个不同探针。
+- **评估器**：项目 `eval.py` 逻辑在进程内原样运行，仅把旋转 IoU 面积换成官方约定（长度沿朝向、顶点逆时针）下的核；该核与 shapely/GEOS 在全部 624,280 对（检测, GT）上交叉验证，最大差 1.91e-06 m²。**未验证**：与官方 CUDA 旋转 IoU 核的等价性、与任何官方 AP 记录的等价性（CPU 进程无法跑官方核）。顺带发现并量化了工作树 `eval.py` 的两处缺陷：CPU 核对两个相同框返回 IoU 0；`d3_box_overlap` 的 CPU 路径把 KITTI 宽度当沿朝向边长（按该约定 V0 会从 45.44 掉到 32.90）。
+- **AP 尺度**：`get_mAP` 为 41 点和除以 40，即常规 41 点均值的 41/40 倍（项目自身口径，未改；差值同比例）。
+- **静态主导标签**：沿用 §226.8 验尸脚本的运算（框内雷达点、`v_res = v3 + v_ego·r̂`、|v_res| ≤ 1 m/s 为静态、≥50% 为静态主导）。三种标签口径并报：`geo`（评估器/GT 所用框足迹，**主口径**）、`aut`（验尸脚本原样足迹）、`geo_red`（模型实际输入的 `velodyne_reduced` 点云）。480 帧中 50 帧无 ego-motion 条目，按原约定这些帧不标静态主导。
+- **基线 V0（480 帧）**：Ped 30.85 / Cyc 59.39 / Car 59.10 / Truck 32.42 / **Overall 45.44**。绝对值不可与全量 val 比，只看列内差值。
+
+### 232.2 结果（3D moderate AP 相对 V0 的差值；主口径 `geo`）
+
+| 变体 | Ped | Cyc | Car | Truck | **Overall** |
+|---|---:|---:|---:|---:|---:|
+| V1 理想上界：删除全部「静态主导且非 TP」的检测（用 GT） | +1.25 | +0.65 | +2.50 | +1.33 | **+1.43** |
+| V2 理想上界：V1 ∪ 雷达空（用 GT） | +6.13 | +2.42 | +3.78 | +1.62 | **+3.49** |
+| V3 规则：删除全部静态主导检测（不用 GT） | −1.55 | −0.06 | −19.56 | −13.64 | **−8.70** |
+| V4 规则：静态主导检测分数 ×0.5（不用 GT） | −0.97 | +0.06 | −2.96 | −4.78 | **−2.16** |
+| V4 规则：分数 ×0.1（不用 GT） | −1.49 | −0.05 | −12.55 | −8.99 | **−5.77** |
+
+单类门控（只对某一类施加规则）的最好一格：`V4 ×0.5[Cyclist]` = Cyc +0.058、**Overall +0.015**；在 `aut` 口径下同一格为 −0.037，在 `geo_red` 下为 +0.064。完整 3 口径 × 16 变体逐类表见 `report.md`。
+
+### 232.3 机制归因
+
+1. **规则命中的正确检测（`geo`，评估器 TP，moderate）**：Ped 32/139（**23.0%**）、Cyc 15/408（3.7%）、Car 247/683（**36.2%**）、Truck 50/121（**41.3%**）。停着的车就是静止的，「静态」分不开「静态杂波」与「停驻车辆」。
+2. **静态主导在检测中的占比（评估器可见检测，约 97% 为 FP；可评估者中）**：Ped 70.7% / Cyc 58.3% / Car 52.2% / Truck 56.6%。与第 1 条对照：Ped / Cyc 有一定分离度（FP 侧 71% / 58% vs TP 侧 23% / 4%），Car / Truck 基本没有（52% / 57% vs 36% / 41%）。
+3. **AP 相关的上界本来就小**：即使完美删掉全部静态主导 FP，Overall 也只有 +1.43（Car +2.50）。对比直接删除规则删掉 Car 36% 的 TP 就损失 19.56——说明这些静态主导 FP 大多排在正确检测之后，不占 PR 曲线的工作区（此句为推论，未逐条核对排序）。
+4. **最好一格的符号不稳**：+0.015 / −0.037 / +0.064 随标签口径变，量级在噪声内。
+5. **V2 的 +3.49 属于另一个信号**（雷达空），同样是用 GT 的上界；本节不据此立论。
+
+### 232.4 对既有记录的修正
+
+- **§226.8 的计数口径**：原验尸脚本的框足迹对检测框相当于把矩形转了 90°（检测框 yaw 是宽度轴，GT 的 yaw 是长度轴）。证据（score ≥ 0.3 的检测与同类 GT 的 BEV IoU）：Truck `IoU>0.25` 在原足迹下 **0.000**、评估器足迹下 0.594；Car `IoU>0.5` 为 0.007 vs 0.610。按评估器足迹重数，thr 0.3 的「静态主导 / 全部 FP」= **26.9%**（原脚本原样 28.3%，归档 29.6%）——**量级结论不变**，但 §226.8 的「可压上界约 30%」是**计数上界**，对应的 **AP 上界只有 +1.43 且不可部署**。
+- **§230.1（EID 判负）归因补充**：原归因「身份→类分是有害通路」有了更基础的一层——这个身份信号本身对车辆类不具判别力。
+- **§226.6 修正方向 A（「静态结构先验压 FP」）**：数据侧有靶区的判断成立，但作为检测侧的误检抑制手段判负。
+
+### 232.5 过程披露
+
+- **子智能体首版脚本的实现缺陷（验收时发现）**：`derive_annos` 把删除掩码与降分系数同时传入，V4 实际执行成「先删除、再给剩余统一步降分」，15 行 V4 结果全部等于 V3。首跑结果作废留证：`report_RUN1_SUPERSEDED_v4_equals_v3_bug.md` / `.json`。主线程修复（删除与降分互斥，降分只作用于命中行）、合成数据单测通过后全量重跑（505 s）；重跑后 V0–V3 与首跑逐位一致，V4 与 V3 分离且随系数单调。V0–V3 与 TP 伤亡表从未经过缺陷代码。
+- **过门函数**：逐条核对与预注册文本一致。
+- **原验尸脚本复跑**：在临时目录重跑 §226.8 脚本，与归档 JSON 逐项一致（34642 / 33622 / 8622）。新脚本报告的「未复现归档计数」是因为它只统计评估器可见检测（3268 行被数据集自身的 FOV/范围导出过滤丢弃），不是标签差异。
+- **子智能体收尾问题**：该子智能体把计算放到后台后提前返回「完成」，返回内容不是报告；主线程接管后挂监视、验收、修复、重跑。
+- **未做**：全量 2040 帧 + 现役主线权重的 GPU 复测；官方 CUDA 评估器对等验证。判定不依赖这两项（见 232.6）。
+
+### 232.6 判定与下一步
+
+- **判定**：可部署的「静态杂波」规则关闭；**不发训练臂**。理由：上界 +1.43 需要「在静态主导子集内完美分清 FP 与 TP」这一不可实现的前提，而信号本身对占上界大头的 Car / Truck 不具判别力；可实现的回收量远小于同配置重跑的 run 间散布（1.25），也与 RSSM 主线无关。
+- **可选后续（待用户裁决，均未执行）**：(a) 若要把这条负结果写进论文 Analysis，用官方评估器在全量 val 上复核 V1 / V3 一次（推理 + 官方 evaluate，GPU5 约 0.5–1 h，须用 UUID 指定卡）；(b) 不建议在该信号上再立训练臂；(c) `eval.py` 的 CPU 路径两处缺陷可单独修（不影响 GPU 评估，但任何 CPU 侧复算都会踩）。
+- 本节无新 val；区间均值 / 全轮峰值 / best saved 均不适用。
+
+## 233. dkp18e seed0 GPU7 epoch 边界挂死事故 + epoch 6 补 val + UUID 锁卡续训（2026-11-24，事发 05:13 UTC+8）
+
+### 233.1 事故与根因（主线程只读诊断，进程已清理）
+
+- **run**：`official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122`（§223 预注册臂；11-23 23:52 UTC+8 用户在 watchdog 预算耗尽 §231 后手动续起的实例）。
+- **事发**：11-24 05:13:57 UTC+8 日志最后一行 `Saving checkpoint at 6 epochs`，此后主线程永久阻塞。GPU7 显存占 23 GB、util 0%、功耗 11 W（P8 空闲态），持续约 4.5 h 无输出。
+- **机制（/proc + lsof 取证）**：训练主线程 wchan=`anon_pipe_write`（0% CPU，真死锁非慢算）；全部管道读端要么在本进程内但无线程在读，要么在 resource_tracker（其 pos=0 阻塞在 read，说明写端堵的不是它那根）；同时一个子进程（约 21:17Z fork、即死成僵尸）主线程被堵无法回收。定性 = **multiprocessing fork+pipe 死锁家族**：ep6 ckpt 落盘完成后进入 epoch 边界窗口（val dataloader worker 重建），worker 死亡（无 stderr / dmesg / OOM 留痕）+ 主线程往无人读的管道写满 64KB 缓冲即永久挂死。
+- **排除**：/data 掉盘（挂载通，`epoch_6.pth` 1.089 GB 完整、`latest.pth` 软链已更新）；磁盘满（余 34G）；GPU7 硬件（健康；ERR 的是 GPU4）。checkpoint 零损失。
+- **教训**：旧 watchdog（`watch_dkp18e_20261122.sh`）只检测进程退出，**挂死不触发**——GPU 空转 4.5 h 无人知。待办：给该 run 加「日志 mtime 心跳 + 超时 kill+resume」的挂死看门狗（未部署，待用户裁决）。
+
+### 233.2 GPU 编号新规（2026-11-24 用户指令，全局适用）
+
+- GPU4 寄后 CUDA 序号与物理卡错位，**禁用 `CUDA_VISIBLE_DEVICES=<序号>`，一律用物理卡 UUID 锁卡**（`nvidia-smi --query-gpu=index,pci.bus_id,uuid`）。本节实测：按序号跑 val 两次 OOM（落到被 writeback 占的 C7 卡），改 UUID 后正常。当前映射：B1:00.0 = GPU-31776cd7…、C7:00.0 = GPU-31dee648…、DD:00.0 = GPU-a29849fe…。
+
+### 233.3 epoch 6 补 val（B1 卡 UUID 锁定，11-24 10:15–10:35 UTC+8）
+
+- 主判定口径 `pts_bbox/KITTI/Overall_3D_moderate`：**39.0973**（ep1–6 曲线：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / **39.0973**，逐轮 +1.45，趋势健康，未到 ep8 中停门 41.6 判定点）。
+- 逐类 3D strict：Car 55.64 / Truck 24.69 / Cyc 25.93 / Ped 0.76（3D moderate loose：Car 77.01 / Truck 48.95 / Cyc 49.55，ep5 Cyc_loose 42.73）；Overall_BEV_moderate 47.2437。
+- 证据文件：`epoch_6_val_20261124.log`、`epoch_6_val_results.pkl`（work_dir 内）。
+
+### 233.4 续训事实（DD 卡 UUID 锁定，11-24 10:29 UTC+8 发射）
+
+- 命令与 §223.2 逐参一致（resume-from latest.pth=epoch_6、seed0、GA6、workers 4、port 27591），仅新增 `CUDA_VISIBLE_DEVICES=GPU-a29849fe…`；日志确认 `resumed epoch 6, iter 34236`；新日志 `20261124_022931.log`。ETA ~2.5 天（12 个 epoch 边界仍在，挂死风险未除，见 §233.1 待办）。
+
+## 234. Probe 9：probe5 dump 的 FP 分类与 oracle AP 上界——剩余损失在 score/objectness 尾部，不在 NMS/几何/静态杂波（2026-11-24，CPU 只读，无 GPU / 无训练）
+
+### 234.0 摘要
+
+- **动机**：§232 只量了「静态杂波」这一种 FP 的 AP 上界（理想 +1.43，可部署规则负）。probe5 已证明漏检死在 anchor 类分 <0.05，但没有量 **AP 工作区**内的 FP 构成：近失配、重复、跨类、孤立背景各占多少，以及完美去掉某一类能换多少 AP。本探针补这一格。
+- **输入**：`probe5_dump.npz`（480/2040 帧均匀子采样；v1 LACA+SGCB ep16 强权重；143,643 个最终检测；2,054 个 GT：Ped 227 / Cyc 483 / Car 1017 / Truck 327）。与 §215/§232 同一 dump、同一权重。
+- **口径**：项目 `LiDARInstance3DBoxes.overlaps` 的 **3D IoU**；按分数降序贪心一对一匹配；逐类 AP 阈值 Ped/Cyc 0.25、Car/Truck 0.50；41 点插值 AP。FP 四分类（全部用 GT，属 **oracle 诊断**）：`duplicate`（IoU≥阈值但该 GT 已被更高分匹配）、`near_miss`（0.10≤IoU<阈值）、`near_other`（IoU<0.10 且 BEV 中心距另一类 GT≤2m）、`isolated`（其余）。
+- **一句话结论**：**AP 的主要剩余损失在 score 排序尾部**——完美去掉全部 FP 在该子集上 Overall 45→64（+19），但单类 FP 只值 +1~+3；Ped 的 75% max-recall 工作点被 **1,407 个孤立背景 FP** 压到 precision 0.054，Cyc 被重复/背景 FP 压到 0.445，Car/Truck 则主要被 **near-miss 几何 FP** 压到 0.814/0.558。**这不是 NMS/topK 问题，也不是静态杂波问题；是 anchor 级 objectness/class-score 的激活与排序问题。**
+- **边界**：480/2040 帧、单一强 checkpoint、native 3D IoU 贪心 AP（V0 45.0，官方同 dump 参考 45.44，绝对值不可直接横比）；类别用 GT oracle，数字是上界/诊断，不是可部署 AP。本节无训练、无新 val，区间均值/全轮峰值/best saved 均不适用。
+
+### 234.1 结果：oracle 去掉某一类 FP 的 AP
+
+| 变体（oracle） | Overall | Ped | Cyc | Car | Truck |
+|---|---:|---:|---:|---:|---:|
+| V0 原始 | 45.0 | 32 | 62 | 58 | 27 |
+| 去 duplicate | 45.0 | 32 | 63 | 58 | 27 |
+| 去 near_miss（0.1≤IoU<阈值） | **48.0** | 35 | 63 | **62** | **31** |
+| 去 near_other（2m 内另一类 GT） | 46.0 | 32 | 63 | 59 | 28 |
+| 去 isolated（孤立背景） | **48.0** | **37** | **66** | 59 | 28 |
+| 去全部 FP（precision=1 上界） | **64.0** | 62 | 85 | 70 | 40 |
+
+- **最大单项**：`isolated` 与 `near_miss` 各约 +3 Overall；`near_other` +1；`duplicate` 0。四类方向不同：Ped/Cyc 主要吃 `isolated`，Car/Truck 主要吃 `near_miss`。
+- **上界 64** 说明即使排序完美，该子集的召回天花板仍是 Ped 62 / Cyc 85 / Car 70 / Truck 40——**Truck 的召回缺口（37.6% 阈值内召回）与 Ped 的精度尾部是两类不同问题**，不能用一个「更强时序」同时解决。
+
+### 234.2 结果：75% max-recall 工作点的 FP 构成
+
+| class | TP | FP | precision | duplicate | near_miss | near_other | isolated |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pedestrian | 105 | 1,823 | **0.054** | 87 | 101 | 228 | **1,407** |
+| Cyclist | 306 | 382 | 0.445 | 127 | 69 | 77 | 109 |
+| Car | 516 | 118 | 0.814 | 0 | 83 | 26 | 9 |
+| Truck | 92 | 73 | 0.558 | 0 | 43 | 18 | 12 |
+
+- **Ped**：到 75% 可召回点，FP 是 TP 的 17 倍，主体是孤立背景（1,407）；这是 Ped AP 32→62 上界之间 30 分损失的主要形式。结合 §215.6（漏检 Ped 77.1% radar=0）与 §226.7（历史雷达回波恢复仅 Ped 7%），**Ped 的很大一部分是传感器/标注上限，不应把「时序记忆救 Ped」当主下注**。
+- **Cyc**：重复 FP 127 + 背景 109 + 跨类 77；DVC 单卡窗口 Cyc 55.5 vs base 53.3（§228）说明 Cyc 对确定性稠密记忆有响应，但该收益不是 objectness 层面的。
+- **Car/Truck**：near-miss 是最大 FP 类（83/43），与 §164/§205 的「几何压强带来类间再分配」一致；Truck 同时有 37.6% 的召回天花板与 46% 的漏检 radar=0（Ped 77.1%），是**四类中最可被模型侧改善的一类**。
+
+### 234.3 与既有结论的关系
+
+1. **不推翻 §215**：漏检仍死在 anchor 类分，不是 NMS；本探针补的是「已进入 AP 工作区的 FP 怎么分布」。
+2. **不推翻 §232**：静态杂波理想 +1.43 仍是小项；本探针的 `isolated`（+3）包含静态与非静态背景，不能把 +3 全算给静态规则。
+3. **不推翻几何/读出线的正结果**：writeback +0.53、DVC +0.59、Q-only +0.45/+0.66 都是特征/质量读出层面的真实增益；但它们的量级都小于本探针指出的 score 尾部空间（上界 +19，单类 +3），且不改变「类分未激活」这一死亡链。
+4. **对下一步的直接含义**：若继续在几何残差或特征 readout 上叠加，边际收益会继续落在 near-miss（Car/Truck）与重复（Cyc）上；**Ped 的孤立背景 FP 与 Truck/Ped 的低分类分需要 score/objectness 侧的机制**，不是又一个 bbox 头。
+
+### 234.4 证据与复现
+
+- 工具：`tools/probe_fp_oracle_ap_20261124.py`（CPU，只读；`CUDA_VISIBLE_DEVICES=`）。
+- 结果：`docs/evidence/fp_oracle_ap_20261124.json`（协议、逐类 AP、FP 分类、75% 工作点）。
+- 配套 FP 位置/跨类/像素高度分类：`docs/evidence/fp_taxonomy_scratch_20261124.py` + `.json`（同 dump；BEV footprint 口径；已修 `image_idx` 映射 bug）。
+- 复现命令：`CUDA_VISIBLE_DEVICES= python tools/probe_fp_oracle_ap_20261124.py`（约 7 s）。
+
+### 234.5 审阅补充：两个竞争假设与 BPTT0 边界（2026-11-24，用户审阅后回写）
+
+> 本节不改 §234.1–234.4 的读数，只修正「下一步」的归因设计。原方案把「类分死亡」单一归因到状态职责（objectness），漏掉了两个同样兼容现有证据的解释。
+
+1. **竞争假设：训练分布里没有单模态证据（CMT masked-modal）**。CMT（ICCV 2023，`docs/lit/08_multimodal_fusion.md`）在训练时以 0.25 概率只用 camera、0.25 只用 LiDAR；vanilla 训练下 only-Cams 为 NDS 0.073 / mAP 0.000，masked-modal 后为 NDS 0.447 / mAP 0.383（Table 3）。注意：**0.447 是 NDS，不是 objectness 指标**；但机制成立——模型从未被要求在 radar 缺席时输出目标。R4Det 当前主线的 radar=0 是「框内无回波」，不等于「整个 radar 模态缺席」，CMT 不能直接外推；本地已有一条弱负先例：MCI + `modality_dropout=0.1` 的 pdrop10 臂 ep16 37.1772、Ped 26.0288，Ped 修复失败（§68.9a）。因此 CMT 路线**未被干净检验，也不能直接当主方向**；探针必须先用零训练分层把两条路分开。
+2. **BPTT0 下的机制漏洞**：现行 BPTT0 的历史帧在 `no_grad` 中，递归边 `(h_{t-1},z_{t-1})→h_t` 没有梯度。只在当前 `h_t` 上加类无关 objectness loss，能训练「当前帧读出 + 当帧编码/转移如何使用被 detach 的旧状态」，但**不能训练「把存在性写进状态供下一帧用」**。所以第一轮必须按 **current-frame evidence-aware objectness** 定位与命名，不能写成 temporal belief；真正跨帧的存在性记忆需要单独开 BPTT1（且 BPTT1 本身有 §151 −0.3191 的负先例，必须配 matched BPTT1 对照，不能与 objectness 一次动两个变量）。
+3. **探针矩阵相应扩展**（零训练，冻结 checkpoint）：
+   - 信息源 6 组：current fused feature / RSSM `h,z` / `h,z`+current / matched-GRU `h` / **radar occupancy only** / **radar-masked（整支路置零）camera-only**。
+   - 分层：object-level radar present vs absent（GT 框内点数 0 vs >0）× 距离（<20 / 20–40 / 40–70）× 类别。
+   - 目标：当前 score 下的 matched vs missed；以及 TP vs `isolated` background FP。
+   - 判据：AUC 只作筛选，主判仍是 **re-scoring 模拟 AP**；若 radar-occupancy-only 就能达到与 `h,z` 同级，则「状态承载存在性」被证伪，病根转向输入证据/训练分布；若 camera-only 在 missed GT 上明显更好，则 CMT 路线优先；若只有 `h,z` 在 radar-absent 层有增量，objectness 路线才成立。
+4. **Truck 兜底协议前置**：§220 的双锚点失败混入了 head conv 全部重初始化。重测必须写死：只新增/初始化第 5 槽对应通道，冻结或 shape-matched 拷贝其余 head conv；同批跑 4 槽 matched control；Cyc 保护门先于 Truck 增益判读。该条仍只是工程兜底，不作为论文机制主张。
+
+## 235. 下一步归因门：radar occupancy 与几何/score 重排都不足以解释 score 尾部（2026-11-24，CPU 只读，无 GPU/无训练）
+
+### 235.0 摘要
+
+- **目的**：在开 objectness/state 训练臂前，先用现有 `probe5_dump` 做两个最便宜的归因门，避免把“又一个 score 头”直接当机制。
+- **结论**：两门都只部分成立，且都不足以支撑新机制：
+  1. **GT 级 radar occupancy 在现有 class score 之上零增量**：pooled 5-fold CV AUC `score+class 0.944` vs `score+radar+class 0.944`；低分 GT 即使 radar>0 仍基本漏检（score<0.05 层 matched 1.5–6.9%，radar>0 仅 2.6–7.1%）。
+  2. **几何/score 学习式重排在 frame-disjoint CV 下 +3.83 AP，但 block20 只剩 +1.37**；Cyc/Truck 的增益大部分来自相邻帧泄漏。几何信号不是主瓶颈，也不能单独支撑论文机制。
+- **判定**：radar-occupancy-only 臂 **NO-GO**；几何/score 重排只作 **control**。下一步不是训练臂，而是 **feature/state 六组探针 + block20 分组 CV**，且必须把“几何/score 重排”作为必须击败的 control。
+- 本节无训练、无新 val；区间均值 / 全轮峰值 / best saved 均不适用。
+
+### 235.1 GT 级 radar/score 归因
+
+- **输入/协议**：`probe5_dump.npz` 480/2040 帧、2,054 GT（v1 LACA+SGCB ep16 强权重，同 §234）；BEV greedy same-class IoU（Ped/Cyc 0.25、Car/Truck 0.50）；join `astat_n_radar` 与 `astat_max_score_best`；5-fold GT-level CV（score/radar/distance/class）。
+- **匹配率与 radar 分层**：
+
+| class | matched | radar=0 matched | radar>0 matched | AUC score | AUC radar | CV score+class | CV score+radar+class |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pedestrian | 63.0% (143/227) | 30.9% (29/94) | 85.7% (114/133) | 0.984 | 0.787 | 0.944* | 0.944* |
+| Cyclist | 85.3% (412/483) | 64.1% (82/128) | 93.0% (330/355) | 0.950 | 0.793 | 0.944* | 0.944* |
+| Car | 73.5% (748/1017) | 46.4% (98/211) | 80.6% (650/806) | 0.947 | 0.706 | 0.944* | 0.944* |
+| Truck | 46.2% (151/327) | 12.3% (9/73) | 55.9% (142/254) | 0.955 | 0.706 | 0.944* | 0.944* |
+
+\* pooled CV AUC（所有类合并 + class one-hot）；pooled `radar+class` 仅 0.753。GT 级 3D/BEV 阈值匹配，非官方 AP。
+
+- **低分层的机制读数**（matched rate）：
+
+| class | score<0.05 | 其中 radar=0 | 其中 radar>0 | 0.05≤score<0.1 | score≥0.1 |
+|---|---:|---:|---:|---:|---:|
+| Pedestrian | 1.5% (1/66) | 0.0% (0/52) | 7.1% (1/14) | 45.8% | 95.6% |
+| Cyclist | 6.9% (4/58) | 8.3% (3/36) | 4.5% (1/22) | 87.5% | 96.7% |
+| Car | 3.0% (6/197) | 1.0% (1/103) | 5.3% (5/94) | 41.3% | 93.4% |
+| Truck | 2.9% (4/140) | 3.2% (2/62) | 2.6% (2/78) | 27.3% | 81.8% |
+
+- **解释**：radar presence 与 recall 强相关（Ped 30.9→85.7、Truck 12.3→55.9），但该信息已被现有 class score 吸收（合并 CV AUC 无增量）。**漏检的主体是 score 死亡，不是 radar 缺席**；低分 GT 即使有 radar 回波也仍然低分。该结果直接否定“radar occupancy only 作为主 objectness 证据”的路线，但不能替代 per-FP 证据（dump 只有 GT 级 radar 计数）。
+
+### 235.2 几何/score 学习式重排：frame-disjoint 有增益，block20 大部分消失
+
+- **输入/协议**：143,643 个最终检测；oracle TP/FP 标签（同 §234 的 greedy 3D IoU 协议）；特征仅使用推理可得量：`log score`、距离、`z`、`log(l,w,h)`、`yaw sin/cos`、到最近异类 GT 距离、同类 2 m 内局部密度、下一名分数差、class one-hot；`HistGradientBoostingClassifier`；`GroupKFold(5)`；OOF 分数；41 点 AP。**标签用 GT，训练/评估按帧分组，数字是可分性上界，不是可部署 AP。**
+- **分组泄漏检验**（blockN = 相邻 N 个采样帧同组）：
+
+| split | Overall AP | Δ | Ped | Cyc | Car | Truck |
+|---|---:|---:|---:|---:|---:|---:|
+| 原始 score | 44.66 | — | 32.08 | 62.09 | 57.79 | 26.70 |
+| block1（帧独立） | 48.49 | **+3.83** | 34.29 (+2.20) | 67.57 (+5.48) | 60.44 (+2.66) | 31.67 (+4.97) |
+| block5 | 47.31 | +2.64 | 32.78 (+0.70) | 66.56 (+4.47) | 59.91 (+2.12) | 29.99 (+3.29) |
+| block20 | 46.03 | **+1.37** | 34.47 (+2.39) | 63.94 (+1.84) | 58.81 (+1.02) | 26.90 (+0.20) |
+
+- **TP/FP AUC**：block1 0.989；block20 0.983。AUC 很高但 AP 增益大幅缩水，说明高 AUC 主要来自低分尾部/重复框排序，AP 工作区（高精度端）可迁移的几何信号有限；Cyc/Truck 的 block1 增益大半是相邻帧泄漏。
+- **含义**：几何/score 重排的稳健增益约 +1.4 Overall（block20），接近 run 间散布 1.25；其中 Ped +2.39、Cyc +1.84、Car +1.02、Truck +0.20。它**不能单独作为论文机制**，但必须作为后续 objectness/state 头的 control：任何新头在 block20 下必须显著超过这条线。
+
+### 235.3 判定与下一步
+
+1. **radar-occupancy-only 臂：NO-GO**。GT 级已证其信息被 class score 吸收；不再为它单独开训练臂。
+2. **几何/score 重排：只作 control / 工程兜底**。block20 +1.37 不足以支撑“新机制”；若最终只做到这个量级，应归入 score calibration/rerank，而不是 temporal objectness。
+3. **唯一下一步**：用**同一 checkpoint、同一 480 帧**补 feature/state 六组探针（current fused feature / RSSM `h,z` / `h,z`+current / matched-GRU `h` / radar-occupancy-only / radar-masked camera-only），所有学习式读出统一用 **block20 GroupKFold**，主判为 re-scoring 模拟 AP，并逐项对比 235.2 的 block20 control。判据：新证据源必须在 block20 下再赢 **≥+1.0 AP**，且 Ped/Cyc 保护门不破；否则停止 objectness/state 路线，转训练目标（CDN 式 hard-negative ring / calibration）或接受该 checkpoint 的 sensor/label 上限。
+4. **不先开训练臂**：在 feature/state 探针给出 block20 增量前，不启动 12e/18e objectness 训练；BPTT1/partial 也不与 objectness 同批动两个变量。
+
+### 235.4 证据与复现
+
+- GT 级 radar/score：`docs/evidence/existence_attribution_probe_20261124.py` + `.json`；命令 `CUDA_VISIBLE_DEVICES= python docs/evidence/existence_attribution_probe_20261124.py`（约 5 s）。
+- 几何/score 重排：`docs/evidence/geometry_rescore_probe_20261124.py` + `.json`；命令 `CUDA_VISIBLE_DEVICES= python docs/evidence/geometry_rescore_probe_20261124.py`（约 25 s）。
+- 两个脚本均只读 `probe5_dump.npz`，不改模型/数据/已有记录；AP 口径与 §234 的 V0 逐类一致（Ped 32 / Cyc 62 / Car 58 / Truck 27）。
+
+## 236. Feature/state 六组探针：f_cur/RSSM h,z 均不优于几何 control，frozen-readout 判负；端到端未测（2026-11-24，GPU4 dump + CPU 只读，无训练）
+
+### 236.0 摘要
+
+- **目的**：执行 §235.3 预登记的下一步：同一 v1 LACA+SGCB ep16 checkpoint、同一 480 帧，补 per-detection `f_cur` / RSSM `h,z` / `h,z+f_cur` / radar occupancy，统一用 **block20 GroupKFold** + OOF re-scoring AP，对比 §235.2 的几何/score control。
+- **结果**：`f_cur` 44.53、`hz` 41.57、`fhz` 43.08、`radar` 43.76，全部低于线性几何 control 45.07；`hz_only` 仅 16.86。非线性 PCA64+HGB 复核同样不救：`f_cur` 43.50、`hz` 40.80、`fhz` 30.33（同 pipeline 的 geom 42.93）。
+- **判定**：**frozen-readout NO-GO；端到端 objectness 臂 NOT_RUN**。当前 class score 已经包含 box-center 可线性读出的存在性信息；RSSM `h,z` 在 AP 工作区是负增量。但这只否定“冻结权重上现成特征可直接读出”，**不否定“用 objectness 目标端到端训练后，head 学会使用 h/z”**；该臂尚未跑，不能据此关闭路线。
+- 本节无训练、无新 val；区间均值 / 全轮峰值 / best saved 均不适用。
+
+### 236.1 输入与协议
+
+- **dump**：`docs/evidence/feature_state_480_20261124/feature_state_dump.npz`（480/2040 帧，v1 LACA+SGCB ep16；143,645 个最终检测；1,359 TP；GT Ped 227 / Cyc 483 / Car 1017 / Truck 327）。
+- **特征**：`f_cur` = head 输入 BEV 特征在最终框中心的 256-d 采样（H=y, W=x，bilinear）；`h,z` = RSSM 当前帧状态在框中心的 256-d 采样（H=x, W=y）；`radar` = 框内 4D radar 点数。采样坐标由 `point_cloud_range=[0,-39.68,-4,69.12,39.68,2]` 与 `bev_h=216/bev_w=248` 决定。
+- **读出**：per-class logistic regression（StandardScaler，C=0.05，lbfgs），`block20 GroupKFold(5)`（20 个相邻采样帧同组），OOF 分数，41 点 3D-IoU AP。主判不是 AUC。
+- **control**：§235.2 的几何/score 线性 readout（block20 45.07；HGB 版 46.03），以及原始 score 44.66。
+- **二次复核**：StandardScaler+PCA64+HistGradientBoosting（200 iter，15 leaves）同 block20 切分；用于排除线性欠拟合。
+
+### 236.2 结果
+
+| 特征集 | block20 AP（linear） | 逐类 Ped/Cyc/Car/Truck | 判定 |
+|---|---:|---|---|
+| 原始 score | 44.66 | 32.08 / 62.09 / 57.79 / 26.70 | 基线 |
+| score（CV 重标定） | 43.98 | 31.89 / 61.01 / 57.47 / 25.55 | 对照 |
+| geom（§235.2 control） | **45.07** | 32.46 / 62.46 / 58.35 / 27.00 | 线性 control |
+| radar | 43.76 | 32.22 / 60.93 / 56.67 / 25.21 | 无增量 |
+| f_cur_only | 20.30 | 13.45 / 25.30 / 28.80 / 13.63 | 弱 |
+| **f_cur** | 44.53 | 31.74 / 64.59 / 56.62 / 25.17 | **低于 control** |
+| hz_only | 16.86 | 14.37 / 21.99 / 24.72 / 6.37 | 弱 |
+| **hz** | 41.57 | 27.88 / 60.97 / 54.77 / 22.66 | **负增量** |
+| **fhz** | 43.08 | 30.44 / 62.52 / 55.94 / 23.43 | **低于 control** |
+
+- **非线性复核**（PCA64+HGB，同 block20）：`geom` 42.93；`f_cur` 43.50；`hz` 40.80；`fhz` 30.33。`f_cur` 相对该 pipeline 的 geom +0.57，但仍低于线性 geom control 45.07 与 HGB geometry control 46.03；`hz/fhz` 继续负。
+- **AUC 与 AP 的分离**：`f_cur_only` TP/FP AUC 0.94、`hz_only` 0.90，但 AP 只有 20.30/16.86；`f_cur` AUC 0.95 仍不过 AP 门。说明 box-center feature 在低分尾部有可分的 TP/FP 信号，但在 AP 高精度端不能重排超过 geometry/score；`hz` 加入后 AUC 与 AP 均下降。
+
+### 236.3 机制归因
+
+1. **f_cur 不增量**：head 的 `conv_cls` 已经把这些 256-d 特征压成了 class score；在最终框中心再做线性读出，主要复现 score，不能提供新的高精度排序。
+2. **h,z 负增量**：RSSM 状态是 dense BEV 的递归隐状态，不是 object-centric 载体；在框中心采样得到的 256-d h/z 混入大量背景/邻域状态，加入 score 后反而破坏排序。与 §200（候选级 RSSM 有信号但无可用载体）、§208（动态路由负）同向。
+3. **radar occupancy 无增量**：与 §235.1 GT 级结果一致；框内点数信息已被 score 吸收。
+4. **不是线性欠拟合**：PCA64+HGB 的非线性复核同样不过门；`f_cur` 的 +0.57 只在退化 pipeline 内成立，低于主 control。
+5. **边界**：本探针用最终框中心采样，不是 head 的 anchor-level 特征；不能排除“端到端训练一个 objectness 头”在训练分布内学到别的东西。但预登记门是 zero-training representation probe；它失败意味着没有证据支持先花 12e/18e 去训练该头。
+
+### 236.4 判定与下一步
+
+- **frozen-readout：NO-GO**；**端到端 objectness：NOT_RUN**。不再开 BPTT partial、h/z readout、radar-occupancy-only 的纯探针；但允许开一个 **current-frame objectness 端到端短臂**（见 §236.6），因为探针不能回答“训练后会不会用”。
+- **几何/score control 保留**：block20 45.07（linear）/46.03（HGB），作为任何后续 score 侧机制的对照；它不是论文机制。
+- **剩余可走的两条路**：
+  1. **训练目标/assignment**：CDN 式 hard-negative ring（把 `neg_iou_thr..pos_iou_thr` 的 ignore band 中、非 best-match 的 anchor 显式标为负）或 class-agnostic existence target；这是训练分布改变，不是新模块。先做 assignment audit + 12e 单变量，若 block20/官方 AP 不过 +1.0 则停。
+  2. **接受该 checkpoint 的 sensor/label 上限**：Ped 的 radar=0 与历史恢复上限、Truck 的 37.6% 阈值内召回天花板已在 §234/§235 量化；若训练目标也不动，则应把论文转为 analysis-first（§200/§208/§234/§235/§236 的负结果链）。
+- **不建议**：继续在 f_cur/h/z 上换读出、加 MLP、加 CMT 全局 dropout、或把几何 reranker 包装成 temporal objectness。
+
+### 236.6 审阅修正：探针的边界与端到端臂（2026-11-24，用户质疑后回写）
+
+> 用户指出：探针是在**没有 objectness 训练信号**的冻结 checkpoint 上做的；模型训练时没有这些信息，当然不会用。这个批评成立，原“路线关闭”措辞过强。
+
+1. **探针证明了什么**：在 v1 LACA+SGCB ep16、BPTT0、且从未用 objectness 目标训练过的权重上，`f_cur`/`h,z` 的 box-center 特征在 block20 下不能改善 AP；`h,z` 甚至负增量。这是“没有免费信号”的证据。
+2. **探针没有证明什么**：不能证明端到端训练一个 objectness head 后，head 不会从 `h,z`/`f_cur` 学到有用的存在性读出。训练会同时改变特征和读出；BPTT0 下的 `h_t` 仍可由当前帧编码器塑形，只是递归写路径没有梯度。
+3. **因此下一步改为端到端短臂**（不再加纯探针）：
+   - 结构：在现有 head 上增加一个 **class-agnostic existence 残差**，输入 `h_t`（可选 `f_cur`），1×1 conv → BN/ReLU → 1×1 conv → 1 通道 logit；last conv 零初始化，推理时 `cls_logits += alpha * existence_logit`（alpha 可学习或固定 1.0，零初始化保证初始 bit-identity）。
+   - 目标：沿用现有 assigner 的 per-class labels，取 `any(label==1)` 作正、`all(label_weight==0)` 作 ignore、其余为负；focal/BCE 权重先 `0.1`。
+   - 变量：只加 existence head + residual，BPTT0、seed0、同 config；基线用现成 v1 12e ep12–16 窗口，不重跑 baseline。
+   - 先 100-iter smoke：existence logit/权重有限、正样本数不变、初始 box/score 与基线逐位一致；通过再发 12e。
+   - 判据：ep12–16 区间均值 ≥ +1.0 Overall，且 Ped/Cyc 不低于基线；否则停，不叠 BPTT partial/第二变量。
+4. **如果端到端臂也失败**：才可把 objectness/state 路线判负，转 §237 的 safe-band hard-negative 或 analysis-first；不能再用冻结探针代替训练结论。
+
+### 236.5 证据与复现
+
+- dump collector：`tools/probe_feature_state_20261124.py`（workspace 副本；源快照 `/data/lurui/source/r4det_laca_sgcb_20261105` 运行，需 `PYTHONPATH` 指向快照）。
+- dump：`docs/evidence/feature_state_480_20261124/feature_state_dump.npz`（180 MB，480 帧；`sample_idx` 与 probe5 逐项一致）。
+- 线性探针：`docs/evidence/feature_state_probe_20261124.py` + `.json`；约 70 s。
+- 非线性复核：`docs/evidence/feature_state_probe_nl_20261124.py` + `.json`；约 70 s。
+- 复现命令：`CUDA_VISIBLE_DEVICES= python docs/evidence/feature_state_probe_20261124.py`；`CUDA_VISIBLE_DEVICES= python docs/evidence/feature_state_probe_nl_20261124.py`。
+
+## 237. Assigner ignore band 的 oracle 审计：全局 hard-negative 会伤 Ped/Cyc，安全带应按 AP 阈值切（2026-11-24，CPU 只读，无训练）
+
+### 237.0 摘要
+
+- **动机**：§236 判负 objectness/state 后，唯一剩下的 score 侧机制是训练目标/assignment。先审计“把 assigner 的 ignore band 当 hard negative”是否安全。
+- **结果**：直接丢整个 ignore band（Ped/Cyc `0.20–0.35`、Car/Truck `0.35–0.50`）**Overall −3.37**：Ped −16.00、Cyc −3.97，Car +2.80、Truck +3.68。原因是 Ped/Cyc 的 AP 阈值 0.25 **落在** ignore band 内，band 里含真 TP。
+- **安全带**：只丢 `[neg_iou_thr, AP_thr)`（Ped/Cyc `0.20–0.25`、Car/Truck `0.35–0.50`）→ Overall 44.66→46.82（+2.16）；Ped +1.37、Cyc +0.77、Car +2.80、Truck +3.68。
+- **判定**：hard-negative 目标必须 **class-specific + AP-threshold-aligned**；全局 CDN ring 不可用。Car/Truck 是主收益，Ped/Cyc 只能吃窄带。该结果是 oracle 上界，不是可部署 AP；下一步只值得开 **loss-only** 的 safe-band hard-negative 臂。
+
+### 237.1 全局 ignore band vs 安全带
+
+- **协议**：`probe5_dump` 480 帧最终检测；3D IoU；逐类 score-descending greedy AP；oracle 丢弃指定 IoU 带内的检测，其余不变。assigner 阈值来自 `configs/r4det/TJ4D-R4Det_det3d_2x4_12e_official_9418d1.py` 的 `train_cfg.pts.assigner`：Ped/Cyc neg 0.20/pos 0.35，Car/Truck neg 0.35/pos 0.50。
+- **全局 ignore band**（`neg..pos`）：
+
+| class | base AP | drop ignore | Δ | band n | band score ≥0.3 |
+|---|---:|---:|---:|---:|---:|
+| Pedestrian | 32.08 | 16.09 | **−16.00** | 368 | 68 |
+| Cyclist | 62.09 | 58.12 | −3.97 | 2,278 | 135 |
+| Car | 57.79 | 60.59 | +2.80 | 488 | 98 |
+| Truck | 26.70 | 30.37 | +3.68 | 132 | 45 |
+| Overall | 44.66 | 41.29 | **−3.37** | — | — |
+
+- **安全带**（`neg..AP_thr`）：
+
+| class | band | base AP | drop safe band | Δ | dropped |
+|---|---|---:|---:|---:|---:|
+| Pedestrian | 0.20–0.25 | 32.08 | 33.45 | +1.37 | 139 |
+| Cyclist | 0.20–0.25 | 62.09 | 62.86 | +0.77 | 845 |
+| Car | 0.35–0.50 | 57.79 | 60.59 | +2.80 | 488 |
+| Truck | 0.35–0.50 | 26.70 | 30.37 | +3.68 | 132 |
+| Overall | — | 44.66 | **46.82** | **+2.16** | — |
+
+- **解释**：Ped/Cyc 的 AP 阈值 0.25 低于 assigner 的 pos 0.35；把 `0.25–0.35` 也当负样本会直接删掉真 TP（Ped 的 AP 从 32 掉到 16）。Car/Truck 的 AP 阈值等于 pos 0.50，`0.35–0.50` 全部低于阈值，删除只减少 near-miss FP，所以净增益大。
+- **边界**：这是 post-NMS oracle 丢弃，不是训练损失；+2.16 是上界，且 480/2040 帧。它只说明“目标带”存在，不证明训练能兑现。
+
+### 237.2 建议的 loss-only 臂（未发射）
+
+- **改动**：在 `Anchor3DHead.loss` 的 assign 之后，只对 `labels==0 且 label_weights==0` 的 anchor，若其与同类 GT 的 max IoU 落在 `[neg_iou_thr, AP_thr)`，把 `label_weights` 从 0 改为一个小权重 `w_hn`（建议先 `0.1`，不改 labels，不加新参数，不改推理）。
+- **类别带**：Ped/Cyc `0.20–0.25`，Car/Truck `0.35–0.50`。**不要**用 assigner 的 `neg..pos` 全带。
+- **保护**：`labels==1` 的低质量正样本、best-match anchor 一律不动；Ped/Cyc 的窄带只占 139/845 个检测，权重不宜大。
+- **对照**：同 config、同 seed、同 12e、无 `w_hn` 的 baseline；唯一变量是 safe-band 权重。先 100-iter smoke 验证：safe-band 权重非零数、正样本数不变、loss 有限、box/score 初始中性。
+- **判据**：12e 官方 val 的 block20/区间均值需 ≥ +1.0 Overall，Car/Truck 至少一项 ≥ +2.0，Ped/Cyc 不低于 baseline；否则停，不叠第二变量。
+- **论文定位**：这是 **AP-threshold-aligned hard-negative target**（training objective），不是 objectness/state 模块；与 §236 的负结果一起构成“瓶颈在 assignment/score 尾部，不在时序状态”的机制链。
+
+### 237.3 证据与复现
+
+- 全局 band：`docs/evidence/ignore_band_ap_probe_20261124.py` + `.json`。
+- 安全带：`docs/evidence/ignore_band_safe_ap_20261124.json`（同脚本 `P.ap`，`hi=AP_thr`）。
+- 命令：`CUDA_VISIBLE_DEVICES= python docs/evidence/ignore_band_ap_probe_20261124.py`（约 6 s）。
+- 两个探针均只读 dump；无训练、无新 val；区间均值/全轮峰值不适用。
