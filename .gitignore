@@ -39,3 +39,6 @@ slides/gm_preview/
 
 # codegraph index
 .codegraph/
+
+# probe dumps (regenerable, too large for git)
+docs/evidence/feature_state_480_20261124/feature_state_dump.npz
