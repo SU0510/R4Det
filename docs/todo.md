@@ -10,6 +10,18 @@
 方案：`docs/rssm_paper_research_reset_20261104.md`；本轮审计与完整曲线见训练记录 §201。
 现有主窗口 RSSM−GRU `−0.12978`，仍 UNRESOLVED；不要把扩 seed 当新机制实验。
 
+- [ ] **Class-agnostic existence head 18e 臂（2026-11-24 17:04 UTC+8 发射，GPU5，运行中）**：
+  执行 §236.6 端到端 objectness 短臂。`me_rssm/sgcb/existence.py` 在 SGCB head 上输出
+  单通道 BEV existence logit，`f_cur + current posterior h_t/z_t（非 detached）+ radar`
+  输入，广播到所有类 logit；末层零初始化，step0 与 v1 逐位一致；focal + 高置信背景
+  hard-negative，`loss_weight=0.1`。`detach_cls=True` 使主 cls loss 在 `ex.detach()`
+  处切断，只有 existence 目标训练 h_t/z_t。前两次（detached aligned-history、非 detached
+  但 cls 梯度混入）已停跑；当前 workdir
+  `/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124`，
+  seed0/18e/deterministic。主门 ep12–16 Overall 3D ≥ +1.0 且 Ped/Cyc 不低于 v1；通过后补
+  f_cur-only / h_t-z_t-only / radar-only 消融；失败则转 §237 safe-band hard-negative 或
+  analysis-first。三次启动与主 cls 梯度审计见 §238.5。
+
 - [ ] **DL-0 启动前契约**：复用 `DeterministicMotionAlignedLatentFusion`，冻结同结构
   deterministic 对照；先核验共享 tensor 初始化、无效 history/sample mask、重建 loss 与
   KL hook 移除边界。草案不是已运行实验，不直接启动 24e，不干扰现有 GPU5/6/7 队列。
@@ -2157,3 +2169,12 @@
 - [ ] G2 消融阶梯（仅 G1≥0 时）：场on/cov off、纯场诊断、λ∈{0.6,1.0}、时间 shuffle 同容量。
 - [ ] 论文素材沉淀：DC-RSSM 系身份场失败 vs EID 读出注入的对照叙事；
   T2 持续无回波定量刻画进 Analysis 章。
+
+### 训练宿主同步批量化提速（2026-11-24 立项，下一批发射前统一基建）
+
+- [ ] **mmdet `_parse_losses` 单次同步版 + NaN 守门合并同步**（改 `r4det_laca_sgcb_20261105` 快照，已备一版待验收）：现状每 iter 30+ 次 `.item()` 硬同步（log_vars 逐项取 float）+ `me_rssm/nan_guard.py:66` 的 `isfinite(loss).all()` 又一次同步，把 CPU/GPU 流水线反复排空，GPU util 仅 67-89%、功率 194-259W/425W。改法：损失张量 stack 后**单次 `.cpu()` D2H 拷贝**出全部 log 值，finite 判定从同一次拷贝结果取——检查频率/对象/跳步语义严格不变，RNG 不动，轨迹逐位等价。预期 5-15% iter 提速（val 同样受益）。
+  - [x] 实现一版（2026-11-24，`r4det_laca_sgcb_20261105` @ `04dbfd5`，未发射）：`mmdet3d/models/detectors/base.py::_parse_losses_fused`（MRO 实测覆盖 R4Det）+ `me_rssm/nan_guard.py`（复用 fused flag、grad 扫描批量化——原实现每 step 边界对每个参数单独 sync，量级比 `.item()` 更大）。
+  - [x] CPU 等价性单测 ALL PASS：`me_rssm/test_sync_fused_parse.py`（T1-T4 log_vars 逐项相等/finite 语义=只看总损失、T5/T5b grad 扫描与逐参参考一致）；既有 `me_rssm/sanity/test_nan_guard.py` 3/3 PASS。
+  - [ ] 50-iter bit-equality 冒烟（同 seed `torch.equal` 对比 loss/权重；确定性模式下），通过后才可给新发射用。
+  - [ ] 红线：只合并同步方式，禁止把 NaN 检查改成每 N iter 一次或改变检查对象；改动只对下一次发射生效，在跑行程零影响。
+  - [ ] 口径注记：iter 时间/eta 口径改后与历史记录不可直比，启用时在 `docs/training_runs_full.md` 新行程节标注。
