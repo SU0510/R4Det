@@ -2178,3 +2178,6 @@
   - [ ] 50-iter bit-equality 冒烟（同 seed `torch.equal` 对比 loss/权重；确定性模式下），通过后才可给新发射用。
   - [ ] 红线：只合并同步方式，禁止把 NaN 检查改成每 N iter 一次或改变检查对象；改动只对下一次发射生效，在跑行程零影响。
   - [ ] 口径注记：iter 时间/eta 口径改后与历史记录不可直比，启用时在 `docs/training_runs_full.md` 新行程节标注。
+
+- [ ] **方案 A：历史帧冻结 backbone 批量化（2026-11-24 立项，略微语义变更、可证明）**：实测 `R4Det.forward_train`（`R4Det.py:2050`）把 burn-in 历史帧逐帧送 `extract_feat`（3 次独立 bs2 no_grad 前向），而 `freeze_images=True` 使主干为纯前向特征器——可拼接为单次 bs4/bs6 前向。语义变化仅来自 cuDNN 按 batch 选算法（~1e-7 舍入差）；双验收：N-batch 双跑 max|Δfeat| + 12e screen ΔAP。预期 3-7% iter。工程注意 `extract_feat` 与 is_valid_mask/radar_depth 的逐帧配对。落地时机=当前预登记臂全部结束后，重跑 base screen 重锚定。
+- [ ] **方案 B：冻结 backbone 前向 bf16（预登记 screen 认证制，非免费重构）**：主干+neck 冻结（BN eval）可 autocast bf16，预期 15-25% iter（主干为最大单项）。特征差 ~1e-3，无法解析证明，必须预登记 12e screen + ΔAP<0.1 认证门，论文声明。depth_net/视角变换/检测头/RSSM/val 管线禁碰。收益核算：未来 seed 队列 + DVC 叠加等十余个 18e 行程 ≈ 省 4-5 GPU 日 > 1 天 screen 成本，划算。
