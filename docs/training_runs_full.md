@@ -37551,3 +37551,104 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
 - 安全带：`docs/evidence/ignore_band_safe_ap_20261124.json`（同脚本 `P.ap`，`hi=AP_thr`）。
 - 命令：`CUDA_VISIBLE_DEVICES= python docs/evidence/ignore_band_ap_probe_20261124.py`（约 6 s）。
 - 两个探针均只读 dump；无训练、无新 val；区间均值/全轮峰值不适用。
+
+## 238. Class-agnostic existence head 18e 臂发射：f_cur + current posterior h_t/z_t + radar，main cls 梯度在 ex 处切断（2026-11-24 17:04 UTC+8，GPU5，运行中）
+
+### 238.0 摘要
+
+- **目的**：执行 §236.6 的端到端 objectness 短臂：在 SGCB head 上增加一个 **class-agnostic existence 残差**，由当前 head 输入特征 `f_cur`、当前 posterior `h_t/z_t`、radar occupancy 共同预测一个 BEV 位置 logit，广播到所有类别 logit。检验“分类硬负样本/class-agnostic chorus”是否能在统一 objectness 目标下被压制，而不是继续换回归/readout。
+- **状态**：**已发射，运行中，尚无 val**。三次启动，前两次均停跑：
+  1. 15:19:54 UTC+8：detached aligned-history `h/z`；发现 `_sgcb_aligned` 是历史状态对齐而非当前 posterior，语义错误。
+  2. 16:22:52 UTC+8：改为 current `h_cur/z_cur` 非 detached，但 `cls_score += ex` 使**主分类 loss 也经 ex 回传**到 h_cur/RSSM；这是混合梯度臂，单变量声明不成立。
+  3. **17:04:07 UTC+8 重新发射（当前）**：`detach_cls=True`，`cls_score += ex.detach()`；主 cls loss 在 ex 处切断，只有 `loss_existence` 训练 existence head 与当前 posterior h_t/z_t。
+  MAX 18e，seed0，deterministic，GPU5 `GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745`；iter50 ETA 约 `2 days 21:21`。
+- 本臂不是 §237 的 safe-band hard-negative loss；§237 仍是本臂失败后的下一候选。
+
+### 238.1 实现与唯一变量
+
+- 新模块 `me_rssm/sgcb/existence.py`：`Conv2d(in_ch, hidden, 3) -> BN -> ReLU -> Conv2d(hidden, 1, 1)`；`f_cur`、current posterior `h_t/z_t`、radar occupancy 拼接；输出 `(B,1,H,W)`，在 `SGCBAnchor3DHead.forward_single` 中 `cls_score += ex.detach()`（`detach_cls=True`；逐 anchor 广播到所有类）。`_existence_logits` 保存原始 `ex` 供 `loss_existence` 使用。
+- `SGCBAnchor3DHead` 新增 `existence` 参数、`ExistenceHead` 构建、`init_weights`、`forward` 缓存、`loss` 聚合；`loss_existence` 为 `loss_weight=0.1` 的 focal（α=0.25, γ=2.0）+ 高置信背景 hard-negative（β=2.0, thr=0.1）。
+- 目标构造：现有 assigner 的 `labels/label_weights`；正 = 该 anchor 任一类 `label==1`；ignore = 该类 `label_weight==0` 且无正类；其余为负。**不改 assigner、不改 box/dir、不改推理 decode**。
+- 初始化：existence 最后一层 conv 权重和 bias 零初始化；因此 step0 `ex=0`，`cls_score`/box 输出与基线逐位一致（构造性保证）。`detach_cls=True` 时主 cls loss 的梯度不会进入 existence head / h_cur；`loss_existence` 仍用原始 `ex`，所以只有 existence 目标向 RSSM 回传。one-batch smoke：`loss_existence=0.01339`、末层 grad=1.1764（只有 existence 项；未切断时为 21.94）。
+- 唯一变量：`pts_bbox_head.existence`；config `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_existence.py`，其余与 v1 LACA+SGCB 18e 配方一致。当前 workdir `/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124`；前两次 workdir（`..._18e_gpu5_20261124_aborted_detached`、`..._curhz_18e_gpu5_20261124_aborted_clsgrad`）已停跑，不参与结果。
+- 基线：`sgcb_laca_sgcb_12e_gpu4_20261105` ep16（§207 的 v1 LACA+SGCB，ep12–16 Overall 3D `46.3990`，全轮峰值 `47.5247@ep9`）；本臂用同一 ep12–16 窗口与全轮峰值，不重跑基线。
+
+### 238.2 启动与 smoke 事实
+
+- one-batch（bs2、真实 dataloader、v1 ep16 权重）smoke：`SMOKE_OK`；`loss_existence=0.01339`，existence 末层 conv grad `1.1764`（`detach_cls=True`，主 cls 梯度已切断；未切断时为 21.94），首层 grad 在 step0 为 0。新键在 `load_from` 中缺失属预期。`sgcb_ctx` 键为 `h/h_cur/z/z_cur/radar_occ`；`h_cur` 形状 `(2,256,216,248)`、`requires_grad=True`、`grad_fn` 非空。
+- 正式训练（当前第三次）：`Epoch [1][50/5706]`，`loss_existence=0.0124`，`loss_cls=1.1661`，`loss_rssm_kl=0.0000`，`memory=21039`，无 NaN/Inf；GPU5 显存约 24.0 GB。
+- 启动命令：`PYTHONPATH=/data/lurui/source/r4det_laca_sgcb_20261105 CUDA_VISIBLE_DEVICES=GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745 python tools/train_vod_runtime.py --config configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_existence.py --work-dir /data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124 --seed 0 --deterministic --detect-anomaly off`。
+- 未做：100-iter 完整 smoke（§236.6 要求）；正式 val/AP 尚无；ep16 后如胜出再做 f_cur-only / h_t-z_t-only / radar-only 消融。
+
+### 238.3 机制边界（必须先写清）
+
+- `detach_cls=True`：残差在分类路径上是 `ex.detach()`，**主 cls loss 不能经 ex 回传到 existence head 或 h_cur/z_cur**；`loss_existence` 仍用原始 `ex`，所以本臂新增的 RSSM 梯度只有 existence 目标这一条。
+- 本臂的 `h_cur/z_cur` 是 fusion 返回的 **当前 posterior** `h_t/z_t`，非 detached；existence loss 会经它们回传到 RSSM/encoder。SGCB refiner 仍使用 detector 发布的 `.detach()` 对齐历史 `h/z`，其行为与 v1 一致；两者是不同键，不能混写。
+- 这是“RSSM 被 objectness 目标塑形”的端到端测试，但仍不是纯 h/z 单变量：输入同时含 `f_cur` 与 radar。若本臂胜出，必须补 f_cur-only、h_t-z_t-only、radar-only 消融后，才能把机制归因到 RSSM。
+- 若本臂失败：只关闭“existence 目标单独塑形”这一条；不能关闭 (a) 纯 readout（h_cur detach、RSSM 不学习）或 (b) 主 cls 经 ex 的混合梯度臂。按 §236.6 的顺序，先转 §237 的 safe-band hard-negative 或 analysis-first，不叠第二变量。
+
+### 238.4 判定门
+
+- 主门：ep12–16 区间均值 Overall 3D moderate **≥ +1.0** 对 v1 baseline，且 Ped/Cyc 不低于 baseline；否则停。
+- 次门：全轮峰值不低；Car/Truck 至少一项 ≥ +1.5；无 NaN/Inf；checkpoint 可用。
+- 失败归因：本臂只检验 **existence 目标单独**塑形 RSSM；失败不关闭 (a) 纯 readout（h_cur detach、无 RSSM 学习）或 (b) 主 cls 经 ex 的混合臂。若 existence loss 下降但 AP 不动，说明 objectness 读出被现有 class score 吸收（与 §236 frozen probe 同向）；若 loss 不降/score 崩塌，查正负样本定义与 loss 权重，不扩 seed。
+- 本节在结果出来前不写区间均值/全轮峰值/best saved；后续回填。
+
+### 238.5 审阅修正：主 cls 混合梯度、detach 边界与三次启动（2026-11-24，用户审计后回写）
+
+- **审计触发**：用户核对梯度路径时指出，代码实际消费的是 `ctx['h_cur']/['z_cur']`（`me_rssm/sgcb/existence.py`，`use_current_hz=True`），来自 `fusion_out[3]/[4]`（`mmdet3d/models/fusion_layers/rssm_fusion.py` 返回的当前 `h_t/z_t`），**没有 detach**；而第一版 §238.3 仍写“`h/z` 是 `.detach()` 后发布，本臂是纯读出”。该版本已过时，但审计暴露了更深的一层：`cls_score += ex` 使**主分类 loss 也经 `ex` 回传**到 `h_cur/z_cur`，再进 transition/posterior/encoder/BEV/backbone。第二次 run 实际是“existence 头 + 主 cls 端到端塑形 RSSM”的混合臂，不是单变量读出臂。
+- **代码事实**：`h_cur` smoke 形状 `(2,256,216,248)`、`requires_grad=True`、`grad_fn` 非空；`SGCB refiner` 仍消费 `_sgcb_aligned` 的 detached 对齐历史 `h/z`；`h_cur/z_cur` 与 `h/z` 是不同键，不能混写。
+- **三次启动**：
+
+| # | 启动（UTC+8） | existence 输入 | 主 cls 经 `ex` | 结果 |
+|---:|---|---|---|---|
+| 1 | 15:19:54 | `_sgcb_aligned`（历史对齐，detach） | 否 | 停跑：语义不是 §236.6 的当前 posterior |
+| 2 | 16:22:52 | `h_cur/z_cur`（current posterior，非 detach） | **是** | 停跑：混合梯度，单变量不成立 |
+| 3 | 17:04:07 | `h_cur/z_cur`（current posterior，非 detach） | **否**，`ex.detach()` | 运行中，当前唯一有效臂 |
+
+- **修复**：`ExistenceHead.detach_cls=True`；`forward_single` 用 `cls_score += ex.detach()`；`_existence_logits` 保存原始 `ex` 供 `loss_existence`。主 cls 梯度不能进入 existence head / `h_cur/z_cur`；本臂新增的 RSSM 梯度只剩 existence 目标。one-batch smoke 的 existence 末层 grad 由 `21.94` 降到 `1.1764`，与切断主 cls 项一致。
+- **step0 边界**：末层 conv 零初始化使 `ex=0`，因此 **step0 主 cls 对 `h_cur` 的梯度为零**；但末层 conv 自身的梯度非零（smoke 已见 `1.1764`），step1 后权重长起来，若不 `detach_cls` 就会开始改写 RSSM。零初始化只保护 step0，`detach_cls=True` 才保护整个 run。
+- **剩余边界**：当前臂仍是 `f_cur + h_cur/z_cur + radar` 的 bundle，不是纯 h/z；它检验“existence 目标单独塑形 RSSM”。若胜出，必须补 `f_cur-only / h_t-z_t-only / radar-only` 消融；若失败，只关闭“existence 目标单独足够”，不关闭 (a) 纯 readout（`h_cur.detach()`、RSSM 不学习）或 (b) 主 cls 经 `ex` 的混合臂。
+- **文档版本**：第一版 §238.3（15:19）的 “detached h/z” 描述已作废；16:22 改为 current posterior；本节记录为什么第二次仍被停跑、以及第三次如何切断主 cls 路径。
+
+## 239. 勘误：单卡 seed0 臂的物理卡归属（"gpu1*" 目录名 ≠ 物理卡号，卡混杂范围重划，2026-11-25）
+
+### 239.1 事实修正
+
+- **错误**：此前多次汇报（含主线程对话）把 `gpu1base`/`gpu1sgcb`/`dvc_gpu1`/`eid_gpu1` 按
+  目录名解读为跑在物理 GPU1 上，并据此给出"同卡/跨卡配对"判断（其中两条判断错误：
+  SGCB-only 被误判"同卡干净"、writeback↔base 被误判"跨卡混杂"）。
+- **真相**：目录名中的 `gpu1` 是**主线三卡协议的槽位命名**（gpu1/gpu4/gpu5 三个 rank
+  槽），不是物理卡号。物理归属以 launch 脚本 CVD 与文档记载为准。
+
+### 239.2 权威归属图（launch 脚本 + 文档双证）
+
+| 物理卡 | 跑过的单卡 seed0 臂 | 证据 |
+|---|---|---|
+| **GPU4** | +LACA 43.36、EID 44.32、v1 原版 46.40、repro2（挂起） | `laca_gpu4` 命名；eid `launch.sh` `CUDA_VISIBLE_DEVICES=4`（实查） |
+| **GPU5** | v1-repro 45.15、seed3407 43.05、existence（在跑） | 目录名 + §229 |
+| **GPU6** | base 43.65、DVC 44.25、writeback（在跑） | §36474"gpu1base（GPU6，port 27570）"；dvc `launch.sh` `CVD=6`（实查） |
+| **GPU7** | +SGCB-only 43.37、dkp（在跑） | §36474"gpu1sgcb（GPU7，port 27572）"、§225.2（GPU7） |
+
+### 239.3 同卡/跨卡重划（对 §229.2 的降置信追加）
+
+- **✅ 同卡干净（比原判断更多）**：
+  - **DVC +0.59**：base 与 DVC 均在 GPU6 —— 维持"首个干净单变量正"结论，置信提升；
+  - **writeback concat（在跑）vs base 43.65**：**均在 GPU6** —— 当前在跑的 concat 对照
+    实为干净同卡比较（此前误判为跨卡混杂）；
+  - **existence（在跑）vs v1-repro 45.15**：均在 GPU5 —— 爬坡形态有同卡锚；
+  - dkp（GPU7）vs +SGCB-only 43.37（GPU7）：同卡但差 LACA+DKP 两变量，仅部分锚。
+- **⚠️ 跨卡混杂（比原判断更糟）**：
+  - **SGCB-only −0.28**：GPU7 vs GPU6（base）—— 原判"干净"错误，实为跨卡，卡效应未除；
+  - **LACA −0.30**：GPU4 vs GPU6 —— 跨卡；
+  - **交互 +1.68（单种子）/ −1.25 复现差**：GPU4 vs GPU6/GPU5 —— 跨卡。
+- **影响**：若卡间存在系统效应（4090D 同型号，先验弱，但 v1 46.40 vs repro 45.15 的
+  −1.25 恰是 GPU4 vs GPU5 的实测卡/行程差），**模块主效应表（LACA/SGCB）与交互项需降
+  置信级**；DVC/writeback 两线的正结论不受影响（同卡）。
+- **整改含义**：后续单变量臂必须用 UUID 锁卡（§233.2 新规）+ 显式写物理卡号入记录；
+  跨臂对照先查本节归属图。
+
+### 239.4 勘误生效范围
+
+- §229.2（2×2 结算）与 §231 中涉及"同卡"表述的地方以本节为准；
+- 本节不改任何训练数值，只改归属与置信标注。
