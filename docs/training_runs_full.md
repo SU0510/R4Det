@@ -79,12 +79,12 @@
 | 六 | GP-MSF 结构线 | 10-13–10-18 | §91–110 | 七方向审查→GP-MSF 实现与修复（entrypoint/runpy 根因、numba eval 29×）；formal 24e armA（ep16=42.1288，成为后续全部只读诊断的 source）；§107 prior 探针判 PRIOR_BELOW_PERSISTENCE |
 | 七 | 评测协议与候选/后处理审计风暴 | 10-17–10-20 | §111–137 | seed 噪声零假设（窗口有效样本仅 1.3–1.5）；OCGR/box-query 负结果；pre-NMS 全链审计（raw→topK 为最大候选损失 1551 GT；topK 预算非杠杆 ±0.03；legacy quality 重排负）；3D 质量监督修复落地 |
 | 八 | 数据流修复定稿、matched 基线与 Q/预测/几何三线 | 10-20–10-29 | §138–172 | dense-head G 系全败；**N3/BPTT0 matched 基线确立**（窗口 38.5453、峰值 42.1409@ep9、best saved 41.3900@ep18）；修复包 +2.5345；BPTT1/N2 判负；**Q-only 两 seed +0.45 复现**（最强候选机制）；GT 往返自检 3D/BEV 无损；**N4（seq_len 4）重基线 −1.06/−1.72 判负**；**近失带 A 簇两臂判负**（全类 IoU：Car 近失带转 TP 成立但 Cyc 被推出 0.25 带；类条件 Cyc=0：只回收 8%/12%）；**C3 高度分箱判负**（−0.7383/−1.4065，Truck 三口径同向 +4.20/+4.78/+1.45）；**Cyclist 损伤判别否掉置信度路径与 Cyclist 自身 IoU 梯度**（§167）；**seed1 实测 Δ5 Overall −0.4741、Cyc loose −2.6080，均低于预注册阈值，不触发 A 簇降级**（§168）；**C3 高度信号被取用但 Cyclist 候选几何恶化，A6a ep14 Car 机制门 FAIL**（§168）；drop-pred（DP-0）三点机制门 FAIL（§160）；MO-1 为 **UNRESOLVED**（§162）；seed2 已完成，三 seed ep12–16 Overall 为 `37.8594 ± 0.8128`；完整 detector Q integration 在 ep21 截断，ep12–16 `38.1499`，同 checkpoint 重排为正但完整训练损伤共享表示，判 NOT RETAINED（§171）；PPR-only 12e ep8/ep12 prior 均低于 persistence（§172） |
-| 九 | official_parity 18e 主线与几何读出/预测线收束 | 10-29–11-11（进行中） | §173–218 | **matched 24e 三 seed 论文基准冻结**（37.8594±0.8128，§174）；A11 Car-only IoU、Doppler 24e、KL-balanced PPR、posterior-delta、WM-0/1/2、additive/candidate-local residual 均判负或机制级未过（§175–200）；matched-GRU 三 seed 结算 RSSM−GRU −0.1298 UNRESOLVED（§194）；**现役 18e 工作线 = official_parity mask_v2**（窗口 44.2573、峰值 45.0920@ep13，§208）；**LACA+SGCB v1 单卡 +2.1417**（Truck/Cyc 大涨、Car strict −3.16 保护门红灯，§207）且 SGCB 部署期配对贡献 +3.07（§209-探针）；BalanceV1 上主线 −1.66 归因到 KL 三件套、pred 支路为死代码（§208）；**predictor 线全败**（inline 判负 §209-inline、bufpred 用户提前终止 §210、klonly 臂 42.65 未过交接线 §218）；**SGCB 读出线关闭**（v2 从头训判负 §211、warm-start FAIL §212-ws）；CBM 死锁判停后 cbmfix 重跑（§213）；**probe4/5/6 把剩余空间定位到 BEV 中心定位与召回层**（漏检死在 anchor 类分层、唯一目标侧缺口是 Truck 单一 10.76m anchor，§214–216）；decoded-footprint 联训 12e 筛查在跑（§217） |
+| 九 | official_parity 18e 主线与几何读出/预测线收束 | 10-29–11-11（进行中） | §173–218 | **matched 24e 三 seed 论文基准冻结**（37.8594±0.8128，§174）；A11 Car-only IoU、Doppler 24e、KL-balanced PPR、posterior-delta、WM-0/1/2、additive/candidate-local residual 均判负或机制级未过（§175–200）；matched-GRU 三 seed 结算 RSSM−GRU −0.1298 UNRESOLVED（§194）；**现役 18e 工作线 = official_parity mask_v2**（窗口 44.2573、峰值 45.0920@ep13，§208）；**LACA+SGCB v1 单卡 +2.1417**（Truck/Cyc 大涨、Car strict −3.16 保护门红灯，§207）【⚠️跨协议对照：单卡GA6 vs 三卡 parity_base，协议效应−1.6~−2.9未除】且 SGCB 部署期配对贡献 +3.07（§209-探针）；BalanceV1 上主线 −1.66 归因到 KL 三件套、pred 支路为死代码（§208）；**predictor 线全败**（inline 判负 §209-inline、bufpred 用户提前终止 §210、klonly 臂 42.65 未过交接线 §218）；**SGCB 读出线关闭**（v2 从头训判负 §211、warm-start FAIL §212-ws）；CBM 死锁判停后 cbmfix 重跑（§213）；**probe4/5/6 把剩余空间定位到 BEV 中心定位与召回层**（漏检死在 anchor 类分层、唯一目标侧缺口是 Truck 单一 10.76m anchor，§214–216）；decoded-footprint 联训 12e 筛查在跑（§217） |
 
 **当前快照（2026-11-11）**：24e 论文基准 = matched N3/no2d_igdr/BPTT0 三 seed
 `37.8594 ± 0.8128`（极差 `1.5837`，§174，证据表已冻结）。**现役 18e 工作线 = official_parity
 N3/18e（mask_v2）**：ep12–16 `44.2573`、全轮峰值 `45.0920@ep13`（§208）。其上唯一保持正信号的
-结构改动是 **LACA+SGCB v1 单卡 +2.1417**（Truck/Cyc 大涨、Car strict −3.16 触发保护门红灯，§207）；
+结构改动是 **LACA+SGCB v1 单卡 +2.1417**（Truck/Cyc 大涨、Car strict −3.16 触发保护门红灯，§207）【⚠️跨协议对照：单卡GA6 vs 三卡 parity_base，协议效应−1.6~−2.9未除】；
 SGCB 部署期贡献经同 checkpoint on/off 配对实测 **+3.0724**（Car +13.50，§209-探针）。
 **SGCB 读出线已关闭**：v2 从头训 ep10 判停（8/8 全负，§211）、warm-start 6e FAIL（§212-ws），
 SGCB 贡献定格为「门控系统性形变补偿」；decoded-footprint 联训 12e 筛查在跑（§217，GPU4）。
@@ -198,8 +198,8 @@ probe6 唯一目标侧缺口是 Truck 单一 10.76 m anchor（moderate cov_hq 86
 - §188–193：WM 机制系列——WM-0 prior-use frame-drop 底数 PRIOR_USE_PARTIAL（§188）；A8 z/height code-weight 24e AP GO FAIL（§189）；WM-1 严格因果 prior M1_DEPENDENCE_ONLY（§191）；ego-motion 因果审计（§192）；WM-2 latent M2-1 PASS 但 AP 未保留、ep11 早停（§193）。
 - §194–200：matched GRU 三 seed 结算 RSSM−GRU `−0.1298` UNRESOLVED（§194）+ winner/loser mediation（§195）；Ped 候选重排 Stage A（§196）与 frozen quality head FAIL（§199）；matched-GRU Q-only 三 producer `+0.2074` 但 2D 击穿保护门 GATE_FAIL（§197）；regression-only counterfactual（§198）；candidate-level probe GATE_FAIL / NO CARRIER（§200）。
 - §201–204：论文机制主线重审（六 run 复算，§201）；box-query corrected preflight（§202）；ObjectQueryHead / ObjectBEV 工程验证（B1 BN 失败、B2 安全门阻断，未全面完成，§203–204）。
-- §205–206：Pre-RSSM geometry matched retrain ep14 AP gate FAIL（−2.3229，§205）；ObjectBEV RSSM 18e ep12-stop（无严格对照、优化不稳定，§206）。
-- §207/§209-探针：**LACA+SGCB v1 单卡 +2.1417**（Car −3.16 保护门红灯，ep17 用户判停，§207）；同 checkpoint SGCB on/off 配对 **+3.0724**、Δ 头塌缩/keypoint 错位量化（§209-探针）。
+- §205–206：Pre-RSSM geometry matched retrain ep14 AP gate FAIL（−2.3229，§205）【⚠️跨协议对照：单卡GA6 vs 三卡 matched24 基线，协议效应−1.6~−2.9未除】；ObjectBEV RSSM 18e ep12-stop（无严格对照、优化不稳定，§206）。
+- §207/§209-探针：**LACA+SGCB v1 单卡 +2.1417**（Car −3.16 保护门红灯，ep17 用户判停，§207）【⚠️跨协议对照：单卡GA6 vs 三卡 parity_base，协议效应−1.6~−2.9未除】；同 checkpoint SGCB on/off 配对 **+3.0724**、Δ 头塌缩/keypoint 错位量化（§209-探针）。
 - §208：BalanceV1 上主线 −1.6581 机制归因（KL 三件套；pred 支路 BPTT0 死代码，§208.8 修正）。
 - §209-inline：inline predictor × LACA 18e 判负（pred_loss 0.0006 假象、探针 PRIOR_BELOW_PERSISTENCE、深 V 失稳；ep14 终值 42.8513）。
 - §210：bufpred（v2 跨帧残差 predictor）18e——OOM 抢救链启动，用户 ep11 提前终止（ep9 44.32 vs SGCB 单卡 47.52；门 3 探针未跑，机制判决悬置）。
@@ -34829,7 +34829,7 @@ GPU5/6/7 各执行一次 preflight-only，未重试；均因利用率超过 5% �
 | Overall 2D 跌幅 ≤0.50 | **FAIL**（−4.1585） |
 
 81 项 AP 差值分布为 **15 正 / 66 负 / 0 零**，mean Δ `−3.1915`、mean absolute Δ
-`3.7681`。Truck/Car strict 的局部正信号不足以抵消 Overall、Ped、Cyc 和 2D 的全面回退。
+`3.7681`。Truck/Car strict 的局部正信号不足以抵消 Overall、Ped、Cyc 和 2D 的全面回退。【⚠️跨协议对照：本臂单卡GA6（GPU4 单进程）vs 参照 matched24 seed0 三卡（GPU5/6/7），协议效应−1.6~−2.9未除】
 
 ### 205.3 完整逐 epoch Overall 3D moderate
 
@@ -35171,7 +35171,7 @@ prior loss 仍有梯度、state BPTT 与 writer 梯度仍非零。
 本阶段没有启动训练、没有完整 val AP，也没有把 32 样本结果当作正式收益。
 
 
-## 207. official_parity N3/18e + LACA ON + SGCB 逐 anchor 读出：12e 观测快验——ep12–16 46.3990（对 parity_base +2.1417）、峰值 47.5247@ep9、ep17 中段用户判停（2026-11-05～08，GPU4 单卡）
+## 207. official_parity N3/18e + LACA ON + SGCB 逐 anchor 读出：12e 观测快验——ep12–16 46.3990（对 parity_base +2.1417）、峰值 47.5247@ep9、ep17 中段用户判停（2026-11-05～08，GPU4 单卡）【⚠️跨协议对照：parity_base 为三卡 run（GPU5/6/7），单卡GA6 vs 三卡，协议效应−1.6~−2.9未除】
 
 ### 207.1 背景与唯一变量
 
@@ -35229,7 +35229,7 @@ prior loss 仍有梯度、state BPTT 与 writer 梯度仍非零。
 | Δ | **−3.1627 ⚠️** | **+5.7264** | −0.4679 | **+6.4709** |
 
 - **⚠️ 保护门触发**：Car strict −3.1627 超过逐类下跌 ≤0.50 保护门（单 seed 单项 >2.0 同触发不稳定告警口径），是本 run 唯一红灯项。格局为典型的「类间再分配」：Truck/Cyc 大涨、Car 显著回吐，Overall 净 +2.14。BEV/2D 同步 +2.0 上下，说明共享表征无损伤，回吐集中在 3D 几何定位层面。
-- **判读边界（不变）**：单 seed、双开关同开，+2.1417 只是筛查级过投稿门（≥+2.0 三 seed paired 才算数），且不能归因单组件；Car 保护门违反意味着即使三 seed 复现 +2.1，按保护门口径也需先解释/修复 Car 回吐再谈投稿。归因臂（LACA-only / SGCB-only）与 seed1/2 在计划文档 §6 阶段 2。
+- **判读边界（不变）**：单 seed、双开关同开，+2.1417 只是筛查级过投稿门（≥+2.0 三 seed paired 才算数），且不能归因单组件；Car 保护门违反意味着即使三 seed 复现 +2.1，按保护门口径也需先解释/修复 Car 回吐再谈投稿。归因臂（LACA-only / SGCB-only）与 seed1/2 在计划文档 §6 阶段 2。【⚠️跨协议对照：单卡GA6（本 run，GPU4）vs 三卡 parity_base（GPU5/6/7），协议效应−1.6~−2.9未除】
 
 ### 207.6 收口：用户判停，run 终止于 ep17 中段（2026-11-08，GPU4 释放）
 
@@ -36242,7 +36242,7 @@ val 2040 帧（2020 有 GT，8917 GT）moderate：Ped 100.00%/99.90%、Cyc 99.91
 - **统一口径**：ep8-12 窗口均值 **43.3574** vs v1 同窗 **46.0474** = **−2.6900**；全轮峰值 44.8756@ep9（v1 峰值 47.5247@ep9）。远低于「<0 关闭」线，终审 **FAIL**。
 - **⚠️ 执行失误披露**：ep8 中期门（配对 vs v1 ep8 44.8142）实测 **−2.5673 ≤ −1.0，预注册应立即停跑**——主线程未在 ep8 出数时执行检查（无通知机制+会话静默），run 多跑了 ep9-12 约 13 小时。watchdog 仅覆盖 ep12 止损，中期门靠主线程盯，此缺口已暴露；后续带中期门的 run 应把中期检查也写成 systemd timer 或脚本自含，不依赖主线程记得来看。
 - **终审结论**：decoded footprint 采样在**全部三种训练形态**下判负——从头联训+蒸馏预载（§211）、冻结共生态只训头（§212-ws）、从头联训+零初始化共同演化（本 §217）。**候选级几何读出线（SGCB 超出系统性偏置的部分）终审关闭**。三条负结果的共同机制指向：published 特征中不存在可被 decoded-footprint 采样读出的逐候选残差信息；oracle headroom（§214）是几何误差的位置，不是特征信息的证明。
-- SGCB 最终定格：v1 形态（§207，窗口 46.3990，+2.14 vs parity_base）= 门控系统性形变补偿器，入主线；v2/decoded-footprint 变体全部归档为负结果。
+- SGCB 最终定格：v1 形态（§207，窗口 46.3990，+2.14 vs parity_base）= 门控系统性形变补偿器，入主线；v2/decoded-footprint 变体全部归档为负结果。【⚠️跨协议对照：+2.14 为单卡GA6 vs 三卡 parity_base，协议效应−1.6~−2.9未除】
 - 进程收尾：watchdog 01:10 UTC（09:10 +8）SIGTERM 生效；GPU4 释放 7 MiB；两服务 inactive；checkpoint ep1-12 落盘。
 - **下一步（已备好待发射）**：Truck 锚点加长修复（探针 6 实测缺口：10.76m 锚点 vs ~19m 拖车模式，13.8% moderate Truck 无 hq 锚点、2.7% 零监督；配置级单变量）。
 
@@ -36805,7 +36805,7 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
   全轮峰 **46.3681@ep13**；ep17 = 43.8646。
 - 结论：三卡家族内**首个窗口口径超过协议基线的变体**（44.78 vs 3card 43.54 =
   **+1.24**；vs mask_v2 trainer 窗口 44.26 ≈ +0.5）；ep13 单点摸到 v1 原版水平
-  （46.37 vs 46.40），但窗口均值仍低于 v1 原版 1.6。**concat 读出路径是当前
+  （46.37 vs 46.40），但窗口均值仍低于 v1 原版 1.6。【⚠️跨协议对照：三卡 writeback vs v1 单卡GA6（GPU4），协议效应−1.6~−2.9未除】**concat 读出路径是当前
   三卡主线最有希望的机制改动，保留 ep13/16/18 权重（§17.5.22）供下轮派生。**
 
 ### 227.4 §217（dfpt 12e 筛查）终值补记：ep12 判停，未进窗口
@@ -36816,7 +36816,7 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
   不参与窗口排名。对照 v1 seed0 复现同期：ep9 −2.6 / ep11 −2.1 / ep12 −2.0。
 - 结论：decoded-footprint 联训在中期与 v1 复现臂差 −2 量级、无超基线信号，
   **几何读出线维持关闭（§212-ws 判决不变）**，本 run 归档为该线最后一张牌的
-  负读数。
+  负读数。【⚠️跨卡对照：GPU4（dfpt）vs GPU5（v1 复现），混杂未除，见§239】
 
 ## 227. EID 单卡 18e 发射（2026-11-20，用户指令「在 GPU4 开始单卡 18e」；队列武装）
 
@@ -37119,19 +37119,25 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
   （resume≤8、300s 轮询、fresh-relaunch 分支）。首验：Epoch[1][200/5706]、
   1.753 s/iter、memory 17748 MiB、零 Traceback、receipt anomaly-off ✓、
   fusion 类型 ✓。ETA ep16 ≈ 11-24 晚（UTC+8）。
+- **11-25 21:26 UTC+8 用户指令掐停**：按 GPU UUID 核对物理 GPU6
+  `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2` 的 pid 3814245 / launcher pgid
+  3814172，确认 config/work-dir 为本臂后 SIGTERM 整个独立进程组。最后日志为
+  ep17 `[850/5706]`（21:22:50 UTC+8），2.444 s/iter、memory 17924 MiB；
+  停止后该 UUID 无 compute process、显存 7 MiB、util 0%。GPU4 编号异常期间未使用
+  数字索引选卡。本次掐停不产生新 val，Peak-3 / Best Val / 窗口口径不因停止动作更新。
 
 ### 230.1 EID G1 终审：弱正 + 保护门违反 → FAIL / NOT RETAINED（2026-11-22，用户指令掐停后收口）
 
 - **统一口径**：ep12-16 = 43.8993/42.5402/44.3066/43.6000/**44.2131**，均值
   **43.7118** vs gpu1base 43.6526 = **+0.0592**（未过 +0.30 强正门，弱正带
   下沿）；全轮峰值 **44.6675 @ ep11**（窗口外）；best saved = ep16 ckpt
-  （44.2131）。ep8 中期门 41.6967 > 41.6088 未触发。
+  （44.2131）。ep8 中期门 41.6967 > 41.6088 未触发。【⚠️跨卡对照：EID 在 GPU4 vs gpu1base 在 GPU6，混杂未除，见§239】
 - **逐类保护门（预注册 Ped/Cyc 配对跌幅 >0.50 违反）**：Ped loose
   **−1.8954** ✗、Ped strict −2.2660、Cyc loose **−0.9501** ✗、Cyc strict
   −0.7569；Car strict +2.0397、Truck strict +1.0426。**DC 家族签名第六次
   复现**（Car/Truck 涨、Ped/Cyc 跌）——但 Overall 由家族的负值转为 +0.06
   持平：有界残差（s0=0.1）把伤害限幅了。按预注册，保护门违反 ⇒ **组件不可
-  入主线**；主门弱正亦不构成主张。总判定 **FAIL / NOT RETAINED**。
+  入主线**；主门弱正亦不构成主张。总判定 **FAIL / NOT RETAINED**。【⚠️跨卡对照：EID 在 GPU4 vs gpu1base 在 GPU6，混杂未除，见§239】
 - **机制归因（论文素材）**：①G0 B_ALIVE（0.839/0.803/0.939）证明 z 能编码
   回波身份——载体不是瓶颈；②AP 未兑现 + Ped/Cyc 下跌指向**消费方式错误**：
   身份先验直接调类分时，行人/骑行者常邻静态结构（护栏/建筑），静态证据
@@ -37704,3 +37710,1366 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
 - 口径 v2 已同步写入 AGENTS.md"训练记录规范"第 3/4 条与本文档顶部口径块；
 - **磁盘清理规范（同日成文，AGENTS.md 第 5 条）**：清理只允许删 checkpoint，日志/
   receipts/证据一律不动（本节排名正是依赖完整日志可回溯）。
+
+## 241. 统一口径 v2：近期三卡 18e seed0 家族排名（2026-11-25）
+
+### 241.1 范围与协议边界
+
+- 主排名只包含近期同主线 **official_parity N3 / BPTT0 / 18e / seed0 / 三卡 DDP** 四臂：
+  mask_v2、LACA+SGCB（无 CBM）、CBM-fix、writeback concat。四臂均为物理 GPU5/6/7、
+  `samples_per_gpu=2 × cumulative_iters=2 × 3 rank = 12`、18e cosine、lr `2e-4`。
+- 不把单卡 GA6 臂（§207/§223/§225/§240）或旧 matched 24e 三 seed 协议混入本表；二者
+  并行口径、训练长度或代码态不同，跨协议绝对值不具排名意义。探针/单独复评也不产生训练曲线。
+- **命名纠正**：历史标题中的“SGCB-only 三卡”实际配置是 **LACA+SGCB（无 CBM）**，
+  不是纯 SGCB 单变量；本报告统一使用准确名称。
+- 四臂 runtime receipt 均为 `detect_anomaly_effective=false`。mask_v2 与 writeback 显式
+  `--deterministic`；LACA+SGCB 与 CBM-fix 未显式开启，属于已披露的协议差异。
+
+| 臂 | 相对 mask_v2 的结构变化 | 运行事实（UTC+8） | val 记录 |
+|---|---|---|---|
+| mask_v2 | 基线；add 写回、Anchor3DHead；无 LACA/SGCB/CBM | 11-05 13:44 → 11-06 08:31，完整 18e | 18/18 |
+| LACA+SGCB | LACA + SGCBAnchor3DHead；无 CBM；add 写回 | 11-12 15:55 起；11-13 14:30 从 ep10 续跑；11-14 08:17 完成 | 17 个唯一 epoch；ep10 val 缺失 |
+| CBM-fix | LACA+SGCB+CBM 死锁修复；另含 `sample_norecompute`/`freeze_roi_bbox` 工程包 | 11-10 21:22 起；11-11 11:19 从 ep4 续跑；11-12 在 ep17 中段判停 | 16 个唯一 epoch；ep5 两条 val，取续跑后值；无 ep17 val |
+| writeback concat | 仅把 RSSM 写回 add 改为 `concat+1×1 conv`，identity `[I|I]` 初始化；无 LACA/SGCB/CBM | 11-15 23:31 首次启动因数据 symlink 失败；23:32 重启；11-16 18:36 完成 | 18/18 |
+
+### 241.2 主排名（Peak-3 Mean 为唯一臂间判据）
+
+指标统一为 `pts_bbox/KITTI/Overall_3D_moderate`。Peak-3 取全部有 val 记录 epoch 的值降序
+top-3 等权均值；同值并列取 epoch 靠后者。窗口 mean/median 只作稳定性体检，不参与排名。
+
+| # | 臂 | **Peak-3 Mean** | top-3 epoch | **Best Val** | ep12-16 mean / median | ΔPeak-3 vs mask_v2 |
+|---:|---|---:|---|---:|---|---:|
+| 1 | **writeback concat** | **45.4256** | ep13,14,9 | **46.3681 @ ep13** | 44.7836 / 44.4102 | **+0.7462** |
+| 2 | mask_v2 | 44.6794 | ep13,12,15 | 45.0920 @ ep13 | 44.2573 / 44.4122 | — |
+| 3 | CBM-fix | 44.1064 | ep15,12,16 | 44.4181 @ ep15 | 43.8107 / 43.8464 | −0.5730 |
+| 4 | LACA+SGCB | 44.0901 | ep11,15,16 | 44.1197 @ ep11 | 43.5399 / 44.0475 | −0.5893 |
+
+- **writeback concat 是三卡家族当前最强正信号**：Peak-3、Best Val、窗口均值三个口径
+  均高于 mask_v2，分别为 `+0.7462 / +1.2761 / +0.5262`。
+- **CBM-fix 与 LACA+SGCB 在 Peak-3 上近乎并列**，差仅 `+0.0163`。旧窗口口径曾显示
+  CBM-fix 高 `+0.2708`，换主判据后该优势基本消失，不能解读为 CBM 的正收益。
+- CBM-fix 的 Peak-3 第三名是 ep16；LACA+SGCB 的第三名是 ep16，二者都由后期平台支撑，
+  不是单点 Best 偶然反转。
+
+### 241.3 完整逐 epoch Overall 曲线
+
+`—` 表示没有 val 记录，不插值、不补零。CBM-fix ep5 按项目规则取续跑日志后写入的
+`40.6563`；首次启动同 epoch 的 `41.1917` 仅作重放分叉证据保留。
+
+| ep | mask_v2 | LACA+SGCB | CBM-fix | writeback concat |
+|---:|---:|---:|---:|---:|
+| 1 | 27.5294 | 25.6685 | 26.8277 | 25.1268 |
+| 2 | 33.5189 | 31.7007 | 27.6753 | 34.7179 |
+| 3 | 36.8487 | 34.2617 | 33.1029 | 39.1713 |
+| 4 | 40.0479 | 39.4379 | 40.0925 | 38.6976 |
+| 5 | 43.3897 | 42.7819 | 40.6563 | 42.5420 |
+| 6 | 41.3171 | 39.5284 | 41.0063 | 43.3411 |
+| 7 | 41.6165 | 41.7207 | 42.5314 | 43.8316 |
+| 8 | 43.4468 | 42.5660 | 41.2351 | 41.7425 |
+| 9 | 43.8736 | 42.7781 | 42.5330 | 44.4583 |
+| 10 | 42.8822 | — | 43.1219 | 43.5561 |
+| 11 | 43.2001 | 44.1197 | 43.7312 | 44.3467 |
+| 12 | 44.5340 | 43.3321 | 44.0546 | 43.8269 |
+| 13 | 45.0920 | 44.0475 | 43.5646 | 46.3681 |
+| 14 | 43.7380 | 42.1693 | 43.1697 | 45.4505 |
+| 15 | 44.4122 | 44.0902 | 44.4181 | 43.8622 |
+| 16 | 43.5105 | 44.0604 | 43.8464 | 44.4102 |
+| 17 | 43.5666 | 43.6955 | — | 43.8646 |
+| 18 | 43.9030 | 43.5668 | — | 44.2316 |
+
+### 241.4 稳定性体检与逐类归因
+
+**窗口 mean/median 分叉**：
+
+- writeback：mean 高于 median `+0.3734`，主要由 ep13 `46.3681`、ep14 `45.4505` 两个高点
+  拉升；ep12/ep15 约 `43.83/43.86`，属于“高台突出、两侧回落”，不是后期持续走高。
+- LACA+SGCB：mean 低于 median `−0.5076`，离群低点是 ep14 `42.1693`；ep15/ep16 已回到
+  `44.09/44.06`，说明窗口低均值由单轮塌陷主导。
+- CBM-fix：mean/median 仅差 `−0.0357`，五轮最稳定，但稳定在低于 mask_v2 的平台。
+- mask_v2：mean 低于 median `−0.1549`，ep14/ep16 两个较低点拉低均值，幅度温和。
+
+**ep12-16 逐类窗口均值（括号内为相对 mask_v2 的差值）**：
+
+| 臂 | Car strict | Truck strict | Ped loose | Cyc loose | Overall |
+|---|---:|---:|---:|---:|---:|
+| mask_v2 | 64.6343 | 29.5075 | 28.3417 | 54.5457 | 44.2573 |
+| writeback concat | 61.4718 (−3.1625) | 29.0706 (−0.4370) | 29.5463 (+1.2047) | 59.0457 (+4.4999) | 44.7836 (+0.5262) |
+| CBM-fix | 60.8686 (−3.7657) | 34.6792 (+5.1717) | 28.4723 (+0.1306) | 51.2226 (−3.3231) | 43.8107 (−0.4467) |
+| LACA+SGCB | 59.0097 (−5.6246) | 32.6946 (+3.1871) | 27.9152 (−0.4265) | 54.5400 (−0.0057) | 43.5399 (−0.7174) |
+
+机制读法：
+
+1. **writeback 的净增益来自 Cyclist/Pedestrian，而不是 Car**：窗口 Cyc loose `+4.50`、
+   Ped loose `+1.20`，同时 Car strict `−3.16`。这是明确的类别权衡，不是全类普遍提升。
+2. **LACA+SGCB 在三卡上不复现单卡增益**：Truck `+3.19` 被 Car `−5.62` 抵消，Cyc 增益
+   归零，Overall 三口径均为负。由于该臂同时含 LACA，不能把负效应单独归因给 SGCB。
+3. **CBM-fix 没有显示净收益**：Truck `+5.17` 的同时 Cyc `−3.32`、Car `−3.77`，Overall
+   仍低于 mask_v2。且 CBM-fix 与 LACA+SGCB 之间不是纯 CBM 单变量（工程包不同），独立
+   CBM 效应仍应以同 checkpoint on/off 探针为准，而不是这两条训练曲线之差。
+
+### 241.5 结论与下一步
+
+1. **当前三卡排名**：writeback concat > mask_v2 > CBM-fix ≈ LACA+SGCB。第一名为
+   writeback concat，Peak-3 `45.4256`，Best Val `46.3681@ep13`。
+2. **方法结论**：新主判据没有改变四臂的顺序，但显著改变了 CBM 的归因强度——窗口均值
+   的 `+0.2708` 优势收缩为 Peak-3 的 `+0.0163`，应判“无净收益”，不能作为正向机制证据。
+3. **证据等级**：四臂均为 seed0 单 run，Peak-3 又是事后选择统计；`+0.75` 量级仍可能落入
+   项目已观测的 seed/行程噪声带。writeback 可作为当前最强候选，但进论文前必须补 seed1/2，
+   并保持三卡协议、deterministic 与评估实现一致。
+4. **停止方向**：CBM-fix 与 LACA+SGCB 三卡栈均未超过 mask_v2，不继续以“再调 CBM/SGCB
+   超参碰正”作为主线；若要拆 LACA 与 SGCB，需补真正的三卡 LACA-only 单变量臂。
+
+### 241.6 证据、复算与已知限制
+
+- 复算命令：`python3 tools/rank_arms_peak3.py --family 3card`。工具只读 `2026*.log`，
+  按 epoch 后者覆盖前者；本次另用 `.log.json` 的 `mode=val` 记录交叉核对，四臂曲线逐位一致。
+- Overall 四项算术最大舍入误差 `≤0.000075`；Peak-3 与窗口统计均直接用日志中的 Overall，
+  不用四项重算值替代。
+- 原始日志与 Peak-3 来源行：
+
+| 臂 | 原始日志 | Peak-3 来源（JSON 行号） |
+|---|---|---|
+| mask_v2 | `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105/20261105_054409.log.json` | ep12:L469 / ep13:L508 / ep15:L586 |
+| LACA+SGCB | `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112/20261113_063057.log.json` | ep11:L40 / ep15:L196 / ep16:L235 |
+| CBM-fix | `/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110/20261111_031913.log.json` | ep12:L313 / ep15:L430 / ep16:L469 |
+| writeback concat | `/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113/20261115_153302.log.json` | ep9:L352 / ep13:L508 / ep14:L547 |
+
+- **缺失/截断**：LACA+SGCB 缺 ep10 val，CBM-fix 缺 ep17/18 val，因此这两臂排名是“已有 val
+  记录下”的条件排名；缺失 epoch 不插值。CBM-fix ep5 的续跑分叉值按后者覆盖规则处理。
+- **评估实现限制**：当前 AGENTS.md 要求 `af4079a3…` eval；上述历史快照（`e271dbe` /
+  `r4det_laca_sgcb_20261105`）实际保留的是 `0c0efa14…` official-parity 实现，且完整
+  ep12-16 权重已不齐，无法把四臂全曲线在同一 eval 下重算。§223 Probe7 的 6 个可用
+  checkpoint 统一复评显示 trainer−standalone 为 `−0.11~−0.43`，未见臂间系统性偏差；
+  CBM 的 `+1.90` 已判为 wrapper 伪影。故本表定位为**保留训练日志口径的排名**，不是跨
+  eval 实现的最终论文主表。
+- **稳健性旁证**：writeback 的 Peak-3 第三名 ep9 `44.4583` 仅比 ep16 `44.4102` 高
+  `0.0481`；改用窗口内 top-3，均值为 `45.4096`，与 Peak-3 `45.4256` 几乎不变。LACA+SGCB
+  窗口内 top-3 为 `44.0660`，与 Peak-3 `44.0901` 仅差 `0.0241`；主要不确定性来自缺失
+  ep10，而不是 top-3 选区。
+
+## 242. 扩展对照：更早三卡实验、完整/截断分层与跨协议噪声参照（2026-11-25）
+
+### 242.1 扩查范围与分组
+
+在 §241 四臂之前补入四个同训练协议的三卡实验：BalanceV1-noLACA、BalanceV1-klonly+LACA、
+inline predictor+LACA、bufpred LACA+SGCB。四者均为 N3/BPTT0、GPU5/6/7、bs2×GA2×3=12、
+seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；差异只在结构/损失配方。
+另把旧 matched N3/BPTT0 24e 三 seed 基线单列为历史噪声参照，不与 18e 组横排。
+
+证据分层：
+
+- **完整同协议对照**：writeback、mask_v2、BalanceV1-noLACA 均完整 18e；LACA+SGCB 也完成
+  18e，但缺 ep10 val，Peak-3 是 17 个 val 下的条件值。
+- **截断条件参照**：CBM-fix（ep17 中段停，但 ep12-16 完整）、klonly（val 到 ep11）、
+  inline（val 到 ep14）、bufpred（val 到 ep10）。这些臂不进入“完整训练”主排名。
+- **历史协议参照**：matched 24e 三 seed；24e、lr `1.5e-4`、旧代码态，只用于估计 seed
+  噪声和跨代基线漂移，不用于判断 18e 模块效应。
+
+### 242.2 完整同协议组排名
+
+| # | 臂 | **Peak-3 Mean** | top-3 epoch | **Best Val** | ep12-16 mean / median | ΔPeak-3 vs mask_v2 | 状态 |
+|---:|---|---:|---|---:|---|---:|---|
+| 1 | **writeback concat** | **45.4256** | ep13,14,9 | **46.3681@ep13** | 44.7836 / 44.4102 | **+0.7462** | 完整 18e |
+| 2 | mask_v2 | 44.6794 | ep13,12,15 | 45.0920@ep13 | 44.2573 / 44.4122 | — | 完整 18e |
+| 3 | LACA+SGCB | 44.0901 | ep11,15,16 | 44.1197@ep11 | 43.5399 / 44.0475 | −0.5893 | 完成 18e；缺 ep10 val |
+| 4 | BalanceV1-noLACA | 42.9622 | ep9,17,13 | 43.1052@ep9 | 42.5992 / 42.6952 | −1.7172 | 完整 18e；干净负对照 |
+
+- writeback 对 mask_v2 的三口径增益为 `+0.7462 / +1.2761 / +0.5262`；对 BalanceV1 的
+  Peak-3 优势扩大到 `+2.4635`，窗口优势 `+2.1844`。因此 writeback 的正信号不是“只相对
+  CBM/SGCB 栈”才出现，而是相对两个完整同协议臂都成立。
+- BalanceV1-noLACA 三口径均负，且 §208 已核实除 ep2/3/6/7 外 **14/18 epoch 落后**，
+  ep8 起全程落后。其窗口逐类差值：Car `−2.1864`、Truck `+0.9964`、Ped `−2.5582`、
+  Cyc `−2.8842`，Overall `−1.6581`；BEV 同步下降，属于表征级负效应，不是单类抖动。
+- LACA+SGCB 完成训练但缺 ep10 val，排名第三；它与 mask_v2 的差距在三口径上一致为负，
+  但“纯 SGCB 效应”仍不可从这条臂识别，因为 LACA 同时在位。
+
+### 242.3 截断臂条件表（不参与完整训练排名）
+
+| 臂 | val 跨度 | 条件 Peak-3 | top-3 epoch | Best Val | 实际窗口 mean / median | 同期 Overall Δ vs mask_v2 | 停止事实 |
+|---|---|---:|---|---:|---|---:|---|
+| CBM-fix | ep1-16 | 44.1064 | ep15,12,16 | 44.4181@ep15 | 43.8107 / 43.8464（ep12-16, n=5） | −0.4467（ep12-16） | ep17 中段判停 |
+| klonly+LACA | ep1-11 | 42.1823 | ep11,10,9 | 42.6472@ep11 | 未到 ep12 | −1.3260（ep8-11） | ep11 val 后按冻结线停 |
+| inline predictor+LACA | ep1-14 | 43.4028 | ep12,11,5 | 43.8692@ep12 | 43.1579 / 42.8513（ep12-14, n=3） | −1.2968（ep12-14） | ep15 中段停止，ep15 无 val |
+| bufpred LACA+SGCB | ep1-10 | 43.5834 | ep9,5,10 | 44.3218@ep9 | 未到 ep12 | −0.6103（ep5-10） | ep11 中段用户停止 |
+
+- CBM-fix 有完整 ep12-16 窗口，若按条件 Peak-3 插入，它位于 mask_v2 之后、LACA+SGCB
+  之前；但与 LACA+SGCB 仅差 `+0.0163`，仍无 CBM 净收益证据。
+- klonly 的 ep1-11 Truck 同期均值可高 `+5.13`，但 Car `−6.58`、Ped `−2.41`，Overall 仍负；且
+  std 双饱和、prior 探针失败，属于 KL 配方病理，不是“Truck 单点收益可保留”。
+- inline 的 predictor 梯度确实活跃，但 ep12-14 Car `−3.76`、Ped `−5.71`，Truck `+2.57`、
+  Cyc `+1.72` 不足以抵消；结合同帧泄漏与 PRIOR_BELOW_PERSISTENCE，判“活梯度走向错误目标”。
+- bufpred 的跨帧残差通路活跃、ep9 曾达 `44.3218`，但 ep5-10 同期均值仍低 `−0.6103`，
+  且未跑机制探针；只能判“未兑现净 AP”，不能宣称预测机制已成功或已完整证伪。
+
+### 242.4 新增三卡臂完整曲线
+
+| ep | BalanceV1-noLACA | klonly+LACA | inline+LACA | bufpred LACA+SGCB |
+|---:|---:|---:|---:|---:|
+| 1 | 27.2405 | 28.0297 | 21.6858 | 26.9046 |
+| 2 | 37.8459 | 34.5223 | 35.1245 | 34.4583 |
+| 3 | 39.1777 | 34.0770 | 36.3583 | 36.8999 |
+| 4 | 39.5970 | 37.3026 | 32.1583 | 37.9369 |
+| 5 | 41.8011 | 40.6582 | 43.1390 | 43.6541 |
+| 6 | 41.5888 | 40.8267 | 41.1039 | 40.9919 |
+| 7 | 41.8538 | 41.8034 | 39.5740 | 40.0381 |
+| 8 | 41.3580 | 41.5520 | 36.0934 | 41.0837 |
+| 9 | 43.1052 | 41.9432 | 42.9212 | 44.3218 |
+| 10 | 42.5327 | 41.9564 | 41.6678 | 42.7744 |
+| 11 | 42.4857 | 42.6472 | 43.2001 | — |
+| 12 | 41.9006 | — | 43.8692 | — |
+| 13 | 42.8616 | — | 42.7531 | — |
+| 14 | 42.6952 | — | 42.8513 | — |
+| 15 | 42.6791 | — | — | — |
+| 16 | 42.8596 | — | — | — |
+| 17 | 42.9197 | — | — | — |
+| 18 | 42.5929 | — | — | — |
+
+### 242.5 旧 matched 24e 三 seed：只作噪声与跨代漂移参照
+
+| seed | Peak-3 Mean | top-3 epoch | Best Val | ep12-16 mean / median |
+|---:|---:|---|---:|---|
+| 0 | 41.2909 | ep9,18,17 | 42.1409@ep9 | 38.5453 / 38.6112 |
+| 1 | 39.7178 | ep9,13,8 | 40.0658@ep9 | 38.0713 / 37.8894 |
+| 2 | 38.8508 | ep7,8,14 | 39.3082@ep7 | 36.9616 / 36.6992 |
+| **三 seed 描述性统计** | **39.9531 ± 1.2370** | — | **40.5050 ± 1.4665** | **37.8594 ± 0.8128** |
+
+- Peak-3 的跨 seed 极差为 `2.4401`，远大于 writeback 相对 mask_v2 的 `+0.7462`。这并不
+  推翻同协议对照，但明确说明：**单 seed 的 +0.3~+0.8 不能当作论文级确定增益**。
+- 旧 24e 组中 Peak-3 比窗口均值高 `1.65~2.75`，直接验证新主判据的动机：窗口均值描述
+  稳定平台，Peak-3 描述能力上限；二者必须并列，不能互相替代。
+- 跨代绝对值不可作机制比较：mask_v2 Peak-3 `44.6794` 比旧 24e 三 seed 均值 `39.9531`
+  高 `4.7263`，writeback 高 `5.4725`。这个量级主要来自 18e/24e、lr、代码态与管线协议差，
+  不能写成“writeback 比旧基线提升 5.47”。
+
+### 242.6 可执行的对照结论
+
+1. **完整同协议组的结论最硬**：writeback > mask_v2 > LACA+SGCB > BalanceV1。writeback 是
+   唯一在 Peak-3、Best Val、窗口均值三口径都超过 mask_v2 的完整臂；BalanceV1 是唯一在
+   同协议下三口径一致落后、且逐类/逐 epoch 一致向下的干净负对照。
+2. **CBM/SGCB 栈没有净收益**：CBM-fix 与 LACA+SGCB 的 Peak-3 差 `0.0163`，两者都低于
+   mask_v2；继续调 CBM/SGCB 超参缺乏正向证据。若要做组件归因，应先补三卡 LACA-only。
+3. **predictor 线没有可保留的正 AP 信号**：klonly、inline、bufpred 的条件 Peak-3 均低于
+   mask_v2，但失败机制不同——KL 病理、同帧泄漏/错误目标、跨帧残差活跃但无净增量。它们
+   只能作为机制负结果，不能合并成“predictor 一律无效”的单一结论。
+4. **writeback 的下一步仍是 seed 复现，而不是扩大模块**：旧 24e Peak-3 seed 极差 `2.44`
+   说明当前 `+0.75` 仍在噪声尺度内；优先补 writeback seed1/2，并保持 deterministic 与
+   eval 实现一致，再决定是否进入论文主表。
+5. **历史 24e 组只用于校准噪声**：它的价值是给出 seed 离散度和 Peak-3 与窗口的差值，
+   不是给 18e 新臂提供绝对性能锚点。
+
+### 242.7 复算与证据
+
+- 扩展三卡：`python3 tools/rank_arms_peak3.py --family 3card-ext`。
+- 旧 24e 三 seed：`python3 tools/rank_arms_peak3.py --family matched24`。
+- 新增日志：
+  - BalanceV1-noLACA：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106/20261106_072217.log.json`（ep1-18）。
+  - klonly+LACA：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107/20261107_044200.log.json`（ep1-11）。
+  - inline+LACA：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107/20261107_183657.log.json`（ep1-14）。
+  - bufpred：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108/20261108_131408.log.json`（ep1-10）。
+- 四臂 JSON 与文本日志曲线逐位一致；receipt 均确认 deterministic、anomaly off。旧 24e
+  三 seed 的完整 ep1-24 曲线和 81 项 AP 证据沿用 §174，不在本节重复展开。
+- §241.6 的 eval 实现限制继续适用：扩展排名同样是保留训练日志口径，不是跨 eval 实现
+  的最终论文主表。
+
+## 243. 2D RPN/RoI 分支训练显存隔离探针（2026-11-25）
+
+### 243.1 目的与运行事实
+
+- 目的：回答“当前 `use_igdr=False` 配置下，2D RPN/RoI 分支大概占多少训练显存”，
+  为是否值得做 no-2D 训练臂提供工程量级判断。
+- 配置：`/data/lurui/source/r4det_e271dbe_writeback_20261113` 的
+  `TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat.py`，bs2、480×640、
+  FPN 5 层、RoI sampler 512/图、正样本 128/图、mask 输出 28×28。
+- 运行方式：CPU 隔离 RPN、bbox、mask 三个子阶段，使用
+  `torch.autograd.graph.saved_tensors_hooks` 按 storage 去重统计 autograd 常驻张量；
+  float32 元素字节数与 CUDA 一致。没有训练、没有更新 checkpoint、没有 val。
+- GPU 全模型/no-2D A/B 未完成：当前 CUDA runtime 跳过物理 GPU4，
+  `CUDA_VISIBLE_DEVICES=4` 实际枚举到仍被其他训练占用的物理 GPU5，完整模型因此 OOM；
+  物理 GPU4 在 `nvidia-smi` 空闲但 PyTorch 不可见。故本节是张量级估算，不是 CUDA 峰值实测。
+- **Peak-3 Mean / Best Val / 窗口 mean+median：N/A**（纯工程探针，不产生训练曲线）。
+
+### 243.2 参数口径纠正
+
+- `named_parameters()` 去重后：当前模型 `95.245851M` 参数，其中可训练 `68.391387M`。
+- 2D 分支实际为 `17.134888M`：RPN `0.593935M` + RoI head `16.540953M`，全部可训练。
+- checkpoint 的 state_dict 同时含 `roi_head.*` 与 `img_roi_head.*` 两个别名键；此前按
+  checkpoint tensor key 统计得到 `33.676M`，把同一个在线 RoI head 重复计了一次。本节统一以
+  实际模型参数为准。
+
+### 243.3 显存分解
+
+| 项目 | 字节 | MiB | 说明 |
+|---|---:|---:|---|
+| RPN autograd 常驻激活 | 113,859,856 | 108.59 | 含与 LSS 共享的 FPN 输入 storage，偏保守 |
+| bbox head 常驻激活 | 64,093,188 | 61.12 | 1024 RoI、7×7 ROIAlign、两层 1024 FC |
+| mask head 常驻激活 | 474,521,600 | 452.54 | 256 正 RoI、4×256 通道 14×14 conv、28×28 上采样 |
+| **常驻激活合计** | **652,474,644** | **622.25** | 不含 cuDNN workspace |
+| 参数 | 68,539,552 | 65.36 | 17.134888M × float32 |
+| 梯度 | 68,539,552 | 65.36 | 全部分支参数活跃 |
+| AdamW 两矩 | 137,079,104 | 130.73 | `exp_avg + exp_avg_sq` |
+| **静态状态合计** | **274,158,208** | **261.46** | 参数 + 梯度 + 优化器状态 |
+| **张量子合计** | **926,632,852** | **883.71** | 约 0.86 GiB |
+
+- 再加入 DDP 梯度桶和卷积/cuDNN workspace，同时扣除 RPN 中与 3D LSS 共享的 FPN 输入
+  storage，实际可释放量估 **0.9–1.1 GiB**，相对当前 writeback 日志中位显存约 `17.8 GiB`
+  为 **5–6%**。
+- 结论：2D 分支不是数 GiB 的显存巨兽。它值得做速度 A/B，尤其 mask head 的 4 层
+  256 通道卷积和 RPN/RoI 采样/NMS 可能是耗时来源；但单切 2D 分支不足以解决当前
+  `1.79 s/iter` 与 `17.8 GiB` 的主要瓶颈。
+- 证据：`docs/evidence/2d_branch_memory_probe_20261125.json`；复现脚本：
+  `docs/evidence/2d_branch_memory_probe_20261125.py`。
+- 下一步：在可用空闲 GPU 上补同 batch/checkpoint 的 full vs no-2D 单步梯度与
+  50–100 iter A/B，确认速度、显存和间接梯度耦合；未完成前不把“可删除”写成 AP 等价结论。
+
+## 244. 训练提速候选 speedcpu：CPU 实现与待 GPU 验收（2026-11-25）
+
+### 244.1 范围与运行事实
+
+- 目标：针对“三次完整前端 + 三次全分辨率 RSSM”的主瓶颈，在不改检测头、不删 2D
+  分支的前提下先实现一版速度候选。
+- 基线快照：`/data/lurui/source/r4det_e271dbe_writeback_20261113`；候选快照：
+  `/data/lurui/source/r4det_e271dbe_writeback_20261113_speedcpu_20261125`。基线未修改。
+- 候选配置：
+  `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py`。
+- 本轮只做 CPU 实现、单测、配置构建和前端 smoke；`torch.cuda.is_initialized=False`，
+  没有 GPU 训练、没有 checkpoint 更新、没有 val。
+- **Peak-3 Mean / Best Val / 窗口 mean+median：N/A**（尚未发射 GPU 行程）。
+
+### 244.2 实现内容
+
+1. **history 状态-only**：`MotionAlignedRSSMFusion.forward(..., state_only=True)` 只更新
+   `h_t/z_t`，跳过 history 未消费的 prior、KL、decoder 和 output/writeback。仅对
+   no-grad burn-in 且不计算 history loss 的帧启用；当前帧和 BPTT history 保持原路径。
+2. **冻结 backbone 批处理**：把 N 帧拼接为一次 `N×bs` 的 ResNet backbone 前向；
+   FPN 仍逐帧执行，保持其 BatchNorm 更新次数。配置要求 `freeze_images=True`、
+   `img_backbone.norm_eval=True`、`use_grid_mask=False`。
+3. **bf16 冻结 backbone**：ResNet backbone 使用 bf16 autocast，输出转回 fp32；GPU 实测
+   当前 PyTorch 的 FPN `nearest2d` 不支持 bf16，因此 FPN 保持 fp32。depth_net、LSS、
+   RSSM、检测头和 val 管线不碰。
+4. **loss 标量单次 D2H**：`R4Det._parse_losses` 保持 mmdet 的数值与 all-reduce 语义，
+   但把所有 log 标量 stack 后一次 `.tolist()`，减少逐项 `.item()` 同步。本轮没有改
+   NaN/grad 守门，也不宣称 50-iter 轨迹逐位等价。
+
+### 244.3 CPU 验证
+
+- 新增测试：
+  `tests/test_speedcpu_history_state.py`、`tests/test_speedcpu_frontend.py`、
+  `tests/test_speedcpu_loss_parse.py`。
+- 结果：**6 passed**。覆盖 state-only 的 `h/z` 一致、prior/decoder/output hook 未调用、
+  deterministic posterior/prior 路径、dummy backbone 批处理等价、FPN 仍逐帧、
+  bf16 回 fp32、loss 日志值和梯度与 mmdet `BaseDetector` 一致。
+- 全模型 CPU 构建通过：`95.245851M` 参数，三个候选 flag 均为 True，backbone
+  `norm_eval=True`，fusion 为 `MotionAlignedWritebackConcatRSSMFusion`。
+- 真实 ResNet 小图 smoke 显示：批处理本身即使 fp32 也不是逐位一致。CPU 上 C5
+  `max|Δfeat|=1.7235`、`mean|Δfeat|=0.2256`，bf16 与 fp32 的差异量级相同；说明
+  当前 CPU 误差主要来自 batch 形状触发卷积算法变化，而不是 bf16。该结果**不能**
+  外推为 GPU cuDNN 误差，也说明这版是速度候选，不是 AP 等价重构。
+
+### 244.4 已知行为差异与风险
+
+- state-only 保留 `h/z`，但 history 不再更新 decoder BatchNorm running stats；这是
+  明确的训练轨迹差异，需要 AP screen 验收。
+- bf16 与批处理均改变特征数值；CPU 单测只证明代码路径和局部数值范围，不证明 AP。
+- GPU 50–100 iter A/B 已完成，结果见 §245；combined speedcpu 无可测提速，未启动长跑。
+- 证据：`docs/evidence/speedcpu_20261125.json`；补丁：
+  `docs/evidence/speedcpu_20261125.patch`。
+
+### 244.5 今晚 GPU 验收顺序
+
+1. 同 seed、同 batch、同 checkpoint，对基线与候选各跑 50–100 iter；记录 loss、
+   `s/iter`、峰值显存、NaN 和 grad norm，先确认能跑、确实提速。
+2. 通过后跑 12e screen，沿用 writeback concat 基座；建议门槛：
+   Peak-3 Mean ΔAP `≥−0.5`、median `s/iter ≤1.3`，显存记录实际值。
+3. 若 AP 掉点主要集中在 bf16 或批处理，分别关掉
+   `frozen_image_frontend_bf16` / `batch_frozen_image_frontend` 做单变量回归；state-only
+   的 decoder BN 差异如造成掉点，再单列“保留 history decoder BN 更新”的保守版。
+
+## 245. GPU6 UUID 短程 A/B：no-2D 有小提速，speedcpu 无可测收益（2026-11-25）
+
+### 245.1 协议与设备纪律
+
+- 物理 GPU6 UUID：`GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`；所有进程均用
+  `CUDA_VISIBLE_DEVICES=<UUID>` 绑定，未使用数字索引。GPU4 异常期间没有误触其他卡。
+- 三臂共用 `/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113/epoch_18.pth`、
+  同一真实 batch、bs2、deterministic cuDNN、anomaly off；每步含 forward/backward/
+  grad clip/AdamW step。先 warmup，再记录 40 或 80 iter。
+- 为控制 GPU 时钟漂移，baseline 与 no-2D 在末尾各补一次 40-iter 重复测。
+- 这是单进程真实模型 benchmark，不含 DDP/dataloader 时间；用于组件筛查，不替代正式
+  训练日志的 `s/iter`。
+
+### 245.2 短测结果
+
+| 臂 | iter | median s/iter | peak allocated GiB | peak reserved GiB | 判读 |
+|---|---:|---:|---:|---:|---|
+| baseline repeat | 40 | 0.9603 | 16.7680 | 20.3320 | 对照 |
+| **no-2D repeat** | 40 | **0.9119** | **16.6588** | **19.7305** | **−5.04% 时间；−0.109 GiB allocated** |
+| speedcpu combined | 80 | 0.9512 | 16.7720 | 20.0352 | 与同长基线 0.9528 基本一致 |
+| state-only + parse | 40 | 0.9609 | 16.5680 | 19.7363 | 无可测提速 |
+| ResNet batch + parse | 40 | 0.9633 | 16.7739 | 20.0313 | 无可测提速 |
+| backbone bf16 + parse | 40 | 0.9629 | 16.5656 | 19.8906 | 无可测提速 |
+
+- no-2D 参数从 `95.245851M` 降到 `78.110963M`，减少 `17.134888M`；速度收益可复现，
+  但峰值 allocated 显存只降约 `0.11 GiB`，不能称为“明显省显存”。
+- history 状态-only、冻结 ResNet 批处理、backbone bf16、loss 标量单次 D2H 的 combined
+  与组件消融都没有显示可测提速；不启动 speedcpu 12e。
+- speedcpu 首轮 GPU 运行曾因 FPN `upsample_nearest2d` 不支持 bf16 失败；已把 bf16
+  收窄到 ResNet backbone、FPN 保持 fp32 后重测，结论不变。
+- no-2D 与 baseline 的总 loss/grad norm 不直接横比：no-2D 删除了辅助 loss 项；本轮只用
+  它们检查有限值和训练健康。
+
+### 245.3 no-2D 12e AP screen 发射
+
+- 候选快照：
+  `/data/lurui/source/r4det_e271dbe_writeback_20261113_no2d_20261125`。
+- 配置：
+  `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d_gpu6_12e.py`；
+  bs2×GA6=effective batch 12、workers4、12e cosine、KL ramp ep0-5、每 epoch checkpoint。
+- work-dir：`/data/lurui/work_dirs/writeback_concat_no2d_gpu6_12e_seed0_20261125`。
+- 22:14:52 UTC+8 由 UUID 绑定发射，launcher pid `1660624`、trainer pid `1660764`；
+  runtime receipt 使用 anomaly-off。ep1 `[100/5706]` 为 `1.622 s/iter`、memory
+  `17544 MiB`、loss `3.6449`、grad norm `10.2681`，无 NaN/Traceback。
+- 历史 writeback 单卡首验为 `1.753 s/iter`，后续 ep17 约 `2.44 s/iter`；当前 no-2D
+  的 `1.622` 是好信号，但不同 epoch/温度窗不构成严格配对，最终以同窗日志比较。
+- **Peak-3 Mean / Best Val / 窗口 mean+median：待 val**。建议 AP 门仍为 Peak-3
+  ΔAP `≥−0.5`，速度门以同协议 baseline 窗口比较，不把短测 5% 直接外推为全程收益。
+- 证据汇总：`docs/evidence/speed_arm_ab_20261125_summary.json`；各臂原始 JSON 为
+  `docs/evidence/speed_arm_ab_20261125_{baseline_repeat,no2d_repeat,speedcpu,stateonly,batch,bf16}.json`。
+
+## 246. sgcbv1 基座激进提速：h/z64 + no-2D + SGCB 免重算，GPU6 18e 发射（2026-11-25）
+
+### 246.1 12e 臂停跑与基准纠正
+
+- 用户指出完整 12e 没有同制程对照，明确要求掐掉重跑 18e，并从 sgcbv1 基座寻找
+  更明显的速度/显存收益。2026-11-25 23:2x UTC+8 按 GPU6 UUID 核对 launcher pgid
+  `1660624` 后 SIGTERM；该臂停在 ep1，无 val，不进入 Peak-3 / Best Val / 窗口排名。
+- 18e 对照沿用 sgcbv1：§207（GPU4 seed0，ep12–16=46.3990）与 §223（GPU5 复现，
+  ep12–16=45.1484）。候选保持 18e cosine、bs2×GA6=12、workers4、KL ep0–8、seed0、
+  deterministic、anomaly-off；不再压缩调度。
+- 设备纪律更新：GPU0–3 只允许几十分钟短测；长训只用 GPU5/6/7，GPU4 异常不触碰。
+  本节 GPU 短测和长训均绑定 `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`。
+
+### 246.2 实现与 CPU 验收
+
+- 快照：`/data/lurui/source/r4det_laca_sgcb_20261105`（sgcbv1 原树就地增量，默认路径关闭）。
+- `R4Det` 新增 `disable_2d_after_init`：先按原顺序构建并初始化 2D 头，再卸载
+  `img_rpn_head/img_roi_head/rpn_head/roi_head`。CPU 对 baseline 与 no-2D 的 1387 个
+  共享键逐个 SHA256 比较，初始化差异从直接删头的 17 个降为 **0**。
+- `BEVRSSMTemporalFusion` / `MotionAlignedRSSMFusion` 新增 `h_dim`，允许 h/z 与外部
+  BEV 通道解耦；候选 h/z=64、外部输出仍 256。SGCB `ctx_channels=64`。
+- `SGCBAnchor3DHead` 补传 `sample_norecompute`（此前 config 项被丢弃，§245 的“免重算”
+  短测实际未开启）；新增 `fused_sampling` 多源单次 grid_sample 试验开关，默认 False。
+- CPU：融合采样 forward 与 bbox 梯度逐位一致，参数梯度最大差 `1.9e-6`；h/z
+  256/128/64 与 h128/z64 形状、三帧状态、published h/z、反向有限性均 PASS。
+  最终全模型 CPU build：112.086955M→**85.911363M**，`with_rpn=False`、
+  `with_roi_head=False`，18e/GA6/KL0–8 契约在位，未初始化 CUDA。
+  回归测试 `tests/test_sgcb_speed_candidates.py`：**2 passed**。
+
+### 246.3 GPU6 UUID 组件短测
+
+同一 sgcbv1 ep18 checkpoint、真实 batch、bs2、deterministic/anomaly-off；先 warmup
+再测 15 iter，关键臂补 40 iter repeat。短测不含 DDP/dataloader，只用于组件筛查。
+
+| 臂 | median s/iter | peak allocated MiB | peak reserved MiB | 判读 |
+|---|---:|---:|---:|---|
+| sgcbv1 baseline repeat | 1.5449 | 20375.3 | 22930.0 | 对照 |
+| no-2D + chunk16384 | 1.4492 | 20267.5 | 22720.0 | 仅快 6.2%，省显存不足 |
+| h/z128 + 免重算 | 1.1995 | 18333.8 | 21340.0 | 快 22.4%，省 2.00 GiB |
+| h/z64 | 1.1835 | 17301.5 | 20540.0 | 快 23.4%，省 3.00 GiB |
+| **h/z64 + 免重算 repeat** | **1.1397** | **17302.0** | **20516.0** | **快 26.23%；省 3.00/2.36 GiB** |
+| h/z64 + 融合采样 + 免重算 | 1.1425 | 17302.2 | 20534.0 | 不优于不融合，排除 |
+| h/z256 + 融合采样 | 1.4947 | 20266.7 | 22762.0 | concat 开销抵消收益，排除 |
+
+- 最终 bundle = deferred no-2D + h/z64 + `sample_norecompute=True` + chunk16384；
+  **不叠加 TF32、不融合采样**，以控制 AP 归因变量。
+- 免重算在 h/z64 下额外省约 4.4% 时间，且峰值 allocated 不升；这是本节相对保守包
+  的主要新增收益。h/z 压缩是显存收益主体，而非 no-2D。
+- 证据：`docs/evidence/sgcb_aggressive_20261125/summary.json` 与各臂 JSON/log；
+  保守包筛查在 `docs/evidence/sgcb_speed_20261125/`。
+
+### 246.4 18e 发射
+
+- 配置：`configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_hz64_speed18e.py`。
+- work-dir：`/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125`。
+- 2026-11-25 23:32 UTC+8 由 GPU6 UUID 发射，launcher pid/pgid `1767707`，trainer pid
+  `1767827`，port 27608；checkpoint interval=4（mmcv `save_last=True` 保留 ep18），
+  避免 /data 仅余约 16GiB 时写满。
+- 首验 PASS：ep1 `[50/5706]`，**2.424 s/iter、17717 MiB、loss 4.6054、grad norm
+  21.3729**，无 NaN/Traceback；receipt `detect_anomaly_effective=false`，日志确认
+  `latent_dim=64/h_dim=64/sample_norecompute=True`。
+- **Peak-3 Mean / Best Val / 窗口 mean+median：待 val**。对照优先用 §207/§223 的
+  sgcbv1 18e；若 h/z64 AP 超出可接受范围，下一顺位是 h/z128 + 免重算（已有短测基线）。
+
+## 247. 全历史同卡同协议训练清单与统一口径 v2 排名（2026-11-25）
+
+### 247.1 扫描范围、总账与分组规则
+
+- 快照时间：2026-11-26 00:23 UTC+8；原始来源为 `/data/lurui/work_dirs` 下的 `2026*.log.json`、`2026*.log`、`train.log`、`launch*.sh`、`run_manifest.json` 与 `runtime_receipts/rank_*.json`。本节从原始记录重算，不把历史章节结论当作输入。
+- 目录去重使用 realpath；同一 epoch 若因 resume/重启出现多条 val，取排序后最后一条，不插值、不补零。至少 3 个 val 才能计算 Peak-3 Mean。
+- 协议指纹：方法 family、物理 GPU 集合、world size、`samples_per_gpu`、`cumulative_iters`/有效 batch、`seq_len`、`rssm_bptt_steps`、`max_epochs`、lr、scheduler、fresh pretrained/warm-start/resume lineage、deterministic。同协议不等于同代码 commit，也不等于同网络结构；结构差异正是同协议臂间对照。
+- 物理卡优先取 manifest/launch，并对 §207–§246 已有明确设备归属的近期臂使用文档校正。只有卡集合可核实的组进入“同卡同协议”主表；其余只按 world size 分组，命名为条件组。
+- 组内先分完整/截断，再按 Peak-3 Mean 降序；并列依次按 Best Val、窗口 mean、窗口 median，最后按 run 路径。跨协议组不排名。
+- 状态定义：完整=最大 val epoch 达到配置 horizon，或全部 receipt 为 completed；截断=已有至少 3 个 val 但未达到完整条件。窗口默认 ep12–16，不完整时写实际跨度与样本数。
+
+| 类别 | 数量 | 本节处理 |
+|---|---:|---|
+| 含日志目录 | 269 | 其中 22 个无 train 记录，不计训练 run |
+| 训练 run | 247 | 全量分类，不重复计数 |
+| 可排名 run（≥3 val） | 140 | 54 个协议组 |
+| 已核实同卡同协议 | 18 组 / 40 run | 主表；8 个多 run 组、10 个单 run 组 |
+| 仅同 world、物理卡未核实 | 36 组 / 100 run | 条件表；16 个多 run 组、20 个单 run 组 |
+| 不足 3 个 val | 26 | 单列，不计算 Peak-3 |
+| 协议变更/字段歧义 | 12 | 单列，不进入同协议排名 |
+| 已知无效布线/失效臂 | 2 | 排除 |
+| 冒烟/探针/诊断 | 67 | 排除 |
+
+### 247.2 已核实同卡同协议主表
+
+#### 247.2.1 多 run 组（8 组 / 30 run）
+
+##### K01. matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022` | 完整 | 41.2909 | ep9, ep18, ep17 | 42.1409@ep9 | 38.5453 / 38.6112 | 24 / ep1–24 |
+| 2 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101` | 完整 | 40.6712 | ep7, ep8, ep4 | 41.5683@ep7 | 39.0040 / 39.0033 | 24 / ep1–24 |
+| 3 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101` | 完整 | 40.0032 | ep8, ep12, ep11 | 40.9025@ep8 | 38.2682 / 38.1210 | 24 / ep1–24 |
+| 4 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027` | 完整 | 39.7178 | ep9, ep13, ep8 | 40.0658@ep9 | 38.0713 / 37.8894 | 24 / ep1–24 |
+| 5 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103` | 完整 | 39.3323 | ep20, ep15, ep16 | 39.7391@ep20 | 38.2733 / 37.7988 | 24 / ep1–24 |
+| 6 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` | 完整 | 38.8508 | ep7, ep8, ep14 | 39.3082@ep7 | 36.9616 / 36.6992 | 24 / ep1–24 |
+| 7 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101` | 完整 | 38.6465 | ep9, ep5, ep18 | 39.0101@ep9 | 36.6954 / 36.5633 | 24 / ep1–24 |
+| 8 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed3407_20261103` | 截断 | 38.3220 | ep6, ep15, ep8 | 38.6485@ep6 | 37.0822 / 36.9177 | 18 / ep1–18 |
+
+##### K02. official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `sgcb_laca_sgcb_12e_gpu4_20261105` | 截断 | 46.9936 | ep9, ep14, ep11 | 47.5247@ep9 | 46.3990 / 46.3963 | 16 / ep1–16 |
+| 2 | `eid_gpu1_seed0_20261120` | 截断 | 44.3957 | ep11, ep14, ep16 | 44.6675@ep11 | 43.7118 / 43.8993 | 16 / ep1–16 |
+| 3 | `sgcbv1_dfpt_co12stop_gpu4_20261111` | 截断 | 44.2182 | ep9, ep11, ep6 | 44.8756@ep9 | 41.9017 / 41.9017 (ep12, n=1) | 12 / ep1–12 |
+| 4 | `sgcbv2_laca_18e_gpu4_20261108` | 截断 | 43.7675 | ep9, ep8, ep7 | 45.5303@ep9 | — | 10 / ep1–10 |
+| 5 | `truck2sz_co12stop_gpu4_20261113` | 截断 | 41.6200 | ep8, ep5, ep6 | 41.8133@ep8 | — | 8 / ep1–8 |
+
+##### K03. official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `writeback_concat_3card_seed0_20261113` | 完整 | 45.4256 | ep13, ep14, ep9 | 46.3681@ep13 | 44.7836 / 44.4102 | 18 / ep1–18 |
+| 2 | `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105` | 完整 | 44.6794 | ep13, ep12, ep15 | 45.0920@ep13 | 44.2573 / 44.4122 | 18 / ep1–18 |
+| 3 | `official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106` | 完整 | 42.9622 | ep9, ep17, ep13 | 43.1052@ep9 | 42.5992 / 42.6952 | 18 / ep1–18 |
+| 4 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108` | 截断 | 43.5834 | ep9, ep5, ep10 | 44.3218@ep9 | — | 10 / ep1–10 |
+| 5 | `official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107` | 截断 | 43.4028 | ep12, ep11, ep5 | 43.8692@ep12 | 43.1579 / 42.8513 (ep12–14, n=3) | 14 / ep1–14 |
+| 6 | `official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107` | 截断 | 42.1823 | ep11, ep10, ep9 | 42.6472@ep11 | — | 11 / ep1–11 |
+
+##### K04. official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112` | 完整 | 44.0901 | ep11, ep15, ep16 | 44.1197@ep11 | 43.5399 / 44.0475 | 17 / ep1–18 |
+| 2 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110` | 截断 | 44.1064 | ep15, ep12, ep16 | 44.4181@ep15 | 43.8107 / 43.8464 | 16 / ep1–16 |
+
+##### K05. official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `sgcbv1_repro18e_gpu5_20261116` | 完整 | 45.7505 | ep13, ep15, ep9 | 45.9422@ep13 | 45.1484 / 45.2530 | 18 / ep1–18 |
+| 2 | `sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124` | 截断 | 39.6690 | ep7, ep6, ep5 | 40.4336@ep7 | — | 7 / ep1–7 |
+
+##### K06. official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `dvc_gpu1_seed0_20261120` | 截断 | 44.5981 | ep12, ep14, ep11 | 45.0194@ep12 | 44.2460 / 44.1315 | 16 / ep1–16 |
+| 2 | `writeback_gpu1_seed0_20261122` | 截断 | 43.2335 | ep12, ep14, ep16 | 43.6491@ep12 | 42.5358 / 42.9762 | 16 / ep1–16 |
+
+##### K07. run10_3card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `run10_headv2_multiseed/seed_2` | 完整 | 40.1414 | ep14, ep15, ep16 | 40.8800@ep14 | 39.3990 / 39.3596 | 24 / ep1–24 |
+| 2 | `run10_headv2_multiseed/seed_1` | 完整 | 39.9509 | ep15, ep17, ep13 | 40.5073@ep15 | 39.1994 / 39.0503 | 24 / ep1–24 |
+
+##### K08. run10_4card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `rssm_kl0_N4_2x4_24e/seed_1` | 完整 | 40.8036 | ep20, ep21, ep17 | 41.0994@ep20 | 39.4058 / 39.8951 | 24 / ep1–24 |
+| 2 | `rssm_kl0_N4_2x4_24e_seed0` | 完整 | 39.8519 | ep22, ep14, ep12 | 40.3481@ep22 | 39.0634 / 39.4934 | 24 / ep1–24 |
+| 3 | `rssm_kl0_N4_2x4_24e/seed_2` | 完整 | 36.6399 | ep17, ep23, ep20 | 36.7634@ep17 | 35.3651 / 35.2776 | 24 / ep1–24 |
+
+#### 247.2.2 单 run 协议组（10 组 / 10 run）
+
+这些组卡集合与协议可核实，但没有第二个同协议 run，因此只登记，不产生组间名次结论。
+
+- **K09. matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N2/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False**
+  - `fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023`（完整）：Peak-3 **39.0756**，Top-3 ep6, ep5, ep12；Best 40.0807@ep6；窗口 36.5934 / 36.1816；val 24 / ep1–24。
+- **K10. matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022`（完整）：Peak-3 **39.3375**，Top-3 ep6, ep14, ep18；Best 39.4481@ep6；窗口 38.2262 / 38.2776；val 24 / ep1–24。
+- **K11. matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024`（截断）：Peak-3 **38.5263**，Top-3 ep10, ep14, ep9；Best 38.5919@ep10；窗口 37.4849 / 37.7428；val 19 / ep1–19。
+- **K12. n3_24e | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N3_no2d_igdr_bptt1_audit459f3f2_full24e_seed0_20261024`（完整）：Peak-3 **38.4956**，Top-3 ep6, ep9, ep7；Best 39.3619@ep6；窗口 35.8309 / 35.7875；val 24 / ep1–24。
+- **K13. official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False**
+  - `official_parity_N3_18e_rssm_bptt0_laca_gpu4_seed0_20261116`（截断）：Peak-3 **44.2740**，Top-3 ep12, ep16, ep15；Best 44.7003@ep12；窗口 43.3566 / 43.8133；val 17 / ep1–17。
+- **K14. official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True**
+  - `sgcbv1_gpu4_repro2_seed0_20261122`（截断）：Peak-3 **37.7887**，Top-3 ep5, ep3, ep2；Best 39.9343@ep5；窗口 —；val 5 / ep1–5。
+- **K15. official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False**
+  - `sgcbv1_repro18e_gpu5_seed3407_20261119`（截断）：Peak-3 **43.7348**，Top-3 ep14, ep13, ep16；Best 44.0144@ep14；窗口 43.0548 / 43.2764；val 16 / ep1–16。
+- **K16. official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False**
+  - `official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116`（截断）：Peak-3 **44.0946**，Top-3 ep17, ep14, ep16；Best 44.2228@ep17；窗口 43.6526 / 43.9032；val 17 / ep1–17。
+- **K17. official_parity | GPU[7] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False**
+  - `official_parity_N3_18e_rssm_bptt0_gpu1sgcb_seed0_20261116`（截断）：Peak-3 **43.6424**，Top-3 ep12, ep13, ep15；Best 44.1137@ep12；窗口 43.3690 / 43.1942；val 16 / ep1–16。
+- **K18. official_parity | GPU[7] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True**
+  - `official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122`（截断）：Peak-3 **45.5182**，Top-3 ep14, ep15, ep12；Best 46.2749@ep14；窗口 45.2251 / 45.1399 (ep12–15, n=4)；val 14 / ep1–15。
+
+### 247.3 仅同 world 的条件组（物理卡未核实，100 run）
+
+这些组只能证明 world size 与所列训练协议相同，不能证明使用同一物理卡集合。它们用于历史检索与候选复核，不作为严格同卡结论。
+
+#### 247.3.1 多 run 条件组（16 组 / 80 run）
+
+##### W01. quality_line | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N3/BPTT0 | 4e | lr=0.0005 | CosineAnnealing | warm_start | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `quality_head_qonly_n3_bptt0_ep18_4e_seed0_20261024` | 完整 | 41.8041 | ep4, ep2, ep3 | 41.8175@ep4 | — | 4 / ep1–4 |
+| 2 | `rssm_quality_additive_ep24_threeproducer_seed0_20261031` | 完整 | 38.5342 | ep1, ep4, ep2 | 38.5596@ep1 | — | 4 / ep1–4 |
+| 3 | `qonly_ep24_threeproducer_seed0_20261031` | 完整 | 38.3144 | ep4, ep2, ep3 | 38.3889@ep4 | — | 4 / ep1–4 |
+| 4 | `rssm_quality_candidate_local_ep24_threeproducer_seed0_20261031` | 完整 | 38.2963 | ep1, ep4, ep2 | 38.4330@ep1 | — | 4 / ep1–4 |
+| 5 | `rssm_quality_ep24_threeproducer_seed0_20261031` | 完整 | 38.2397 | ep1, ep2, ep3 | 38.3308@ep1 | — | 4 / ep1–4 |
+| 6 | `qonly_gru_ep24_threeproducer_seed1_20261103` | 完整 | 37.6760 | ep1, ep2, ep4 | 37.8241@ep1 | — | 4 / ep1–4 |
+| 7 | `ped_quality_qonly_ep24_seed0_20261103` | 完整 | 37.5407 | ep2, ep1, ep4 | 37.6674@ep2 | — | 4 / ep1–4 |
+| 8 | `qonly_gru_ep24_threeproducer_seed2_20261103` | 完整 | 37.2662 | ep1, ep2, ep3 | 37.3420@ep1 | — | 4 / ep1–4 |
+| 9 | `qonly_gru_ep24_threeproducer_seed0_20261103` | 完整 | 36.0246 | ep1, ep4, ep2 | 36.0442@ep1 | — | 4 / ep1–4 |
+| 10 | `rssm_quality_additive_ep24_threeproducer_seed1_20261031` | 完整 | 35.3480 | ep1, ep4, ep3 | 35.4219@ep1 | — | 4 / ep1–4 |
+| 11 | `rssm_quality_ep24_threeproducer_seed1_20261031` | 完整 | 35.2620 | ep3, ep4, ep1 | 35.2979@ep3 | — | 4 / ep1–4 |
+| 12 | `rssm_quality_candidate_local_ep24_threeproducer_seed1_20261031` | 完整 | 35.2088 | ep4, ep3, ep1 | 35.2780@ep4 | — | 4 / ep1–4 |
+| 13 | `qonly_ep24_threeproducer_seed1_20261031` | 完整 | 35.1904 | ep4, ep3, ep2 | 35.2814@ep4 | — | 4 / ep1–4 |
+| 14 | `rssm_quality_additive_ep24_threeproducer_seed2_20261031` | 完整 | 35.1739 | ep4, ep3, ep1 | 35.2181@ep4 | — | 4 / ep1–4 |
+| 15 | `rssm_quality_ep24_threeproducer_seed2_20261031` | 完整 | 35.1220 | ep1, ep3, ep2 | 35.1650@ep1 | — | 4 / ep1–4 |
+| 16 | `qonly_ep24_threeproducer_seed2_20261031` | 完整 | 35.1045 | ep4, ep3, ep2 | 35.1341@ep4 | — | 4 / ep1–4 |
+| 17 | `rssm_quality_candidate_local_ep24_threeproducer_seed2_20261031` | 完整 | 34.9643 | ep3, ep1, ep4 | 35.0080@ep3 | — | 4 / ep1–4 |
+
+##### W02. n4_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N4_no2d_igdr_2x4_24e_seed2` | 完整 | 41.4676 | ep14, ep9, ep10 | 41.9586@ep14 | 40.1207 / 39.9364 | 24 / ep1–24 |
+| 2 | `fgfull_N4_no2d_igdr_2x4_24e_seed1` | 截断 | 42.4257 | ep15, ep16, ep14 | 43.1449@ep15 | 41.9185 / 41.8418 | 21 / ep1–21 |
+| 3 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed1` | 截断 | 42.2708 | ep11, ep6, ep13 | 42.8014@ep11 | 41.1218 / 40.9726 | 16 / ep1–16 |
+| 4 | `fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed0` | 截断 | 42.2171 | ep7, ep12, ep10 | 42.9447@ep7 | 39.3786 / 40.4769 | 16 / ep1–16 |
+| 5 | `fgfull_N4_no2d_igdr_mci_pdrop10_2x4_24e_seed0` | 截断 | 41.1726 | ep12, ep15, ep10 | 42.6611@ep12 | 39.8998 / 39.4738 | 16 / ep1–16 |
+| 6 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed1` | 截断 | 41.1204 | ep6, ep15, ep16 | 42.7727@ep6 | 39.4122 / 38.9173 | 16 / ep1–16 |
+| 7 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed0` | 截断 | 41.0899 | ep7, ep13, ep6 | 41.6747@ep7 | 40.1061 / 39.8383 | 16 / ep1–16 |
+| 8 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed2` | 截断 | 40.5898 | ep12, ep10, ep16 | 41.2289@ep12 | 39.7450 / 39.3660 | 16 / ep1–16 |
+| 9 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed0` | 截断 | 40.5737 | ep16, ep15, ep13 | 41.4160@ep16 | 40.1242 / 39.7458 | 16 / ep1–16 |
+| 10 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed2` | 截断 | 40.5551 | ep12, ep14, ep8 | 41.3163@ep12 | 40.0222 / 39.9468 | 16 / ep1–16 |
+| 11 | `fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0` | 截断 | 40.4634 | ep16, ep13, ep9 | 40.6389@ep16 | 39.8303 / 39.6931 | 17 / ep1–17 |
+| 12 | `fgfull_N4_no2d_igdr_2x4_24e_seed0` | 截断 | 39.9922 | ep14, ep16, ep8 | 40.3853@ep14 | 39.2809 / 39.2953 | 23 / ep1–23 |
+| 13 | `fgfull_N4_no2d_igdr_2x4_24e_semA2R_seed0` | 截断 | 39.2390 | ep11, ep16, ep14 | 39.4519@ep11 | 38.3778 / 38.3426 | 16 / ep1–16 |
+| 14 | `fgfull_N4_no2d_igdr_2x4_24e_semA_seed0` | 截断 | 37.2190 | ep3, ep5, ep6 | 38.2203@ep3 | — | 6 / ep1–6 |
+| 15 | `fgfull_N4_no2d_igdr_2x4_24e_semA2S_seed0` | 截断 | 36.3129 | ep5, ep3, ep6 | 37.3276@ep5 | — | 6 / ep1–6 |
+| 16 | `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0` | 截断 | 34.9306 | ep4, ep3, ep2 | 37.1528@ep4 | — | 4 / ep1–4 |
+
+##### W03. legacy_variant | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `pedrot4_N4_2x4_24e_seed0` | 完整 | 38.9165 | ep14, ep17, ep20 | 39.5168@ep14 | 37.7456 / 37.8408 | 24 / ep1–24 |
+| 2 | `truck_tower_N4_2x4_24e_seed0` | 完整 | 38.5942 | ep16, ep13, ep18 | 38.7358@ep16 | 37.7936 / 37.5326 | 24 / ep1–24 |
+| 3 | `fgfull_N4_no2d_igdr_dcrssm2_2x4_24e_seed0` | 截断 | 40.4203 | ep8, ep10, ep12 | 41.1838@ep8 | 38.5345 / 38.6238 | 16 / ep1–16 |
+| 4 | `fgfull_N4_no2d_igdr_dcrssm1_2x4_24e_seed0` | 截断 | 40.2873 | ep10, ep14, ep12 | 40.5929@ep10 | 39.2169 / 39.1530 | 16 / ep1–16 |
+| 5 | `shared_stem_N4_2x4_24e_seed0` | 截断 | 39.7668 | ep14, ep16, ep12 | 40.3045@ep14 | 39.2738 / 39.1498 | 16 / ep1–16 |
+| 6 | `crossmodal_fusion_N4_2x4_24e_seed0` | 截断 | 39.0316 | ep16, ep10, ep14 | 39.2835@ep16 | 37.9789 / 38.0084 | 16 / ep1–16 |
+
+##### W04. lowdim | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `lowdim_z_innovation_rawnorm_oc_3x2x2_24e_seed0` | 截断 | 35.6828 | ep7, ep9, ep11 | 35.9549@ep7 | 34.9091 / 34.9091 (ep12, n=1) | 12 / ep1–12 |
+| 2 | `lowdim_z_future_consistent_3x2x2_24e_seed0` | 截断 | 34.7544 | ep9, ep6, ep11 | 35.6352@ep9 | 33.0363 / 33.0363 (ep12, n=1) | 12 / ep1–12 |
+| 3 | `lowdim_z_recon_ht_3x2x2_24e_seed0` | 截断 | 34.1871 | ep13, ep7, ep11 | 34.7784@ep13 | 34.2292 / 34.2292 (ep12–13, n=2) | 13 / ep1–13 |
+| 4 | `lowdim_z_innovation_rawnorm_3x2x2_24e_seed0` | 截断 | 31.6414 | ep5, ep6, ep2 | 33.8487@ep5 | — | 6 / ep1–6 |
+| 5 | `lowdim_z_innovation_routeB_3x2x2_24e_seed0` | 截断 | 31.5093 | ep5, ep6, ep3 | 34.8551@ep5 | — | 6 / ep1–6 |
+
+##### W05. n3_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026` | 完整 | 39.6460 | ep6, ep9, ep14 | 40.3073@ep6 | 37.8070 / 38.2932 | 24 / ep1–24 |
+| 2 | `fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0` | 完整 | 37.5421 | ep13, ep14, ep17 | 37.8082@ep13 | 36.0108 / 35.6018 | 24 / ep1–24 |
+| 3 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_seed0_20261025` | 截断 | 40.6230 | ep5, ep8, ep14 | 41.1836@ep5 | 39.2445 / 39.5250 | 20 / ep1–20 |
+| 4 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026` | 截断 | 39.3640 | ep14, ep9, ep18 | 40.4048@ep14 | 38.1104 / 38.0617 | 20 / ep1–20 |
+
+##### W06. prior_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `prior_readout_12e_screen_seed0_20261027` | 完整 | 40.8923 | ep4, ep8, ep9 | 41.6435@ep4 | 37.9789 / 37.9789 (ep12, n=1) | 12 / ep1–12 |
+| 2 | `balanced_predictive_prior_readout_12e_screen_seed0_20261029` | 完整 | 39.7366 | ep4, ep9, ep8 | 40.6411@ep4 | 37.6686 / 37.6686 (ep12, n=1) | 12 / ep1–12 |
+| 3 | `balanced_prior_readout_12e_screen_seed0_20261028` | 完整 | 38.9030 | ep9, ep8, ep6 | 39.2413@ep9 | 38.2876 / 38.2876 (ep12, n=1) | 12 / ep1–12 |
+| 4 | `wm1_strict_prior_readout_12e_seed0_20261101` | 完整 | 37.1705 | ep9, ep5, ep8 | 37.2917@ep9 | 35.8494 / 35.8494 (ep12, n=1) | 12 / ep1–12 |
+
+##### W07. run10_4card | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `rssm_N4_2x4_24e_pretrained_v2_head` | 完整 | 39.8343 | ep11, ep14, ep12 | 40.5950@ep11 | 39.0613 / 39.0249 | 24 / ep1–24 |
+| 2 | `rssm_N4_2x4_24e_pretrained_v2_head_truck` | 完整 | 38.0424 | ep11, ep18, ep13 | 38.4489@ep11 | 37.0721 / 37.3538 | 24 / ep1–24 |
+| 3 | `rssm_N4_2x4_24e_pretrained_v2_head_truck_car2` | 完整 | 37.6466 | ep14, ep12, ep13 | 38.1107@ep14 | 37.0481 / 37.0428 | 24 / ep1–24 |
+| 4 | `rssm_N4_2x4_24e_pretrained_v2_head_dynmask` | 完整 | 35.9949 | ep8, ep20, ep10 | 36.2068@ep8 | 34.8591 / 34.8090 | 24 / ep1–24 |
+
+##### W08. cyccls | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `cyccls_branch_N4_2x4_24e_seed0` | 完整 | 40.3011 | ep12, ep18, ep16 | 40.6350@ep12 | 39.5670 / 40.0054 | 24 / ep1–24 |
+| 2 | `cyccls_branch_N4_2x4_24e_multiseed/seed_1` | 截断 | 39.5951 | ep15, ep12, ep20 | 39.7104@ep15 | 38.2093 / 38.0418 | 22 / ep1–22 |
+| 3 | `cyccls_branch_N4_2x4_24e_multiseed/seed_2` | 截断 | 39.0165 | ep14, ep10, ep17 | 40.1627@ep14 | 38.2622 / 38.0455 | 17 / ep1–17 |
+
+##### W09. legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `posterior_only_learnable_std_N4_2x4_24e_seed0` | 完整 | 39.0828 | ep10, ep21, ep16 | 39.6564@ep10 | 37.0408 / 38.1596 | 24 / ep1–24 |
+| 2 | `deterministic_latent_N4_2x4_24e_seed0` | 完整 | 38.2181 | ep13, ep21, ep16 | 38.4411@ep13 | 37.0806 / 36.9424 | 24 / ep1–24 |
+| 3 | `rssm_N4_fixednoise_posterior_seed0` | 完整 | 38.1473 | ep16, ep19, ep18 | 38.4151@ep16 | 36.3474 / 36.2377 | 24 / ep1–24 |
+
+##### W10. other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N4_2x4_24e_seed0` | 完整 | 40.3412 | ep16, ep10, ep12 | 40.6924@ep16 | 40.0187 / 40.0280 | 24 / ep1–24 |
+| 2 | `no_temporal_N4_2x4_24e_seed0` | 完整 | 35.4367 | ep20, ep21, ep14 | 35.5903@ep20 | 34.6496 / 34.9294 | 24 / ep1–24 |
+| 3 | `ocgr_v1_dense_seed0` | 截断 | 38.7352 | ep14, ep13, ep15 | 38.8429@ep14 | 38.2466 / 38.6813 (ep12–15, n=4) | 15 / ep1–15 |
+
+##### W11. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 12e | lr=0.001 | CosineAnnealing | warm_start | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `ped_centerhead_stage1_3x2x2_12e_seed0` | 完整 | 39.6643 | ep7, ep6, ep10 | 39.8520@ep7 | 39.3475 / 39.3475 (ep12, n=1) | 12 / ep1–12 |
+| 2 | `ped_centerhead_stage1_3x2x2_12e_seed2` | 完整 | 39.6240 | ep1, ep9, ep12 | 39.6863@ep1 | 39.5320 / 39.5320 (ep12, n=1) | 12 / ep1–12 |
+| 3 | `ped_centerhead_stage1_3x2x2_12e_seed1` | 截断 | 38.0802 | ep6, ep8, ep9 | 38.1387@ep6 | — | 9 / ep1–9 |
+
+##### W12. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 3e | lr=0.0002 | CosineAnnealing | warm_start | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `ped_centerhead_stage2_delta_ioufix_3x2x2_3e_seed0` | 完整 | 39.8512 | ep1, ep2, ep3 | 39.8566@ep1 | — | 3 / ep1–3 |
+| 2 | `ped_centerhead_stage2_delta_3x2x2_3e_seed0` | 完整 | 39.8468 | ep3, ep2, ep1 | 39.8468@ep2 | — | 3 / ep1–3 |
+| 3 | `ped_highres_centerhead_3x2x2_3e_seed0_raw` | 完整 | 32.7199 | ep2, ep1, ep3 | 32.7200@ep2 | — | 3 / ep1–3 |
+
+##### W13. prediction_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `drop_pred_12e_screen_seed0_20261025` | 完整 | 39.4210 | ep8, ep9, ep12 | 40.2014@ep8 | 38.3844 / 38.3844 (ep12, n=1) | 12 / ep1–12 |
+| 2 | `missing_obs_12e_screen_seed0_20261026` | 完整 | 38.6948 | ep9, ep8, ep12 | 39.2533@ep9 | 38.0753 / 38.0753 (ep12, n=1) | 12 / ep1–12 |
+| 3 | `wm2_compact_action_12e_seed0_20261102` | 截断 | 35.5561 | ep7, ep10, ep8 | 35.8646@ep7 | — | 10 / ep1–10 |
+
+##### W14. dense_head | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N4/BPTT1 | 4e | lr=0.00015 | CosineAnnealing | warm_start | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `dense_head_e95971c_c0_4e_20261021` | 完整 | 37.7952 | ep4, ep3, ep1 | 37.9860@ep4 | — | 4 / ep1–4 |
+| 2 | `dense_head_e95971c_g_legacy_4e_20261021` | 完整 | 35.8165 | ep4, ep3, ep2 | 36.0140@ep4 | — | 4 / ep1–4 |
+
+##### W15. gp_msf | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `gpmsf_formal24e_dense_bptt1_seed1` | 截断 | 41.9000 | ep17, ep12, ep15 | 42.6811@ep17 | 40.3346 / 40.3618 | 23 / ep1–23 |
+| 2 | `gpmsf_formal24e_armA_dense_bptt1_seed0` | 截断 | 41.8623 | ep16, ep14, ep21 | 42.1124@ep16 | 41.2327 / 41.3004 | 21 / ep1–21 |
+
+##### W16. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 6e | lr=0.0001 | CosineAnnealing | warm_start | det=True
+
+| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `ped_highres_centerhead_gradfix_3x2x2_6e_seed0` | 完整 | 39.5938 | ep6, ep5, ep2 | 39.7887@ep6 | — | 6 / ep1–6 |
+| 2 | `ped_highres_centerhead_identity_3x2x2_6e_lr1e-4_seed0` | 完整 | 39.2893 | ep5, ep6, ep2 | 39.4565@ep5 | — | 6 / ep1–6 |
+
+#### 247.3.2 单 run 条件组（20 组 / 20 run）
+
+- **W17. balanced_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `balanced_pred_12e_screen_seed0`（完整）：Peak-3 **42.4068**，Top-3 ep8, ep10, ep9；Best 42.9290@ep8；窗口 42.0326 / 42.0326 (ep12, n=1)；val 12 / ep1–12。
+- **W18. balanced_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `balanced_pred_v2_12e_screen_seed0`（完整）：Peak-3 **39.8374**，Top-3 ep9, ep12, ep10；Best 40.1773@ep9；窗口 39.7817 / 39.7817 (ep12, n=1)；val 12 / ep1–12。
+- **W19. dense_head | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N4/BPTT1 | 4e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `dense_head_gpu4_screen_c0_4e_resume_ep1_20261021`（完整）：Peak-3 **37.6485**，Top-3 ep2, ep3, ep4；Best 37.7039@ep2；窗口 —；val 3 / ep2–4。
+- **W20. gp_msf | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `gpmsf_formal24e_dense_bptt0_seed0`（完整）：Peak-3 **41.5108**，Top-3 ep15, ep14, ep16；Best 41.8270@ep15；窗口 40.6101 / 41.3524；val 24 / ep1–24。
+- **W21. iou3d | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `iou3d_caronly_seed0_20261029`（截断）：Peak-3 **40.7556**，Top-3 ep17, ep14, ep9；Best 41.1908@ep17；窗口 39.3295 / 39.6274；val 20 / ep1–20。
+- **W22. legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N4_temporal_baseline_seed0`（截断）：Peak-3 **39.4047**，Top-3 ep11, ep9, ep7；Best 39.5431@ep11；窗口 37.5725 / 37.2146；val 20 / ep1–20。
+- **W23. legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `ped_refine_N4_2x4_24e_seed0`（完整）：Peak-3 **37.2766**，Top-3 ep12, ep22, ep8；Best 38.0988@ep12；窗口 35.5956 / 34.9388；val 24 / ep1–24。
+- **W24. legacy_rssm | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 30e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False**
+  - `rssm_N4_2x4_30e_pretrained`（完整）：Peak-3 **37.4607**，Top-3 ep19, ep22, ep23；Best 37.9420@ep19；窗口 35.9054 / 36.0852；val 30 / ep1–30。
+- **W25. legacy_rssm | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 30e | lr=0.0002 | CosineAnnealing | scratch | det=False**
+  - `rssm_N4_2x4_30e_lr2e4`（截断）：Peak-3 **29.2565**，Top-3 ep12, ep8, ep10；Best 30.0844@ep12；窗口 28.5589 / 28.2174 (ep12–14, n=3)；val 14 / ep1–14。
+- **W26. matched24 | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `regression_pre_rssm_matched24e_gpu4_seed0_20261103`（截断）：Peak-3 **36.6049**，Top-3 ep11, ep10, ep8；Best 37.2538@ep11；窗口 35.0704 / 35.0704 (ep12–13, n=2)；val 13 / ep1–13。
+- **W27. matched24 | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `q_integration_matched24e_n3_bptt0_seed0_20261029_r2`（截断）：Peak-3 **39.9625**，Top-3 ep5, ep8, ep13；Best 40.5056@ep5；窗口 38.1499 / 38.0545；val 20 / ep1–20。
+- **W28. mci | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | resume | det=False**
+  - `mci_pred_24e_seed0`（完整）：Peak-3 **41.9288**，Top-3 ep15, ep7, ep11；Best 42.0882@ep15；窗口 40.4694 / 40.4184；val 24 / ep1–24。
+- **W29. n3_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N3_no2d_igdr_bptt1_2x4_24e_seed0`（完整）：Peak-3 **40.2271**，Top-3 ep6, ep7, ep12；Best 41.5240@ep6；窗口 38.1772 / 37.7704；val 24 / ep1–24。
+- **W30. n4_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1`（截断）：Peak-3 **40.2533**，Top-3 ep15, ep13, ep17；Best 41.3069@ep15；窗口 39.2689 / 38.7129；val 18 / ep1–18。
+- **W31. other | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `posterior_delta_readout_12e_screen_seed0_20261031`（截断）：Peak-3 **38.3509**，Top-3 ep8, ep5, ep4；Best 39.6587@ep8；窗口 —；val 8 / ep1–8。
+- **W32. other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | resume | det=True**
+  - `motion_doppler_action_6e_gate_20261030`（截断）：Peak-3 **39.6164**，Top-3 ep9, ep5, ep6；Best 40.7693@ep9；窗口 37.1530 / 37.2262；val 18 / ep1–18。
+- **W33. other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `fgfull_N3_h128_2x4_24e_seed0`（截断）：Peak-3 **40.0811**，Top-3 ep9, ep7, ep15；Best 40.2850@ep9；窗口 38.8526 / 39.3619；val 21 / ep1–21。
+- **W34. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 3e | lr=0.0001 | CosineAnnealing | warm_start | det=True**
+  - `ped_highres_centerhead_gradfix_3x2x2_3e_seed0`（完整）：Peak-3 **39.3344**，Top-3 ep3, ep2, ep1；Best 39.6302@ep3；窗口 —；val 3 / ep1–3。
+- **W35. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 6e | lr=0.0002 | CosineAnnealing | warm_start | det=True**
+  - `ped_centerhead_stage2_dim_3x2x2_6e_seed0`（完整）：Peak-3 **39.7543**，Top-3 ep6, ep3, ep5；Best 39.7789@ep6；窗口 —；val 5 / ep2–6。
+- **W36. wm_a8 | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True**
+  - `a8_code_weight_z_h_seed0_20261101`（完整）：Peak-3 **40.4694**，Top-3 ep9, ep14, ep10；Best 41.4264@ep9；窗口 38.5528 / 38.2541；val 24 / ep1–24。
+
+### 247.4 不足 3 个 val：不计算 Peak-3（26 run）
+
+包含已停止的短跑、失败恢复与快照时仍在训练、尚未出 val 的 run。后续 val 达到 3 个后需重新扫描，不能提前补名次。
+
+| run | family | 卡/world | spg×GA | N/BPTT | horizon | lr | lineage | det | n_val | 最后训练 |
+|---|---|---|---:|---|---:|---:|---|---:|---:|---|
+| `dense_head_gpu4_screen_c0_4e_20261020` | dense_head | unknown_world1/1 | 2×6 | 4/1 | 4e | 0.00015 | warm_start | True | 1 | ep2/iter2300 |
+| `dense_head_gpu4_screen_g_4e_20261021` | dense_head | unknown_world1/1 | 2×6 | 4/1 | 4e | 0.00015 | warm_start | True | 2 | ep3/iter100 |
+| `dense_head_lowlr_c0_2e_20261022` | dense_head | unknown_world1/1 | 2×6 | 4/1 | 2e | 2e-05 | warm_start | True | 2 | ep2/iter5700 |
+| `dense_head_lowlr_g_2e_20261022` | dense_head | unknown_world1/1 | 2×6 | 4/1 | 2e | 2e-05 | warm_start | True | 0 | ep1/iter3600 |
+| `dense_head_lowlr_g_2e_20261022_restart1` | dense_head | unknown_world1/1 | 2×6 | 4/1 | 2e | 2e-05 | warm_start | True | 2 | ep2/iter5700 |
+| `fgfull_N3_2x4_24e_seed0` | other | unknown_world3/3 | 2×2 | 3/None | 24e | 0.00015 | pretrained_fresh | True | 1 | ep2/iter550 |
+| `fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026_crash_ep2_nanfix` | n3_24e | unknown_world3/3 | 2×2 | 3/0 | 24e | 0.00015 | pretrained_fresh | True | 1 | ep2/iter1100 |
+| `fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0` | n4_24e | unknown_world3/3 | 4×1 | 4/0 | 24e | 0.00015 | resume | True | 1 | ep6/iter250 |
+| `fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0` | n4_24e | unknown_world3/3 | 4×1 | 4/0 | 24e | 0.00015 | pretrained_fresh | True | 1 | ep2/iter800 |
+| `fgfull_N4_no2d_igdr_seed1ep16_gpmsf_active_bptt0_bs4_fromscratch_seed0` | n4_24e | unknown_world3/3 | 4×1 | 4/0 | 24e | 0.00015 | warm_start | True | 0 | ep1/iter400 |
+| `gpmsf_formal24e_dense_bptt0_seed1` | gp_msf | unknown_world3/3 | 2×2 | 4/0 | 24e | 0.00015 | pretrained_fresh | True | 2 | ep3/iter150 |
+| `gpmsf_formal24e_dense_bptt1_seed0` | gp_msf | unknown_world3/3 | 2×2 | 4/None | 24e | 0.00015 | pretrained_fresh | True | 0 | ep1/iter150 |
+| `gpmsf_formal24e_fast_seed0` | gp_msf | unknown_world3/3 | 2×2 | 4/None | 24e | 0.00015 | pretrained_fresh | True | 0 | ep1/iter1650 |
+| `gpmsf_formal24e_legacy_seed0` | gp_msf | unknown_world3/3 | 2×2 | 4/None | 24e | 0.00015 | pretrained_fresh | True | 2 | ep3/iter300 |
+| `official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_from_nolaca_ep18_aborted_20261107` | official_parity | unknown_world3/3 | 2×2 | 3/0 | 18e | 0.0002 | warm_start | True | 1 | ep2/iter450 |
+| `official_parity_N3_18e_rssm_bptt0_balancev1_laca_from_maskv2_ep18_seed0_20261105_aborted_frozen_laca_20261106` | official_parity | unknown_world3/3 | 2×2 | 3/0 | 18e | 0.0002 | warm_start | True | 2 | ep3/iter200 |
+| `official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_from_maskv2_ep18_seed0_20261106_aborted_control_ep18_init_20261106` | official_parity | unknown_world3/3 | 2×2 | 3/0 | 18e | 0.0002 | warm_start | True | 1 | ep2/iter1150 |
+| `official_parity_N3_18e_rssm_bptt0_seed0_20261105` | official_parity | unknown_world3/3 | 2×2 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 1 | ep2/iter1250 |
+| `quality_head_qonly_2e_20261023_restart1` | quality_line | unknown_world1/1 | 2×2 | 4/1 | 2e | 0.0005 | warm_start | True | 2 | ep2/iter5700 |
+| `quality_head_qonly_n3_bptt0_ep18_2e_20261024` | quality_line | unknown_world1/1 | 2×2 | 3/0 | 2e | 0.0005 | warm_start | True | 2 | ep2/iter5700 |
+| `quality_head_qonly_n3_bptt0_ep18_seed1_2e_20261024` | quality_line | unknown_world1/1 | 2×2 | 3/0 | 2e | 0.0005 | warm_start | True | 2 | ep2/iter5700 |
+| `seed1_ep15_restore` | legacy_rssm | unknown_world3/3 | 2×2 | 4/None | 24e | 0.00015 | pretrained_fresh | True | 2 | ep17/iter400 |
+| `sgcb_laca_sgcb_existence_18e_gpu5_20261124_aborted_detached` | official_parity | unknown_world1/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter1450 |
+| `sgcb_laca_sgcb_existence_curhz_18e_gpu5_20261124_aborted_clsgrad` | official_parity | unknown_world1/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter950 |
+| `sgcbv1_hz64_speed18e_gpu6_seed0_20261125` | official_parity | 6/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter1700 |
+| `writeback_concat_no2d_gpu6_12e_seed0_20261125` | official_parity | 6/1 | 2×6 | 3/0 | 12e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter750 |
+
+### 247.5 协议变更或字段歧义：不进入同协议排名（12 run）
+
+包括同一 work-dir 重启前后语义协议变化，以及单个配置快照中 `max_epochs` 等字段出现混合值、无法形成唯一协议指纹的 run。
+
+| run | n_val | 最后训练 |
+|---|---:|---|
+| `fgfull_N3_no2d_igdr_bptt1_postfix_1e_seed0_20261022` | 1 | ep1/iter1900 |
+| `fgfull_N3_officialized_minus_pdf_igdr_2dbbox_initialhead_depth_18e_seed0_20261104` | 0 | ep1/iter50 |
+| `fgfull_N4_no2d_igdr_2x4_18e_seed0` | 18 | ep18/iter1900 |
+| `head_iou3d_short_20261018` | 4 | ep4/iter1900 |
+| `object_bev_rssm_18e_stop12_gpu4_seed0_20261104` | 12 | ep12/iter5700 |
+| `object_bev_rssm_18e_stop12_gpu4_seed0_20261104_failed_kl_warmup_ep1` | 0 | ep1/iter2700 |
+| `official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp_ws6e_seed0_20261122` | 0 | ep1/iter150 |
+| `rssm_N2_2x4_24e_pretrained_v2_head_bptt` | 24 | ep24/iter1900 |
+| `rssm_N4_2x4_24e_pretrained_v2_head_bptt` | 24 | ep24/iter1900 |
+| `rssm_N4_2x4_30e` | 30 | ep30/iter700 |
+| `run10_headv2_multiseed/seed_0` | 24 | ep24/iter1900 |
+| `sgcbv2ws_sgcbonly_6e_gpu4_20261110` | 6 | ep6/iter5700 |
+
+### 247.6 排除项
+
+#### 247.6.1 已知无效布线/失效臂（2 run）
+
+| run | n_val | 最后训练 |
+|---|---:|---|
+| `lowdim_z_future_consistent_3x2x2_24e_seed0_INVALID_loss_wiring_bug` | 3 | ep4/iter1850 |
+| `official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbm_seed0_20261109` | 7 | ep8/iter900 |
+
+#### 247.6.2 冒烟、探针与诊断（67 run）
+
+| run | n_val | 最后训练 |
+|---|---:|---|
+| `balanced_predictive_prior_readout_smoke_gpu4_20261029` | 0 | ep1/iter100 |
+| `balanced_prior_readout_smoke_gpu4_20261028` | 0 | ep1/iter100 |
+| `c1valid_smoke_450iter` | 0 | ep1/iter450 |
+| `cbm_ddp_smoke_20261109` | 0 | ep1/iter1 |
+| `cbm_ddp_smoke_detail` | 0 | ep1/iter1 |
+| `cbm_ddp_smoke_true` | 0 | ep1/iter2 |
+| `cbm_resume_smoke` | 0 | ep5/iter50 |
+| `dcrssm1_smoke_450iter` | 0 | ep1/iter450 |
+| `dcrssm2_smoke_450iter` | 0 | ep1/iter450 |
+| `dcrssm2_smoke_450iter_v2` | 0 | ep1/iter450 |
+| `dense_head_g_geomfix_smoke100_20261020_r2` | 1 | ep1/iter100 |
+| `drop_pred_smoke_100iter_20261025` | 0 | ep1/iter100 |
+| `entrydiff/legacy_1gpu` | 0 | ep1/iter50 |
+| `fgfull_N3_no2d_igdr_bptt0_c3height_smoke100_20261026` | 0 | ep1/iter100 |
+| `fgfull_smoke_100iter_patched` | 1 | ep1/iter100 |
+| `gpmsf_ep1_diag/anom_on_dense_bptt1` | 0 | ep1/iter77 |
+| `gpmsf_ep1_diag/exec_off_dense_bptt1` | 0 | ep1/iter12 |
+| `gpmsf_ep1_diag/oldfusion_dense_bptt1` | 0 | ep1/iter150 |
+| `gpmsf_ep1_diag/std_legacy_dense_bptt1` | 0 | ep1/iter100 |
+| `gpmsf_ep1_probes/bs2_active_bptt0` | 1 | ep1/iter1900 |
+| `gpmsf_ep1_probes/bs2_active_bptt1` | 1 | ep1/iter1900 |
+| `gpmsf_ep1_probes/bs2_dense_bptt0` | 1 | ep1/iter1900 |
+| `grad_audit_gpu4` | 0 | ep1/iter50 |
+| `lowdim_z_smoke_100iter` | 1 | ep1/iter100 |
+| `lowdim_z_smoke_100iter_latent_lossfix` | 1 | ep1/iter100 |
+| `lowdim_z_smoke_100iter_stable_kl` | 1 | ep1/iter100 |
+| `mci_abl_no_dynamic_gate_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_gated_readout_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_innov_in_gain_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_innovation_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_modality_obs_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_motion_offsets_smoke` | 0 | ep1/iter450 |
+| `mci_abl_no_reliability_gain_smoke` | 0 | ep1/iter450 |
+| `mci_smoke_450iter` | 0 | ep1/iter450 |
+| `missing_obs_smoke_gpu4_20261026` | 0 | ep1/iter100 |
+| `posterior_delta_readout_smoke_100it_seed0_20261031` | 0 | ep1/iter100 |
+| `prior_readout_smoke_gpu4_20261027` | 0 | ep1/iter100 |
+| `probe_armB0` | 0 | ep5/iter150 |
+| `probe_armB0bs4` | 0 | ep5/iter150 |
+| `probe_armB1` | 0 | ep5/iter150 |
+| `probe_armcmp` | 0 | ep5/iter100 |
+| `probe_armoff` | 0 | ep5/iter100 |
+| `probe_armon` | 0 | ep5/iter100 |
+| `probe_b0B0` | 0 | ep1/iter150 |
+| `probe_b0B1` | 0 | ep1/iter150 |
+| `probe_b0off` | 0 | ep1/iter100 |
+| `q_integration_matched24e_n3_bptt0_seed0_20261028` | 0 | ep1/iter100 |
+| `q_integration_preflight_n3_bptt0_100it_20261025_r2` | 0 | ep1/iter100 |
+| `queue_balancev1_klonly_laca_gc_from_nolaca_ep18_aborted_20261107/smoke_ddp_2iter_20261107T025800Z` | 0 | ep1/iter2 |
+| `queue_balancev1_klonly_laca_gc_official_pretrain_20261107/smoke_ddp_2iter_20261107T044056Z` | 0 | ep1/iter2 |
+| `queue_inline_pred_laca_20261107/smoke_ddp_2iter_20261107T183314Z` | 0 | ep1/iter2 |
+| `queue_inline_pred_laca_20261107/smoke_ddp_2iter_20261107T183557Z` | 0 | ep1/iter2 |
+| `queue_laca_sgcb_bufpred_20261108/smoke_ddp_2iter_20261108T122406Z` | 0 | ep1/iter2 |
+| `queue_laca_sgcb_bufpred_20261108/smoke_ddp_2iter_20261108T124903Z` | 0 | ep1/iter2 |
+| `queue_laca_sgcb_bufpred_20261108/smoke_ddp_2iter_20261108T131257Z` | 0 | ep1/iter2 |
+| `rssm_quality_additive_smoke100_seed0_20261031_r2` | 0 | ep1/iter100 |
+| `semA2R_smoke450_seed0` | 0 | ep1/iter450 |
+| `semA2S_smoke450_seed0` | 0 | ep1/iter450 |
+| `semA_smoke450_seed0` | 0 | ep1/iter450 |
+| `sgcb_laca_smoke_gpu4_20261105` | 0 | ep1/iter438 |
+| `sgcb_laca_smoke_gpu4_20261105/attempt4_frame_level` | 0 | ep1/iter336 |
+| `sgcb_laca_smoke_gpu4_20261105/attempt5_peranchor_23744` | 0 | ep1/iter204 |
+| `sgcb_laca_smoke_gpu4_20261105/attempt6_8192chunk_23744` | 0 | ep1/iter224 |
+| `sgcbv2_smoke_200iter_gpu4_20261108` | 0 | ep1/iter250 |
+| `truck2sz_smoke_200iter_gpu4_20261113` | 0 | ep1/iter1250 |
+| `wm1_strict_prior_smoke_gpu4_20261101` | 0 | ep1/iter100 |
+| `wm2_compact_action_smoke_gpu4_20261102` | 0 | ep1/iter100 |
+
+### 247.7 逐 epoch 曲线明细
+
+以下为 140 个可排名 run 的完整 `Overall_3D_moderate` val 曲线；每个 run 的目录相对 `/data/lurui/work_dirs`，日志文件名列在同一行，便于回查逐类别拆解、env 与 receipt。
+
+<details>
+<summary>展开完整逐 epoch 曲线</summary>
+
+```text
+[K01] matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022 | logs=20261022_181000.log.json
+  ep1=20.2464 ep2=31.5590 ep3=34.5431 ep4=30.1713 ep5=39.8250 ep6=40.2301 ep7=38.6983 ep8=36.7229 ep9=42.1409 ep10=34.4050 ep11=36.3896 ep12=37.6926 ep13=39.7747 ep14=37.8114 ep15=38.6112 ep16=38.8367 ep17=40.3418 ep18=41.3900 ep19=38.8350 ep20=38.6305 ep21=38.0167 ep22=38.1065 ep23=37.4593 ep24=37.7956
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101 | logs=20261102_160026.log.json
+  ep1=23.5188 ep2=34.3302 ep3=36.5475 ep4=40.0601 ep5=38.4575 ep6=37.6752 ep7=41.5683 ep8=40.3852 ep9=37.5039 ep10=40.0265 ep11=39.1297 ep12=39.0033 ep13=38.7481 ep14=39.5019 ep15=39.2551 ep16=38.5115 ep17=38.0380 ep18=38.5635 ep19=39.3038 ep20=37.7635 ep21=37.2988 ep22=37.3761 ep23=37.2295 ep24=36.8303
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101 | logs=20261102_052448.log.json
+  ep1=21.0254 ep2=33.5196 ep3=35.2813 ep4=39.0033 ep5=39.1253 ep6=37.6138 ep7=38.1408 ep8=40.9025 ep9=37.5384 ep10=36.9842 ep11=39.5294 ep12=39.5776 ep13=38.1210 ep14=38.3395 ep15=37.5468 ep16=37.7561 ep17=38.4530 ep18=36.0242 ep19=37.0486 ep20=37.2073 ep21=37.4288 ep22=36.5152 ep23=36.9044 ep24=37.3543
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027 | logs=20261027_100301.log.json
+  ep1=19.2683 ep2=30.7623 ep3=35.0802 ep4=35.2685 ep5=38.8241 ep6=36.0126 ep7=36.3728 ep8=39.5026 ep9=40.0658 ep10=37.6286 ep11=38.2387 ep12=37.9784 ep13=39.5849 ep14=37.8894 ep15=37.1511 ep16=37.7525 ep17=37.6309 ep18=35.2637 ep19=36.5469 ep20=35.8869 ep21=35.3657 ep22=29.9267 ep23=35.1048 ep24=34.8116
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103 | logs=20261104_041252.log.json
+  ep1=14.8291 ep2=26.5724 ep3=31.7396 ep4=35.2108 ep5=34.8549 ep6=36.5136 ep7=37.0933 ep8=34.8491 ep9=38.8245 ep10=37.4673 ep11=37.3300 ep12=37.7988 ep13=37.7548 ep14=37.5550 ep15=39.1610 ep16=39.0967 ep17=37.3955 ep18=37.6040 ep19=38.3543 ep20=39.7391 ep21=37.9784 ep22=37.8356 ep23=38.3945 ep24=38.0892
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028 | logs=20261028_025055.log.json
+  ep1=24.9925 ep2=31.9525 ep3=35.3320 ep4=34.9398 ep5=37.7801 ep6=35.1756 ep7=39.3082 ep8=38.6254 ep9=36.6603 ep10=38.0736 ep11=38.5829 ep12=37.6545 ep13=35.7855 ep14=38.6187 ep15=36.0503 ep16=36.6992 ep17=35.8963 ep18=34.9431 ep19=35.3241 ep20=35.2520 ep21=34.8253 ep22=34.2459 ep23=34.3287 ep24=34.2083
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101 | logs=20261101_183410.log.json
+  ep1=23.2098 ep2=34.1498 ep3=33.7987 ep4=35.4703 ep5=38.5906 ep6=36.8107 ep7=36.9054 ep8=36.8359 ep9=39.0101 ep10=36.5684 ep11=37.2493 ep12=35.7554 ep13=36.5633 ep14=36.1653 ep15=37.3040 ep16=37.6889 ep17=38.1836 ep18=38.3388 ep19=36.7769 ep20=36.5744 ep21=35.8952 ep22=36.8741 ep23=35.8454 ep24=35.9873
+fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed3407_20261103 | logs=20261103_164911.log.json
+  ep1=24.2720 ep2=32.4579 ep3=30.2502 ep4=31.6066 ep5=36.9876 ep6=38.6485 ep7=37.3588 ep8=38.0955 ep9=36.1929 ep10=37.5210 ep11=36.8545 ep12=36.9177 ep13=37.8462 ep14=36.2031 ep15=38.2221 ep16=36.2217 ep17=36.9298 ep18=35.8925
+
+[K02] official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+sgcb_laca_sgcb_12e_gpu4_20261105 | logs=20261105_183556.log.json
+  ep1=23.6467 ep2=29.9036 ep3=37.8831 ep4=37.8429 ep5=43.4958 ep6=42.2561 ep7=43.8730 ep8=44.8142 ep9=47.5247 ep10=45.2597 ep11=46.5786 ep12=46.0598 ep13=46.1616 ep14=46.8774 ep15=46.3963 ep16=46.4998
+eid_gpu1_seed0_20261120 | logs=20261120_150544.log.json
+  ep1=26.8875 ep2=32.1162 ep3=33.7639 ep4=36.9122 ep5=37.3198 ep6=42.0600 ep7=41.7246 ep8=41.6967 ep9=43.7312 ep10=42.7408 ep11=44.6675 ep12=43.8993 ep13=42.5402 ep14=44.3066 ep15=43.6000 ep16=44.2131
+sgcbv1_dfpt_co12stop_gpu4_20261111 | logs=20261111_021201.log.json,20261111_032039.log.json
+  ep1=24.8330 ep2=29.4824 ep3=35.4129 ep4=35.1143 ep5=37.0423 ep6=43.0048 ep7=42.1033 ep8=42.2469 ep9=44.8756 ep10=42.9886 ep11=44.7743 ep12=41.9017
+sgcbv2_laca_18e_gpu4_20261108 | logs=20261108_130047.log.json
+  ep1=26.0525 ep2=30.1086 ep3=37.7328 ep4=37.4719 ep5=41.5426 ep6=41.3695 ep7=42.6045 ep8=43.1677 ep9=45.5303 ep10=42.3282
+truck2sz_co12stop_gpu4_20261113 | logs=20261113_102347.log.json
+  ep1=25.9075 ep2=28.9490 ep3=36.5210 ep4=40.5404 ep5=41.7686 ep6=41.2782 ep7=41.2667 ep8=41.8133
+
+[K03] official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+writeback_concat_3card_seed0_20261113 | logs=20261115_153302.log.json
+  ep1=25.1268 ep2=34.7179 ep3=39.1713 ep4=38.6976 ep5=42.5420 ep6=43.3411 ep7=43.8316 ep8=41.7425 ep9=44.4583 ep10=43.5561 ep11=44.3467 ep12=43.8269 ep13=46.3681 ep14=45.4505 ep15=43.8622 ep16=44.4102 ep17=43.8646 ep18=44.2316
+official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105 | logs=20261105_054409.log.json
+  ep1=27.5294 ep2=33.5189 ep3=36.8487 ep4=40.0479 ep5=43.3897 ep6=41.3171 ep7=41.6165 ep8=43.4468 ep9=43.8736 ep10=42.8822 ep11=43.2001 ep12=44.5340 ep13=45.0920 ep14=43.7380 ep15=44.4122 ep16=43.5105 ep17=43.5666 ep18=43.9030
+official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106 | logs=20261106_072217.log.json
+  ep1=27.2405 ep2=37.8459 ep3=39.1777 ep4=39.5970 ep5=41.8011 ep6=41.5888 ep7=41.8538 ep8=41.3580 ep9=43.1052 ep10=42.5327 ep11=42.4857 ep12=41.9006 ep13=42.8616 ep14=42.6952 ep15=42.6791 ep16=42.8596 ep17=42.9197 ep18=42.5929
+official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108 | logs=20261108_131408.log.json
+  ep1=26.9046 ep2=34.4583 ep3=36.8999 ep4=37.9369 ep5=43.6541 ep6=40.9919 ep7=40.0381 ep8=41.0837 ep9=44.3218 ep10=42.7744
+official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107 | logs=20261107_183657.log.json
+  ep1=21.6858 ep2=35.1245 ep3=36.3583 ep4=32.1583 ep5=43.1390 ep6=41.1039 ep7=39.5740 ep8=36.0934 ep9=42.9212 ep10=41.6678 ep11=43.2001 ep12=43.8692 ep13=42.7531 ep14=42.8513
+official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107 | logs=20261107_044200.log.json
+  ep1=28.0297 ep2=34.5223 ep3=34.0770 ep4=37.3026 ep5=40.6582 ep6=40.8267 ep7=41.8034 ep8=41.5520 ep9=41.9432 ep10=41.9564 ep11=42.6472
+
+[K04] official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112 | logs=20261112_075537.log.json,20261113_063057.log.json
+  ep1=25.6685 ep2=31.7007 ep3=34.2617 ep4=39.4379 ep5=42.7819 ep6=39.5284 ep7=41.7207 ep8=42.5660 ep9=42.7781 ep11=44.1197 ep12=43.3321 ep13=44.0475 ep14=42.1693 ep15=44.0902 ep16=44.0604 ep17=43.6955 ep18=43.5668
+official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110 | logs=20261110_132256.log.json,20261111_031913.log.json
+  ep1=26.8277 ep2=27.6753 ep3=33.1029 ep4=40.0925 ep5=40.6563 ep6=41.0063 ep7=42.5314 ep8=41.2351 ep9=42.5330 ep10=43.1219 ep11=43.7312 ep12=44.0546 ep13=43.5646 ep14=43.1697 ep15=44.4181 ep16=43.8464
+
+[K05] official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
+sgcbv1_repro18e_gpu5_20261116 | logs=20261116_132643.log.json
+  ep1=20.8567 ep2=30.9195 ep3=38.0104 ep4=34.8286 ep5=38.3922 ep6=41.7195 ep7=43.5027 ep8=42.1370 ep9=45.4422 ep10=44.1653 ep11=44.9803 ep12=43.8716 ep13=45.9422 ep14=44.8081 ep15=45.8670 ep16=45.2530 ep17=44.8379 ep18=45.2214
+sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124 | logs=20261124_090407.log.json
+  ep1=21.3031 ep2=30.5087 ep3=33.3216 ep4=33.5403 ep5=38.1966 ep6=40.3768 ep7=40.4336
+
+[K06] official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True
+dvc_gpu1_seed0_20261120 | logs=20261120_141344.log.json,20261123_155216.log.json
+  ep1=23.2343 ep2=34.0313 ep3=36.0905 ep4=35.8613 ep5=38.5799 ep6=40.4695 ep7=42.8361 ep8=42.0889 ep9=43.4713 ep10=43.7362 ep11=44.3152 ep12=45.0194 ep13=44.1315 ep14=44.4596 ep15=43.6958 ep16=43.9235
+writeback_gpu1_seed0_20261122 | logs=20261122_150703.log.json,20261123_162138.log.json
+  ep1=25.0878 ep2=33.6513 ep3=36.6789 ep4=37.4721 ep5=39.9135 ep6=38.7247 ep7=41.3820 ep8=40.6751 ep9=41.8061 ep10=41.6736 ep11=42.9491 ep12=43.6491 ep13=40.6226 ep14=43.0752 ep15=42.3560 ep16=42.9762
+
+[K07] run10_3card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+run10_headv2_multiseed/seed_2 | logs=20260823_140745.log.json
+  ep1=17.4418 ep2=23.5561 ep3=22.3015 ep4=26.8667 ep5=32.9463 ep6=33.5546 ep7=34.5396 ep8=34.5266 ep9=36.6433 ep10=38.0488 ep11=37.1717 ep12=38.6062 ep13=37.9646 ep14=40.8800 ep15=40.1845 ep16=39.3596 ep17=38.9700 ep18=37.3955 ep19=39.2730 ep20=38.6853 ep21=38.0632 ep22=38.5566 ep23=37.7193 ep24=37.9076
+run10_headv2_multiseed/seed_1 | logs=20260822_152808.log.json
+  ep1=17.2062 ep2=29.3326 ep3=31.3039 ep4=33.5430 ep5=32.5573 ep6=37.4730 ep7=38.4656 ep8=36.6353 ep9=36.1756 ep10=34.8810 ep11=34.4630 ep12=39.0503 ep13=39.5565 ep14=38.0524 ep15=40.5073 ep16=38.8305 ep17=39.7889 ep18=38.8666 ep19=38.1101 ep20=38.8473 ep21=38.6873 ep22=38.9321 ep23=37.2954 ep24=38.9664
+
+[K08] run10_4card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+rssm_kl0_N4_2x4_24e/seed_1 | logs=20260829_025956.log.json
+  ep1=18.5164 ep2=24.5119 ep3=33.0800 ep4=35.4619 ep5=34.9905 ep6=37.3741 ep7=37.6178 ep8=39.2648 ep9=37.0350 ep10=36.8135 ep11=38.2841 ep12=39.8951 ep13=40.1913 ep14=37.8161 ep15=40.4048 ep16=38.7217 ep17=40.5642 ep18=40.4910 ep19=40.3686 ep20=41.0994 ep21=40.7472 ep22=39.9817 ep23=40.1130 ep24=40.5362
+rssm_kl0_N4_2x4_24e_seed0 | logs=20260826_043350.log.json
+  ep1=16.7797 ep2=23.9284 ep3=30.3761 ep4=29.5956 ep5=31.5989 ep6=34.5267 ep7=35.9756 ep8=35.2369 ep9=38.5991 ep10=37.1948 ep11=37.2744 ep12=39.5836 ep13=39.4934 ep14=39.6240 ep15=37.6445 ep16=38.9717 ep17=37.1979 ep18=38.8741 ep19=37.3882 ep20=39.1799 ep21=38.8375 ep22=40.3481 ep23=38.8278 ep24=37.9561
+rssm_kl0_N4_2x4_24e/seed_2 | logs=20260830_013427.log.json
+  ep1=19.2399 ep2=24.6950 ep3=27.4157 ep4=33.3229 ep5=35.0739 ep6=31.6081 ep7=32.6773 ep8=31.8605 ep9=35.6132 ep10=34.9110 ep11=34.0455 ep12=34.8387 ep13=35.9744 ep14=35.2776 ep15=34.4196 ep16=36.3152 ep17=36.7634 ep18=35.2932 ep19=36.0846 ep20=36.4870 ep21=36.4186 ep22=35.8218 ep23=36.6693 ep24=35.8924
+
+[K09] matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N2/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False
+fgfull_N2_no2d_igdr_bptt1_postfix_matched24e_seed0_20261023 | logs=20261023_232740.log.json
+  ep1=24.9383 ep2=31.2193 ep3=34.9344 ep4=36.3600 ep5=38.8548 ep6=40.0807 ep7=38.2106 ep8=32.0065 ep9=36.9704 ep10=36.7194 ep11=35.4902 ep12=38.2912 ep13=35.5443 ep14=37.2526 ep15=36.1816 ep16=35.6975 ep17=33.8643 ep18=35.3919 ep19=35.8303 ep20=35.2655 ep21=35.1236 ep22=35.1751 ep23=34.7909 ep24=35.0314
+
+[K10] matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_no2d_igdr_bptt1_postfix_matched24e_seed0_20261022 | logs=20261023_082554.log.json
+  ep1=21.8566 ep2=33.7383 ep3=34.9462 ep4=34.1388 ep5=35.6979 ep6=39.4481 ep7=38.4185 ep8=38.7907 ep9=38.5031 ep10=38.0435 ep11=37.7779 ep12=36.8190 ep13=38.0477 ep14=39.3524 ep15=38.2776 ep16=38.6345 ep17=36.0008 ep18=39.2121 ep19=37.8934 ep20=37.2365 ep21=38.2368 ep22=38.1171 ep23=36.6162 ep24=37.5655
+
+[K11] matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N4_no2d_igdr_bptt0_postfix_matched24e_seed0_20261024 | logs=20261025_014928.log.json
+  ep1=20.9692 ep2=30.5653 ep3=32.3751 ep4=31.3916 ep5=35.3413 ep6=35.3297 ep7=37.0989 ep8=34.6826 ep9=38.4325 ep10=38.5919 ep11=36.7936 ep12=36.4954 ep13=37.7513 ep14=38.5546 ep15=37.7428 ep16=36.8803 ep17=37.2456 ep18=37.7456 ep19=35.8984
+
+[K12] n3_24e | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_no2d_igdr_bptt1_audit459f3f2_full24e_seed0_20261024 | logs=20261024_103517.log.json
+  ep1=19.8599 ep2=28.5518 ep3=35.2620 ep4=37.2573 ep5=35.4452 ep6=39.3619 ep7=37.9667 ep8=36.9518 ep9=38.1581 ep10=36.5370 ep11=35.3120 ep12=35.4709 ep13=35.7875 ep14=37.2006 ep15=34.4652 ep16=36.2304 ep17=35.8258 ep18=36.7883 ep19=35.1146 ep20=35.1978 ep21=35.7735 ep22=36.2593 ep23=34.5024 ep24=34.5032
+
+[K13] official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+official_parity_N3_18e_rssm_bptt0_laca_gpu4_seed0_20261116 | logs=20261116_030743.log.json,20261120_052920.log.json,20261120_093523.log.json
+  ep1=24.4608 ep2=31.6313 ep3=32.5948 ep4=35.1403 ep5=38.4142 ep6=40.8581 ep7=43.4248 ep8=39.1456 ep9=40.9630 ep10=40.5640 ep11=42.7558 ep12=44.7003 ep13=41.6398 ep14=42.3215 ep15=43.8133 ep16=44.3083 ep17=43.7892
+
+[K14] official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True
+sgcbv1_gpu4_repro2_seed0_20261122 | logs=20261122_153818.log.json,20261122_154454.log.json,20261123_155217.log.json,20261123_155537.log.json,20261123_160252.log.json,20261123_161857.log.json
+  ep1=26.5848 ep2=35.9584 ep3=37.4734 ep4=30.3265 ep5=39.9343
+
+[K15] official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+sgcbv1_repro18e_gpu5_seed3407_20261119 | logs=20261119_105907.log.json,20261119_110506.log.json,20261119_111106.log.json,20261119_111707.log.json,20261120_045016.log.json
+  ep1=25.6336 ep2=30.8321 ep3=32.7371 ep4=37.1158 ep5=35.4315 ep6=38.0415 ep7=41.8334 ep8=41.6387 ep9=40.0813 ep10=42.1092 ep11=40.9471 ep12=41.5852 ep13=43.9137 ep14=44.0144 ep15=42.4844 ep16=43.2764
+
+[K16] official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116 | logs=20261116_141731.log.json,20261120_052611.log.json,20261120_093712.log.json
+  ep1=23.7421 ep2=35.5825 ep3=36.4204 ep4=36.9357 ep5=37.0912 ep6=37.8017 ep7=41.3781 ep8=42.6088 ep9=42.4004 ep10=43.1760 ep11=43.9167 ep12=43.9032 ep13=42.5347 ep14=44.0595 ep15=43.7643 ep16=44.0015 ep17=44.2228
+
+[K17] official_parity | GPU[7] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
+official_parity_N3_18e_rssm_bptt0_gpu1sgcb_seed0_20261116 | logs=20261116_141731.log.json,20261116_190331.log.json,20261116_233931.log.json,20261117_041532.log.json,20261117_141633.log.json,20261117_184840.log.json,20261117_232440.log.json,20261118_030541.log.json,20261118_074140.log.json,20261118_082240.log.json,20261118_084641.log.json,20261120_045017.log.json
+  ep1=23.5437 ep2=26.0049 ep3=33.9301 ep4=34.0960 ep5=37.6717 ep6=39.2441 ep7=40.7631 ep8=42.4044 ep9=41.3144 ep10=40.7326 ep11=43.1515 ep12=44.1137 ep13=43.6192 ep14=42.9664 ep15=43.1942 ep16=42.9516
+
+[K18] official_parity | GPU[7] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True
+official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122 | logs=20261122_040738.log.json,20261123_155216.log.json,20261124_022931.log.json
+  ep1=26.5673 ep2=34.3672 ep3=35.2160 ep4=33.4633 ep5=37.6432 ep7=42.4611 ep8=43.8082 ep9=44.2530 ep10=43.9355 ep11=42.7601 ep12=44.4665 ep13=44.3459 ep14=46.2749 ep15=45.8133
+
+[W01] quality_line | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N3/BPTT0 | 4e | lr=0.0005 | CosineAnnealing | warm_start | det=True
+quality_head_qonly_n3_bptt0_ep18_4e_seed0_20261024 | logs=20261024_161809.log.json
+  ep1=41.6663 ep2=41.7998 ep3=41.7951 ep4=41.8175
+rssm_quality_additive_ep24_threeproducer_seed0_20261031 | logs=20261031_122251.log.json
+  ep1=38.5596 ep2=38.4928 ep3=38.4726 ep4=38.5503
+qonly_ep24_threeproducer_seed0_20261031 | logs=20261030_172336.log.json,20261031_022825.log.json
+  ep1=38.2344 ep2=38.3066 ep3=38.2478 ep4=38.3889
+rssm_quality_candidate_local_ep24_threeproducer_seed0_20261031 | logs=20261031_182618.log.json
+  ep1=38.4330 ep2=38.2077 ep3=38.1494 ep4=38.2482
+rssm_quality_ep24_threeproducer_seed0_20261031 | logs=20261031_024208.log.json
+  ep1=38.3308 ep2=38.2273 ep3=38.1610 ep4=38.1498
+qonly_gru_ep24_threeproducer_seed1_20261103 | logs=20261103_053346.log.json
+  ep1=37.8241 ep2=37.6426 ep3=37.5557 ep4=37.5612
+ped_quality_qonly_ep24_seed0_20261103 | logs=20261103_092406.log.json
+  ep1=37.4837 ep2=37.6674 ep3=37.4540 ep4=37.4709
+qonly_gru_ep24_threeproducer_seed2_20261103 | logs=20261103_053301.log.json
+  ep1=37.3420 ep2=37.2310 ep3=37.2257 ep4=37.2032
+qonly_gru_ep24_threeproducer_seed0_20261103 | logs=20261103_053347.log.json
+  ep1=36.0442 ep2=35.9998 ep3=35.9775 ep4=36.0297
+rssm_quality_additive_ep24_threeproducer_seed1_20261031 | logs=20261031_122253.log.json
+  ep1=35.4219 ep2=35.2761 ep3=35.3108 ep4=35.3113
+rssm_quality_ep24_threeproducer_seed1_20261031 | logs=20261031_024210.log.json
+  ep1=35.2298 ep2=35.2095 ep3=35.2979 ep4=35.2584
+rssm_quality_candidate_local_ep24_threeproducer_seed1_20261031 | logs=20261031_182704.log.json
+  ep1=35.1661 ep2=35.1157 ep3=35.1823 ep4=35.2780
+qonly_ep24_threeproducer_seed1_20261031 | logs=20261030_172339.log.json,20261031_022827.log.json
+  ep1=34.7682 ep2=35.0446 ep3=35.2451 ep4=35.2814
+rssm_quality_additive_ep24_threeproducer_seed2_20261031 | logs=20261031_122255.log.json
+  ep1=35.1091 ep2=35.0449 ep3=35.1945 ep4=35.2181
+rssm_quality_ep24_threeproducer_seed2_20261031 | logs=20261031_024212.log.json
+  ep1=35.1650 ep2=35.0709 ep3=35.1300 ep4=35.0091
+qonly_ep24_threeproducer_seed2_20261031 | logs=20261030_172340.log.json,20261031_022828.log.json
+  ep1=34.9562 ep2=35.0579 ep3=35.1215 ep4=35.1341
+rssm_quality_candidate_local_ep24_threeproducer_seed2_20261031 | logs=20261031_182618.log.json
+  ep1=34.9533 ep2=34.8599 ep3=35.0080 ep4=34.9316
+
+[W02] n4_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N4_no2d_igdr_2x4_24e_seed2 | logs=20260924_032048.log.json
+  ep1=18.6445 ep2=26.3884 ep3=33.4120 ep4=33.7727 ep5=34.0866 ep6=37.7924 ep7=38.2717 ep8=39.5775 ep9=41.7916 ep10=40.6525 ep11=38.5625 ep12=39.4745 ep13=39.9364 ep14=41.9586 ep15=38.8632 ep16=40.3706 ep17=39.4022 ep18=39.1559 ep19=38.8232 ep20=38.8476 ep21=38.6369 ep22=37.6592 ep23=37.8678 ep24=38.0502
+fgfull_N4_no2d_igdr_2x4_24e_seed1 | logs=20260923_053953.log.json
+  ep1=17.9825 ep2=25.1756 ep3=33.3100 ep4=34.4331 ep5=36.2203 ep6=37.3254 ep7=38.5346 ep8=40.6789 ep9=41.0668 ep10=40.7542 ep11=40.6441 ep12=40.8126 ep13=41.5027 ep14=41.8418 ep15=43.1449 ep16=42.2904 ep17=41.4488 ep18=40.0608 ep19=41.0511 ep20=41.3110 ep21=40.4423
+fgfull_N4_no2d_igdr_mci_2x4_24e_seed1 | logs=20261004_085112.log.json
+  ep1=19.4813 ep2=29.2566 ep3=28.8637 ep4=36.1739 ep5=38.5149 ep6=42.1362 ep7=41.4584 ep8=40.2735 ep9=38.7879 ep10=40.0976 ep11=42.8014 ep12=40.1829 ep13=41.8749 ep14=40.9726 ep15=41.7180 ep16=40.8605
+fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed0 | logs=20261007_092422.log.json
+  ep1=19.1177 ep2=28.5070 ep3=37.1369 ep4=35.6039 ep5=38.3040 ep6=40.3277 ep7=42.9447 ep8=41.2114 ep9=39.4725 ep10=41.3039 ep11=35.5527 ep12=42.4026 ep13=39.0580 ep14=40.4769 ep15=41.0212 ep16=33.9343
+fgfull_N4_no2d_igdr_mci_pdrop10_2x4_24e_seed0 | logs=20261006_154831.log.json
+  ep1=22.2066 ep2=29.5775 ep3=33.4704 ep4=34.2468 ep5=36.7944 ep6=36.2616 ep7=39.3575 ep8=34.2276 ep9=38.9240 ep10=39.9377 ep11=38.8947 ep12=42.6611 ep13=39.4738 ep14=39.2680 ep15=40.9191 ep16=37.1772
+fgfull_N4_no2d_igdr_mai_2x4_24e_seed1 | logs=20261001_030801.log.json
+  ep1=17.8248 ep2=28.1430 ep3=33.2641 ep4=37.3566 ep5=36.6115 ep6=42.7727 ep7=38.8261 ep8=36.6029 ep9=39.8639 ep10=37.5215 ep11=38.7469 ep12=38.8234 ep13=38.9173 ep14=38.7317 ep15=40.4265 ep16=40.1620
+fgfull_N4_no2d_igdr_mci_2x4_24e_seed0 | logs=20261003_153406.log.json,20261003_220219.log.json,20261004_042932.log.json
+  ep1=19.7734 ep2=29.3388 ep3=33.4914 ep4=40.4335 ep5=37.0786 ep6=40.6612 ep7=41.6747 ep8=40.4005 ep9=39.7543 ep10=38.6874 ep11=40.1653 ep12=39.7236 ep13=40.9337 ep14=40.2883 ep15=39.8383 ep16=39.7467
+fgfull_N4_no2d_igdr_mci_2x4_24e_seed2 | logs=20261005_020401.log.json
+  ep1=17.3508 ep2=30.0501 ep3=31.9983 ep4=35.1735 ep5=35.2862 ep6=37.8062 ep7=39.6351 ep8=38.7912 ep9=37.7577 ep10=40.3518 ep11=37.6658 ep12=41.2289 ep13=38.8122 ep14=39.1291 ep15=39.3660 ep16=40.1886
+fgfull_N4_no2d_igdr_mai_2x4_24e_seed0 | logs=20260929_130611.log.json,20260930_013447.log.json,20260930_103722.log.json
+  ep1=20.1833 ep2=27.8215 ep3=32.0763 ep4=31.6728 ep5=33.3755 ep6=35.9289 ep7=37.3166 ep8=39.4070 ep9=39.4225 ep10=39.6165 ep11=38.9693 ep12=39.2805 ep13=39.7458 ep14=39.6193 ep15=40.5594 ep16=41.4160
+fgfull_N4_no2d_igdr_mai_2x4_24e_seed2 | logs=20261002_030120.log.json
+  ep1=17.3735 ep2=26.8293 ep3=33.9451 ep4=34.6424 ep5=36.1371 ep6=37.3194 ep7=39.3600 ep8=40.1097 ep9=39.2906 ep10=37.6829 ep11=39.9347 ep12=41.3163 ep13=39.9468 ep14=40.2394 ep15=38.8975 ep16=39.7109
+fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0 | logs=20261012_090333.log.json
+  ep1=17.4098 ep2=30.9781 ep3=37.6897 ep4=38.5394 ep5=38.2473 ep6=39.9821 ep7=39.8167 ep8=38.3156 ep9=40.1707 ep10=39.8182 ep11=38.3994 ep12=39.6931 ep13=40.5805 ep14=39.6076 ep15=38.6314 ep16=40.6389 ep17=37.8020
+fgfull_N4_no2d_igdr_2x4_24e_seed0 | logs=20260921_110508.log.json
+  ep1=15.2640 ep2=26.3716 ep3=31.6591 ep4=32.8506 ep5=34.0827 ep6=34.0243 ep7=37.5701 ep8=39.5965 ep9=38.5362 ep10=38.0619 ep11=38.9632 ep12=39.2953 ep13=37.9178 ep14=40.3853 ep15=38.8111 ep16=39.9949 ep17=38.2148 ep18=39.0322 ep19=39.5607 ep20=38.3599 ep21=38.7773 ep22=38.7110 ep23=38.4766
+fgfull_N4_no2d_igdr_2x4_24e_semA2R_seed0 | logs=20261011_155323.log.json,20261013_031501.log.json
+  ep1=28.0647 ep2=30.8271 ep3=37.8929 ep4=32.0730 ep5=38.4943 ep6=36.3491 ep7=37.8556 ep8=36.5401 ep9=33.0979 ep10=36.9664 ep11=39.4519 ep12=38.3426 ep13=37.2466 ep14=38.8329 ep15=38.0346 ep16=39.4322
+fgfull_N4_no2d_igdr_2x4_24e_semA_seed0 | logs=20261010_145003.log.json
+  ep1=26.8637 ep2=31.1133 ep3=38.2203 ep4=34.6415 ep5=37.6758 ep6=35.7608
+fgfull_N4_no2d_igdr_2x4_24e_semA2S_seed0 | logs=20261011_090445.log.json
+  ep1=28.5104 ep2=31.6030 ep3=36.6408 ep4=33.0086 ep5=37.3276 ep6=34.9702
+fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0 | logs=20261013_164323.log.json
+  ep1=16.7038 ep2=31.1923 ep3=36.4467 ep4=37.1528
+
+[W03] legacy_variant | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+pedrot4_N4_2x4_24e_seed0 | logs=20260906_085245.log.json
+  ep1=17.2592 ep2=25.1291 ep3=29.2249 ep4=26.5502 ep5=32.7520 ep6=30.4894 ep7=34.1711 ep8=35.6770 ep9=37.3629 ep10=37.9356 ep11=36.3353 ep12=37.8408 ep13=38.4712 ep14=39.5168 ep15=35.9608 ep16=36.9385 ep17=38.7581 ep18=37.5075 ep19=36.5129 ep20=38.4747 ep21=37.7740 ep22=38.0088 ep23=37.1258 ep24=36.5864
+truck_tower_N4_2x4_24e_seed0 | logs=20260903_144948.log.json,20260904_022733.log.json
+  ep1=18.6760 ep2=25.0388 ep3=32.0273 ep4=32.8675 ep5=31.7852 ep6=32.5456 ep7=36.8778 ep8=35.9807 ep9=37.1669 ep10=35.8928 ep11=35.5659 ep12=37.3492 ep13=38.6843 ep14=36.6663 ep15=37.5326 ep16=38.7358 ep17=36.9391 ep18=38.3625 ep19=37.6482 ep20=37.9459 ep21=36.8798 ep22=37.1958 ep23=36.7759 ep24=36.8117
+fgfull_N4_no2d_igdr_dcrssm2_2x4_24e_seed0 | logs=20261009_105411.log.json
+  ep1=20.8122 ep2=32.1085 ep3=33.1299 ep4=36.0300 ep5=37.7330 ep6=38.7597 ep7=39.2515 ep8=41.1838 ep9=39.7899 ep10=40.1131 ep11=39.7385 ep12=39.9640 ep13=36.8218 ep14=37.9661 ep15=38.6238 ep16=39.2968
+fgfull_N4_no2d_igdr_dcrssm1_2x4_24e_seed0 | logs=20261008_062828.log.json
+  ep1=21.7644 ep2=28.6388 ep3=34.2326 ep4=34.7316 ep5=36.4558 ep6=37.2675 ep7=37.5318 ep8=38.3804 ep9=39.4509 ep10=40.5929 ep11=39.3051 ep12=40.0307 ep13=37.9003 ep14=40.2384 ep15=38.7621 ep16=39.1530
+shared_stem_N4_2x4_24e_seed0 | logs=20260915_140142.log.json,20260915_160728.log.json
+  ep1=17.4597 ep2=23.2664 ep3=30.2344 ep4=30.2578 ep5=32.6892 ep6=32.9888 ep7=36.7640 ep8=35.8421 ep9=37.9586 ep10=38.8129 ep11=37.0718 ep12=39.1498 ep13=37.9782 ep14=40.3045 ep15=39.0903 ep16=39.8460
+crossmodal_fusion_N4_2x4_24e_seed0 | logs=20260914_151155.log.json
+  ep1=16.2131 ep2=28.4627 ep3=28.4421 ep4=31.0702 ep5=33.1058 ep6=35.5144 ep7=38.6989 ep8=35.4494 ep9=37.3662 ep10=38.9072 ep11=38.3325 ep12=38.0084 ep13=37.5784 ep14=38.9041 ep15=36.1203 ep16=39.2835
+
+[W04] lowdim | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+lowdim_z_innovation_rawnorm_oc_3x2x2_24e_seed0 | logs=20260928_134741.log.json,20260929_020258.log.json
+  ep1=13.6636 ep2=23.9531 ep3=29.1884 ep4=27.2512 ep5=32.5530 ep6=34.2513 ep7=35.9549 ep8=34.3144 ep9=35.8796 ep10=34.8275 ep11=35.2140 ep12=34.9091
+lowdim_z_future_consistent_3x2x2_24e_seed0 | logs=20260926_024302.log.json,20260926_043407.log.json
+  ep1=18.4489 ep2=25.8924 ep3=28.5652 ep4=31.0692 ep5=31.8591 ep6=34.4123 ep7=33.0164 ep8=32.4843 ep9=35.6352 ep10=31.5717 ep11=34.2158 ep12=33.0363
+lowdim_z_recon_ht_3x2x2_24e_seed0 | logs=20260926_162733.log.json
+  ep1=20.8614 ep2=23.0985 ep3=26.9202 ep4=31.0377 ep5=33.3567 ep6=32.5362 ep7=33.9661 ep8=32.7777 ep9=33.2311 ep10=31.4826 ep11=33.8167 ep12=33.6799 ep13=34.7784
+lowdim_z_innovation_rawnorm_3x2x2_24e_seed0 | logs=20260928_023749.log.json
+  ep1=20.1118 ep2=28.1775 ep3=28.0411 ep4=27.7140 ep5=33.8487 ep6=32.8980
+lowdim_z_innovation_routeB_3x2x2_24e_seed0 | logs=20260927_125916.log.json
+  ep1=20.8115 ep2=22.5532 ep3=28.1833 ep4=25.0003 ep5=34.8551 ep6=31.4895
+
+[W05] n3_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026 | logs=20261026_180446.log.json
+  ep1=23.9185 ep2=33.0520 ep3=33.2339 ep4=34.8667 ep5=38.1482 ep6=40.3073 ep7=38.4180 ep8=36.5037 ep9=39.6474 ep10=36.4339 ep11=36.9730 ep12=38.4810 ep13=35.5606 ep14=38.9834 ep15=37.7168 ep16=38.2932 ep17=37.0103 ep18=38.5674 ep19=37.6579 ep20=37.3656 ep21=37.2079 ep22=37.2708 ep23=36.2282 ep24=36.8974
+fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0 | logs=20261021_074827.log.json
+  ep1=18.4711 ep2=31.3314 ep3=29.2042 ep4=32.7301 ep5=34.0339 ep6=34.6981 ep7=34.8072 ep8=33.6044 ep9=36.3870 ep10=35.1917 ep11=36.7745 ep12=34.2556 ep13=37.8082 ep14=37.5710 ep15=34.8176 ep16=35.6018 ep17=37.2472 ep18=36.5899 ep19=35.0220 ep20=35.7097 ep21=35.4295 ep22=35.8336 ep23=34.7546 ep24=34.9751
+fgfull_N3_no2d_igdr_bptt0_iou3darm_seed0_20261025 | logs=20261025_162231.log.json
+  ep1=20.6536 ep2=33.2119 ep3=35.9992 ep4=36.2747 ep5=41.1836 ep6=39.3333 ep7=39.4674 ep8=40.5030 ep9=39.5270 ep10=39.7598 ep11=38.7536 ep12=37.6552 ep13=40.1646 ep14=40.1823 ep15=38.6956 ep16=39.5250 ep17=38.2885 ep18=39.3819 ep19=37.5167 ep20=37.3323
+fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026 | logs=20261026_060604.log.json
+  ep1=22.0186 ep2=27.9675 ep3=34.1695 ep4=36.1236 ep5=37.3523 ep6=37.2073 ep7=37.5494 ep8=37.1841 ep9=39.1840 ep10=37.9313 ep11=36.8008 ep12=37.6159 ep13=38.0618 ep14=40.4048 ep15=38.0617 ep16=36.4078 ep17=37.9450 ep18=38.5032 ep19=36.9008 ep20=37.0346
+
+[W06] prior_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+prior_readout_12e_screen_seed0_20261027 | logs=20261027_200415.log.json
+  ep1=21.4951 ep2=30.9222 ep3=34.0957 ep4=41.6435 ep5=35.6787 ep6=39.1436 ep7=36.4834 ep8=40.6915 ep9=40.3418 ep10=37.0784 ep11=36.2785 ep12=37.9789
+balanced_predictive_prior_readout_12e_screen_seed0_20261029 | logs=20261029_224855.log.json
+  ep1=31.8414 ep2=33.1717 ep3=33.1686 ep4=40.6411 ep5=38.0814 ep6=37.6950 ep7=36.3015 ep8=39.2236 ep9=39.3450 ep10=37.5884 ep11=37.3460 ep12=37.6686
+balanced_prior_readout_12e_screen_seed0_20261028 | logs=20261028_204701.log.json
+  ep1=24.0071 ep2=31.1509 ep3=35.3040 ep4=35.5604 ep5=37.3209 ep6=38.5405 ep7=36.1579 ep8=38.9273 ep9=39.2413 ep10=36.7570 ep11=37.4554 ep12=38.2876
+wm1_strict_prior_readout_12e_seed0_20261101 | logs=20261101_050642.log.json
+  ep1=22.6577 ep2=28.4692 ep3=34.8919 ep4=35.1472 ep5=37.1194 ep6=35.8886 ep7=33.4531 ep8=37.1005 ep9=37.2917 ep10=34.8235 ep11=35.0554 ep12=35.8494
+
+[W07] run10_4card | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False
+rssm_N4_2x4_24e_pretrained_v2_head | logs=20260813_160207.log.json,20260813_162204.log.json,20260813_162623.log.json,20260813_163930.log.json,20260814_025134.log.json
+  ep1=17.1111 ep2=23.2934 ep3=26.5173 ep4=33.1678 ep5=34.6344 ep6=35.4413 ep7=36.9199 ep8=35.3806 ep9=37.9725 ep10=36.4711 ep11=40.5950 ep12=39.2621 ep13=39.0249 ep14=39.6457 ep15=38.9738 ep16=38.3999 ep17=35.6396 ep18=39.0282 ep19=38.7713 ep20=38.5019 ep21=38.7775 ep22=38.1383 ep23=38.3380 ep24=38.7611
+rssm_N4_2x4_24e_pretrained_v2_head_truck | logs=20260815_065844.log.json
+  ep1=16.2260 ep2=22.6835 ep3=23.7448 ep4=32.0333 ep5=32.3621 ep6=33.2737 ep7=35.7663 ep8=33.6492 ep9=37.0234 ep10=34.9077 ep11=38.4489 ep12=36.2902 ep13=37.7105 ep14=37.3538 ep15=36.5050 ep16=37.5010 ep17=36.1141 ep18=37.9678 ep19=36.7408 ep20=37.2814 ep21=35.4323 ep22=35.8809 ep23=36.5300 ep24=37.2004
+rssm_N4_2x4_24e_pretrained_v2_head_truck_car2 | logs=20260816_064323.log.json
+  ep1=15.1981 ep2=19.4324 ep3=22.8075 ep4=31.3122 ep5=31.8419 ep6=31.1165 ep7=34.9917 ep8=34.1888 ep9=35.6435 ep10=33.7668 ep11=36.8708 ep12=37.7864 ep13=37.0428 ep14=38.1107 ep15=36.7766 ep16=35.5241 ep17=34.5999 ep18=35.6475 ep19=36.3544 ep20=35.9240 ep21=36.0039 ep22=35.1533 ep23=35.5712 ep24=35.7291
+rssm_N4_2x4_24e_pretrained_v2_head_dynmask | logs=20260817_051214.log.json,20260818_120720.log.json
+  ep1=15.3099 ep2=18.4550 ep3=26.0173 ep4=29.4496 ep5=29.8850 ep6=32.5791 ep7=35.3002 ep8=36.2068 ep9=31.7161 ep10=35.8750 ep11=35.1079 ep12=35.6975 ep13=35.4164 ep14=33.9753 ep15=34.8090 ep16=34.3971 ep17=35.5123 ep18=35.8044 ep19=34.6480 ep20=35.9029 ep21=34.7680 ep22=34.6812 ep23=35.3397 ep24=35.1048
+
+[W08] cyccls | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+cyccls_branch_N4_2x4_24e_seed0 | logs=20260917_032423.log.json
+  ep1=17.7151 ep2=16.5235 ep3=30.1232 ep4=35.0111 ep5=33.3158 ep6=33.6232 ep7=36.7952 ep8=36.5728 ep9=35.4605 ep10=39.1187 ep11=36.7977 ep12=40.6350 ep13=40.0054 ep14=39.4751 ep15=37.6957 ep16=40.0238 ep17=39.2672 ep18=40.2444 ep19=36.5751 ep20=39.6285 ep21=35.4786 ep22=39.2210 ep23=38.3525 ep24=38.3821
+cyccls_branch_N4_2x4_24e_multiseed/seed_1 | logs=20260918_051529.log.json
+  ep1=17.2646 ep2=23.9076 ep3=29.2343 ep4=31.2794 ep5=33.7724 ep6=37.2067 ep7=36.1572 ep8=35.6800 ep9=36.9024 ep10=35.4859 ep11=34.8746 ep12=39.6983 ep13=38.0418 ep14=36.5329 ep15=39.7104 ep16=37.0629 ep17=38.8526 ep18=37.4494 ep19=37.6383 ep20=39.3765 ep21=38.4817 ep22=38.0649
+cyccls_branch_N4_2x4_24e_multiseed/seed_2 | logs=20260919_023629.log.json
+  ep1=17.4380 ep2=24.0234 ep3=32.7272 ep4=34.6425 ep5=38.3253 ep6=33.0546 ep7=36.6175 ep8=37.4078 ep9=37.1252 ep10=38.5366 ep11=37.1513 ep12=38.0455 ep13=37.2743 ep14=40.1627 ep15=37.5784 ep16=38.2499 ep17=38.3501
+
+[W09] legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+posterior_only_learnable_std_N4_2x4_24e_seed0 | logs=20260828_032831.log.json
+  ep1=16.1780 ep2=26.7111 ep3=23.8984 ep4=27.1085 ep5=29.7986 ep6=34.9217 ep7=32.8942 ep8=36.3889 ep9=36.9184 ep10=39.6564 ep11=35.7326 ep12=35.8906 ep13=34.1280 ep14=38.1596 ep15=38.4768 ep16=38.5491 ep17=36.4314 ep18=37.5298 ep19=37.5745 ep20=37.9873 ep21=39.0428 ep22=37.9125 ep23=37.7034 ep24=37.0164
+deterministic_latent_N4_2x4_24e_seed0 | logs=20260825_045915.log.json
+  ep1=16.0119 ep2=22.6346 ep3=29.9400 ep4=33.6664 ep5=32.0928 ep6=34.4483 ep7=37.2020 ep8=37.6450 ep9=36.5710 ep10=37.7363 ep11=36.0891 ep12=36.5496 ep13=38.4411 ep14=35.4515 ep15=36.9424 ep16=38.0183 ep17=35.8816 ep18=36.6017 ep19=36.3157 ep20=37.3297 ep21=38.1950 ep22=37.4452 ep23=36.6420 ep24=37.0749
+rssm_N4_fixednoise_posterior_seed0 | logs=20260827_052300.log.json
+  ep1=19.4041 ep2=25.1668 ep3=28.2528 ep4=31.8684 ep5=31.4987 ep6=34.1488 ep7=35.3952 ep8=36.2861 ep9=32.6978 ep10=36.1395 ep11=33.6568 ep12=34.3371 ep13=35.8474 ep14=36.2377 ep15=36.8997 ep16=38.4151 ep17=36.4725 ep18=37.6786 ep19=38.3482 ep20=36.3328 ep21=36.9975 ep22=37.3021 ep23=37.1123 ep24=36.9415
+
+[W10] other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N4_2x4_24e_seed0 | logs=20260920_022918.log.json,20260920_040656.log.json,20260920_070941.log.json
+  ep1=17.3328 ep2=27.7700 ep3=34.6437 ep4=33.6857 ep5=36.3573 ep6=39.0175 ep7=40.0352 ep8=36.2874 ep9=39.1899 ep10=40.2716 ep11=37.5788 ep12=40.0596 ep13=39.5979 ep14=39.7155 ep15=40.0280 ep16=40.6924 ep17=38.1389 ep18=39.4793 ep19=38.5998 ep20=38.3955 ep21=38.1021 ep22=38.7392 ep23=38.4706 ep24=38.5365
+no_temporal_N4_2x4_24e_seed0 | logs=20260824_160710.log.json
+  ep1=15.1347 ep2=24.6563 ep3=29.2675 ep4=29.1228 ep5=30.4197 ep6=33.6661 ep7=32.0290 ep8=30.0681 ep9=33.6811 ep10=33.6988 ep11=34.1612 ep12=33.5923 ep13=34.9294 ep14=35.2701 ep15=34.3506 ep16=35.1058 ep17=34.8725 ep18=34.8152 ep19=34.5336 ep20=35.5903 ep21=35.4497 ep22=34.5837 ep23=34.8232 ep24=34.3664
+ocgr_v1_dense_seed0 | logs=20261017_162203.log.json
+  ep1=14.7021 ep2=27.0734 ep3=33.1066 ep4=34.2852 ep5=33.9827 ep6=35.8462 ep7=35.8553 ep8=35.2390 ep9=38.3829 ep10=37.4717 ep11=37.4221 ep12=36.7808 ep13=38.7412 ep14=38.8429 ep15=38.6215
+
+[W11] ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 12e | lr=0.001 | CosineAnnealing | warm_start | det=True
+ped_centerhead_stage1_3x2x2_12e_seed0 | logs=20260908_051412.log.json
+  ep1=38.1992 ep2=38.7220 ep3=38.8406 ep4=39.3029 ep5=38.8929 ep6=39.6333 ep7=39.8520 ep8=38.6942 ep9=39.3745 ep10=39.5076 ep11=39.3080 ep12=39.3475
+ped_centerhead_stage1_3x2x2_12e_seed2 | logs=20260913_134924.log.json
+  ep1=39.6863 ep2=39.1426 ep3=38.9341 ep4=38.7035 ep5=39.1484 ep6=39.2510 ep7=39.1380 ep8=39.2186 ep9=39.6536 ep10=39.1873 ep11=39.4141 ep12=39.5320
+ped_centerhead_stage1_3x2x2_12e_seed1 | logs=20260913_072011.log.json
+  ep1=36.6248 ep2=36.6537 ep3=37.8448 ep4=36.4184 ep5=36.6830 ep6=38.1387 ep7=37.7779 ep8=38.1346 ep9=37.9672
+
+[W12] ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 3e | lr=0.0002 | CosineAnnealing | warm_start | det=True
+ped_centerhead_stage2_delta_ioufix_3x2x2_3e_seed0 | logs=20260910_165344.log.json
+  ep1=39.8566 ep2=39.8504 ep3=39.8467
+ped_centerhead_stage2_delta_3x2x2_3e_seed0 | logs=20260910_104124.log.json,20260910_104755.log.json,20260910_105009.log.json,20260910_105303.log.json,20260910_125040.log.json,20260910_130009.log.json
+  ep1=39.8467 ep2=39.8468 ep3=39.8468
+ped_highres_centerhead_3x2x2_3e_seed0_raw | logs=20260911_045318.log.json
+  ep1=32.7199 ep2=32.7200 ep3=32.7197
+
+[W13] prediction_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+drop_pred_12e_screen_seed0_20261025 | logs=20261025_152704.log.json
+  ep1=19.0861 ep2=32.8585 ep3=33.8886 ep4=35.1236 ep5=37.9735 ep6=36.7512 ep7=33.9538 ep8=40.2014 ep9=39.6771 ep10=37.5957 ep11=37.9507 ep12=38.3844
+missing_obs_12e_screen_seed0_20261026 | logs=20261026_174430.log.json
+  ep1=21.3029 ep2=30.8532 ep3=31.5811 ep4=34.0319 ep5=36.8689 ep6=37.1089 ep7=34.8000 ep8=38.7559 ep9=39.2533 ep10=37.6328 ep11=37.8159 ep12=38.0753
+wm2_compact_action_12e_seed0_20261102 | logs=20261102_102429.log.json
+  ep1=24.7918 ep2=28.8011 ep3=29.6727 ep4=34.2020 ep5=32.6534 ep6=33.7880 ep7=35.8646 ep8=35.2842 ep9=34.8890 ep10=35.5196
+
+[W14] dense_head | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N4/BPTT1 | 4e | lr=0.00015 | CosineAnnealing | warm_start | det=True
+dense_head_e95971c_c0_4e_20261021 | logs=20261021_110234.log.json
+  ep1=37.6199 ep2=37.4141 ep3=37.7798 ep4=37.9860
+dense_head_e95971c_g_legacy_4e_20261021 | logs=20261021_181826.log.json
+  ep1=35.4335 ep2=35.6537 ep3=35.7817 ep4=36.0140
+
+[W15] gp_msf | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+gpmsf_formal24e_dense_bptt1_seed1 | logs=20261020_025839.log.json
+  ep1=20.2713 ep2=25.4086 ep3=28.0171 ep4=35.9859 ep5=35.8922 ep6=37.4622 ep7=39.8823 ep8=39.7695 ep9=40.9213 ep10=40.0214 ep11=39.1130 ep12=42.0154 ep13=38.9662 ep14=39.3263 ep15=41.0035 ep16=40.3618 ep17=42.6811 ep18=39.8805 ep19=40.3116 ep20=39.8801 ep21=39.9997 ep22=39.6242 ep23=39.3931
+gpmsf_formal24e_armA_dense_bptt1_seed0 | logs=20261016_045000.log.json
+  ep1=18.3099 ep2=29.4137 ep3=35.6450 ep4=33.6099 ep5=38.6648 ep6=38.0709 ep7=40.1838 ep8=39.9953 ep9=38.8385 ep10=39.9724 ep11=39.6300 ep12=40.6399 ep13=41.3004 ep14=41.9940 ep15=40.1168 ep16=42.1124 ep17=40.6568 ep18=41.4719 ep19=39.9375 ep20=39.9263 ep21=41.4806
+
+[W16] ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 6e | lr=0.0001 | CosineAnnealing | warm_start | det=True
+ped_highres_centerhead_gradfix_3x2x2_6e_seed0 | logs=20260912_170125.log.json
+  ep1=39.0945 ep2=39.2346 ep3=38.6451 ep4=39.2023 ep5=39.7580 ep6=39.7887
+ped_highres_centerhead_identity_3x2x2_6e_lr1e-4_seed0 | logs=20260912_060538.log.json
+  ep1=38.9738 ep2=39.1034 ep3=39.0501 ep4=38.9505 ep5=39.4565 ep6=39.3080
+
+[W17] balanced_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+balanced_pred_12e_screen_seed0 | logs=20261017_031439.log.json,20261017_040914.log.json
+  ep1=17.4558 ep2=32.3120 ep3=34.5988 ep4=39.7145 ep5=38.2840 ep6=41.0735 ep7=40.4309 ep8=42.9290 ep9=42.0366 ep10=42.2548 ep11=41.1324 ep12=42.0326
+
+[W18] balanced_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | resume | det=True
+balanced_pred_v2_12e_screen_seed0 | logs=20261018_121710.log.json,20261019_110251.log.json
+  ep1=23.1141 ep2=31.4440 ep3=33.4558 ep4=35.6146 ep5=36.3674 ep6=38.7161 ep7=37.2848 ep8=38.8737 ep9=40.1773 ep10=39.5532 ep11=38.2392 ep12=39.7817
+
+[W19] dense_head | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N4/BPTT1 | 4e | lr=0.00015 | CosineAnnealing | resume | det=True
+dense_head_gpu4_screen_c0_4e_resume_ep1_20261021 | logs=20261021_015423.log.json
+  ep2=37.7039 ep3=37.6492 ep4=37.5923
+
+[W20] gp_msf | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | resume | det=True
+gpmsf_formal24e_dense_bptt0_seed0 | logs=20261015_035225.log.json,20261015_092521.log.json,20261015_094001.log.json
+  ep1=16.4442 ep2=26.9294 ep3=33.2489 ep4=36.5781 ep5=33.9500 ep6=35.3563 ep7=36.1336 ep8=39.8744 ep9=40.7181 ep10=40.5409 ep11=38.9518 ep12=38.5611 ep13=39.9571 ep14=41.3531 ep15=41.8270 ep16=41.3524 ep17=39.0034 ep18=40.1437 ep19=39.5252 ep20=41.2352 ep21=39.5462 ep22=40.8301 ep23=39.6415 ep24=39.7940
+
+[W21] iou3d | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+iou3d_caronly_seed0_20261029 | logs=20261029_150334.log.json
+  ep1=18.7092 ep2=32.4723 ep3=35.8155 ep4=36.7120 ep5=36.3699 ep6=39.0578 ep7=36.9277 ep8=38.0950 ep9=40.4393 ep10=39.4225 ep11=38.5002 ep12=39.2582 ep13=39.9230 ep14=40.6368 ep15=37.2021 ep16=39.6274 ep17=41.1908 ep18=39.7594 ep19=38.4952 ep20=38.6724
+
+[W22] legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N4_temporal_baseline_seed0 | logs=20260921_142832.log.json,20260922_103842.log.json,20260922_104011.log.json,20260922_125908.log.json
+  ep1=19.0818 ep2=29.6508 ep3=31.2864 ep4=33.0853 ep5=36.2878 ep6=36.7055 ep7=39.3151 ep8=36.9111 ep9=39.3560 ep10=37.4707 ep11=39.5431 ep12=36.9050 ep13=38.9965 ep14=37.1857 ep15=37.5607 ep16=37.2146 ep17=37.5530 ep18=37.6587 ep19=36.7451 ep20=37.0091
+
+[W23] legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+ped_refine_N4_2x4_24e_seed0 | logs=20260905_050020.log.json
+  ep1=16.2636 ep2=23.0612 ep3=28.1392 ep4=29.9762 ep5=31.4505 ep6=33.3483 ep7=35.2986 ep8=36.8254 ep9=34.5921 ep10=35.4567 ep11=34.4509 ep12=38.0988 ep13=33.4677 ep14=36.6285 ep15=34.9388 ep16=34.8443 ep17=35.4727 ep18=35.6486 ep19=35.1710 ep20=36.6803 ep21=35.2302 ep22=36.9057 ep23=35.9253 ep24=36.0911
+
+[W24] legacy_rssm | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 30e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False
+rssm_N4_2x4_30e_pretrained | logs=20260812_141355.log.json
+  ep1=17.0670 ep2=20.8233 ep3=26.0677 ep4=28.2514 ep5=27.1461 ep6=32.1861 ep7=31.4585 ep8=34.0498 ep9=35.3792 ep10=33.5269 ep11=34.9949 ep12=34.9433 ep13=35.8388 ep14=36.3899 ep15=36.2697 ep16=36.0852 ep17=35.4354 ep18=35.5579 ep19=37.9420 ep20=36.9390 ep21=35.8584 ep22=37.3553 ep23=37.0848 ep24=34.9764 ep25=36.2185 ep26=35.6827 ep27=36.1604 ep28=36.1839 ep29=36.2291 ep30=35.6321
+
+[W25] legacy_rssm | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 30e | lr=0.0002 | CosineAnnealing | scratch | det=False
+rssm_N4_2x4_30e_lr2e4 | logs=20260812_013046.log.json
+  ep1=5.0308 ep2=12.2053 ep3=14.4329 ep4=18.5879 ep5=23.6179 ep6=26.8642 ep7=28.5554 ep8=28.8649 ep9=27.5870 ep10=28.8201 ep11=27.0096 ep12=30.0844 ep13=28.2174 ep14=27.3748
+
+[W26] matched24 | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+regression_pre_rssm_matched24e_gpu4_seed0_20261103 | logs=20261103_172633.log.json
+  ep1=23.9749 ep2=31.7327 ep3=34.2358 ep4=33.3927 ep5=34.6634 ep6=33.0193 ep7=34.5112 ep8=35.8497 ep9=35.0507 ep10=36.7113 ep11=37.2538 ep12=35.8429 ep13=34.2979
+
+[W27] matched24 | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+q_integration_matched24e_n3_bptt0_seed0_20261029_r2 | logs=20261029_012924.log.json
+  ep1=23.2563 ep2=31.2444 ep3=34.5359 ep4=36.4237 ep5=40.5056 ep6=38.5848 ep7=39.0492 ep8=39.7415 ep9=39.0235 ep10=37.3678 ep11=37.5911 ep12=36.4585 ep13=39.6403 ep14=38.7528 ep15=38.0545 ep16=37.8433 ep17=38.3537 ep18=39.2429 ep19=38.7131 ep20=37.5168
+
+[W28] mci | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | resume | det=False
+mci_pred_24e_seed0 | logs=20261019_052122.log.json,20261019_052422.log.json,20261019_054701.log.json,20261019_055002.log.json,20261019_110308.log.json
+  ep1=17.0833 ep2=26.0385 ep3=33.4577 ep4=34.8341 ep5=38.6216 ep6=39.8212 ep7=42.0672 ep8=36.3131 ep9=40.2399 ep10=39.9466 ep11=41.6309 ep12=40.4184 ep13=38.9452 ep14=39.2767 ep15=42.0882 ep16=41.6185 ep17=40.9279 ep18=40.2600 ep19=39.0663 ep20=40.3927 ep21=39.4821 ep22=39.4549 ep23=38.9469 ep24=39.0195
+
+[W29] n3_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_no2d_igdr_bptt1_2x4_24e_seed0 | logs=20261022_024217.log.json
+  ep1=21.5326 ep2=35.0536 ep3=36.8204 ep4=36.1861 ep5=38.3645 ep6=41.5240 ep7=39.9220 ep8=37.1661 ep9=38.8285 ep10=38.2518 ep11=36.8665 ep12=39.2354 ep13=37.5775 ep14=38.6180 ep15=37.6847 ep16=37.7704 ep17=36.8576 ep18=38.4510 ep19=38.5604 ep20=37.5849 ep21=38.1288 ep22=38.2814 ep23=36.6779 ep24=37.3769
+
+[W30] n4_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | resume | det=True
+fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed1 | logs=20261016_090847.log.json,20261017_060900.log.json
+  ep1=21.1456 ep2=29.4260 ep3=33.9444 ep4=36.1760 ep5=39.1259 ep6=38.1008 ep7=35.1107 ep8=36.8003 ep9=36.7660 ep10=39.0258 ep11=38.4993 ep12=38.4840 ep13=39.9134 ep14=38.7129 ep15=41.3069 ep16=37.9275 ep17=39.5396 ep18=37.5568
+
+[W31] other | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | resume | det=True
+posterior_delta_readout_12e_screen_seed0_20261031 | logs=20261031_045852.log.json,20261101_022330.log.json
+  ep1=22.0714 ep2=29.9808 ep3=32.7934 ep4=37.6479 ep5=37.7460 ep6=36.0818 ep7=34.6619 ep8=39.6587
+
+[W32] other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | resume | det=True
+motion_doppler_action_6e_gate_20261030 | logs=20261030_035215.log.json,20261030_083641.log.json
+  ep1=23.6404 ep2=29.9486 ep3=32.0038 ep4=35.9819 ep5=39.3100 ep6=38.7698 ep7=37.3243 ep8=36.3933 ep9=40.7693 ep10=37.0167 ep11=38.2289 ep12=36.6905 ep13=37.9420 ep14=38.3973 ep15=35.5091 ep16=37.2262 ep17=37.0170 ep18=37.1474
+
+[W33] other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+fgfull_N3_h128_2x4_24e_seed0 | logs=20260920_143256.log.json
+  ep1=20.7267 ep2=29.0253 ep3=32.5823 ep4=36.1927 ep5=37.3454 ep6=37.2711 ep7=40.2259 ep8=36.8776 ep9=40.2850 ep10=39.3330 ep11=39.3696 ep12=38.1831 ep13=37.6045 ep14=39.3812 ep15=39.7323 ep16=39.3619 ep17=39.0335 ep18=39.0445 ep19=39.3699 ep20=36.3817 ep21=37.4185
+
+[W34] ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 3e | lr=0.0001 | CosineAnnealing | warm_start | det=True
+ped_highres_centerhead_gradfix_3x2x2_3e_seed0 | logs=20260912_142326.log.json
+  ep1=39.0945 ep2=39.2785 ep3=39.6302
+
+[W35] ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 6e | lr=0.0002 | CosineAnnealing | warm_start | det=True
+ped_centerhead_stage2_dim_3x2x2_6e_seed0 | logs=20260910_020207.log.json,20260910_030036.log.json
+  ep2=39.6909 ep3=39.7432 ep4=39.7408 ep5=39.7409 ep6=39.7789
+
+[W36] wm_a8 | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
+a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
+  ep1=18.9834 ep2=28.0329 ep3=34.5775 ep4=33.2690 ep5=36.2468 ep6=35.8485 ep7=36.2485 ep8=37.2275 ep9=41.4264 ep10=39.9397 ep11=37.8327 ep12=37.7832 ep13=38.2541 ep14=40.0420 ep15=37.9331 ep16=38.7518 ep17=39.6031 ep18=39.8499 ep19=38.9597 ep20=38.4014 ep21=38.3976 ep22=39.1651 ep23=38.2364 ep24=38.9558
+
+```
+</details>
+
+### 247.8 判读限制
+
+- 本节是历史训练日志的统一口径索引，不是跨所有年代的单一 leaderboard。不同 protocol 组之间不能直接比较 AP，更不能把跨代代码差当成模块增益。
+- 当前仓库要求 eval 实现哈希为 `af4079a3…`，历史 official-parity 快照为 `0c0efa14…`；§241/§242 的探针只覆盖现存 checkpoint，且多数历史权重已按清理规范删除。因此本表保留训练日志数值，不声称已完成全历史统一重评。
+- `Overall_3D_moderate=(Car_strict+Truck_strict+Pedestrian_loose+Cyclist_loose)/4`。逐类别拆解不在本节重复抄录，保留在各 run 原始 log.json；近期三卡主组的类别归因见 §241/§242。
+- source commit、配置 SHA、receipt 与完整曲线均以 run 目录原始文件为准；本节的 family 与设备归属是检索分类，不替代各实验章节的机制诊断。
+
+### 247.9 复算入口
+
+- 全历史扫描脚本留档：`docs/evidence/history_protocol_inventory_20261125.py`。运行`python3 docs/evidence/history_protocol_inventory_20261125.py` 会重新扫描 `/data/lurui/work_dirs`，在 `/tmp/r4det_history_inventory.json` 与 `/tmp/r4det_history_inventory.md` 输出机器可读清单和草稿。
+- 近期三卡主组可另行交叉复算：`python3 tools/rank_arms_peak3.py --family 3card`、`--family 3card-ext`、`--family matched24`。活跃 run 后续产生 val 后，本节快照需重新生成。
