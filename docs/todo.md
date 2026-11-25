@@ -2159,15 +2159,15 @@
   零删除钩子 + 接线回归（源码锚点契约防漂移）。
 - [x] G1 config：`TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_eid.py`
   （workspace+快照双份，merge PASS；启动必须从快照根目录 cwd）。
-- [ ] G0 kill-test（GPU ~2h，等空卡）：`tools/probe_eid_g0_linear.py`，判据 ≥2/3 通道
+- [x] G0 kill-test（2026-11-20 执行完毕，六次队列迭代修复后 run5 成功）：**B_ALIVE**（≥2/3 通道AUC≥0.70），放行 G1（§227.3）。⚠️ 记录缺口：文档记载的证据 `docs/evidence/eid_g0_linear_ep16.json` 现已不在盘上，G0 的 AUC 原始值仅存于 §227.3 文字记载。
   AUC≥0.70 → B 组件保留；≤0.55 → 移除 aux 头只跑场+读出。
-- [ ] 200-iter 冒烟（GPU）：aux loss 的 history 帧 grad 上下文、显存、s/iter、
+- [x] 200-iter 冒烟（2026-11-20 通过后发射 G1）：修复 tgt/logp 维度与 PYTHONPATH 后通过，零 Traceback、loss 单调降、显存 20.9GB（§227.3）。
   loss_eid_ident 是否下降。
-- [ ] G1 18e 三卡主臂（GPU ~2.9 天，writeback 基座 44.7836 单变量）：预注册门
+- [x] G1 18e 三卡主臂（2026-11-20 发射，GPU4 实跑单卡，work_dir `eid_gpu1_seed0_20261120`，16e 早停完结）：**判负（§230.1）**——窗口 ep12-16 43.7118 vs writeback 基座 44.7836 = **−1.07**；新口径三值：Peak-3 44.3957 (ep11,14,16) / Best 44.6675@ep11 / 窗口 43.7118/43.8993。归因补充（§234.3）：身份信号本身对车辆类不具判别力，不只是「身份→类分通路有害」。
   ep8 ≤−1.0 止损、ep12-16 ≥+0.30 强正 / <0 关线、Ped/Cyc 配对保护 −0.50、
   机制门 M1-M4（FP 压制 ≥15%、>40m recall、ECE、aux acc）。
-- [ ] G2 消融阶梯（仅 G1≥0 时）：场on/cov off、纯场诊断、λ∈{0.6,1.0}、时间 shuffle 同容量。
-- [ ] 论文素材沉淀：DC-RSSM 系身份场失败 vs EID 读出注入的对照叙事；
+- [ ] G2 消融阶梯（仅 G1≥0 时）：场on/cov off、纯场诊断、λ∈{0.6,1.0}、时间 shuffle 同容量。**前置条件不满足（G1 判负），本项关闭，不再排程。**
+- [x] 论文素材沉淀：DC-RSSM 系身份场失败 vs EID 读出注入的对照叙事已在 §230.1 + §234.3 成文；T2 持续无回波定量刻画已入 §226.2。
   T2 持续无回波定量刻画进 Analysis 章。
 
 ### 训练宿主同步批量化提速（2026-11-24 立项，下一批发射前统一基建）
@@ -2181,3 +2181,44 @@
 
 - [ ] **方案 A：历史帧冻结 backbone 批量化（2026-11-24 立项，略微语义变更、可证明）**：实测 `R4Det.forward_train`（`R4Det.py:2050`）把 burn-in 历史帧逐帧送 `extract_feat`（3 次独立 bs2 no_grad 前向），而 `freeze_images=True` 使主干为纯前向特征器——可拼接为单次 bs4/bs6 前向。语义变化仅来自 cuDNN 按 batch 选算法（~1e-7 舍入差）；双验收：N-batch 双跑 max|Δfeat| + 12e screen ΔAP。预期 3-7% iter。工程注意 `extract_feat` 与 is_valid_mask/radar_depth 的逐帧配对。落地时机=当前预登记臂全部结束后，重跑 base screen 重锚定。
 - [ ] **方案 B：冻结 backbone 前向 bf16（预登记 screen 认证制，非免费重构）**：主干+neck 冻结（BN eval）可 autocast bf16，预期 15-25% iter（主干为最大单项）。特征差 ~1e-3，无法解析证明，必须预登记 12e screen + ΔAP<0.1 认证门，论文声明。depth_net/视角变换/检测头/RSSM/val 管线禁碰。收益核算：未来 seed 队列 + DVC 叠加等十余个 18e 行程 ≈ 省 4-5 GPU 日 > 1 天 screen 成本，划算。
+
+### speedcpu 候选：history 状态-only + 冻结前端批处理/bf16（2026-11-25）
+
+- [x] CPU 实现一版（§244）：候选快照
+  `/data/lurui/source/r4det_e271dbe_writeback_20261113_speedcpu_20261125`，配置
+  `TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py`；
+  基线快照未修改。
+- [x] CPU 单测 6/6 PASS、全模型 CPU build PASS；`torch.cuda.is_initialized=False`。
+- [x] 单同步 loss 标量解析：数值/梯度与 mmdet `BaseDetector` 一致；NaN/grad 守门未改。
+- [x] GPU6 UUID 50–100 iter A/B（§245）：combined 0.9512 s/iter、16.7720 GiB，与同长
+  baseline 0.9528 s/iter、16.7721 GiB 基本一致；state-only / batch / bf16 组件也无
+  可测提速。**speedcpu 12e 不启动**。
+- [x] GPU 兼容修正：FPN `nearest2d` 不支持 bf16，bf16 收窄到 ResNet backbone，FPN
+  保持 fp32；修正后重测结论不变。
+- [ ] 证据与补丁：`docs/evidence/speedcpu_20261125.json`、
+  `docs/evidence/speedcpu_20261125.patch`；GPU A/B 汇总
+  `docs/evidence/speed_arm_ab_20261125_summary.json`。
+
+### no-2D 单卡 12e AP screen（2026-11-25，GPU6 UUID，已停）
+
+- [x] 候选快照 `/data/lurui/source/r4det_e271dbe_writeback_20261113_no2d_20261125`；
+  仅移除 `img_rpn_head/img_roi_head`，其余继承 writeback concat。
+- [x] GPU6 UUID 短测：repeat median 0.9119 vs baseline 0.9603 s/iter（−5.04%）；
+  peak allocated 16.6588 vs 16.7680 GiB（−0.109 GiB）；参数 95.245851M→78.110963M。
+- [x] 22:14:52 UTC+8 发射 12e；ep1[100] 1.622 s/iter、17544 MiB、无 NaN。
+- [x] 用户指出完整 12e 无同制程对照，23:2x UTC+8 按 GPU6 UUID 掐停；停在 ep1、无 val，
+  不进入 AP 排名。后续改为 sgcbv1 18e 基座。
+
+### sgcbv1 激进提速 18e（2026-11-25，GPU6 UUID）
+
+- [x] 在 sgcbv1 快照实现 deferred no-2D（1387 共享键初始化零漂移）、RSSM `h_dim`、
+  SGCB `sample_norecompute` 补传；融合采样试验开关默认关闭。
+- [x] GPU6 UUID 短测：h/z64 + 免重算 repeat median 1.1397 vs baseline 1.5449 s/iter
+  （**−26.23%**）；peak allocated 17302.0 vs 20375.3 MiB（**−3.00GiB**），reserved
+  **−2.36GiB**；参数 112.086955M→85.911363M。
+- [x] 23:32 UTC+8 发射 18e：work-dir
+  `/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125`，launcher pgid 1767707；
+  18e cosine、bs2×GA6、KL0–8、deterministic/anomaly-off、checkpoint interval4。
+- [ ] val 出数后按 Peak-3 Mean / Best Val / ep12–16 mean+median 对照 §207/§223；
+  h/z64 若 AP 不撑，下一顺位 h/z128 + 免重算。
+- [ ] 证据：`docs/evidence/sgcb_aggressive_20261125/summary.json`；完整记录 §246。
