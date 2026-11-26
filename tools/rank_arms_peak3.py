@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """新口径（2026-11-25 v2）排名工具：Peak-3 Mean（主判据）/ Best Val / 窗口 mean+median。
 
-用法: python3 tools/rank_arms_peak3.py
+用法:
+  python3 tools/rank_arms_peak3.py --family 1card
+  python3 tools/rank_arms_peak3.py --family 3card
+  python3 tools/rank_arms_peak3.py --family 3card-ext
+  python3 tools/rank_arms_peak3.py --family matched24
 口径定义见 docs/training_runs_full.md 顶部"统一记录口径"；清理规范：
 本工具只读日志，不修改任何文件（日志是唯一原始来源，禁止删除）。
 """
+import argparse
 import glob, os, re, statistics
 
-ARMS = {
+ARMS_1CARD = {
  'v1原版(GPU4)':         '/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105',
  'v1-repro(GPU5)':       '/data/lurui/work_dirs/sgcbv1_repro18e_gpu5_20261116',
  'seed3407(GPU5)':       '/data/lurui/work_dirs/sgcbv1_repro18e_gpu5_seed3407_20261119',
@@ -19,6 +24,30 @@ ARMS = {
  'dkp(GPU7,在跑)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122',
  'writeback(GPU6,在跑)': '/data/lurui/work_dirs/writeback_gpu1_seed0_20261122',
  'existence(GPU5,在跑)': '/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124',
+}
+
+ARMS_3CARD = {
+ 'mask_v2(GPU5/6/7)':         '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105',
+ 'LACA+SGCB(GPU5/6/7)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112',
+ 'CBM-fix(GPU5/6/7,ep17停)':  '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110',
+ 'writeback(GPU5/6/7)':       '/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113',
+}
+
+ARMS_3CARD_EXT = {
+ 'writeback(GPU5/6/7)':       '/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113',
+ 'mask_v2(GPU5/6/7)':         '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105',
+ 'LACA+SGCB(GPU5/6/7)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112',
+ 'BalanceV1(GPU5/6/7)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106',
+ 'CBM-fix(GPU5/6/7,ep17停)':  '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110',
+ 'bufpred(GPU5/6/7,ep11停)':  '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108',
+ 'inline(GPU5/6/7,ep15停)':   '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107',
+ 'klonly(GPU5/6/7,ep11停)':   '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107',
+}
+
+ARMS_MATCHED24 = {
+ 'matched24-seed0': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022',
+ 'matched24-seed1': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027',
+ 'matched24-seed2': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028',
 }
 
 def curve(d):
@@ -48,13 +77,27 @@ def metrics(c):
                (f'{statistics.mean(win):.4f} / {statistics.median(win):.4f} (仅ep{win_eps[0]}-{win_eps[-1]})' if win else '未到ep12'))
     return peak3, top3, best_v, best_e, win_txt, len(eps)
 
-rows = []
-for name, d in ARMS.items():
-    c = curve(d)
-    if c:
-        rows.append((metrics(c), name))
-rows.sort(key=lambda r: -r[0][0])
-print(f"{'#':<3}{'臂':<18}{'Peak3':>9}  {'top3':<18}{'BestVal':>9}  {'窗口mean/med':<30}{'n'}")
-for i, ((p3, top3, bv, be, wt, n), name) in enumerate(rows, 1):
-    e3 = ','.join(f'ep{e}' for _, e in top3)
-    print(f"{i:<3}{name:<18}{p3:>9.4f}  {e3:<18}{bv:>8.4f}@{be:<3}{wt:<30}{n}")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--family', choices=['1card', '3card', '3card-ext', 'matched24'], default='1card')
+    args = parser.parse_args()
+    arms = {
+        '1card': ARMS_1CARD,
+        '3card': ARMS_3CARD,
+        '3card-ext': ARMS_3CARD_EXT,
+        'matched24': ARMS_MATCHED24,
+    }[args.family]
+    rows = []
+    for name, d in arms.items():
+        c = curve(d)
+        if c:
+            rows.append((metrics(c), name))
+    rows.sort(key=lambda r: -r[0][0])
+    print(f"{'#':<3}{'臂':<24}{'Peak3':>9}  {'top3':<18}{'BestVal':>9}  {'窗口mean/med':<30}{'n'}")
+    for i, ((p3, top3, bv, be, wt, n), name) in enumerate(rows, 1):
+        e3 = ','.join(f'ep{e}' for _, e in top3)
+        print(f"{i:<3}{name:<24}{p3:>9.4f}  {e3:<18}{bv:>8.4f}@{be:<3}{wt:<30}{n}")
+
+
+if __name__ == '__main__':
+    main()
