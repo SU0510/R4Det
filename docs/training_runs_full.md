@@ -25,6 +25,11 @@
 > **预登记决策门**（如 ep8≥41.6、ep9+ep10<43 型）不受本口径影响：门是发射前冻结的
 > 决策规则，本口径只管事后评价。
 >
+> **可比性硬规则**：只有**同物理卡集合且同训练协议**的 run 才能形成干净单变量结论。
+> 同协议至少核对 world、有效 batch、`seq_len`、BPTT、epoch horizon、lr/scheduler、初始化/resume
+> lineage 和 deterministic。跨卡或跨协议只能作混杂参照并就地标注，不能据此归因模块效果；
+> 卡或协议归属未知时不作严格对比。
+>
 > **窗口必须写出 epoch 跨度**。24e 主线标准主窗口 ep12-16；18e/12e 等 run 若
 > ep12-16 不存在或不是共同平台，用实际共同窗口并明确标注，不能把不同区间的两个
 > "mean"视作同口径。
@@ -21908,7 +21913,7 @@ work_dir `/data/lurui/work_dirs/gpmsf_formal24e_dense_bptt0_seed0`，config `…
 **D. 但该假设必须防——因为它会直接伤到判据**
 
 seed1 的 **峰值 43.1449 @ep15**，平台从 ep9–11 就开始。若真存在 k≈2 的滞后，BPTT0 的峰值会落到 **ep17**，**正好掉出 ep12–16 固定窗口**，窗口均值会**系统性冤枉** BPTT0。⇒ 三条对策：
-1. 判据保持**双口径**（区间均值 ep12-16 + 全轮峰值 值+epoch），两者背离时以峰值口径补充说明（AGENTS.md 第 5 条本来就要求如此）；
+1. 判据按现行口径 v2：**Peak-3 Mean 为主判据**，Best Val 与 ep12–16 mean/median 作辅助；本节原“区间均值 + 全轮峰值”双口径讨论已被 v2 取代；
 2. **arm A 跑完后重跑本检验**——只有那一组是同代码/同 seed/同 GP-MSF、唯一变量 = `rssm_bptt_steps`；
 3. 若 arm A 支持滞后，则考虑把 **BPTT0 单臂延到 ep26–28** 定位其真实峰值，而不是用 ep24 截断去比。
 
@@ -37148,6 +37153,35 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
 - **执行**：ep16 val 落盘后 eid_stop16 自动 SIGTERM（用户指令"窗口齐了就掐"），
   GPU4 → sgcbv1 重跑接管（§230.2）。
 
+### 230.1a 重审（2026-11-26，用户质询触发：判负口径与对照归属复核）
+
+本节复核上述 FAIL / NOT RETAINED 的两个基础，不改写原判文字，只降置信并给出解除路径。
+
+1. **判负口径是旧口径（窗口均值），非 Peak-3**。新口径 v2 下（§240.2/§247 独立重算）：
+   EID Peak-3 = 44.3957 (ep11,14,16) / Best = 44.6675@ep11 / 窗口 43.7118/43.8993。
+2. **混杂一（卡）**：对照 gpu1base 在 GPU6，EID 在 GPU4——跨卡（§239 已标注）。
+3. **混杂二（协议，更重）**：预注册/todo 描述的另一对照"writeback 基座 44.7836"是
+   **三卡 run**（GPU5/6/7），EID 是单卡 GA6——协议效应实测 −1.6~−2.9，EID 只低 1.07，
+   小于典型协议损失本身；该对照无裁决力。
+4. **同协议同基座对照已终态（writeback concat 单卡，GPU6，§247/§249.3）**：
+   | 口径 | EID（GPU4） | 同协议对照（GPU6） | Δ |
+   |---|---:|---:|---:|
+   | Peak-3 | 44.3957 | 43.2335 | **+1.16** |
+   | Best Val | 44.6675@ep11 | 43.6491@ep12 | +1.02 |
+   | 窗口 mean/median | 43.7118/43.8993 | 42.5358/42.9762 | **+1.18/+0.92** |
+   EID 三口径全面高于同协议对照（跨卡 GPU4 vs GPU6，处于 ±1.25 噪声内但方向一致）。
+   且新口径下 vs gpu1base（跨卡）：Peak-3 +0.30，恰达本节自定的 +0.30 强正门水位。
+5. **结论**：原"FAIL / NOT RETAINED"**降置信为存疑开放**——旧口径 + 跨协议/跨卡对照
+   均不支持原判；同协议对照三口径一致为正。逐类保护门（Ped/Cyc 配对跌 >0.5）仍是在
+   跨卡对照下测得，同样需要同卡复核后方可作为终审依据。
+6. **解除路径**：补一个 GPU4 writeback-concat 单卡对照（与 EID 同卡同协议，1 行程）
+   ⇒ 完全干净的 EID 判决；G2 消融阶梯（todo 中已标"条件不满足关闭"）视重审结果解冻。
+   SGCB 侧关联修正：SGCB 唯一同卡单变量估计 = GPU4 v1↔LACA（窗口 +3.04 / Peak-3
+   +2.72，带 11-05 代码时代警示），GPU7 的 −0.28/−0.45 为跨卡值无裁决权，base7 补跑
+   可裁决（见 §239/对话勘误）。
+7. **记录缺口**：G0 证据 `docs/evidence/eid_g0_linear_ep16.json` 已不在盘上（todo
+   已标注），G0 AUC 原始值仅存本节上方 §227.3 引述。
+
 ### 230.2 sgcbv1 GPU4 重跑（复现性检验，用户指令；2026-11-22 发射，RUNNING）
 
 - **假设**：用户怀疑 GPU 对 SGCB 效应影响大——§207 v1 = GPU4 seed0 = 46.3990
@@ -37674,7 +37708,9 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
   46.40（B 型：峰高后期均值低），窗口口径系统性低估"能力上限"；单点 Best 又吃方差
   红利，Peak-3 是两者的稳健折中。
 
-### 240.2 排名（工具 `tools/rank_arms_peak3.py`，只读日志）
+### 240.2 跨卡描述性排序（工具 `tools/rank_arms_peak3.py`，只读日志）
+
+> 下表跨越 GPU4/5/6/7，只是家族读数扫描，**不是同卡同协议排名**，不能据此形成单变量结论。严格的同卡同协议分组见 §247；跨卡差异必须视为混杂参照。
 
 | # | 臂（物理卡） | Peak-3 | top-3 | Best Val | 窗口 mean/median | 状态 |
 |---|---|---|---|---|---|---|
@@ -37694,20 +37730,26 @@ holdout pos/neg 仅 ~50-140/通道，判读是「z 能线性编码身份」的**
 
 1. **v1 原版 Peak-3 46.99 居首**（Best 47.52@ep9 为全家族最高单点）；v1 系两条（原版
    +repro）在前二，锚带 45.15-46.40 之外还 revealing 了 47.5 的上限。
+   【⚠️跨卡对照：GPU4 vs GPU5，见§239；仅作描述性参照】
 2. **EID 大翻转**：窗口口径"parity +0.08 平"→ Peak-3 第 4（44.40 > base 44.09，
    best 44.67@ep11）——EID 摸到过比 base 高的平台，旧口径低估。
+   【⚠️跨卡对照：EID GPU4 vs base GPU6，见§239；不能写成干净单变量结论】
 3. **LACA 翻正**：窗口口径"−0.30 负"→ Peak-3 44.27 > base 44.09（ep12 44.70 强点）。
+   【⚠️跨卡对照：LACA GPU4 vs base GPU6，见§239；不能写成干净单变量结论】
 4. **DVC/v1-repro 双口径都正**——最硬的正结论不变；**SGCB-only 双口径都负**——
-   单变量负结论不变。
+   单变量负结论不变。【⚠️跨卡对照：DVC GPU6 / v1-repro GPU5 / SGCB-only GPU7，见§239；
+   只能作条件参照，正式归因以同卡同协议组为准】
 5. **writeback concat 单卡臂两口径都明显低于 base**（Peak-3 −0.87、窗口 −1.23）——
-   三卡 +1.24 在单卡协议上目前为负，指向"协议特异"；等 ep16-18 终审。
+   但 base 为 deterministic=False、writeback 为 deterministic=True，属于**同卡跨协议**；
+   负信号只能作条件参照，不能关闭 concat 单变量线。三卡正信号与单卡负信号共同提示
+   可能存在协议交互，但跨协议不能作为“协议特异”的干净归因。
 6. 卡混杂警示（§239）继续适用：Peak-3 是事后选择统计，单种子下 +0.3~+0.5 级别差异
    仍在 ±1.25 噪声底内，进论文前需种子复现。
 
 ### 240.4 配套
 
 - 排名工具：`tools/rank_arms_peak3.py`（只读日志，可随时重跑；在跑臂标注"仅epX-Y"）；
-- 口径 v2 已同步写入 AGENTS.md"训练记录规范"第 3/4 条与本文档顶部口径块；
+- 口径 v2 已同步写入 AGENTS.md「实验与结论规范」第 1 条与本文档顶部口径块；
 - **磁盘清理规范（同日成文，AGENTS.md 第 5 条）**：清理只允许删 checkpoint，日志/
   receipts/证据一律不动（本节排名正是依赖完整日志可回溯）。
 
@@ -38196,18 +38238,20 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 - 首验 PASS：ep1 `[50/5706]`，**2.424 s/iter、17717 MiB、loss 4.6054、grad norm
   21.3729**，无 NaN/Traceback；receipt `detect_anomaly_effective=false`，日志确认
   `latent_dim=64/h_dim=64/sample_norecompute=True`。
-- **Peak-3 Mean / Best Val / 窗口 mean+median：待 val**。对照优先用 §207/§223 的
-  sgcbv1 18e；若 h/z64 AP 超出可接受范围，下一顺位是 h/z128 + 免重算（已有短测基线）。
+- 2026-11-26 10:49 UTC+8 增量：已训练至 ep4 `[3050/5706]`，ep1–3 val 为
+  `25.0464 / 30.4542 / 38.5799`；当前 **Peak-3 Mean 31.3602（ep3/2/1）**、Best Val
+  **38.5799@ep3**，ep12–16 窗口尚未产生。早期读数不代表决策门；§207（GPU4）/§223（GPU5）
+  仅作【⚠️跨卡条件参照】，正式归因需 GPU6 同卡同协议 baseline。
 
 ## 247. 全历史同卡同协议训练清单与统一口径 v2 排名（2026-11-25）
 
 ### 247.1 扫描范围、总账与分组规则
 
-- 快照时间：2026-11-26 00:23 UTC+8；原始来源为 `/data/lurui/work_dirs` 下的 `2026*.log.json`、`2026*.log`、`train.log`、`launch*.sh`、`run_manifest.json` 与 `runtime_receipts/rank_*.json`。本节从原始记录重算，不把历史章节结论当作输入。
+- 快照时间：2026-11-26 00:23 UTC+8；原始来源为 `/data/lurui/work_dirs` 下的 `2026*.log.json`、`2026*.log`、`train.log`、`launch*.sh`、`run_manifest.json` 与 `runtime_receipts/rank_*.json`。本节从原始记录重算，不把历史章节结论当作输入。快照后的活跃 run 增量见 §246.4 与 §250，本表不随活跃 run 自动刷新。
 - 目录去重使用 realpath；同一 epoch 若因 resume/重启出现多条 val，取排序后最后一条，不插值、不补零。至少 3 个 val 才能计算 Peak-3 Mean。
 - 协议指纹：方法 family、物理 GPU 集合、world size、`samples_per_gpu`、`cumulative_iters`/有效 batch、`seq_len`、`rssm_bptt_steps`、`max_epochs`、lr、scheduler、fresh pretrained/warm-start/resume lineage、deterministic。同协议不等于同代码 commit，也不等于同网络结构；结构差异正是同协议臂间对照。
 - 物理卡优先取 manifest/launch，并对 §207–§246 已有明确设备归属的近期臂使用文档校正。只有卡集合可核实的组进入“同卡同协议”主表；其余只按 world size 分组，命名为条件组。
-- 组内先分完整/截断，再按 Peak-3 Mean 降序；并列依次按 Best Val、窗口 mean、窗口 median，最后按 run 路径。跨协议组不排名。
+- 组内先分完整/截断，再以 **Peak-3 Mean 为唯一主判据**降序；并列依次按 Best Val、窗口 mean、窗口 median，最后按 run 路径。跨协议组不排名。
 - 状态定义：完整=最大 val epoch 达到配置 horizon，或全部 receipt 为 completed；截断=已有至少 3 个 val 但未达到完整条件。窗口默认 ep12–16，不完整时写实际跨度与样本数。
 
 | 类别 | 数量 | 本节处理 |
@@ -38228,7 +38272,9 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 
 ##### K01. matched24 | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022` | 完整 | 41.2909 | ep9, ep18, ep17 | 42.1409@ep9 | 38.5453 / 38.6112 | 24 / ep1–24 |
 | 2 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101` | 完整 | 40.6712 | ep7, ep8, ep4 | 41.5683@ep7 | 39.0040 / 39.0033 | 24 / ep1–24 |
@@ -38237,11 +38283,19 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 | 5 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed42_20261103` | 完整 | 39.3323 | ep20, ep15, ep16 | 39.7391@ep20 | 38.2733 / 37.7988 | 24 / ep1–24 |
 | 6 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028` | 完整 | 38.8508 | ep7, ep8, ep14 | 39.3082@ep7 | 36.9616 / 36.6992 | 24 / ep1–24 |
 | 7 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101` | 完整 | 38.6465 | ep9, ep5, ep18 | 39.0101@ep9 | 36.6954 / 36.5633 | 24 / ep1–24 |
-| 8 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed3407_20261103` | 截断 | 38.3220 | ep6, ep15, ep8 | 38.6485@ep6 | 37.0822 / 36.9177 | 18 / ep1–18 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed3407_20261103` | 截断 | 38.3220 | ep6, ep15, ep8 | 38.6485@ep6 | 37.0822 / 36.9177 | 18 / ep1–18 |
+
 
 ##### K02. official_parity | GPU[4] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `sgcb_laca_sgcb_12e_gpu4_20261105` | 截断 | 46.9936 | ep9, ep14, ep11 | 47.5247@ep9 | 46.3990 / 46.3963 | 16 / ep1–16 |
 | 2 | `eid_gpu1_seed0_20261120` | 截断 | 44.3957 | ep11, ep14, ep16 | 44.6675@ep11 | 43.7118 / 43.8993 | 16 / ep1–16 |
@@ -38249,52 +38303,86 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 | 4 | `sgcbv2_laca_18e_gpu4_20261108` | 截断 | 43.7675 | ep9, ep8, ep7 | 45.5303@ep9 | — | 10 / ep1–10 |
 | 5 | `truck2sz_co12stop_gpu4_20261113` | 截断 | 41.6200 | ep8, ep5, ep6 | 41.8133@ep8 | — | 8 / ep1–8 |
 
+
 ##### K03. official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `writeback_concat_3card_seed0_20261113` | 完整 | 45.4256 | ep13, ep14, ep9 | 46.3681@ep13 | 44.7836 / 44.4102 | 18 / ep1–18 |
 | 2 | `official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105` | 完整 | 44.6794 | ep13, ep12, ep15 | 45.0920@ep13 | 44.2573 / 44.4122 | 18 / ep1–18 |
 | 3 | `official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106` | 完整 | 42.9622 | ep9, ep17, ep13 | 43.1052@ep9 | 42.5992 / 42.6952 | 18 / ep1–18 |
-| 4 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108` | 截断 | 43.5834 | ep9, ep5, ep10 | 44.3218@ep9 | — | 10 / ep1–10 |
-| 5 | `official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107` | 截断 | 43.4028 | ep12, ep11, ep5 | 43.8692@ep12 | 43.1579 / 42.8513 (ep12–14, n=3) | 14 / ep1–14 |
-| 6 | `official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107` | 截断 | 42.1823 | ep11, ep10, ep9 | 42.6472@ep11 | — | 11 / ep1–11 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108` | 截断 | 43.5834 | ep9, ep5, ep10 | 44.3218@ep9 | — | 10 / ep1–10 |
+| 2 | `official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107` | 截断 | 43.4028 | ep12, ep11, ep5 | 43.8692@ep12 | 43.1579 / 42.8513 (ep12–14, n=3) | 14 / ep1–14 |
+| 3 | `official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107` | 截断 | 42.1823 | ep11, ep10, ep9 | 42.6472@ep11 | — | 11 / ep1–11 |
+
 
 ##### K04. official_parity | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=False
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112` | 完整 | 44.0901 | ep11, ep15, ep16 | 44.1197@ep11 | 43.5399 / 44.0475 | 17 / ep1–18 |
-| 2 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110` | 截断 | 44.1064 | ep15, ep12, ep16 | 44.4181@ep15 | 43.8107 / 43.8464 | 16 / ep1–16 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110` | 截断 | 44.1064 | ep15, ep12, ep16 | 44.4181@ep15 | 43.8107 / 43.8464 | 16 / ep1–16 |
+
 
 ##### K05. official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `sgcbv1_repro18e_gpu5_20261116` | 完整 | 45.7505 | ep13, ep15, ep9 | 45.9422@ep13 | 45.1484 / 45.2530 | 18 / ep1–18 |
-| 2 | `sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124` | 截断 | 39.6690 | ep7, ep6, ep5 | 40.4336@ep7 | — | 7 / ep1–7 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124` | 截断 | 39.6690 | ep7, ep6, ep5 | 40.4336@ep7 | — | 7 / ep1–7 |
+
 
 ##### K06. official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | resume | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `dvc_gpu1_seed0_20261120` | 截断 | 44.5981 | ep12, ep14, ep11 | 45.0194@ep12 | 44.2460 / 44.1315 | 16 / ep1–16 |
 | 2 | `writeback_gpu1_seed0_20261122` | 截断 | 43.2335 | ep12, ep14, ep16 | 43.6491@ep12 | 42.5358 / 42.9762 | 16 / ep1–16 |
 
+
 ##### K07. run10_3card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `run10_headv2_multiseed/seed_2` | 完整 | 40.1414 | ep14, ep15, ep16 | 40.8800@ep14 | 39.3990 / 39.3596 | 24 / ep1–24 |
 | 2 | `run10_headv2_multiseed/seed_1` | 完整 | 39.9509 | ep15, ep17, ep13 | 40.5073@ep15 | 39.1994 / 39.0503 | 24 / ep1–24 |
 
+
 ##### K08. run10_4card | GPU[5,6,7] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `rssm_kl0_N4_2x4_24e/seed_1` | 完整 | 40.8036 | ep20, ep21, ep17 | 41.0994@ep20 | 39.4058 / 39.8951 | 24 / ep1–24 |
 | 2 | `rssm_kl0_N4_2x4_24e_seed0` | 完整 | 39.8519 | ep22, ep14, ep12 | 40.3481@ep22 | 39.0634 / 39.4934 | 24 / ep1–24 |
 | 3 | `rssm_kl0_N4_2x4_24e/seed_2` | 完整 | 36.6399 | ep17, ep23, ep20 | 36.7634@ep17 | 35.3651 / 35.2776 | 24 / ep1–24 |
+
 
 #### 247.2.2 单 run 协议组（10 组 / 10 run）
 
@@ -38329,7 +38417,9 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 
 ##### W01. quality_line | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N3/BPTT0 | 4e | lr=0.0005 | CosineAnnealing | warm_start | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `quality_head_qonly_n3_bptt0_ep18_4e_seed0_20261024` | 完整 | 41.8041 | ep4, ep2, ep3 | 41.8175@ep4 | — | 4 / ep1–4 |
 | 2 | `rssm_quality_additive_ep24_threeproducer_seed0_20261031` | 完整 | 38.5342 | ep1, ep4, ep2 | 38.5596@ep1 | — | 4 / ep1–4 |
@@ -38349,41 +38439,60 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 | 16 | `qonly_ep24_threeproducer_seed2_20261031` | 完整 | 35.1045 | ep4, ep3, ep2 | 35.1341@ep4 | — | 4 / ep1–4 |
 | 17 | `rssm_quality_candidate_local_ep24_threeproducer_seed2_20261031` | 完整 | 34.9643 | ep3, ep1, ep4 | 35.0080@ep3 | — | 4 / ep1–4 |
 
+
 ##### W02. n4_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `fgfull_N4_no2d_igdr_2x4_24e_seed2` | 完整 | 41.4676 | ep14, ep9, ep10 | 41.9586@ep14 | 40.1207 / 39.9364 | 24 / ep1–24 |
-| 2 | `fgfull_N4_no2d_igdr_2x4_24e_seed1` | 截断 | 42.4257 | ep15, ep16, ep14 | 43.1449@ep15 | 41.9185 / 41.8418 | 21 / ep1–21 |
-| 3 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed1` | 截断 | 42.2708 | ep11, ep6, ep13 | 42.8014@ep11 | 41.1218 / 40.9726 | 16 / ep1–16 |
-| 4 | `fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed0` | 截断 | 42.2171 | ep7, ep12, ep10 | 42.9447@ep7 | 39.3786 / 40.4769 | 16 / ep1–16 |
-| 5 | `fgfull_N4_no2d_igdr_mci_pdrop10_2x4_24e_seed0` | 截断 | 41.1726 | ep12, ep15, ep10 | 42.6611@ep12 | 39.8998 / 39.4738 | 16 / ep1–16 |
-| 6 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed1` | 截断 | 41.1204 | ep6, ep15, ep16 | 42.7727@ep6 | 39.4122 / 38.9173 | 16 / ep1–16 |
-| 7 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed0` | 截断 | 41.0899 | ep7, ep13, ep6 | 41.6747@ep7 | 40.1061 / 39.8383 | 16 / ep1–16 |
-| 8 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed2` | 截断 | 40.5898 | ep12, ep10, ep16 | 41.2289@ep12 | 39.7450 / 39.3660 | 16 / ep1–16 |
-| 9 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed0` | 截断 | 40.5737 | ep16, ep15, ep13 | 41.4160@ep16 | 40.1242 / 39.7458 | 16 / ep1–16 |
-| 10 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed2` | 截断 | 40.5551 | ep12, ep14, ep8 | 41.3163@ep12 | 40.0222 / 39.9468 | 16 / ep1–16 |
-| 11 | `fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0` | 截断 | 40.4634 | ep16, ep13, ep9 | 40.6389@ep16 | 39.8303 / 39.6931 | 17 / ep1–17 |
-| 12 | `fgfull_N4_no2d_igdr_2x4_24e_seed0` | 截断 | 39.9922 | ep14, ep16, ep8 | 40.3853@ep14 | 39.2809 / 39.2953 | 23 / ep1–23 |
-| 13 | `fgfull_N4_no2d_igdr_2x4_24e_semA2R_seed0` | 截断 | 39.2390 | ep11, ep16, ep14 | 39.4519@ep11 | 38.3778 / 38.3426 | 16 / ep1–16 |
-| 14 | `fgfull_N4_no2d_igdr_2x4_24e_semA_seed0` | 截断 | 37.2190 | ep3, ep5, ep6 | 38.2203@ep3 | — | 6 / ep1–6 |
-| 15 | `fgfull_N4_no2d_igdr_2x4_24e_semA2S_seed0` | 截断 | 36.3129 | ep5, ep3, ep6 | 37.3276@ep5 | — | 6 / ep1–6 |
-| 16 | `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0` | 截断 | 34.9306 | ep4, ep3, ep2 | 37.1528@ep4 | — | 4 / ep1–4 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N4_no2d_igdr_2x4_24e_seed1` | 截断 | 42.4257 | ep15, ep16, ep14 | 43.1449@ep15 | 41.9185 / 41.8418 | 21 / ep1–21 |
+| 2 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed1` | 截断 | 42.2708 | ep11, ep6, ep13 | 42.8014@ep11 | 41.1218 / 40.9726 | 16 / ep1–16 |
+| 3 | `fgfull_N4_no2d_igdr_mci_v2_2x4_24e_seed0` | 截断 | 42.2171 | ep7, ep12, ep10 | 42.9447@ep7 | 39.3786 / 40.4769 | 16 / ep1–16 |
+| 4 | `fgfull_N4_no2d_igdr_mci_pdrop10_2x4_24e_seed0` | 截断 | 41.1726 | ep12, ep15, ep10 | 42.6611@ep12 | 39.8998 / 39.4738 | 16 / ep1–16 |
+| 5 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed1` | 截断 | 41.1204 | ep6, ep15, ep16 | 42.7727@ep6 | 39.4122 / 38.9173 | 16 / ep1–16 |
+| 6 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed0` | 截断 | 41.0899 | ep7, ep13, ep6 | 41.6747@ep7 | 40.1061 / 39.8383 | 16 / ep1–16 |
+| 7 | `fgfull_N4_no2d_igdr_mci_2x4_24e_seed2` | 截断 | 40.5898 | ep12, ep10, ep16 | 41.2289@ep12 | 39.7450 / 39.3660 | 16 / ep1–16 |
+| 8 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed0` | 截断 | 40.5737 | ep16, ep15, ep13 | 41.4160@ep16 | 40.1242 / 39.7458 | 16 / ep1–16 |
+| 9 | `fgfull_N4_no2d_igdr_mai_2x4_24e_seed2` | 截断 | 40.5551 | ep12, ep14, ep8 | 41.3163@ep12 | 40.0222 / 39.9468 | 16 / ep1–16 |
+| 10 | `fgfull_N4_no2d_igdr_2x4_24e_c1valid_seed0` | 截断 | 40.4634 | ep16, ep13, ep9 | 40.6389@ep16 | 39.8303 / 39.6931 | 17 / ep1–17 |
+| 11 | `fgfull_N4_no2d_igdr_2x4_24e_seed0` | 截断 | 39.9922 | ep14, ep16, ep8 | 40.3853@ep14 | 39.2809 / 39.2953 | 23 / ep1–23 |
+| 12 | `fgfull_N4_no2d_igdr_2x4_24e_semA2R_seed0` | 截断 | 39.2390 | ep11, ep16, ep14 | 39.4519@ep11 | 38.3778 / 38.3426 | 16 / ep1–16 |
+| 13 | `fgfull_N4_no2d_igdr_2x4_24e_semA_seed0` | 截断 | 37.2190 | ep3, ep5, ep6 | 38.2203@ep3 | — | 6 / ep1–6 |
+| 14 | `fgfull_N4_no2d_igdr_2x4_24e_semA2S_seed0` | 截断 | 36.3129 | ep5, ep3, ep6 | 37.3276@ep5 | — | 6 / ep1–6 |
+| 15 | `fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0` | 截断 | 34.9306 | ep4, ep3, ep2 | 37.1528@ep4 | — | 4 / ep1–4 |
+
 
 ##### W03. legacy_variant | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `pedrot4_N4_2x4_24e_seed0` | 完整 | 38.9165 | ep14, ep17, ep20 | 39.5168@ep14 | 37.7456 / 37.8408 | 24 / ep1–24 |
 | 2 | `truck_tower_N4_2x4_24e_seed0` | 完整 | 38.5942 | ep16, ep13, ep18 | 38.7358@ep16 | 37.7936 / 37.5326 | 24 / ep1–24 |
-| 3 | `fgfull_N4_no2d_igdr_dcrssm2_2x4_24e_seed0` | 截断 | 40.4203 | ep8, ep10, ep12 | 41.1838@ep8 | 38.5345 / 38.6238 | 16 / ep1–16 |
-| 4 | `fgfull_N4_no2d_igdr_dcrssm1_2x4_24e_seed0` | 截断 | 40.2873 | ep10, ep14, ep12 | 40.5929@ep10 | 39.2169 / 39.1530 | 16 / ep1–16 |
-| 5 | `shared_stem_N4_2x4_24e_seed0` | 截断 | 39.7668 | ep14, ep16, ep12 | 40.3045@ep14 | 39.2738 / 39.1498 | 16 / ep1–16 |
-| 6 | `crossmodal_fusion_N4_2x4_24e_seed0` | 截断 | 39.0316 | ep16, ep10, ep14 | 39.2835@ep16 | 37.9789 / 38.0084 | 16 / ep1–16 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N4_no2d_igdr_dcrssm2_2x4_24e_seed0` | 截断 | 40.4203 | ep8, ep10, ep12 | 41.1838@ep8 | 38.5345 / 38.6238 | 16 / ep1–16 |
+| 2 | `fgfull_N4_no2d_igdr_dcrssm1_2x4_24e_seed0` | 截断 | 40.2873 | ep10, ep14, ep12 | 40.5929@ep10 | 39.2169 / 39.1530 | 16 / ep1–16 |
+| 3 | `shared_stem_N4_2x4_24e_seed0` | 截断 | 39.7668 | ep14, ep16, ep12 | 40.3045@ep14 | 39.2738 / 39.1498 | 16 / ep1–16 |
+| 4 | `crossmodal_fusion_N4_2x4_24e_seed0` | 截断 | 39.0316 | ep16, ep10, ep14 | 39.2835@ep16 | 37.9789 / 38.0084 | 16 / ep1–16 |
+
 
 ##### W04. lowdim | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `lowdim_z_innovation_rawnorm_oc_3x2x2_24e_seed0` | 截断 | 35.6828 | ep7, ep9, ep11 | 35.9549@ep7 | 34.9091 / 34.9091 (ep12, n=1) | 12 / ep1–12 |
 | 2 | `lowdim_z_future_consistent_3x2x2_24e_seed0` | 截断 | 34.7544 | ep9, ep6, ep11 | 35.6352@ep9 | 33.0363 / 33.0363 (ep12, n=1) | 12 / ep1–12 |
@@ -38391,101 +38500,163 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 | 4 | `lowdim_z_innovation_rawnorm_3x2x2_24e_seed0` | 截断 | 31.6414 | ep5, ep6, ep2 | 33.8487@ep5 | — | 6 / ep1–6 |
 | 5 | `lowdim_z_innovation_routeB_3x2x2_24e_seed0` | 截断 | 31.5093 | ep5, ep6, ep3 | 34.8551@ep5 | — | 6 / ep1–6 |
 
+
 ##### W05. n3_24e | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N3/BPTT0 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `fgfull_N3_no2d_igdr_bptt0_c3height24e_seed0_20261026` | 完整 | 39.6460 | ep6, ep9, ep14 | 40.3073@ep6 | 37.8070 / 38.2932 | 24 / ep1–24 |
 | 2 | `fgfull_N3_no2d_igdr_bptt0_2x4_24e_seed0` | 完整 | 37.5421 | ep13, ep14, ep17 | 37.8082@ep13 | 36.0108 / 35.6018 | 24 / ep1–24 |
-| 3 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_seed0_20261025` | 截断 | 40.6230 | ep5, ep8, ep14 | 41.1836@ep5 | 39.2445 / 39.5250 | 20 / ep1–20 |
-| 4 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026` | 截断 | 39.3640 | ep14, ep9, ep18 | 40.4048@ep14 | 38.1104 / 38.0617 | 20 / ep1–20 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_seed0_20261025` | 截断 | 40.6230 | ep5, ep8, ep14 | 41.1836@ep5 | 39.2445 / 39.5250 | 20 / ep1–20 |
+| 2 | `fgfull_N3_no2d_igdr_bptt0_iou3darm_clsw_seed0_20261026` | 截断 | 39.3640 | ep14, ep9, ep18 | 40.4048@ep14 | 38.1104 / 38.0617 | 20 / ep1–20 |
+
 
 ##### W06. prior_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `prior_readout_12e_screen_seed0_20261027` | 完整 | 40.8923 | ep4, ep8, ep9 | 41.6435@ep4 | 37.9789 / 37.9789 (ep12, n=1) | 12 / ep1–12 |
 | 2 | `balanced_predictive_prior_readout_12e_screen_seed0_20261029` | 完整 | 39.7366 | ep4, ep9, ep8 | 40.6411@ep4 | 37.6686 / 37.6686 (ep12, n=1) | 12 / ep1–12 |
 | 3 | `balanced_prior_readout_12e_screen_seed0_20261028` | 完整 | 38.9030 | ep9, ep8, ep6 | 39.2413@ep9 | 38.2876 / 38.2876 (ep12, n=1) | 12 / ep1–12 |
 | 4 | `wm1_strict_prior_readout_12e_seed0_20261101` | 完整 | 37.1705 | ep9, ep5, ep8 | 37.2917@ep9 | 35.8494 / 35.8494 (ep12, n=1) | 12 / ep1–12 |
 
+
 ##### W07. run10_4card | GPU[unknown_world4] | world=4 | spg=4×GA1=16 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=False
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `rssm_N4_2x4_24e_pretrained_v2_head` | 完整 | 39.8343 | ep11, ep14, ep12 | 40.5950@ep11 | 39.0613 / 39.0249 | 24 / ep1–24 |
 | 2 | `rssm_N4_2x4_24e_pretrained_v2_head_truck` | 完整 | 38.0424 | ep11, ep18, ep13 | 38.4489@ep11 | 37.0721 / 37.3538 | 24 / ep1–24 |
 | 3 | `rssm_N4_2x4_24e_pretrained_v2_head_truck_car2` | 完整 | 37.6466 | ep14, ep12, ep13 | 38.1107@ep14 | 37.0481 / 37.0428 | 24 / ep1–24 |
 | 4 | `rssm_N4_2x4_24e_pretrained_v2_head_dynmask` | 完整 | 35.9949 | ep8, ep20, ep10 | 36.2068@ep8 | 34.8591 / 34.8090 | 24 / ep1–24 |
 
+
 ##### W08. cyccls | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `cyccls_branch_N4_2x4_24e_seed0` | 完整 | 40.3011 | ep12, ep18, ep16 | 40.6350@ep12 | 39.5670 / 40.0054 | 24 / ep1–24 |
-| 2 | `cyccls_branch_N4_2x4_24e_multiseed/seed_1` | 截断 | 39.5951 | ep15, ep12, ep20 | 39.7104@ep15 | 38.2093 / 38.0418 | 22 / ep1–22 |
-| 3 | `cyccls_branch_N4_2x4_24e_multiseed/seed_2` | 截断 | 39.0165 | ep14, ep10, ep17 | 40.1627@ep14 | 38.2622 / 38.0455 | 17 / ep1–17 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `cyccls_branch_N4_2x4_24e_multiseed/seed_1` | 截断 | 39.5951 | ep15, ep12, ep20 | 39.7104@ep15 | 38.2093 / 38.0418 | 22 / ep1–22 |
+| 2 | `cyccls_branch_N4_2x4_24e_multiseed/seed_2` | 截断 | 39.0165 | ep14, ep10, ep17 | 40.1627@ep14 | 38.2622 / 38.0455 | 17 / ep1–17 |
+
 
 ##### W09. legacy_rssm | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `posterior_only_learnable_std_N4_2x4_24e_seed0` | 完整 | 39.0828 | ep10, ep21, ep16 | 39.6564@ep10 | 37.0408 / 38.1596 | 24 / ep1–24 |
 | 2 | `deterministic_latent_N4_2x4_24e_seed0` | 完整 | 38.2181 | ep13, ep21, ep16 | 38.4411@ep13 | 37.0806 / 36.9424 | 24 / ep1–24 |
 | 3 | `rssm_N4_fixednoise_posterior_seed0` | 完整 | 38.1473 | ep16, ep19, ep18 | 38.4151@ep16 | 36.3474 / 36.2377 | 24 / ep1–24 |
 
+
 ##### W10. other | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `fgfull_N4_2x4_24e_seed0` | 完整 | 40.3412 | ep16, ep10, ep12 | 40.6924@ep16 | 40.0187 / 40.0280 | 24 / ep1–24 |
 | 2 | `no_temporal_N4_2x4_24e_seed0` | 完整 | 35.4367 | ep20, ep21, ep14 | 35.5903@ep20 | 34.6496 / 34.9294 | 24 / ep1–24 |
-| 3 | `ocgr_v1_dense_seed0` | 截断 | 38.7352 | ep14, ep13, ep15 | 38.8429@ep14 | 38.2466 / 38.6813 (ep12–15, n=4) | 15 / ep1–15 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `ocgr_v1_dense_seed0` | 截断 | 38.7352 | ep14, ep13, ep15 | 38.8429@ep14 | 38.2466 / 38.6813 (ep12–15, n=4) | 15 / ep1–15 |
+
 
 ##### W11. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 12e | lr=0.001 | CosineAnnealing | warm_start | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `ped_centerhead_stage1_3x2x2_12e_seed0` | 完整 | 39.6643 | ep7, ep6, ep10 | 39.8520@ep7 | 39.3475 / 39.3475 (ep12, n=1) | 12 / ep1–12 |
 | 2 | `ped_centerhead_stage1_3x2x2_12e_seed2` | 完整 | 39.6240 | ep1, ep9, ep12 | 39.6863@ep1 | 39.5320 / 39.5320 (ep12, n=1) | 12 / ep1–12 |
-| 3 | `ped_centerhead_stage1_3x2x2_12e_seed1` | 截断 | 38.0802 | ep6, ep8, ep9 | 38.1387@ep6 | — | 9 / ep1–9 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `ped_centerhead_stage1_3x2x2_12e_seed1` | 截断 | 38.0802 | ep6, ep8, ep9 | 38.1387@ep6 | — | 9 / ep1–9 |
+
 
 ##### W12. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 3e | lr=0.0002 | CosineAnnealing | warm_start | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `ped_centerhead_stage2_delta_ioufix_3x2x2_3e_seed0` | 完整 | 39.8512 | ep1, ep2, ep3 | 39.8566@ep1 | — | 3 / ep1–3 |
 | 2 | `ped_centerhead_stage2_delta_3x2x2_3e_seed0` | 完整 | 39.8468 | ep3, ep2, ep1 | 39.8468@ep2 | — | 3 / ep1–3 |
 | 3 | `ped_highres_centerhead_3x2x2_3e_seed0_raw` | 完整 | 32.7199 | ep2, ep1, ep3 | 32.7200@ep2 | — | 3 / ep1–3 |
 
+
 ##### W13. prediction_screen | GPU[unknown_world1] | world=1 | spg=2×GA2=4 | N4/BPTT1 | 12e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `drop_pred_12e_screen_seed0_20261025` | 完整 | 39.4210 | ep8, ep9, ep12 | 40.2014@ep8 | 38.3844 / 38.3844 (ep12, n=1) | 12 / ep1–12 |
 | 2 | `missing_obs_12e_screen_seed0_20261026` | 完整 | 38.6948 | ep9, ep8, ep12 | 39.2533@ep9 | 38.0753 / 38.0753 (ep12, n=1) | 12 / ep1–12 |
-| 3 | `wm2_compact_action_12e_seed0_20261102` | 截断 | 35.5561 | ep7, ep10, ep8 | 35.8646@ep7 | — | 10 / ep1–10 |
+
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+|---:|---|---|---:|---|---:|---|---:|
+| 1 | `wm2_compact_action_12e_seed0_20261102` | 截断 | 35.5561 | ep7, ep10, ep8 | 35.8646@ep7 | — | 10 / ep1–10 |
+
 
 ##### W14. dense_head | GPU[unknown_world1] | world=1 | spg=2×GA6=12 | N4/BPTT1 | 4e | lr=0.00015 | CosineAnnealing | warm_start | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `dense_head_e95971c_c0_4e_20261021` | 完整 | 37.7952 | ep4, ep3, ep1 | 37.9860@ep4 | — | 4 / ep1–4 |
 | 2 | `dense_head_e95971c_g_legacy_4e_20261021` | 完整 | 35.8165 | ep4, ep3, ep2 | 36.0140@ep4 | — | 4 / ep1–4 |
 
+
 ##### W15. gp_msf | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTT1 | 24e | lr=0.00015 | CosineAnnealing | pretrained_fresh | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**截断（条件值）**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `gpmsf_formal24e_dense_bptt1_seed1` | 截断 | 41.9000 | ep17, ep12, ep15 | 42.6811@ep17 | 40.3346 / 40.3618 | 23 / ep1–23 |
 | 2 | `gpmsf_formal24e_armA_dense_bptt1_seed0` | 截断 | 41.8623 | ep16, ep14, ep21 | 42.1124@ep16 | 41.2327 / 41.3004 | 21 / ep1–21 |
 
+
 ##### W16. ped_branch | GPU[unknown_world3] | world=3 | spg=2×GA2=12 | N4/BPTTNone | 6e | lr=0.0001 | CosineAnnealing | warm_start | det=True
 
-| 排名 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
+**完整**
+
+| 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
 | 1 | `ped_highres_centerhead_gradfix_3x2x2_6e_seed0` | 完整 | 39.5938 | ep6, ep5, ep2 | 39.7887@ep6 | — | 6 / ep1–6 |
 | 2 | `ped_highres_centerhead_identity_3x2x2_6e_lr1e-4_seed0` | 完整 | 39.2893 | ep5, ep6, ep2 | 39.4565@ep5 | — | 6 / ep1–6 |
+
 
 #### 247.3.2 单 run 条件组（20 组 / 20 run）
 
@@ -38560,7 +38731,7 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 | `seed1_ep15_restore` | legacy_rssm | unknown_world3/3 | 2×2 | 4/None | 24e | 0.00015 | pretrained_fresh | True | 2 | ep17/iter400 |
 | `sgcb_laca_sgcb_existence_18e_gpu5_20261124_aborted_detached` | official_parity | unknown_world1/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter1450 |
 | `sgcb_laca_sgcb_existence_curhz_18e_gpu5_20261124_aborted_clsgrad` | official_parity | unknown_world1/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter950 |
-| `sgcbv1_hz64_speed18e_gpu6_seed0_20261125` | official_parity | 6/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter1700 |
+| `sgcbv1_hz64_speed18e_gpu6_seed0_20261125` | official_parity | 6/1 | 2×6 | 3/0 | 18e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter1900 |
 | `writeback_concat_no2d_gpu6_12e_seed0_20261125` | official_parity | 6/1 | 2×6 | 3/0 | 12e | 0.0002 | pretrained_fresh | True | 0 | ep1/iter750 |
 
 ### 247.5 协议变更或字段歧义：不进入同协议排名（12 run）
@@ -39067,6 +39238,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 本节是历史训练日志的统一口径索引，不是跨所有年代的单一 leaderboard。不同 protocol 组之间不能直接比较 AP，更不能把跨代代码差当成模块增益。
 - 当前仓库要求 eval 实现哈希为 `af4079a3…`，历史 official-parity 快照为 `0c0efa14…`；§241/§242 的探针只覆盖现存 checkpoint，且多数历史权重已按清理规范删除。因此本表保留训练日志数值，不声称已完成全历史统一重评。
 - `Overall_3D_moderate=(Car_strict+Truck_strict+Pedestrian_loose+Cyclist_loose)/4`。逐类别拆解不在本节重复抄录，保留在各 run 原始 log.json；近期三卡主组的类别归因见 §241/§242。
+- 窗口 mean/median 明显分叉时，必须回查对应实验章节做离群 epoch 归因；本节只给稳定性读数，不据窗口排名。
 - source commit、配置 SHA、receipt 与完整曲线均以 run 目录原始文件为准；本节的 family 与设备归属是检索分类，不替代各实验章节的机制诊断。
 
 ### 247.9 复算入口
@@ -39094,7 +39266,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 ### 248.3 正式协议与预登记门
 
 - fresh 18e、seed0、deterministic、anomaly off；bs2×GA6=有效 batch12；AdamW lr2e-4、betas=(0.95,0.99)、weight decay0.01；18e cosine、min_lr_ratio=1e-5；eval interval1；checkpoint interval2。
-- 主对照为完整 v1-repro LACA+SGCB：Peak-3 **45.7505（ep13/15/9）**，Best Val **45.9422@ep13**，ep12–16 **mean=45.1484 / median=45.2530**。
+- 主对照为完整 v1-repro LACA+SGCB：Peak-3 **45.7505（ep13/15/9）**，Best Val **45.9422@ep13**，ep12–16 **mean=45.1484 / median=45.2530**。【⚠️跨卡对照：SGCB-Q GPU7 vs v1-repro GPU5，见§239；只能作条件参照，不能形成干净单变量结论】
 - seed0 成功门：Peak-3 Δ≥+1.0，且阈值 recall 改善、near-miss FP 下降，Ped/Cyc Peak-3 降幅≤0.5；完整跑完 18e，不做数据驱动早停。
 - 预登记与实现验收证据：`docs/evidence/sgcbq_prereg_20261125.json`、`docs/evidence/sgcbq_implementation_smoke_20261125.json`、`docs/evidence/sgcbq_launch_20261125.json`。
 
@@ -39106,7 +39278,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 
 ### 248.5 ep1 val 与基线对照
 
-| 指标 | SGCB-Q ep1 | v1-repro ep1 | Δ |
+| 指标 | SGCB-Q ep1（GPU7） | v1-repro ep1（GPU5） | Δ |
 |---|---:|---:|---:|
 | Overall 3D moderate | 18.1588 | 20.8567 | -2.6979 |
 | Car 3D moderate strict | 41.7542 | 36.2979 | +5.4563 |
@@ -39114,6 +39286,8 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 | Cyclist 3D moderate loose | 21.1279 | 31.8062 | -10.6783 |
 | Truck 3D moderate strict | 8.8805 | 9.0886 | -0.2081 |
 | Overall BEV moderate | 24.5457 | 28.9599 | -4.4142 |
+
+- 【⚠️跨卡对照：SGCB-Q GPU7 vs v1-repro GPU5，见§239】ep1 表只作描述性诊断，不能把差异归因于 Q 分支；正式结论必须等 Peak-3，并优先补同卡同协议对照。
 
 - ep1 训练均值：SGCB-Q `loss_cls=0.39269 / loss_bbox=0.76315 / loss_sgcb_q=0.00681`；v1-repro `loss_cls=0.39599 / loss_bbox=0.76338`。几何与分类训练几乎一致，Q 分支按预期隔离梯度。
 - 现象是 Car 3D/BEV 均提升，而 Ped/Cyclist（以及 Truck BEV）下降；结合 Q 只改推理评分、不改几何，当前更像质量融合对小类候选的过度压制，而非几何训练失败。ep1 单轮噪声大，且不是预登记决策门，正式 run 继续完整 18e。
@@ -39136,7 +39310,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   - **Peak-3 Mean = 45.5182 (ep14, ep15, ep12)**
   - **Best Val = 46.2749 @ep14**
   - **窗口 ep12–16 不完整**：ep12–15 n=4，mean = 45.2251 / median = 45.1399
-- **逐 epoch 曲线**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / (ep6 缺val，GPU5 补 39.0973 §233.3) / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133（ep16–18 缺）。
+- **逐 epoch 曲线（仅 GPU7 本 run）**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / **ep6 缺 val** / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133（ep16–18 缺）。§233.3 的 GPU5 ep6 `39.0973` 是跨卡参照，不填入本曲线。
 - **对照与归属标注**：主对照 = v1 锚带 45.15–46.40（GPU4/GPU5 单卡家族）——**跨卡对照【⚠️见§239】**；GPU7 同卡锚仅 SGCB-only 43.64（差 LACA+DKP 双变量，部分锚【⚠️见§239】）。
 - **读数**：Best 46.27@ep14 落入锚带上段；窗口均值 45.23 亦在带内。DKP 线按 §223 预登记主门（window ≥46.40 强正 / 45.15–46.40 平价 / <45.15 负）落 **平价**，但 ep16–18 缺失使 Peak-3/Best 均为下界，**线保持开放**；如需终审须 resume 补 ep16–18（`epoch_16.pth` 可续）。
 
@@ -39147,9 +39321,35 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   - **Peak-3 Mean = 43.2335 (ep12, ep14, ep16)**
   - **Best Val = 43.6491 @ep12**
   - **窗口 ep12–16 完整（n=5）**：mean = 42.5358 / median = 42.9762
-- **对照**：vs base（GPU6 同卡同协议，合法对照，无需标注）——Peak-3 −0.86 / 窗口 −1.12，**双口径均明显负**。config 预埋假设"writeback gain is 3-card specific"（§240.3 第 5 条）在单卡协议上成立，**concat 单变量线判负关闭**；三卡 +1.24 的收益归因于协议特异（三卡家族内部对照，合法）。
-- 线关闭后 GPU6 已由 §246 hz64 提速臂接管（在跑）。
+- **对照**：vs base 虽同为 GPU6，但 base 为 `deterministic=False`、writeback 为 `deterministic=True`，属于**同卡跨协议**；Peak-3 −0.86 / 窗口 −1.12 只能作条件参照，不能关闭 concat 单变量线。config 预埋假设"writeback gain is 3-card specific"（§240.3 第 5 条）尚未成立；三卡正信号与单卡负信号共同提示可能存在协议交互，但跨协议不能作为干净归因。
+- GPU6 让位后由 §246 hz64 提速臂接管（在跑）；writeback 单变量线保持开放，需同卡同协议复现后再裁决。
 
 ### 249.4 当前在跑盘面（本节时点）
 
 - GPU5：existence（ep10 = 39.7768，未完成，不进终态）；GPU6：hz64 提速臂（§246）；GPU7：SGCB-Q（§248）。GPU4 空闲（repro2 挂起）；GPU0–3 他用；GPU4 仍失联待修。
+
+## 250. 最近实验记录审计与状态增量（2026-11-26 10:49 UTC+8）
+
+### 250.1 审计结论
+
+- 对照最近 work_dir、`2026*.log.json`、receipt 与 §243–§249，未发现完全漏记的真实训练/探针；speedcpu/no-2D、existence、DKP/writeback、SGCB-Q 均有原始日志或 receipt。
+- 需要补的是状态增量：hz64 与 existence 已有新 val，SGCB-Q 已进入 ep2；另修正 `docs/evidence/sgcbq_launch_20261125.json` 中 DKP 的 epoch/窗口/Peak-3 epoch 标注。
+
+### 250.2 hz64 提速臂（GPU6）
+
+- work-dir：`/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125`；日志 `20261125_153229.log.json`。
+- 当前训练至 ep4 `[3050/5706]`；ep1–3 Overall 3D moderate 为 `25.0464 / 30.4542 / 38.5799`。
+- 当前 **Peak-3 Mean = 31.3602（ep3/2/1）**，**Best Val = 38.5799@ep3**；ep12–16 窗口尚未产生，早期值不作终态。
+- §207（GPU4）/§223（GPU5）仅作【⚠️跨卡条件参照】；正式归因需 GPU6 同卡同协议 baseline。
+
+### 250.3 existence 臂（GPU5）
+
+- work-dir：`/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124`；当前训练至 ep11 `[3400/5706]`，已有 ep1–10 共 10 个 val。
+- ep1–10 Overall 3D moderate：`21.3031 / 30.5087 / 33.3216 / 33.5403 / 38.1966 / 40.3768 / 40.4336 / 41.5209 / 42.9680 / 39.7768`。
+- 当前 **Peak-3 Mean = 41.6408（ep9/8/7）**，**Best Val = 42.9680@ep9**；ep12–16 窗口尚未产生，未到预登记主门，不作终态。
+- §247 保留 00:23 快照的 ep1–7 读数；此后增量以本节为准。
+
+### 250.4 SGCB-Q（GPU7）
+
+- work-dir：`/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125`；当前训练至 ep2 `[4350/5706]`，仅 ep1 val `18.1588`，尚不能计算 Peak-3。
+- ep1 逐类别与跨卡限制见 §248.5；todo 已补在跑项，待 ep3 后再形成首个 Peak-3。
