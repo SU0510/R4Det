@@ -14,33 +14,31 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 
 最终交付：一篇质量足够好的论文。
 
-## 判断标准
+## 实验与结论规范（2026-11-25）
 
-- 任何网络改动都必须先回答：对应哪个创新点、哪个 hypothesis、怎么 ablation。
-- 性能结论必须用统一口径（区间均值 + 全轮峰值）记录，并保留完整逐 epoch 曲线、
-  逐类别拆解与机制诊断，不以摘要代替明细。
-- 负结果同样是贡献：必须给出机制级归因，不能只写「失败」。
-- 机制没跑通时优先定位根因（可用只读探针定量），不要在未验证的结构上叠加超参搜索。
+1. **统一评价口径**：主指标为 `pts_bbox/KITTI/Overall_3D_moderate`。
+   - **Peak-3 Mean 是唯一主判据**：全部 val epoch 中取 top-3 等权均值，同值取 epoch 靠后者；必须同时写均值和 3 个 epoch 号。臂间排名、机制归因以它为准。
+   - **Best Val 是论文数字**：写最大单点值 + epoch。
+   - **ep12–16 均值/中位数只作稳定性体检**，不参与排名；窗口不完整时写实际跨度和样本数，mean/median 明显分叉时归因离群 epoch。
+   - 不再使用 `best saved` 作为记录或排名口径；权重复现以用户多次运行取最好为准；预登记决策门仍按发射前规则执行。
+2. **可比性先于结论**：只有**同物理卡集合且同训练协议**的 run 才能形成干净单变量结论。同协议至少核对 world、有效 batch、`seq_len`、BPTT、epoch horizon、lr/scheduler、初始化/resume lineage 和 deterministic。目录 `gpu1*` 是三卡槽位名，不是物理卡号，归属查 §239/launch。跨卡或跨协议只能作混杂参照并就地标注（格式见 §239），不能归因模块效果；归属未知时不作严格对比，同卡同协议无需标注。
+3. **证据可追溯**：每个性能结论同时保留配置与唯一变量、运行事实、完整逐 epoch 曲线、窗口逐项均值、逐类别拆解、动力学/误差诊断、机制归因、结论与下一步。关键证据必须回查原始日志/receipt；`docs/training_runs_full.md` 数据基本准确，但旧结论不保证正确。
+4. **机制研究纪律**：网络改动先说明对应创新点、hypothesis 和 ablation；负结果必须做机制级归因，优先用只读探针定位根因。机制未验证前不叠加超参搜索。
+5. **记录与归档**：训练、探针、验证、归因等实际实验完成后更新 `docs/training_runs_full.md`，并同步标记 `docs/todo.md`。清理只允许删除 `*.pth/*.ckpt`，且先写 manifest；训练日志、`launch*.log`、nohup、runtime_receipts、逐 epoch 曲线和 `docs/evidence/` 一律保留，日志是补算口径的唯一原始来源。
+
+## 训练启动与续跑规范（2026-11-26）
+
+1. **所有正式训练必须使用保护性启动**：使用 systemd user service（持久化 unit 或 `systemd-run --user` 等效方式）托管，禁止把 Bash `&`、`nohup`、`setsid` 或 Qoder 等AGENT软件的 remote-worker 直接作为正式训练的唯一启动方式。`nohup`/`setsid` 只能隔离终端信号，不能隔离 Qoder 的 cgroup 与临时目录清理。
+2. **训练进程必须脱离交互会话和 Agent cgroup**：启动前确认 `loginctl show-user lurui -p Linger` 为 `yes`；若为 `no`，先执行 `loginctl enable-linger lurui`。启动后 `/proc/<MainPID>/cgroup` 必须位于 `user@1001.service/app.slice/` 或等效的 user-service cgroup，不能位于 Qoder worker cgroup。
+3. **unit 必须显式固化运行环境**：至少包含绝对路径 `WorkingDirectory`、配置、`work-dir`、resume checkpoint、日志路径；用物理 GPU UUID 设置 `CUDA_VISIBLE_DEVICES`；设置稳定的 `TMPDIR`（如 `/tmp` 或 `/data/lurui/tmp`），禁止依赖 Qoder remote-worker 临时目录作为 DataLoader IPC 资源目录。
+4. **必须配置有界自动续跑**：`Restart=on-failure`、`RestartSec=30`，并设置 `StartLimitIntervalSec` 与 `StartLimitBurst`，避免无限重启掩盖持续性错误。正常完成的训练不得被自动重复拉起。
+5. **启动后必须验收**：核对 unit 的 `ActiveState/SubState` 与 `MainPID`、runtime receipt 为 `running`、物理 GPU UUID 正确、日志出现首个有限训练迭代；保留 `systemctl --user status <unit>`、`/proc/<MainPID>/cgroup` 和 receipt 证据。验收通过后才能报告“保护性启动成功”。
+6. **训练期不得因关闭软件而中断**：Qoder/Zcode/Codex/OMP/ClaudeCode/SSH 等只负责观察和读取证据，不是训练进程的父生命周期。监控可以随 Qoder 关闭而消失，但训练 unit 必须继续运行。
 
 ## 关键入口
 
 - 完整训练记录与统一记录口径：`docs/training_runs_full.md`
 - 待办与方法探索主线：`docs/todo.md`
-
-## 训练记录规范（2026-10-23 从全局 AGENTS.md 迁入）
-
-1. 完整历史训练记录文档在 `docs/training_runs_full.md`，其中的实验数据基本准确，但是结论等文字内容不保证百分百正确；如需要关键证据不能完全依赖文档记载，要再实际检查一遍。
-2. 完成一次实际实验任务（如训练、探针、验证、归因，不包括简单的检查 GPU 和训练现状、汇报）后，如果 `docs/training_runs_full.md` 中没有对应记录，要更新实验记录到 `docs/training_runs_full.md`；另外如果发现任务在 `docs/todo.md` 里有记录，要标记已完成。
-3. 训练记录统一使用三个主要口径，且每次都必须同时写清楚（2026-11-25 v2，用户定稿）：
-   - **Peak-3 Mean（主判据）**：全部有 val 记录的 epoch 中按 3D moderate 值取 top-3 的等权均值；同值并列取 epoch 靠后者。必须写"均值 + 3 个 epoch 号"。**臂间排名、机制归因以它为准**。
-   - **Best Val（论文数字）**：全部有 val 记录的 epoch 中的最大单点，必须写"指标值+epoch"。写进论文的最高 AP 用它。
-   - **窗口均值 + 中位数（稳定性体检）**：默认 fixed window ep12-16 五轮，写"mean / median"；窗口不完整时写明实际跨度与样本数。只作稳定性参考，**不参与排名**；均值与中位数明显分叉时人工归因（离群 epoch + 原因）。
-   - **best saved 废除（2026-11-25 用户指令）**：不再记录、不再提及；权重复现由用户多次跑存最好来保证。历史章节中的旧 `best saved` 字样只作历史数据理解，不进入新摘要。
-   - 预登记决策门（如 ep8≥41.6）不受本口径影响，仍按发射前规则执行。详见 `docs/training_runs_full.md` 顶部"统一记录口径"。
-4. 第 3 条的三个口径只是每节必填摘要，不代表只记这几个数字。正式训练仍必须记录配置与唯一变量、运行事实、完整逐 epoch 曲线、窗口逐项均值、关键诊断/归因、结论与下一步；逐 epoch 表、逐类别拆解、动力学/误差诊断等详细内容不得省略。
-5. **磁盘清理规范（2026-11-25 成文）**：任何清理操作**只允许删除 checkpoint 权重文件（*.pth/*.ckpt）**，且必须先写 manifest 留档；**训练日志（2026*.log / launch*.log / nohup）、runtime_receipts、逐 epoch 曲线、证据文件（docs/evidence/）一律不得删除**——日志是逐 epoch 口径补算的唯一原始来源（先例：§207 v1 原版日志完好，支撑新口径回溯排名）。
-6. **跨 run 对比必须核对归属（2026-11-25 成文，§239/§240 全文审计依据）**：任何把两个 run 的 AP 拿来对比的结论，落笔前必须核对**物理卡归属**（目录名里的 "gpu1*" 是三卡协议槽位命名，不是物理卡号，以 §239 归属图/launch 脚本为准）与**协议归属**（单卡 GA6 vs 三卡，协议效应实测 −1.6~−2.9）；跨卡或跨协议的对比不得写成干净单变量结论，必须就地标注混杂（格式：`【⚠️跨卡对照：GPUx vs GPUy，见§239】` / `【⚠️跨协议对照：单卡GA6 vs 三卡】`）；归属未知的 legacy run 宁可漏标不可错标，三卡家族内部与同卡对比不加标注。
-
 
 ## 汇报时区规范（2026-11-10）
 
