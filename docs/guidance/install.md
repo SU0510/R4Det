@@ -80,7 +80,7 @@ tensorboard
 
 ## 6. Install Detectron2
 
-The framework uses a customized Detectron2 branch for the 2D instance segmentation modules.
+The framework uses a locally vendored and modified Detectron2/DDETRS tree for the 2D instance-segmentation modules. Its exact upstream commit and license are not yet verified; see [`detr2/README.md`](../../detr2/README.md) and [`docs/lit/CODE_INDEX.md`](../lit/CODE_INDEX.md) before redistributing it.
 
 ```bash
 cd detr2

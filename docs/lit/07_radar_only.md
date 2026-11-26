@@ -5,6 +5,7 @@
 - 证据形态：8 篇 arXiv 全文逐节阅读（HTML 渲染版 + 表格数字逐行抄录；K-Radar 另用 v4 PDF 逐页抽取）+ 1 篇综述 + 7 个 GitHub 仓库存在性/活跃度/许可证核查 + 3 个仓库核心模块代码级阅读。
 - 核验纪律：所有卡片数字均本次亲自从论文表格读出并注明表号；抓不到的一律标"未核验"，不编造。
 - 比较段见 `94_COMPARISON_radar_only.md`；radar-camera 主线见 B 报告 `docs/agent_reports_20261109/B_external_survey.md`。
+- 2026-11-26 补充：长尾 3D/层次与主动 pillar 采样分别见 `12_long_tail_3d.md`、`13_active_sampling.md`；本文件中“未核验/定位级”卡片仍按原标注使用。
 
 ---
 

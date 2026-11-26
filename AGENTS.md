@@ -39,6 +39,7 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 
 - 完整训练记录与统一记录口径：`docs/training_runs_full.md`
 - 待办与方法探索主线：`docs/todo.md`
+- 文献库/代码库（`docs/lit/`）：仅在用户明确要求使用这两个库时读取并加载到上下文。
 
 ## 汇报时区规范（2026-11-10）
 

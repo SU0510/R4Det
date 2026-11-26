@@ -3,6 +3,7 @@
 > 用途：提炼"融合位置/表示/对齐机制"的通用设计律，映射到 R4Det 的 radar-camera 栈（SGCB 逐 anchor 精修 + CBM 候选级 belief）。
 > 覆盖：BEVFusion、TransFusion、CMT、UniTR、IS-Fusion、SparseFusion、HGSFusion（radar-camera）。
 > 同族但不在此文件：radar-camera 时序融合见 `02_radar_camera_temporal.md`；camera-only/radar-only 见 06/07；四问比较见 `95_COMPARISON_fusion_wm.md`。
+> 2026-11-26 补充：长尾多模态融合与不确定性/校准边界见 `12_long_tail_3d.md`、`14_uncertainty_calibration.md`。
 > 核验声明：所有数字均由本轮（2026-11-10）从 arXiv 官方 HTML（7 篇全部有官方 HTML）逐表抄录并注明表号，未转抄二手报告；每张卡片末尾有"核验状态"。代码仅记录本轮实际核查的仓库级信息（未深读源文件，卡片内只写仓库事实，不写行号）。
 
 ---

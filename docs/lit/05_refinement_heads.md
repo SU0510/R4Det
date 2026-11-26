@@ -3,6 +3,7 @@
 > 用途：新对话把本文件加载进上下文即可获得精修头（iterative refinement / query denoising）方向的设计与代码储备。
 > 覆盖：Deformable DETR、DINO（2D COCO 口径,但二者是所有 3D 稀疏检测器迭代精修与 DN 训练的直接祖先：DETR3D/Sparse4D/StreamPETR/PETR 系全部继承其机制）。
 > 传播路线 7 篇见 `01_instance_query_propagation.md`；方向内四问比较见 `91_COMPARISON_instance_refinement.md`。
+> 2026-11-26 补充：AP 排序/质量与 BASQ 选型见 `11_ranking_ap_quality.md`、`96_COMPARISON_ranking_longtail.md`；旧卡核验状态仍逐卡优先。
 > 核验声明：所有数字由本次（2026-11-10）从 arXiv 官方 HTML 版逐表抄录并注明表号；代码行号均为本次实测。
 
 ---
