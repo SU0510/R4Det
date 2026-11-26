@@ -1,0 +1,43 @@
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d.py
+@@ -0,0 +1,11 @@
++# No-2D candidate: remove the disconnected RPN/RoI auxiliary branch only.
++# Base model, temporal fusion, losses, optimizer and data pipeline stay unchanged.
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat.py'
++
++model = dict(
++    img_rpn_head=None,
++    img_roi_head=None,
++    use_igdr=False,
++    temporal_fusion=dict(
++        type='MotionAlignedWritebackConcatRSSMFusion'),
++)
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d_gpu6_12e.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d_gpu6_12e.py
+@@ -0,0 +1,26 @@
++# No-2D single-card 12e AP screen on physical GPU6 (UUID-bound launch).
++# Effective batch remains 12 via bs2 x GA6; only the 2D RPN/RoI branch is removed.
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d.py'
++
++max_epochs = 12
++runner = dict(type='EpochBasedRunner', max_epochs=max_epochs)
++
++data = dict(workers_per_gpu=4)
++optimizer_config = dict(
++    _delete_=True,
++    type='GradientCumulativeOptimizerHook',
++    cumulative_iters=6,
++    grad_clip=dict(max_norm=35, norm_type=2),
++)
++
++custom_hooks = [
++    dict(
++        type='KLScaleSchedulerHook',
++        start_epoch=0,
++        end_epoch=5,
++        start_value=0.0,
++        end_value=1.0,
++    ),
++]
++
++checkpoint_config = dict(interval=1)
