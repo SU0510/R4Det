@@ -1,0 +1,64 @@
+{
+  "title": "2D RPN/RoI training-memory isolation probe",
+  "date_utc8": "2026-11-25 19:22:37",
+  "scope": "read-only engineering probe; no training, checkpoint update, or AP measurement",
+  "source": {
+    "snapshot": "/data/lurui/source/r4det_e271dbe_writeback_20261113",
+    "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat.py",
+    "probe_script": "docs/evidence/2d_branch_memory_probe_20261125.py"
+  },
+  "method": {
+    "device": "CPU",
+    "autograd_accounting": "torch.autograd.graph.saved_tensors_hooks, deduplicated by storage",
+    "batch_size": 2,
+    "image_shape_hw": [480, 640],
+    "fpn_shapes_hw": [[120, 160], [60, 80], [30, 40], [15, 20], [8, 10]],
+    "fpn_channels": 256,
+    "roi_samples_per_image": 512,
+    "positive_rois_per_image": 128,
+    "bbox_roi_output": [7, 7],
+    "mask_roi_output": [14, 14],
+    "mask_upsampled_output": [28, 28],
+    "notes": [
+      "CPU float32 tensor bytes equal the corresponding CUDA float32 tensor bytes; cuDNN workspace and allocator reserved overhead are not included.",
+      "Proposals were synthetic and included 128 GT-overlapping proposals per image so the configured 25% positive fraction was reached.",
+      "RPN saved tensors include references to FPN input feature storages also consumed by the 3D LSS path; this makes the RPN activation figure a conservative upper bound for incremental 2D-only memory."
+    ]
+  },
+  "parameter_count": {
+    "model_unique_parameter_tensors": 95245851,
+    "model_trainable_parameter_tensors": 68391387,
+    "img_rpn_head": 593935,
+    "img_roi_head": 16540953,
+    "two_d_branch_total": 17134888,
+    "checkpoint_alias_correction": "checkpoint state_dict contains both roi_head and img_roi_head keys for the same live module; the earlier 33.676M checkpoint-tensor count double-counted the RoI head."
+  },
+  "saved_activation": {
+    "rpn_bytes": 113859856,
+    "rpn_MiB": 108.58522033691406,
+    "bbox_bytes": 64093188,
+    "bbox_MiB": 61.124027252197266,
+    "mask_bytes": 474521600,
+    "mask_MiB": 452.5390625,
+    "total_bytes": 652474644,
+    "total_MiB": 622.2483100891113
+  },
+  "static_state": {
+    "float32_weights_bytes": 68539552,
+    "gradient_bytes": 68539552,
+    "adamw_exp_avg_exp_avg_sq_bytes": 137079104,
+    "total_bytes": 274158208,
+    "total_MiB": 261.4576416015625
+  },
+  "estimate": {
+    "measured_tensor_subtotal_MiB": 883.7059516906738,
+    "practical_incremental_release_GiB": [0.9, 1.1],
+    "relative_to_current_logged_17_8_GiB_pct": [5.0, 6.2],
+    "caveat": "Practical range adds DDP gradient-bucket allocation and conv/cuDNN workspace, while subtracting the RPN input-feature storages shared with LSS. Exact CUDA peak was not obtained."
+  },
+  "failed_gpu_ab": {
+    "status": "blocked",
+    "reason": "The active CUDA runtime skips physical GPU4. CUDA_VISIBLE_DEVICES=4 enumerated physical GPU5, which was occupied by another training process, and the attempted full-model run OOMed. Physical GPU4 was idle in nvidia-smi but not enumerable by PyTorch."
+  },
+  "conclusion": "The 2D branch is approximately 1 GiB, not several GiB. It is a worthwhile speed experiment but not the main solution to the 17.8 GiB / 1.79 s-iter bottleneck."
+}
