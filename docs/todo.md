@@ -14,7 +14,7 @@
 现有 **Peak-3 RSSM−GRU = +0.1795**（三 seed Δ `+2.6444/−0.2854/−1.8204`，sample std `2.2684`），仍 UNRESOLVED；ep12–16 的 `−0.1298` 只作稳定性体检。不要把扩 seed 当新机制实验。
 
 - GPU5：existence 正在训练 ep11，已有 ep1–10 val；当前 Peak-3 **41.6408（ep9/8/7）**、Best **42.9680@ep9**，尚未到预登记主门（§250.3）。
-- GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep5；已有 ep1–3 val，**ep4 val 因原 run 在 checkpoint 后退出而缺失**，需后续单独补评 `epoch_4.pth`；当前 Peak-3 **31.3602（ep3/2/1）**、Best **38.5799@ep3**（§250.5）。
+- GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep5；ep1–4 val 已齐（ep4 于 2026-11-26 在 GPU0–3 单独补评 = **35.1486**）；当前 Peak-3 **34.7276（ep3/4/2）**、Best **38.5799@ep3**（§250.5/§250.7）。
 - GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep3；ep1/ep2 val 为 `18.1588 / 30.1491`，ep3 val 后形成首个 Peak-3（§248.5–§248.7/§250.4）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
 

@@ -39259,6 +39259,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **逐 epoch 曲线（仅 GPU7 本 run）**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / **ep6 缺 val** / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133（ep16–18 缺）。§233.3 的 GPU5 ep6 `39.0973` 是跨卡参照，不填入本曲线。
 - **对照与归属标注**：主对照 = v1 锚带 45.15–46.40（GPU4/GPU5 单卡家族）——**跨卡对照【⚠️见§239】**；GPU7 同卡锚仅 SGCB-only 43.64（差 LACA+DKP 双变量，部分锚【⚠️见§239】）。
 - **读数**：Best 46.27@ep14 落入锚带上段；窗口均值 45.23 亦在带内。DKP 线按 §223 预登记主门（window ≥46.40 强正 / 45.15–46.40 平价 / <45.15 负）落 **平价**，但 ep16–18 缺失使 Peak-3/Best 均为下界，**线保持开放**；如需终审须 resume 补 ep16–18（`epoch_16.pth` 可续）。
+- **后续更新（§250.8）**：ep16 已于 2026-11-26 单独补评 = **45.4651**；Peak-3 与 ep12–16 窗口已按完整五点更新。以上保留截断时点原记录。
 
 ### 249.3 writeback concat 单卡臂终态（GPU6，SIGTERM 让位 §246 hz64 臂）
 
@@ -39315,3 +39316,22 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 两条原日志的 eval 临时路径都位于上述 Qoder 远程 worker 目录；该目录被清理后，DataLoader worker 的 IPC socket 随之消失，主进程在取下一批数据时同时报错。时间差约 2 分 48 秒，与 worker 被清理后主进程耗尽预取数据/等待队列的行为一致。
 - **裁定**：这次同时断开高度符合“关闭 Qoder 触发远程 worker/临时目录清理”，不是 GPU6/GPU7 的模型或 CUDA 同时故障。旧进程是 Qoder shell/worker 后代，`nohup/setsid` 仍不足以隔离 Qoder 的临时目录与子进程清理。
 - 当前两轮续训已改为 systemd user service：`hz64_resume_gpu6.service` / `sgcbq_resume_gpu7.service`，cgroup 分别位于 `user@1001.service/app.slice/`，`Restart=on-failure`。因此现在关闭 Qoder 不应终止训练本体；Qoder 内的监控进程可能消失，但 systemd 训练会继续。
+
+### 250.7 hz64 ep4 缺 val 补评完成（GPU0–3，2026-11-26 13:40–13:45 UTC+8）
+
+- 补评对象：`/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125/epoch_4.pth`，SHA `45b58478…`；配置 SHA `f0cc71a9…`，与 §250.5 训练臂一致。使用 `tools/test_vod.py`、4 卡 UUID 锁定、每卡 bs2、完整 2040 样本、deterministic；日志出现 `USING EVAL TOOLS OF TJ4D DATASET`。
+- 保护性执行：systemd user unit `hz64_ep4_val_gpu0123.service`，`Linger=yes`，cgroup 位于 `user@1001.service/app.slice/hz64_ep4_val_gpu0123.service`；`ExecMainStatus=0 / Result=success / NRestarts=0`，完成后 GPU0–3 均已释放。
+- **ep4 主指标**：`Overall_3D_moderate=35.1486`；逐类为 Pedestrian loose `17.6923`、Cyclist loose `47.7618`、Car strict `54.2264`、Truck strict `20.9138`；`Overall_BEV_moderate=43.0531`。
+- 补齐后 ep1–4 Overall 3D moderate：`25.0464 / 30.4542 / 38.5799 / 35.1486`；**Peak-3 Mean = 34.7276（ep3/ep4/ep2）**，**Best Val = 38.5799@ep3**；ep12–16 窗口尚未产生。
+- 本次只恢复原 run 的 ep4 验证点，不改写原始训练日志，不作为新训练臂或跨臂因果归因。加载时仅报告一个 unexpected source key `pts_bbox_head.sgcb_refiner._kpt_units`，无 missing-key/traceback，完整 val 成功。
+- 证据：`docs/evidence/hz64_ep4_val_20261126.json`；完整指标 `/data/lurui/work_dirs/hz64_ep4_val_gpu0123_20261126/epoch_4_val_metrics.json`；预测 `epoch_4_val.pkl`；systemd stdout/stderr 日志均保留。
+
+### 250.8 DKP ep16 缺 val 补评完成（GPU0–3，2026-11-26 13:52–13:58 UTC+8）
+
+- 补评对象：`/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122/epoch_16.pth`，SHA `6be65103…`，checkpoint meta 为 `epoch=16 / iter=91296`。源码继承式配置与训练时完全解析快照在 model（除 runtime meta_info）、train/val/test data、evaluation、model.test_cfg、custom_imports、dist_params 上语义差异 **0**；DKP keypoints 保持 `decoded_4corners_4mids`，`seq_len=3`。
+- 保护性执行：systemd user unit `dkp_ep16_val_gpu0123.service`，4 卡 UUID 锁定、每卡 bs2、完整 2040 样本、deterministic；`ExecMainStatus=0 / Result=success / NRestarts=0`，完成后 GPU0–3 均已释放。
+- **ep16 主指标**：`Overall_3D_moderate=45.4651`；逐类为 Pedestrian loose `31.2176`、Cyclist loose `54.8610`、Car strict `58.7307`、Truck strict `37.0510`；`Overall_BEV_moderate=51.2771`。
+- 补齐后 ep1–16 Overall 3D moderate：`26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / 39.0973 / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / 46.2749 / 45.8133 / 45.4651`（ep6 来自 §233.3 单独补评，ep16 来自本次）。
+- **更新口径**：**Peak-3 Mean = 45.8511（ep14/ep15/ep16）**，**Best Val = 46.2749@ep14**；ep12–16 完整 n=5，**mean = 45.2731 / median = 45.4651**。按 §223 预登记 window 门槛，45.2731 落在 **45.15–46.40 平价带**；但 ep17–18 仍缺，不能写成完整 18e 终态。
+- 本次只恢复原 run 的 ep16 验证点，不改写原始训练日志，不作为新训练臂或跨臂因果归因。加载时仅报告一个 unexpected source key `pts_bbox_head.sgcb_refiner._kpt_units`，无 missing-key/traceback，完整 val 成功。
+- 证据：`docs/evidence/dkp_ep16_val_20261126.json`；完整指标 `/data/lurui/work_dirs/dkp_ep16_val_gpu0123_20261126/epoch_16_val_metrics.json`；预测 `epoch_16_val.pkl`；systemd stdout/stderr 日志均保留。
