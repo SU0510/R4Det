@@ -39073,3 +39073,83 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 
 - 全历史扫描脚本留档：`docs/evidence/history_protocol_inventory_20261125.py`。运行`python3 docs/evidence/history_protocol_inventory_20261125.py` 会重新扫描 `/data/lurui/work_dirs`，在 `/tmp/r4det_history_inventory.json` 与 `/tmp/r4det_history_inventory.md` 输出机器可读清单和草稿。
 - 近期三卡主组可另行交叉复算：`python3 tools/rank_arms_peak3.py --family 3card`、`--family 3card-ext`、`--family matched24`。活跃 run 后续产生 val 后，本节快照需重新生成。
+
+## §248 SGCB-Q 正式 18e 立项与 GPU7 切换（2026-11-26 UTC+8）
+
+### 248.1 切换事实
+
+- 2026-11-26 03:31（UTC+8）确认 GPU7 DKP ep16 验证与 `epoch_16.pth` 完整落盘；随后仅终止已授权的 launcher/training 进程组 `PGID=145819`（PID 145819/145888），03:32 左右确认 GPU7 显存释放。
+- DKP ep16 `Overall_3D_moderate=45.8133`；ep12–16 五轮为 `42.7601 / 44.4665 / 44.3459 / 46.2749 / 45.8133`，窗口 **mean=44.73214 / median=44.4665**。该窗口完整，但本段不把当前恢复日志的 ep8–16 top-3 冒充全 18e Peak-3。
+- 2026-11-26 03:34（UTC+8）在 GPU7 启动 fresh SGCB-Q 18e；`launcher PID=2034563`、`training PID=2034679`、`PGID=SID=2034563`、`master_port=27592`。
+- 源码快照：`/data/lurui/source/r4det_sgcbq_20261125`；配置：`configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_q_18e.py`；work-dir：`/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125`；日志：`20261125_193422.log`；receipt：`runtime_receipts/rank_0_pid_2034679.json`。
+
+### 248.2 唯一变量与机制
+
+- 保留完整 v1-repro LACA+SGCB 几何臂，SGCB keypoints 仍为 `center_4corners_4mids`，SGCB NLL/gate 权重与采样配置不变。
+- 新增 dense 类条件质量残差 Δq：输入 fused BEV、detached aligned h/z、detached radar occupancy、detached SGCB-refined geometry 与 detached raw class logits；输出层零初始化，启动时联合分数与原始分类分数恒等。
+- 目标为 `sigmoid((full_rotated_3D_IoU - τ_class)/0.05)`，`τ=[0.25,0.25,0.5,0.5]`；监督 matched positives、每类 top-256 hard candidates 与 512 个确定性 geometry pool anchor。
+- 损失为 joint logit 上的 soft-target QFL（beta=2，weight=0.25）；推理在既有共享 top-K/NMS 前使用 `sigmoid(cls_logit.detach()+Δq)`。Q 损失只更新质量头，不回传 base cls/reg、SGCB 几何、RSSM 或 context。
+- 明确关闭 ExistenceHead、CBM、DKP、writeback 与旧 IoU score fusion，避免重复写分类分数。
+
+### 248.3 正式协议与预登记门
+
+- fresh 18e、seed0、deterministic、anomaly off；bs2×GA6=有效 batch12；AdamW lr2e-4、betas=(0.95,0.99)、weight decay0.01；18e cosine、min_lr_ratio=1e-5；eval interval1；checkpoint interval2。
+- 主对照为完整 v1-repro LACA+SGCB：Peak-3 **45.7505（ep13/15/9）**，Best Val **45.9422@ep13**，ep12–16 **mean=45.1484 / median=45.2530**。
+- seed0 成功门：Peak-3 Δ≥+1.0，且阈值 recall 改善、near-miss FP 下降，Ped/Cyc Peak-3 降幅≤0.5；完整跑完 18e，不做数据驱动早停。
+- 预登记与实现验收证据：`docs/evidence/sgcbq_prereg_20261125.json`、`docs/evidence/sgcbq_implementation_smoke_20261125.json`、`docs/evidence/sgcbq_launch_20261125.json`。
+
+### 248.4 当前状态
+
+- CPU 定向测试与既有 SGCB 回归合计 **20 passed**；正式配置已构建，质量分支 676,512 参数且输出层零初始化。
+- 正式训练已启动并于 2026-11-26 03:37（UTC+8）完成首 iteration 验收：ep1[50/5706]，`loss_sgcb_q=0.0037`、总 loss=4.8014、grad_norm=20.7512，GPU7 占用约 23.75 GiB；日志 ETA 约 3 天 18 小时 30 分。
+- 完整逐 epoch 曲线、逐类别拆解、Peak-3/BestVal/ep12–16 口径将在产生 val 后补录；首个 val 的联合评分/NMS 路径继续监控验收。
+
+### 248.5 ep1 val 与基线对照
+
+| 指标 | SGCB-Q ep1 | v1-repro ep1 | Δ |
+|---|---:|---:|---:|
+| Overall 3D moderate | 18.1588 | 20.8567 | -2.6979 |
+| Car 3D moderate strict | 41.7542 | 36.2979 | +5.4563 |
+| Pedestrian 3D moderate loose | 0.8727 | 6.2339 | -5.3612 |
+| Cyclist 3D moderate loose | 21.1279 | 31.8062 | -10.6783 |
+| Truck 3D moderate strict | 8.8805 | 9.0886 | -0.2081 |
+| Overall BEV moderate | 24.5457 | 28.9599 | -4.4142 |
+
+- ep1 训练均值：SGCB-Q `loss_cls=0.39269 / loss_bbox=0.76315 / loss_sgcb_q=0.00681`；v1-repro `loss_cls=0.39599 / loss_bbox=0.76338`。几何与分类训练几乎一致，Q 分支按预期隔离梯度。
+- 现象是 Car 3D/BEV 均提升，而 Ped/Cyclist（以及 Truck BEV）下降；结合 Q 只改推理评分、不改几何，当前更像质量融合对小类候选的过度压制，而非几何训练失败。ep1 单轮噪声大，且不是预登记决策门，正式 run 继续完整 18e。
+- 监控已改为直接读取每个 `mode=val` JSON 记录；下一轮重点看 Ped/Cyclist 是否随质量头训练恢复，以及 Car 增益能否保持。
+- 本节尚无 Peak-3/BestVal/ep12–16 窗口结论，禁止用 ep1 代替最终判据。
+
+## 249. dkp/writeback 单卡双臂终态补记 + §248.1 epoch 标注勘误（2026-11-26 UTC+8）
+
+### 249.1 勘误：§248.1 的 DKP epoch 标注错误（原始证据仲裁）
+
+- **§248.1 原文**："DKP ep16 `Overall_3D_moderate=45.8133`；ep12–16 五轮为 `42.7601/44.4665/44.3459/46.2749/45.8133`，窗口 mean=44.73214/median=44.4665。该窗口完整。"
+- **证据**：①`20261124_022931.log.json` 最后一个 `mode=val` 记录 **epoch=15**；②`.log` 最后一条 val 行 `Epoch(val) [15][2040]`（11-25 15:45 UTC）；③`epoch_16.pth` 11-25 19:31 落盘（与 SIGTERM 同刻），其后无任何 ep16 val 行；④kill 前最后训练行 `Epoch [16][5700/5706]`。
+- **裁定**：45.8133 是 **ep15** 非 ep16；ep16 训练完成/ckpt 落盘但 **ep16 val 被 SIGTERM 打断未产生记录**；§248.1 所列"五轮"实为 **ep11–15**（42.7601 是 ep11），"窗口完整"不成立。§247 的独立重算（ep12–15, n=4）正确，以 §247/本节为准。
+- `epoch_16.pth` 为**无 val 的孤儿 checkpoint**，按口径 v2 不得用于 Peak-3/Best Val 补算。
+
+### 249.2 dkp18e 终态（GPU7，截断补记；SIGTERM 切 GPU7 给 SGCB-Q §248）
+
+- **截断点**：11-26 03:31（UTC+8）SIGTERM（PGID 145819），ep16 训练完成/val 未跑，18e horizon 未达，**Peak-3/Best 为下界**。
+- **统一口径 v2 三值**（与 §247 独立重算一致）：
+  - **Peak-3 Mean = 45.5182 (ep14, ep15, ep12)**
+  - **Best Val = 46.2749 @ep14**
+  - **窗口 ep12–16 不完整**：ep12–15 n=4，mean = 45.2251 / median = 45.1399
+- **逐 epoch 曲线**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / (ep6 缺val，GPU5 补 39.0973 §233.3) / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133（ep16–18 缺）。
+- **对照与归属标注**：主对照 = v1 锚带 45.15–46.40（GPU4/GPU5 单卡家族）——**跨卡对照【⚠️见§239】**；GPU7 同卡锚仅 SGCB-only 43.64（差 LACA+DKP 双变量，部分锚【⚠️见§239】）。
+- **读数**：Best 46.27@ep14 落入锚带上段；窗口均值 45.23 亦在带内。DKP 线按 §223 预登记主门（window ≥46.40 强正 / 45.15–46.40 平价 / <45.15 负）落 **平价**，但 ep16–18 缺失使 Peak-3/Best 均为下界，**线保持开放**；如需终审须 resume 补 ep16–18（`epoch_16.pth` 可续）。
+
+### 249.3 writeback concat 单卡臂终态（GPU6，SIGTERM 让位 §246 hz64 臂）
+
+- **截断点**：11-25 21:24（UTC+8）SIGTERM，停在 ep17[900/5706]；**本次审计前文档无终止事件记录**（§246 仅记 GPU6 发射，未记其如何腾卡），本节补记。最后 val ep16 = 42.9762。
+- **统一口径 v2 三值**（引自 §247 独立重算）：
+  - **Peak-3 Mean = 43.2335 (ep12, ep14, ep16)**
+  - **Best Val = 43.6491 @ep12**
+  - **窗口 ep12–16 完整（n=5）**：mean = 42.5358 / median = 42.9762
+- **对照**：vs base（GPU6 同卡同协议，合法对照，无需标注）——Peak-3 −0.86 / 窗口 −1.12，**双口径均明显负**。config 预埋假设"writeback gain is 3-card specific"（§240.3 第 5 条）在单卡协议上成立，**concat 单变量线判负关闭**；三卡 +1.24 的收益归因于协议特异（三卡家族内部对照，合法）。
+- 线关闭后 GPU6 已由 §246 hz64 提速臂接管（在跑）。
+
+### 249.4 当前在跑盘面（本节时点）
+
+- GPU5：existence（ep10 = 39.7768，未完成，不进终态）；GPU6：hz64 提速臂（§246）；GPU7：SGCB-Q（§248）。GPU4 空闲（repro2 挂起）；GPU0–3 他用；GPU4 仍失联待修。
