@@ -138,6 +138,7 @@ def physical_gpus(d):
         ('sgcb_laca_sgcb_existence_curhz_detachcls', '5'),
         ('official_parity_n3_18e_rssm_bptt0_laca_sgcb_dkp', '7'),
         ('sgcbv1_hz64_speed18e_gpu6', '6'),
+        ('sgcbq_seed0_gpu7', '7'),
         ('writeback_concat_no2d_gpu6', '6'),
     ]
     for needle, gpus in overrides:

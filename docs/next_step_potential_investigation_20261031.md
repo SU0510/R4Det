@@ -249,7 +249,7 @@ Q-only 已经有 AP 正证据，Car 税已经指出具体几何靶点；先做�
 
 严格结论：
 
-- 若 F1 相对 Q-only 无增益：RSSM 状态不是当前检测瓶颈，停止端到端预测线；
+- 若 F1 相对 Q-only 无增益：该冻结候选 consumer 未提供增量，不推断其它训练目标或端到端路线无效；
 - 若 F1 有增益但 F2 无增益：保留 state-conditioned quality，停止 future residual；
 - 若 F2 的 Car z/h 机制与 AP 同时过门：才值得扩三 seed 的正式方法。
 
