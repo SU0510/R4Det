@@ -7,18 +7,23 @@
 > **统一规则（2026-11-25）**：新结论以 **Peak-3 Mean 为主判据**，Best Val 与 ep12–16 mean/median
 > 只作辅助；只有**同物理卡且同训练协议**的 run 才能形成干净单变量结论。下文历史状态中的
 > “区间均值/全轮峰值/best saved”等旧口径仅保留原文，不用于新排名或机制归因。
+> **探针硬规则（2026-11-27）**：只读/冻结探针只能诊断，且须先验证探针本身有效；涉及训练目标、模块收益或 AP 因果归因时，最终判据必须同协议匹配训练。
 
 ## 当前主线与运行中实验
+
+> 运行快照：2026-11-27 14:15 UTC+8；后续增量以 `docs/training_runs_full.md` §250–§253 为准。
 
 方案：`docs/rssm_paper_research_reset_20261104.md`；本轮审计与完整曲线见训练记录 §201。
 现有 **Peak-3 RSSM−GRU = +0.1795**（三 seed Δ `+2.6444/−0.2854/−1.8204`，sample std `2.2684`），仍 UNRESOLVED；ep12–16 的 `−0.1298` 只作稳定性体检。不要把扩 seed 当新机制实验。
 
-- GPU5：existence 正在训练 ep11，已有 ep1–10 val；当前 Peak-3 **41.6408（ep9/8/7）**、Best **42.9680@ep9**，尚未到预登记主门（§250.3）。
-- GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep5；ep1–4 val 已齐（ep4 于 2026-11-26 在 GPU0–3 单独补评 = **35.1486**）；当前 Peak-3 **34.7276（ep3/4/2）**、Best **38.5799@ep3**（§250.5/§250.7）。
-- GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep3；ep1/ep2 val 为 `18.1588 / 30.1491`，ep3 val 后形成首个 Peak-3（§248.5–§248.7/§250.4）。
+- GPU5：SCQR-E 修复版 18e **正在运行**（2026-11-27 17:48 UTC+8 重启，unit `scqr-e-v1-fix-18e.service`）；已取消不可靠的推理摘 Q 模式门，只观察训练/val。若需 Q-only 对照另开匹配训练臂（§252.5）。同卡 v1-repro Peak-3 **45.7505（ep13/15/9）** 为总体基线。
+- GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep7；训练 val 为 ep1/2/3/5/6，当前训练 Peak-3 **40.1039（ep6/5/3）**、Best **41.2086@ep6**。ep4 在 GPU0–3 的单独复评 **35.1486** 不插入训练 Peak-3/窗口（§250.5/§250.7）。
+- GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep5；ep1–4 val 为 `18.1588 / 30.1491 / 34.9952 / 29.4905`，当前训练 Peak-3 **31.5449（ep3/2/4）**、Best **34.9952@ep3**（§248.5–§248.7/§250.4）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
 
+- [ ] **SCQR-E v1 修复版 18e 收尾（GPU5，在跑）**：无独立预注册，当前仅作探索性证据；完整跑完 18e，按 Peak-3 Mean / Best Val / ep12–16 mean/median 记录，观察 QFL 与 delta 动力学。Q-only/state 对照如需成立，必须另开同协议匹配训练臂，不能用推理 `qoff/qonly` 替代（§252）。
 - [ ] **SGCB-Q 18e 收尾与同协议对照（GPU7，在跑）**：完整跑完 18e，按 Peak-3 Mean / Best Val / ep12–16 mean+median 记录；v1-repro GPU5 仅作【⚠️跨卡条件参照】，正式归因需 GPU7 同卡同协议 baseline。
+- [ ] **局部未来写入臂发射前验收（未发射）**：SGCB-v1 单变量叶配置已完成，13 项单测与 CUDA 融合 checkpoint smoke 通过；全模型真实 batch smoke 仍待空闲可用 GPU。不得把融合 smoke 当作完整 run 验收（§253）。
 
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
 
@@ -30,7 +35,7 @@
    （全仓库唯一设置点、无处关闭）⇒ 默认全程带 anomaly ON。启动后必须用 runtime receipt 确认
    `detect_anomaly_effective=false`（`<work_dir>/runtime_receipts/rank_*.json`，或日志里三行
    `RUNTIME rank=… anomaly=off`）。依据：§104.20.12 GP-MSF 栈实测 **5.22 → 2.02 s/iter（2.58×）**，
-   `data_time` 不变，it2 指纹逐项相同、窗口差 <3%（§104.20.10/12）⇒ 只省时间、不改数值。
+   `data_time` 不变，it2 指纹逐项相同、窗口差 <3%（§104.20.10/12）⇒ 在该固定配对中只观察到提速与数值稳定；不能外推为任意输出都零阈值翻转。
    （MCI/ConcatConv 这类算子数较少的栈收益量级待实测，但方向为正值。）
 2. **必须用 numba-jit 版 eval**：确认 `tools/eval_tools/TJ4D-eval.py` 与
    `mmdet3d/core/evaluation/kitti_utils/eval.py` 的 sha256 = `af4079a3beee…`（`@numba.jit(nopython=True)`
@@ -51,18 +56,29 @@
 
 ### 论文主线推进（2026-11-04：证据门先于结构）
 
-- [ ] **Class-agnostic existence head 18e 臂（2026-11-24 17:04 UTC+8 发射，GPU5，ep11 训练中 / 10 val）**：
-  执行 §236.6 端到端 objectness 短臂。`me_rssm/sgcb/existence.py` 在 SGCB head 上输出
-  单通道 BEV existence logit，`f_cur + current posterior h_t/z_t（非 detached）+ radar`
-  输入，广播到所有类 logit；末层零初始化，step0 与 v1 逐位一致；focal + 高置信背景
-  hard-negative，`loss_weight=0.1`。`detach_cls=True` 使主 cls loss 在 `ex.detach()`
-  处切断，只有 existence 目标训练 h_t/z_t。前两次（detached aligned-history、非 detached
-  但 cls 梯度混入）已停跑；当前 workdir
-  `/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124`，
-  seed0/18e/deterministic。当前 Peak-3 **41.6408（ep9/8/7）**、Best **42.9680@ep9**，
-  尚未到 ep12–16 窗口。主门 ep12–16 Overall 3D ≥ +1.0 且 Ped/Cyc 不低于 v1；通过后补
-  f_cur-only / h_t-z_t-only / radar-only 消融；失败则转 §237 safe-band hard-negative 或
-  analysis-first。三次启动与主 cls 梯度审计见 §238.5。
+- [x] **Class-agnostic existence head 18e 臂——终态 FAIL（2026-11-27 结算，§238.6）**：
+  §236.6 端到端 objectness 短臂完成。同卡 GPU5 v1-repro 对照：Peak-3 **45.2284（ep14/16/15）**
+  vs **45.7505（ep13/15/9）** = **−0.5221**（噪声级），Best 45.3760@ep14 vs 45.9422@ep13，
+  ep12–16 44.6611/44.9632 vs 45.1484/45.2530。主门（≥+1.0）FAIL，仅关闭「existence 目标
+  单独塑形 RSSM 足够」，不关闭纯 readout / 混合梯度臂。机制归因：`loss_existence` ep2 起
+  塌缩至 ~0.00003——存在性目标被 f_cur 平凡解出，RSSM 塑形只被 ep1–2 瞬态梯度检验过；
+  与 §235.1（occupancy 被 score 吸收）、§236（frozen 读出负增量）共同说明：**本
+  existence bundle 未产生持续 RSSM 梯度或 AP 收益，不能外推为所有存在性目标**。
+  逐类：Car +1.41 / Cyc −2.05 / Truck −1.12 / Ped −0.19。
+  下一步按 §236.6 顺序转 §237.2 safe-band；若重启存在性线，目标须改为 f_cur 不可导出的量
+  （持续/预期 objectness）。详见训练记录 §238.6。
+
+- [x] **存在性分诊探针（A persistence / B anticipation）——B 关闭，A 待端到端检验
+  （2026-11-27，§251）**：冻结 v1 LACA+SGCB ep16，1020/2040 帧（<2 fps 触发
+  blocks1020 规则），logistic + GroupKFold(5) OOF AUC。A 臂（radar=0 持续子集，
+  n=1369，正例率 0.9211）：f_cur 0.8259 / hz 0.7540 / hz+f_cur **0.8378**，两门均
+  FAIL（−0.0833 / +0.0119）。B 预注册臂差分 +0.0003 但任务饱和（geom 0.9913，构造
+  空地可被坐标分离）；B 敏感性（分布匹配负例，geom 0.5143）hz+f_cur 0.9788 vs
+  f_cur 0.9761，差分 **+0.0027** 仍 FAIL。**结论仅限当前冻结 checkpoint 与上述
+  读出：B 类目标判负关闭；A 类只说明无既存可读信号，不能关闭端到端训练路线**。
+  Analysis 章不得据此宣称机制链完整；下一步转 §237.2 safe-band。勘误：CUDA
+  `CUDA_VISIBLE_DEVICES=4` 实际落在物理 GPU5（UUID GPU-31776cd7…），"CUDA 索引 4"
+  ≠ 物理卡 4。证据：`docs/evidence/existence_triage_probe_20261127/`。
 
 - [ ] **DL-0 启动前契约**：复用 `DeterministicMotionAlignedLatentFusion`，冻结同结构
   deterministic 对照；先核验共享 tensor 初始化、无效 history/sample mask、重建 loss 与
@@ -122,9 +138,6 @@
   公共图是功能载体 ⇒ 先重设计 readout；h/z 降维（256→64）与 `seq_len=8` 后置。
   §107.8 已判 arm P 负结果归档，剩臂 R 为主攻，设计细化见「方法探索 / readout 重设计与预测监督双臂」。
 
-- [ ] **A2-R ep6→ep16 续训收尾（§88）**：从 `epoch_6.pth` resume 至 ep16；
-  待确认 ep16 val/权重/完整窗口 → `merge_val_curves.py` 出 **Peak-3 Mean / Best Val / 窗口 mean+median** → 归档。异常/报告失败不得写成功。
-
 - [ ] **GP-MSF bs4/BPTT0 短更新 AP 与单变量 BS4/BPTT0 归因（§104.15）**：ep5 Overall
   3D moderate `7.4085`，原 ep4 `37.1528`，该 run 已受控停止；需同协议 B0 对照与可回放证据。
 
@@ -181,7 +194,7 @@
   - **已尝试且失败的相关项**：恢复预训练 `Cross_Modal_Fusion`（§40，至 ep16，成熟门 FAIL，Car/Ped 回退）。
     源码 `mmdet3d/models/necks/BEVCross_modal_attention.py:13–50` 实际是两路 avg/max 空间掩码互乘后 concat+conv，
     **不是**几何约束、多尺度可变形跨模态采样；不能只恢复它再称新方案，也不能据此否定完整候选。
-  - **已有基础/正在排队的相关项**：同文件有 `Virtual_pts_BEV_Warp`、`RadarBEVFusionWithDCN`；
+  - **已有基础/历史排队记录**：同文件有 `Virtual_pts_BEV_Warp`、`RadarBEVFusionWithDCN`；
     DCN+SE 堆叠不等同完整方案。F1 已实现但**已让位**：2026-10-13 用户指令「替换当前训练队列的 F1，在当前训练结束后直接接上」，
     GP-MSF 队列 `me_rssm/sanity/queue_gpmsf.sh` 曾 armed（§97），2026-10-13 15:02前因S0资源硬门自行退出，24e未开（§99.6）；
     F1 仍是 ConcatConv+雷达可靠性门，实现与预登记保留、可随时重排。
@@ -230,7 +243,7 @@
   - **已尝试且失败的相关项**：旧“路线 C：Object-Centric Latent Supervision”（§59–§61）是
     dense correction 上的类别 heatmap 辅助监督，推理丢弃辅助头；ep12 AP 止损。
     **它不是每对象独立 `(h_i,z_i)`/跨帧身份/对象状态直接检测**，也不能把同一 heatmap 头再包装成对象 RSSM。
-    全图低维未来目标（§50–§58）、A/A2 语义 residual（§71–§75）也已试；A2-R 正在补成熟窗口，不等于本方向已启动。
+    全图低维未来目标（§50–§58）、A/A2 语义 residual（§71–§75）也已试；A2-R 已补完成熟窗口并关闭（§88.1），不等于本方向已启动。
   - **下一步**：接已验证的方向 2/4 对象观测器，建立对象 birth/关联、几何 prior、局部 posterior 与直接 class/box 读出；
     对象未来监督仍须可靠对应，不假定 TJ4D 有真实 ego pose。
     消融同容量 object-GRU/no-z、无时序、单/多假设，z 干预须检查实际预测和 AP。
@@ -271,7 +284,7 @@
     纯 concat 不归一化（conv 后幅度仍自由）、冻结权重上推理期改（§104.38 已证必崩，必须重训）。
   - **验收门（重训后冻结 ckpt 重跑 §104.37/38 电池）**：① α 扫描出现平台（α=0.5 与 1.0 的 Δ 在噪声内）＝Case B 解除（核心门）；
     ② β=1 扣除不再崩至 direct baseline 以下；③ `‖residual‖/‖raw‖ ≈ res_scale` 有界、specific_frac 从 0.144 显著上升；
-    ④ AP 门（诚实版）：机制门过 **且** 12e 同轮自比 ≥ 基线 −0.5 算 GO；掉幅 >1 即否决本方向并做机制归因。
+    ④ AP 门（诚实版）：机制门过 **且** 同协议 12e Peak-3 自比 ≥ 基线 −0.5 算 GO；掉幅 >1 即否决本方向并做机制归因，Best Val 与 ep12–16 窗口只作辅助。
   - **风险留痕（先记，防事后合理化）**：当前契约运行点近最优（α 单峰）⇒ 机制门通过≠AP 提升；归一化使
     `output_proj` 权重尺度不变，AdamW wd=0.01 下有效 lr 动力学改变；`res_scale` 若训练中被推回大量级
     ＝「head 确需强时序项」的负结果证据，须如实记录并转入臂 P 主攻 z 内容。
@@ -313,7 +326,7 @@
   训练真采样（σ_q≈0.119，≈ z 逐元素 RMS 的 27–34%）、主线无未来预测目标、prior 稳态
   99.81% 元素零 KL 梯度、recon 占总 loss ≈0.18%（ep24）。以下三项**未跑**：
   ① **主线 recon-off / recon 权重单变量全 val AP**——唯一能直接判定「decoder 是否贡献」的实验（需 GPU 窗口）；
-  ② **匹配容量三臂对照** {完整 RSSM} × {posterior+noise} × {deterministic}（多 seed、ep12-16 窗口），
+  ② **匹配容量三臂对照** {完整 RSSM} × {posterior+noise} × {deterministic}（同卡同协议多 seed，Peak-3 为主判据，ep12–16 只作稳定性），
   回答「随机件可否被替换」（§21/§25 目前只有单 seed/不稳定证据）；
   ③ 若仍要保留「预测 / world model」叙事，需先给 prior 定义并训练真实未来预测目标，再复测 prior_only AP。
   注：§104.37 已提供 prior_only 的 AP 层证据（42.2445→33.0085），无需重跑推理期四臂。
@@ -354,15 +367,13 @@
 
 - [ ] **后续机制验证（不直接上 Transformer）**：先在同一 checkpoint 上保持分支启用，做逐候选 residual 方向/幅度与定位误差、score、range、类别的可分离性诊断；只有发现可分离的有害修正，才预登记并训练 candidate-positive/quality gate 的 matched on/off 对照。若要检验原始 OCGR 的训练期净作用，必须跑 matched train-time ablation，不能再次用 inference-off 代替。现有同 seed 训练期 ep14 证据仍为 baseline `40.3853` vs OCGR `38.8429`（`−1.5424 AP`，n=1）。
 
-### 2026-10-20 dense head主线修复（§138）
+### 预测路线条件项（WM-3–WM-5；WM-0–WM-2 已归档）
 
-- [ ] **Predictive RSSM / Dreamer-gap 路线注册（2026-11-01，排队未启动）**：已在 `docs/prediction_line_idea_bank_20261025.md` §15 登记 WM-0…WM-5。顺序固定为：WM-0 零训练 frame-drop/prior-use 底数 → WM-1 去当前帧泄漏的严格 prior → WM-2 compact action-conditioned world state → WM-3 prior-only 多步 rollout → WM-4 prior 实际消费者 → WM-5 条件启动 categorical/unimix + 长窗口 full BPTT 完整载体。每个 WM 臂必须先写预注册；WM-2 在 latent probe 过 persistence 前不得直接接检测 AP；不得重开 posterior-delta predictor 权重网格。
-
-- [ ] **WM-3 prior-only 多步 rollout（条件排队）**：在 WM-1/WM-2 胜者上从 `mu_p` 连续生成 h=1/2/3，禁止未来观测泄漏，报告逐 horizon R²/win、塌缩率与 AP 保护门；单步未过 persistence 不启动。
+- [ ] **WM-3 prior-only 多步 rollout（条件排队，当前无合格胜者）**：WM-0/1/2 已按 §188–§193 完成，但未产生可进入 WM-3 的 PASS 胜者；若后续重立合格单步臂，再从 `mu_p` 连续生成 h=1/2/3，禁止未来观测泄漏，报告逐 horizon R²/win、塌缩率与 AP 保护门。
 
 - [ ] **WM-4 prior 实际消费者（条件排队）**：定义缺失观测、遮挡、延迟补偿、未来帧或候选运动中的至少一个真实使用场景；普通全观测当前帧 AP 只作保护门，不能单独作为预测能力验收。
 
-- [ ] **WM-5 Dreamer-faithful carrier bundle（条件/高成本）**：仅当 WM-2/WM-3 有 PASS/PARTIAL⁺ 时，作为一个完整语义包测试 categorical+unimix、action、8–16 帧窗口、full BPTT 与每步 latent loss；不拆成孤立超参网格。
+- [ ] **WM-5 Dreamer-faithful carrier bundle（条件/高成本，当前条件不满足）**：仅当 WM-2/WM-3 有 PASS/PARTIAL⁺ 时，作为一个完整语义包测试 categorical+unimix、action、8–16 帧窗口、full BPTT 与每步 latent loss；不拆成孤立超参网格。
 
 ### 训练宿主同步批量化提速（2026-11-24 立项，下一批发射前统一基建）
 
@@ -377,11 +388,11 @@
 
 ### sgcbv1 激进提速 18e（2026-11-25，GPU6 UUID）
 
-- [ ] 已出 ep1–3 val（`25.0464/30.4542/38.5799`），继续按 Peak-3 Mean / Best Val / ep12–16 mean+median 记录；§207（GPU4）/§223（GPU5）仅作【⚠️跨卡条件参照】，正式归因需 GPU6 同卡同协议 baseline。h/z64 若 AP 不撑，下一顺位 h/z128 + 免重算。
+- [ ] ep14 val 已出：当前 Peak-3 **43.9295（ep12/7/14）**、Best **44.0699@ep12**，ep12–14 mean/median **43.7082/43.7923（n=3）**。对 §207 同 seed 跨卡条件参照：Peak-3 **−3.0641**、ep12–14 mean **−2.6581**，Cyc/Truck 分别 **−5.59/−3.28**；真实日志提速 **13.94%**、省显存 **2.92GiB**。显存达标但 AP 代价偏大，等 ep15/16 冻结；h/z64 若不撑，下一顺位 h/z128 + 免重算。正式归因仍需 GPU6 同卡同协议 baseline。
 
 ### 训练补充
 
-1. **【历史队列 · 暂停，非当前任务】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**旧 seed1 已非运行态，停在 `epoch_23.pth`/`signal 15`，需先核验续跑或重跑；seed2 未开始**）。GPU 5/6/7 当前由 **N3/BPTT0 matched 基线 seed2** 三 seed 补齐任务占用；该 GP-MSF BPTT1 队列待当前 run 结束后再另行排期，不与本次 seed1/seed2 混写。**若恢复本历史队列且预算只够一次，再按用户 2026-10-17 预登记优先跑其 seed1**（§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
+1. **【历史队列 · 暂停，非当前任务】给 GP-MSF BPTT1（`…_no2d_igdr_gpmsf_formal24e_dense_bptt1.py`）补 seed1 / seed2**（**旧 seed1 已非运行态，停在 `epoch_23.pth`/`signal 15`，需先核验续跑或重跑；seed2 未开始**）。该队列在 2026-10-17 曾等待 N3/BPTT0 matched seed2 让出 GPU5/6/7；现为历史暂停项，不占用当前 GPU，也不与当前 existence/hz64/SGCB-Q 混写。**若恢复本历史队列且预算只够一次，再按用户 2026-10-17 预登记优先跑其 seed1**（§112.6）：与**已有 BPTT1 基线 seed1** 配对成 `d_1`；只补 BPTT0 seed1 复现的是「GP-MSF+BPTT0 组合」，不能确认 GP-MSF 净作用。
    - 历史背景：旧记录曾用 ep12–16 窗口观察到 GP-MSF 相对 no2d_igdr 的正 Δ；该窗口读数只作稳定性背景。现行口径下「GP-MSF 有效」必须由同卡、同协议的 Peak-3 多 seed 结果裁决，不能沿用旧窗口净增益作主结论。
    - 口径要求：同 config（BPTT1 格）、同 seed 配对基线 `fgfull_N4_no2d_igdr_2x4_24e_seed{1,2}`；统一记录 **Peak-3 Mean（均值+3 个 epoch）/ Best Val（值+epoch）/ ep12–16 mean+median**，并给逐类别（尤其 2D moderate 弱项）与 GP-MSF 机制 probe。
 
@@ -405,6 +416,9 @@
    - ⚠️ 待用户确认：`N=3` 按仓库惯例取 **`seq_len=3`（帧数）**；栈默认沿用 GP-MSF 主线。
 
 ## 已完成
+
+- [x] **A2-R ep6→ep16 续训收尾（§88.1，2026-10-13）**：ep16 val/权重与完整 ep12–16 窗口已齐；Peak-3 **39.2390（ep11/16/14）**、Best **39.4519@ep11**，B0 seed0 Peak-3 **39.9922（ep14/16/8）**，差 **−0.7532**。旧窗口 Overall **38.3778** 只作稳定性；冻结窗口门 FAIL，A/A2-R 线关闭。
+- [x] **WM-0/1/2 路线注册与首轮实验（§188–§193）**：WM-0 为 PRIOR_USE_PARTIAL，WM-1 为 M1_DEPENDENCE_ONLY，WM-2 latent M2-1 PASS 但 AP 未保留并早停；没有可进入 WM-3 的 PASS 胜者。WM-3–WM-5 仅保留为条件排队，不得重开 posterior-delta 权重网格。
 
 ### 2026-11-26 整理：原正文迁入的已完成 / 历史条目
 
@@ -2312,3 +2326,4 @@
   `/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125`，launcher pgid 1767707；
   18e cosine、bs2×GA6、KL0–8、deterministic/anomaly-off、checkpoint interval4。
 - [x] 证据：`docs/evidence/sgcb_aggressive_20261125/summary.json`；完整记录 §246/§250.2。
+- [ ] 中期（2026-11-27 22:15 UTC+8）：ep14 Peak-3 43.9295、Best 44.0699@ep12；ep12–14 mean 43.7082。对 §207 跨卡条件参照 Peak-3 −3.0641、窗口 −2.6581；长测提速 13.94%、省 2.92GiB。AP 代价偏大，等 ep15/16；证据 `interim_20261127.json`。

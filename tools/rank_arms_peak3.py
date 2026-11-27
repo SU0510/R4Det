@@ -21,8 +21,8 @@ ARMS_1CARD = {
  'EID(GPU4)':            '/data/lurui/work_dirs/eid_gpu1_seed0_20261120',
  'LACA(GPU4)':           '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_gpu4_seed0_20261116',
  'SGCB-only(GPU7)':      '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_gpu1sgcb_seed0_20261116',
- 'dkp(GPU7,在跑)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122',
- 'writeback(GPU6,在跑)': '/data/lurui/work_dirs/writeback_gpu1_seed0_20261122',
+ 'dkp(GPU7,截断)':       '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122',
+ 'writeback(GPU6,截断)': '/data/lurui/work_dirs/writeback_gpu1_seed0_20261122',
  'existence(GPU5,在跑)': '/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124',
 }
 
@@ -48,6 +48,31 @@ ARMS_MATCHED24 = {
  'matched24-seed0': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022',
  'matched24-seed1': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027',
  'matched24-seed2': '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028',
+}
+
+PROTOCOL_LAYERS = {
+ '/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105': 'GPU4 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/sgcbv1_repro18e_gpu5_20261116': 'GPU5 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/sgcbv1_repro18e_gpu5_seed3407_20261119': 'GPU5 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116': 'GPU6 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/dvc_gpu1_seed0_20261120': 'GPU6 | det=True | fresh_then_resume',
+ '/data/lurui/work_dirs/eid_gpu1_seed0_20261120': 'GPU4 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_gpu4_seed0_20261116': 'GPU4 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_gpu1sgcb_seed0_20261116': 'GPU7 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122': 'GPU7 | det=True | fresh_then_resume',
+ '/data/lurui/work_dirs/writeback_gpu1_seed0_20261122': 'GPU6 | det=True | fresh_then_resume',
+ '/data/lurui/work_dirs/sgcb_laca_sgcb_existence_curhz_detachcls_18e_gpu5_20261124': 'GPU5 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_mask_v2_seed0_20261105': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_3card_seed0_20261112': 'GPU5/6/7 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbmfix_seed0_20261110': 'GPU5/6/7 | det=False | fresh_then_resume',
+ '/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_nolaca_official_pretrain_18e_seed0_20261106': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_bufpred_seed0_20261108': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_inline_pred_laca_seed0_20261107': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_balancev1_klonly_laca_gc_official_pretrain_seed0_20261107': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027': 'GPU5/6/7 | det=True | pretrained_fresh',
+ '/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028': 'GPU5/6/7 | det=True | pretrained_fresh',
 }
 
 def curve(d):
@@ -87,16 +112,22 @@ def main():
         '3card-ext': ARMS_3CARD_EXT,
         'matched24': ARMS_MATCHED24,
     }[args.family]
-    rows = []
+    groups = {}
     for name, d in arms.items():
         c = curve(d)
         if c:
-            rows.append((metrics(c), name))
-    rows.sort(key=lambda r: -r[0][0])
-    print(f"{'#':<3}{'臂':<24}{'Peak3':>9}  {'top3':<18}{'BestVal':>9}  {'窗口mean/med':<30}{'n'}")
-    for i, ((p3, top3, bv, be, wt, n), name) in enumerate(rows, 1):
-        e3 = ','.join(f'ep{e}' for _, e in top3)
-        print(f"{i:<3}{name:<24}{p3:>9.4f}  {e3:<18}{bv:>8.4f}@{be:<3}{wt:<30}{n}")
+            layer = PROTOCOL_LAYERS.get(d, '协议层未核实')
+            groups.setdefault(layer, []).append((metrics(c), name))
+    print('按物理卡与 deterministic/lineage 协议层分组；跨组不排名。')
+    for layer in sorted(groups):
+        rows = sorted(groups[layer], key=lambda r: -r[0][0])
+        print(f'\n[{layer}]')
+        if len(rows) == 1:
+            print('单 run，仅登记，不产生组内名次结论。')
+        print(f"{'#':<3}{'臂':<24}{'Peak3':>9}  {'top3':<18}{'BestVal':>9}  {'窗口mean/med':<30}{'n'}")
+        for i, ((p3, top3, bv, be, wt, n), name) in enumerate(rows, 1):
+            e3 = ','.join(f'ep{e}' for _, e in top3)
+            print(f"{i:<3}{name:<24}{p3:>9.4f}  {e3:<18}{bv:>8.4f}@{be:<3}{wt:<30}{n}")
 
 
 if __name__ == '__main__':
