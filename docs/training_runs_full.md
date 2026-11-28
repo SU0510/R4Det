@@ -39498,6 +39498,13 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - resume lineage 正确：`latest.pth -> epoch_2.pth`，checkpoint SHA `756e02be…`，receipt `runtime_receipts/rank_0_pid_2590299.json` 为 running；新日志 `20261126_050229.log(.json)` 已从 ep3 开始，05:05 UTC ep3[50/5706] 的 `loss_sgcb_q=0.00611 / loss=1.28121 / grad_norm=16.08176`，与原 run ep3[50] 接近。
 - 已恢复两类监控：训练进程存活/退出 receipt，以及直接读取新 JSONL 的每个 `mode=val` 摘要。原 work-dir 内 ep1/ep2 日志与 checkpoint 均保留。
 
+### 248.8 终态：ep15 中段掐停（截断），机制判定为负（2026-11-28 UTC+8，用户授权掐卡让位 BASQ）
+
+- **停止事实**：2026-11-28 10:17 UTC `systemctl --user stop sgcbq_resume_gpu7.service`（用户授权，GPU7 让位 BASQ v1 短屏）。停止时 ep15 `[4000/5706]`（10:17 日志，lr 2.34e-05），无 ep15 val、无 ep15 checkpoint（interval=2）；GPU7 立即释放（7 MiB）。runtime receipt `rank_0_pid_2590299.json` 停止后仍记 `status=running`（wrapper 未在 SIGTERM 下落终态），以本节与本记录为准。SCQR-E（GPU5）不受影响（10:16:26 完成 ep6 val，属正常 val worker 进程群，非重启风暴）。
+- **统计口径（截断）**：有效 val ep1–14（n=14）。Peak-3 Mean（截断下界）**40.9359（ep12/7/13）**；Best Val **41.5318@ep12**；ep12–14 窗口 mean/median **40.6406/40.6055（n=3，窗口未完成）**。完整逐 epoch 曲线：18.1588/30.1491/34.9952/29.4905/37.4558/37.7846/40.6703/37.2028/39.6202/40.2770/38.0037/41.5318/40.6055/39.7844。**按统一口径纪律记为截断，不冒充 18e 终值**（DKP 同型先例）；如需终审，resume `epoch_14.pth`→ep18 约 8h（GPU7，BASQ 之后再排）。
+- **机制判定：负（证据钉死，与剩余 epoch 无关）**：① 同卡 ep12–14 均值 40.64 vs DKP（共享 LACA+SGCB）45.03、sgcb-gpu7（无 LACA）43.57，落后 3.0–4.4 且 3D/BEV/2D-投影全线齐陷；② ep2 分数场**反信息**：pre_nms AUC（score vs eligible）Ped 0.3133 / Cyc 0.3858 / Truck 0.4172（Car 0.5041=随机），校准反序——0.0–0.1 IoU bin 平均分全场最高（Ped 0.68 / Car 0.65）；③ 根因=预登记设计缺陷（审计 ①–⑥：T=0.05 斜率 20、负样本零梯度、legacy mining、τ 语义、无界 Δq），实现忠实于预登记。LR 已 decay 至 12%，剩余 epoch 不可能逆转机制判定。
+- **对 BASQ 的作用**：ep2 checkpoint 仅为 veto 参照（同卡同 lineage 同 epoch，参照数已冻结进预登记 `basq_v1_prereg_20261128.json` veto_reference）；bundle 归因主对照 = 本臂截断 Peak-3/窗口（标注截断下界），终审基线待无-Q 臂。
+
 ## 249. dkp/writeback 单卡双臂终态补记 + §248.1 epoch 标注勘误（2026-11-26 UTC+8）
 
 ### 249.1 勘误：§248.1 的 DKP epoch 标注错误（原始证据仲裁）
