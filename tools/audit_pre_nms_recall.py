@@ -326,7 +326,8 @@ def main():
     if state and all(k.startswith('module.') for k in state): state={k[7:]:v for k,v in state.items()}
     actual=model.state_dict()
     missing=sorted(set(actual)-set(state));unexpected=sorted(set(state)-set(actual))
-    allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc'}
+    allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc',
+             'pts_bbox_head.sgcb_refiner._kpt_units'}  # deterministic keypoint-unit buffer, recomputed at init (hz64 ep4 single-eval precedent: warning-only skip)
     if missing or set(unexpected)-allowed: raise AssertionError(f'unverified checkpoint mismatch {missing,unexpected}')
     if any(not torch.equal(actual[k].cpu(),state[k].cpu()) for k in actual):
         raise AssertionError('loaded model differs from checkpoint state')
