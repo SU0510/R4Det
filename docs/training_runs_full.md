@@ -68,6 +68,10 @@
 >
 > 缺任一条即视为配方不合规，结论不得与既有曲线直接混拼；已知偏离必须在本 run 节内显式标注
 > （例：`mci_v2_2x4_24e_seed1`，§106，满足第 2 条但走 legacy 入口 ⇒ **anomaly ON**）。
+>
+> 3. **必须带 `--deterministic --seed 0`（2026-11-27 增补）**：11-20 前发射的锚家族（gpu1base/gpu1sgcb/
+>    laca_gpu4/seed3407/3card/cbm/cbmfix/mci_pred 等 15 个 receipt 核实无 det）属纪律成型前遗漏，其轨迹含
+>    cudnn 非确定性抖动且不可逐位复现；跨臂对照照常按 §239 规则处理。
 
 ---
 
