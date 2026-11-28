@@ -9,10 +9,6 @@
 #   - one-step next-frame prediction with pred_weight=1.0.
 # The queue merges the official backward_projection/proposal_layer_latter
 # weights into the completed control checkpoint. Predictor weights remain new.
-# Keep the control batch contract. The official cross-transform is frozen as
-# a pretrained geometry/adapter feature extractor; its activations do not need
-# a backward graph. The self-transform is also frozen to fit 24 GiB; latter FRPN
-# remains trainable.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0.py'
 
 load_from = (
@@ -23,8 +19,6 @@ load_from = (
 
 model = dict(
     use_backward_projection=True,
-    backward_projection=dict(
-        with_cp=False, freeze_cross=True, freeze_self=True),
     temporal_fusion=dict(
         _delete_=True,
         type='BalancedPredictiveRSSMFusion',

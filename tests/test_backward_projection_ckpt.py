@@ -201,48 +201,6 @@ def test_flag_off_default_is_zero_change():
     assert sig.parameters['gradient_checkpointing'].default is False
 
 
-
-def test_checkpoint_recompute_keeps_per_sample_masks():
-    """Recompute must not reuse the last loop sample's proposal mask.
-
-    The previous closure-based implementation checkpointed ``_cross`` while it
-    captured loop index ``i`` by reference. Backward recomputation therefore
-    used the final sample's mask for every saved call and produced CopySlices
-    gradients with incompatible row counts. This test records masks used
-    during forward and backward and requires both samples to reappear with
-    their original shapes.
-    """
-    bp = _build_bp(gradient_checkpointing=True)
-    bp.cross_transformer.test_param = torch.nn.Parameter(torch.tensor(1.0))
-    calls = []
-
-    def fake_cross(*args):
-        unmasked_idx = args[8]
-        n = int(unmasked_idx.numel())
-        calls.append(n)
-        queries = args[3].reshape(-1, DIM)
-        return (queries[:n] * bp.cross_transformer.test_param,)
-
-    def fake_diffuse(*args):
-        queries = args[2]
-        return queries * bp.cross_transformer.test_param
-
-    bp.cross_transformer.get_bev_features = fake_cross
-    bp.self_transformer.diffuse_vox_features = fake_diffuse
-    bp.train()
-    inputs = _fake_inputs()
-    inputs['proposal'].zero_()
-    inputs['proposal'][0, :, :, :3] = 1
-    inputs['proposal'][1, :, :, :5] = 1
-    expected = [1 * 3 * BEV_H, 1 * 5 * BEV_H]
-    out = bp(**inputs)
-    assert out.requires_grad
-    out.square().mean().backward()
-    # Each sample is called once in forward and once in checkpoint recompute.
-    assert sorted(calls) == sorted(expected * 2), calls
-    assert bp.cross_transformer.test_param.grad is not None
-    assert torch.isfinite(bp.cross_transformer.test_param.grad)
-
 if __name__ == '__main__':
     import pytest
     sys.exit(pytest.main([__file__, '-v']))

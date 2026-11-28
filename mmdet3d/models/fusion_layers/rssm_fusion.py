@@ -86,6 +86,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         out_channels (int): Output BEV feature channels.
         kernel_size (int): Conv kernel size for GRU cell.
         latent_dim (int | None): Stochastic state dim (defaults to in_channels).
+        h_dim (int | None): Deterministic state dim (defaults to out_channels).
         hidden_dim (int): Encoder hidden dimension.
         action_dim (int): Action (velocity) dimension.
         kl_scale (float): KL loss weight.
@@ -111,7 +112,8 @@ class BEVRSSMTemporalFusion(BaseModule):
         init_std=0.2,
         norm_cfg=dict(type='BN', requires_grad=True),
         act_cfg=dict(type='ReLU', inplace=True),
-        init_cfg=None
+        init_cfg=None,
+        h_dim=None
     ):
         super().__init__(init_cfg)
 
@@ -120,8 +122,11 @@ class BEVRSSMTemporalFusion(BaseModule):
 
         if latent_dim is None:
             latent_dim = in_channels
+        if h_dim is None:
+            h_dim = out_channels
 
         self.channels = out_channels
+        self.h_dim = h_dim
         self.latent_dim = latent_dim
         self.action_dim = action_dim
         self.kernel_size = kernel_size
@@ -165,7 +170,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         gru_input_dim = latent_dim + (action_dim if self.use_action else 0)
         self.transition = ConvGRUCell(
             input_dim=gru_input_dim,
-            hidden_dim=out_channels,
+            hidden_dim=h_dim,
             kernel_size=kernel_size
         )
 
@@ -173,13 +178,13 @@ class BEVRSSMTemporalFusion(BaseModule):
         # Prior: p(z | h)
         ################################################
         self.prior_mu = nn.Conv2d(
-            out_channels,
+            h_dim,
             latent_dim,
             3,
             padding=1
         )
         self.prior_logstd = nn.Conv2d(
-            out_channels,
+            h_dim,
             latent_dim,
             3,
             padding=1
@@ -189,13 +194,13 @@ class BEVRSSMTemporalFusion(BaseModule):
         # Posterior: q(z | h, e)
         ################################################
         self.posterior_mu = nn.Conv2d(
-            out_channels + latent_dim,
+            h_dim + latent_dim,
             latent_dim,
             3,
             padding=1
         )
         self.posterior_logstd = nn.Conv2d(
-            out_channels + latent_dim,
+            h_dim + latent_dim,
             latent_dim,
             3,
             padding=1
@@ -206,7 +211,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         ################################################
         self.decoder = nn.Sequential(
             ConvModule(
-                out_channels + latent_dim,
+                h_dim + latent_dim,
                 hidden_dim,
                 3,
                 padding=1,
@@ -397,7 +402,7 @@ class BEVRSSMTemporalFusion(BaseModule):
             output: Fused BEV feature (B, out_channels, H, W).
             reconstruction: Reconstructed feat (B, in_channels, H, W).
             kl: KL divergence loss (scalar).
-            h_t: Deterministic state (B, out_channels, H, W).
+            h_t: Deterministic state (B, h_dim, H, W).
             z_t: Stochastic state (B, latent_dim, H, W).
             stats: dict of debug statistics (detached scalars).
         """
@@ -423,11 +428,11 @@ class BEVRSSMTemporalFusion(BaseModule):
         # h_0 = zeros — NOT derived from any observation!
         ################################################
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W,
+                B, self.h_dim, H, W,
                 device=feat.device, dtype=feat.dtype
             )
             self.z_state = torch.zeros(
@@ -532,6 +537,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_kernel_size (int): Kernel size for deformable alignment conv.
         align_deform_groups (int): Deformable groups.
         align_z_state (bool): Whether to also align z_state (default True).
+        h_dim (int | None): Deterministic state width (defaults to out_channels).
         (All other args inherited from BEVRSSMTemporalFusion.)
     """
 
@@ -553,7 +559,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_deform_groups=1,
         align_z_state=True,
         publish_aligned_states=False,
-        init_cfg=None
+        init_cfg=None,
+        h_dim=None
     ):
         # Set alignment attrs BEFORE super().__init__() because it calls
         # init_weights() → _init_alignment_weights() which reads these.
@@ -582,7 +589,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             init_std=init_std,
             norm_cfg=norm_cfg,
             act_cfg=act_cfg,
-            init_cfg=init_cfg
+            init_cfg=init_cfg,
+            h_dim=h_dim
         )
 
         k2 = align_kernel_size * align_kernel_size
@@ -590,14 +598,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         # Alignment for h_state: feat + h_state → offsets + mask → warp h_state
         self.align_h_offset_mask = nn.Conv2d(
-            in_channels + out_channels,
+            in_channels + self.h_dim,
             align_offset_channels,
             kernel_size=align_kernel_size,
             padding=align_kernel_size // 2,
         )
         self.align_h_deform_conv = ModulatedDeformConv2d(
-            in_channels=out_channels,
-            out_channels=out_channels,
+            in_channels=self.h_dim,
+            out_channels=self.h_dim,
             kernel_size=align_kernel_size,
             padding=align_kernel_size // 2,
             deform_groups=align_deform_groups,
@@ -700,11 +708,11 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         # ---- state init -------------------------------------------------
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -1839,11 +1847,11 @@ class DeterministicMotionAlignedLatentFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -1998,11 +2006,11 @@ class PosteriorOnlyLearnableStdLatentFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -3010,11 +3018,11 @@ class MotionAlignedInnovationRSSMFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -3298,11 +3306,11 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
 
         # ---- state init (clear prediction buffer on new sequence) ------
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.channels, H, W,
+                B, self.h_dim, H, W,
                 device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W,

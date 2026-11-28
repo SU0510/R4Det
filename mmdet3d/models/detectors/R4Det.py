@@ -425,6 +425,7 @@ class R4Det(MVXFasterRCNN):
                  freeze_depths=False,
                  freeze_radars=False,
                  freeze_roi_bbox=False,
+                 disable_2d_after_init=False,
                  camera_stream='LSS',
                  point_cloud_range=None,
                  grid_config=None,
@@ -510,6 +511,7 @@ class R4Det(MVXFasterRCNN):
         self.freeze_depths = freeze_depths
         self.freeze_radars = freeze_radars
         self.freeze_roi_bbox = freeze_roi_bbox
+        self.disable_2d_after_init = bool(disable_2d_after_init)
         self.lift_method = camera_stream
         if self.lift_method != 'LSS':
             raise NotImplementedError(
@@ -620,6 +622,11 @@ class R4Det(MVXFasterRCNN):
         # init weights and freeze if needed
         self.init_flexible_modules()
         self.init_weights()
+        if self.disable_2d_after_init:
+            self.img_rpn_head = None
+            self.img_roi_head = None
+            self.rpn_head = None
+            self.roi_head = None
         if self.freeze_images: self.freeze_img_model()
         if self.freeze_radars: self.freeze_pts_model()
         # 2026-11-10: freeze the 2D ROI bbox head (grad-presence audit:
@@ -1515,17 +1522,25 @@ class R4Det(MVXFasterRCNN):
         # SGCB context injection (me_rssm/sgcb): current frame only, after
         # temporal fusion and before the box head runs. The aligned RSSM
         # states published by MotionAlignedRSSMFusion plus a detached radar
-        # occupancy channel are handed to SGCBAnchor3DHead; everything is
-        # detached so SGCB gradients never reach the RSSM / front-end.
-        # use_sgcb=False (every other config) -> zero behaviour change.
+        # occupancy channel are handed to SGCBAnchor3DHead. The SGCB refiner
+        # keeps the detached aligned-history states; the optional
+        # class-agnostic existence head additionally receives the current
+        # posterior h_t/z_t (``h_cur``/``z_cur``) so its objectness loss can
+        # train the RSSM. use_sgcb=False (every other config) -> zero
+        # behaviour change.
         if getattr(self.pts_bbox_head, 'use_sgcb',
                    False) and self.temporal_fusion is not None:
             _sgcb_aligned = getattr(self.temporal_fusion, '_sgcb_aligned',
                                     None)
             if _sgcb_aligned is not None:
+                _h_cur = _z_cur = None
+                if fusion_out is not None and len(fusion_out) > 4:
+                    _h_cur, _z_cur = fusion_out[3], fusion_out[4]
                 _sgcb_ctx = dict(
                     h=_sgcb_aligned[0].detach(),
                     z=_sgcb_aligned[1].detach(),
+                    h_cur=_h_cur,
+                    z_cur=_z_cur,
                     radar_occ=pts_bev_feats.detach().abs().mean(
                         dim=1, keepdim=True))
                 # CanvasDynamics hook: the fusion publishes h_c^post.detach()

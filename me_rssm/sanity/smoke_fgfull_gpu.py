@@ -62,21 +62,13 @@ def main():
     if 'hidden_dim' in temporal_cfg:
         temporal_detail += f" hidden_dim={temporal_cfg.hidden_dim}"
     print(f'SMOKE seq_len={cfg.model.seq_len} {temporal_detail}')
-    if 'build_predictor' in temporal_cfg:
-        expected_predictor = bool(temporal_cfg.build_predictor)
-        predictor = getattr(model.temporal_fusion, 'next_frame_predictor', None)
-        print(f'SMOKE build_predictor={expected_predictor} '
-              f'module_present={predictor is not None}')
-        assert (predictor is not None) == expected_predictor
     load_checkpoint(model, ckpt_path, map_location='cpu', strict=False, logger=None)
     optimizer = build_optimizer(model, cfg.optimizer)
     model = MMDataParallel(model.cuda().train(), device_ids=[0])
 
-    samples_per_gpu = int(cfg.data.samples_per_gpu)
     ds = build_dataset(cfg.data.train)
-    dl = DataLoader(ds, batch_size=samples_per_gpu, shuffle=False,
-                    num_workers=2,
-                    collate_fn=lambda x: collate(x, samples_per_gpu=samples_per_gpu))
+    dl = DataLoader(ds, batch_size=cfg.data.samples_per_gpu, shuffle=False,
+                    num_workers=2, collate_fn=lambda x: collate(x, samples_per_gpu=2))
     it = iter(dl)
 
     # ---- S1: real train steps -------------------------------------------

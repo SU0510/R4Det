@@ -46,6 +46,7 @@ Layout conventions (verified against the snapshot):
   before temporal fusion), so h/z sampling swaps the grid axes.
 """
 
+import math
 import os
 from functools import partial
 
@@ -60,6 +61,12 @@ from mmdet3d.models.builder import HEADS
 from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
 
 from me_rssm.cbm.cbm_memory import CandidateBeliefMemory
+from .existence import ExistenceHead
+from .quality import (DenseQualityHead, StateQualityResidual,
+                      boundary_ranking_loss, metric_quality_targets,
+                      select_basq_candidates, select_quality_candidates,
+                      select_scqr_candidates, semantic_hierarchy_focal_loss,
+                      soft_quality_focal_loss, topk_membership_loss)
 
 LOGVAR_MIN, LOGVAR_MAX = -6.0, 4.0
 
@@ -131,7 +138,8 @@ class SGCBRefiner(nn.Module):
                  canvas_ctx_channels=0,
                  cbm_ctx_channels=0,
                  sample_norecompute=False,
-                 keypoints='center_4corners_4mids'):
+                 keypoints='center_4corners_4mids',
+                 fused_sampling=False):
         super().__init__()
         self.in_channels_level = in_channels_level
         self.ctx_channels = ctx_channels
@@ -171,6 +179,7 @@ class SGCBRefiner(nn.Module):
         # costs ~25 MB per 4096-anchor chunk of retained sampled context.
         # Default False keeps every frozen prereg's behaviour untouched.
         self.sample_norecompute = bool(sample_norecompute)
+        self.fused_sampling = bool(fused_sampling)
 
         # level_feat + h + z + radar occupancy scalar (+ optional canvas
         # context + optional CBM card projection), per anchor
@@ -271,7 +280,8 @@ class SGCBRefiner(nn.Module):
     # ------------------------------------------------------------------
     def _anchor_chunk(self, level_feat, h, z, radar_occ, canvas, pos,
                       offsets_norm, mode_ids, kpt_params=None, extent=None,
-                      cbm=None, cbm_proj=None, start=0, end=None):
+                      cbm=None, cbm_proj=None, start=0, end=None,
+                      fused_source=None):
         """One chunk of the per-anchor pipeline.
 
         Sampling runs under ``torch.no_grad()`` (pure feature readout); the
@@ -298,13 +308,14 @@ class SGCBRefiner(nn.Module):
         """
         x = self._anchor_sample_chunk(
             level_feat, h, z, radar_occ, canvas, pos, offsets_norm,
-            mode_ids, kpt_params, extent, start, end)
+            mode_ids, kpt_params, extent, start, end, fused_source)
         return self._anchor_mlp_chunk(x, cbm, cbm_proj, start, end,
                                       pos.size(1))
 
     def _anchor_sample_chunk(self, level_feat, h, z, radar_occ, canvas,
                              pos, offsets_norm, mode_ids, kpt_params=None,
-                             extent=None, start=0, end=None):
+                             extent=None, start=0, end=None,
+                             fused_source=None):
         """No-grad keypoint sampling for one chunk (pure feature readout).
 
         Split out of ``_anchor_chunk`` for ``sample_norecompute=True``:
@@ -338,32 +349,67 @@ class SGCBRefiner(nn.Module):
             gxy = gy.flip(-1)                              # chunk-sized copy
             gc = gy[..., 0:1, :]                           # (B, c, 1, 2)
 
-            def pool(feat, grid):
-                n_kpts = grid.size(-2)
-                out = F.grid_sample(
-                    feat, grid.reshape(grid.size(0), -1, 1, 2),
-                    mode='bilinear', padding_mode='zeros',
-                    align_corners=False)                   # (B, C, c*9, 1)
-                out = out.reshape(out.size(0), out.size(1), -1, n_kpts)
-                return out.mean(dim=-1).permute(0, 2, 1)   # (B, c, C)
+            if fused_source is not None:
+                grid = torch.cat([gy, gc], dim=-2).reshape(B, -1, 1, 2)
+                sampled = F.grid_sample(
+                    fused_source, grid, mode='bilinear',
+                    padding_mode='zeros', align_corners=False)
+                sampled = sampled.reshape(
+                    B, fused_source.size(1), end - start, 10)
+                channel = 0
+                c_level = level_feat.size(1)
+                c_h = h.size(1)
+                c_z = z.size(1)
+                feat_level = sampled[
+                    :, channel:channel + c_level, :, :9].mean(
+                        dim=-1).permute(0, 2, 1)
+                channel += c_level
+                feat_h = sampled[
+                    :, channel:channel + c_h, :, :9].mean(
+                        dim=-1).permute(0, 2, 1)
+                channel += c_h
+                feat_z = sampled[
+                    :, channel:channel + c_z, :, :9].mean(
+                        dim=-1).permute(0, 2, 1)
+                channel += c_z
+                occ = sampled[:, channel:channel + 1, :, 9].permute(0, 2, 1)
+                ctx_feats = [feat_level, feat_h, feat_z, occ]
+                if self.canvas_ctx_channels > 0:
+                    if canvas is not None:
+                        c_canvas = canvas.size(1)
+                        ctx_feats.append(sampled[
+                            :, channel + 1:channel + 1 + c_canvas, :, :9
+                        ].mean(dim=-1).permute(0, 2, 1))
+                    else:
+                        ctx_feats.append(feat_level.new_zeros(
+                            feat_level.size(0), feat_level.size(1),
+                            self.canvas_ctx_channels))
+                x = torch.cat(ctx_feats, dim=-1)
+            else:
+                def pool(feat, grid):
+                    n_kpts = grid.size(-2)
+                    out = F.grid_sample(
+                        feat, grid.reshape(grid.size(0), -1, 1, 2),
+                        mode='bilinear', padding_mode='zeros',
+                        align_corners=False)
+                    out = out.reshape(out.size(0), out.size(1), -1, n_kpts)
+                    return out.mean(dim=-1).permute(0, 2, 1)
 
-            feat_level = pool(level_feat, gy)
-            feat_h = pool(h, gxy)
-            feat_z = pool(z, gxy)
-            occ = F.grid_sample(
-                radar_occ, gc, mode='bilinear', padding_mode='zeros',
-                align_corners=False).reshape(B, -1, 1)     # (B, c, 1)
-            ctx_feats = [feat_level, feat_h, feat_z, occ]
-            if self.canvas_ctx_channels > 0:
-                if canvas is not None:
-                    ctx_feats.append(pool(canvas, gxy))
-                else:
-                    # Key absent: zero columns -> exactly zero contribution
-                    # through the trunk (prereg M5 identity clause).
-                    ctx_feats.append(feat_level.new_zeros(
-                        feat_level.size(0), feat_level.size(1),
-                        self.canvas_ctx_channels))
-            x = torch.cat(ctx_feats, dim=-1)
+                feat_level = pool(level_feat, gy)
+                feat_h = pool(h, gxy)
+                feat_z = pool(z, gxy)
+                occ = F.grid_sample(
+                    radar_occ, gc, mode='bilinear', padding_mode='zeros',
+                    align_corners=False).reshape(B, -1, 1)
+                ctx_feats = [feat_level, feat_h, feat_z, occ]
+                if self.canvas_ctx_channels > 0:
+                    if canvas is not None:
+                        ctx_feats.append(pool(canvas, gxy))
+                    else:
+                        ctx_feats.append(feat_level.new_zeros(
+                            feat_level.size(0), feat_level.size(1),
+                            self.canvas_ctx_channels))
+                x = torch.cat(ctx_feats, dim=-1)
         return x
 
     def _anchor_mlp_chunk(self, x, cbm, cbm_proj, start, end, n_loc):
@@ -502,6 +548,13 @@ class SGCBRefiner(nn.Module):
                     'cbm payload provided but the owning head has no '
                     'cbm_memory; the head must be built with cbm=dict(...)')
             cbm_proj = memory.project_ctx
+        fused_source = None
+        if self.fused_sampling:
+            sources = [level_feat, h.transpose(-1, -2),
+                       z.transpose(-1, -2), radar_occ]
+            if canvas is not None:
+                sources.append(canvas.transpose(-1, -2))
+            fused_source = torch.cat(sources, dim=1)
         deltas, logvars, gates = [], [], []
         chunk = max(1, self.sample_chunk_anchors)
         for start in range(0, n_loc, chunk):
@@ -514,14 +567,15 @@ class SGCBRefiner(nn.Module):
                     x_ctx = self._anchor_sample_chunk(
                         level_feat, h, z, radar_occ, canvas, pos,
                         offsets_norm, mode_ids, kpt_params, extent,
-                        start, end)
+                        start, end, fused_source)
                 work = partial(self._anchor_mlp_chunk, cbm=cbm,
                                cbm_proj=cbm_proj, start=start, end=end,
                                n_loc=n_loc)
                 d, lv, g = cp.checkpoint(work, x_ctx, use_reentrant=False)
             else:
                 work = partial(self._anchor_chunk, cbm=cbm,
-                               cbm_proj=cbm_proj, start=start, end=end)
+                               cbm_proj=cbm_proj, start=start, end=end,
+                               fused_source=fused_source)
                 if self.training and torch.is_grad_enabled():
                     d, lv, g = cp.checkpoint(
                         work, level_feat, h, z, radar_occ, canvas, pos,
@@ -530,7 +584,8 @@ class SGCBRefiner(nn.Module):
                 else:
                     d, lv, g = work(level_feat, h, z, radar_occ, canvas,
                                     pos, offsets_norm, mode_ids,
-                                    kpt_params, extent)
+                                    kpt_params, extent,
+                                    fused_source=fused_source)
             deltas.append(d)
             logvars.append(lv)
             gates.append(g)
@@ -582,10 +637,30 @@ class SGCBAnchor3DHead(Anchor3DHead):
             the projected belief cards into the refiner trunk. The CBM
             projections are zero-initialised, so a CBM-enabled head is
             bit-identical to the v1 head at init.
+        quality (dict | None): Optional SGCB-Q class-conditioned quality
+            residual. It never changes box geometry and is incompatible
+            with ``existence`` because both would write class scores.
+        state_quality (dict | None): Opt-in SCQR-E posterior-state adapter.
+            Requires quality, forbids existence, and keeps the base quality
+            head state-free. State inputs are detached unless the explicit
+            future ``train_rssm`` flag is enabled.
+        quality_mode (str): ``qoff``, ``qonly``, ``zero``, ``shift`` or
+            ``real``. It affects inference only; training always computes
+            both decoupled quality losses when SCQR-E is enabled.
     """
 
     def __init__(self, sgcb=None, canvas_ctx_channels=0, cbm=None,
-                 *args, **kwargs):
+                 existence=None, quality=None, hierarchy=None, safe_band=None,
+                 *args, state_quality=None, quality_mode=None, **kwargs):
+        self.hierarchy_cfg = dict(hierarchy or {})
+        self.use_hierarchy = hierarchy is not None and bool(
+            self.hierarchy_cfg.get('enabled', True))
+        hierarchy_groups = self.hierarchy_cfg.get('groups', [[0, 1], [2, 3]])
+        self._num_hierarchy_groups = len(hierarchy_groups)
+        self.safe_band_cfg = dict(safe_band or {})
+        self.state_quality_cfg = dict(state_quality or {})
+        self.use_state_quality = state_quality is not None and bool(
+            self.state_quality_cfg.get('enabled', True))
         super().__init__(*args, **kwargs)
         sgcb = dict(sgcb or {})
         keypoints = sgcb.get('keypoints', 'center_4corners_4mids')
@@ -624,6 +699,184 @@ class SGCBAnchor3DHead(Anchor3DHead):
         else:
             self.cbm_memory = None
             cbm_ctx_channels = 0
+        # ---- class-agnostic existence residual (one-point, zero-init) ----
+        self.use_existence = existence is not None and bool(
+            dict(existence or {}).get('enabled', True))
+        self.existence_cfg = dict(existence or {})
+        self.existence = None
+        self._existence_logits = []
+        self._existence_loss_level = 0
+        self._existence_losses = []
+        if self.use_existence:
+            ex = self.existence_cfg
+            self.existence = ExistenceHead(
+                in_channels=self.in_channels,
+                ctx_channels=int(ex.get('ctx_channels', sgcb.get('ctx_channels', 256))),
+                hidden_dims=int(ex.get('hidden_dims', 128)),
+                use_hz=bool(ex.get('use_hz', True)),
+                use_current_hz=bool(ex.get('use_current_hz', True)),
+                use_radar=bool(ex.get('use_radar', True)),
+                detach_cls=bool(ex.get('detach_cls', True)),
+                loss_weight=float(ex.get('loss_weight', 0.1)),
+                focal_alpha=float(ex.get('focal_alpha', 0.25)),
+                focal_gamma=float(ex.get('focal_gamma', 2.0)),
+                hard_neg_beta=float(ex.get('hard_neg_beta', 2.0)),
+                hard_neg_thr=float(ex.get('hard_neg_thr', 0.1)),
+                num_classes=self.num_classes,
+                num_anchors=self.num_anchors,
+            )
+        self.use_quality = quality is not None and bool(
+            dict(quality or {}).get('enabled', True))
+        if self.use_quality and self.use_existence:
+            raise ValueError('SGCB-Q and ExistenceHead cannot be enabled together')
+        if self.use_state_quality and not self.use_quality:
+            raise ValueError('SCQR-E state quality requires quality.enabled=True')
+        if self.use_state_quality and self.use_existence:
+            raise ValueError('SCQR-E state quality requires existence disabled')
+        if quality_mode is not None and not self.use_quality:
+            raise ValueError('quality_mode requires the quality head')
+        self.quality_mode = str(
+            quality_mode if quality_mode is not None
+            else ('real' if self.use_state_quality else 'qonly'))
+        if self.quality_mode not in ('qoff', 'qonly', 'zero', 'shift', 'real'):
+            raise ValueError(f'unknown quality_mode {self.quality_mode!r}')
+        self.quality_cfg = dict(quality or {})
+        self.quality = None
+        self.state_quality = None
+        self._state_quality_loss_weight = 0.0
+        self._state_quality_train_rssm = False
+        self._quality_deltas = []
+        self._state_quality_deltas = []
+        self._state_quality_losses = []
+        self._quality_cls_refs = ()
+        self._quality_bbox_refs = ()
+        self._quality_loss_level = 0
+        self._quality_losses = []
+        self._quality_metrics = []
+        self._quality_gt_bboxes = None
+        self._quality_gt_labels = None
+        if self.use_quality:
+            q = self.quality_cfg
+            thresholds = [float(v) for v in q.get(
+                'class_thresholds', [0.25, 0.25, 0.5, 0.5])]
+            if len(thresholds) != self.num_classes:
+                raise ValueError('SGCB-Q class_thresholds must match num_classes')
+            self.register_buffer(
+                '_quality_thresholds', torch.tensor(thresholds))
+            self._quality_temperature = float(q.get('target_temperature', 0.05))
+            self._quality_qfl_beta = float(q.get('qfl_beta', 2.0))
+            self._quality_loss_weight = float(q.get('loss_weight', 0.25))
+            self._quality_pool_per_class = int(q.get('pool_per_class', 256))
+            self._quality_geometry_pool_size = int(q.get(
+                'geometry_pool_size', 512))
+            self._quality_iou_chunk_size = int(q.get('iou_chunk_size', 128))
+            self._quality_candidate_mining = str(
+                q.get('candidate_mining', 'legacy'))
+            if self._quality_candidate_mining not in (
+                    'legacy', 'deployment', 'scqr_e'):
+                raise ValueError('unknown SGCB-Q candidate mining mode')
+            if (self._quality_candidate_mining == 'scqr_e'
+                    and not self.use_state_quality):
+                raise ValueError(
+                    'SCQR-E candidate mining requires state_quality.enabled=True')
+            deployment = self._quality_candidate_mining == 'deployment'
+            self._quality_use_uncertainty = bool(
+                q.get('use_sgcb_uncertainty', False))
+            self._quality_nms_pre = int(q.get('nms_pre', 1000))
+            self._quality_boundary_lower_ratio = float(
+                q.get('boundary_lower_ratio', 0.8))
+            self._quality_boundary_upper_ratio = float(
+                q.get('boundary_upper_ratio', 1.2))
+            self._quality_tail_classes = tuple(
+                int(v) for v in q.get('tail_classes', [0, 3]))
+            self._quality_tail_per_class = int(q.get('tail_per_class', 64))
+            self._quality_per_class_quota = int(q.get('per_class_quota', 64))
+            self._quality_rank_weight = float(
+                q.get('rank_weight', 0.2 if deployment else 0.0))
+            self._quality_rank_margin = float(q.get('rank_margin', 1.0))
+            self._quality_rank_negatives_per_class = int(
+                q.get('rank_negatives_per_class', 64))
+            self._quality_topk_weight = float(
+                q.get('topk_weight', 0.05 if deployment else 0.0))
+            self._quality_topk_ring_only = bool(
+                q.get('topk_ring_only', True))
+            if (self._quality_temperature <= 0 or self._quality_qfl_beta <= 0
+                    or self._quality_loss_weight < 0
+                    or self._quality_iou_chunk_size <= 0
+                    or self._quality_nms_pre <= 0
+                    or self._quality_boundary_lower_ratio < 0
+                    or self._quality_boundary_upper_ratio < 1.0
+                    or self._quality_tail_per_class < 0
+                    or self._quality_per_class_quota < 0
+                    or self._quality_rank_weight < 0
+                    or self._quality_rank_margin < 0
+                    or self._quality_rank_negatives_per_class <= 0
+                    or self._quality_topk_weight < 0):
+                raise ValueError('invalid SGCB-Q loss settings')
+            if any(not 0 <= class_id < self.num_classes
+                   for class_id in self._quality_tail_classes):
+                raise ValueError('SGCB-Q tail class is out of range')
+            class_mask = q.get('class_mask')
+            if class_mask is not None:
+                if (not isinstance(class_mask, (list, tuple))
+                        or len(class_mask) != self.num_classes):
+                    raise ValueError(
+                        'quality class_mask must be a per-class list')
+                class_mask = [bool(v) for v in class_mask]
+                if not any(class_mask):
+                    raise ValueError('quality class_mask must enable one class')
+            self._quality_class_mask = class_mask
+            self._quality_target_mode = str(
+                q.get('target_mode', 'threshold_soft'))
+            if self._quality_target_mode not in ('threshold_soft', 'real_iou'):
+                raise ValueError(
+                    f'unknown quality target_mode '
+                    f'{self._quality_target_mode!r}')
+            # Masked classes drop out of the quality loss entirely; enabled
+            # classes share one target scale. persistent=False keeps the
+            # checkpoint layout identical to the legacy head.
+            self.register_buffer(
+                '_quality_class_weights',
+                torch.tensor(
+                    [1.0 if (class_mask is None or enable) else 0.0
+                     for enable in (class_mask
+                                    if class_mask is not None
+                                    else [True] * self.num_classes)]),
+                persistent=False)
+            self.quality = DenseQualityHead(
+                in_channels=self.in_channels,
+                num_classes=self.num_classes,
+                num_anchors=self.num_anchors,
+                box_code_size=self.box_code_size,
+                ctx_channels=int(q.get(
+                    'ctx_channels', 2 * sgcb.get('ctx_channels', 256))),
+                radar_channels=int(q.get('radar_channels', 1)),
+                hidden_dims=int(q.get('hidden_dims', 128)),
+                uncertainty_channels=(self.box_code_size + 1
+                                      if self._quality_use_uncertainty
+                                      else 0),
+                state_free=(True if self.use_state_quality
+                            else bool(q.get('state_free', False))),
+                delta_clamp=q.get('delta_clamp'),
+                class_mask=class_mask)
+            if self.use_state_quality:
+                state_cfg = self.state_quality_cfg
+                state_ctx_channels = int(state_cfg.get(
+                    'ctx_channels',
+                    q.get('ctx_channels', 2 * sgcb.get('ctx_channels', 256))))
+                self.state_quality = StateQualityResidual(
+                    ctx_channels=state_ctx_channels,
+                    num_classes=self.num_classes,
+                    num_anchors=self.num_anchors,
+                    hidden_dims=int(state_cfg.get(
+                        'hidden_dims', q.get('hidden_dims', 128))),
+                    delta_clamp=state_cfg.get('delta_clamp'))
+                self._state_quality_loss_weight = float(
+                    state_cfg.get('loss_weight', self._quality_loss_weight))
+                self._state_quality_train_rssm = bool(
+                    state_cfg.get('train_rssm', False))
+                if self._state_quality_loss_weight < 0:
+                    raise ValueError('SCQR-E state loss weight must be non-negative')
         self._sgcb_nll_weight = float(sgcb.get('loss_nll_weight', 0.05))
         self._sgcb_gate_weight = float(sgcb.get('loss_gate_weight', 0.01))
         self._sgcb_debug_identity = (
@@ -647,9 +900,60 @@ class SGCBAnchor3DHead(Anchor3DHead):
             detach_ctx=sgcb.get('detach_ctx', True),
             min_refined_size=sgcb.get('min_refined_size', 0.1),
             sample_chunk_anchors=sgcb.get('sample_chunk_anchors', 8192),
+            sample_norecompute=sgcb.get('sample_norecompute', False),
             keypoints=keypoints,
+            fused_sampling=sgcb.get('fused_sampling', False),
             canvas_ctx_channels=self.canvas_ctx_channels,
             cbm_ctx_channels=cbm_ctx_channels)
+        self._hierarchy_logits = []
+        self._hierarchy_losses = []
+        self._hierarchy_loss_weight = 0.0
+        self._hierarchy_focal_alpha = 0.25
+        self._hierarchy_focal_gamma = 2.0
+        if self.use_hierarchy:
+            if not self.use_quality:
+                raise ValueError('BASQ hierarchy requires the quality head')
+            groups = self.hierarchy_cfg.get('groups', [[0, 1], [2, 3]])
+            flat = [int(class_id) for group in groups for class_id in group]
+            if sorted(flat) != list(range(self.num_classes)):
+                raise ValueError(
+                    'BASQ hierarchy groups must cover every fine class once')
+            mapping = torch.empty(self.num_classes, dtype=torch.long)
+            for group_id, group in enumerate(groups):
+                for class_id in group:
+                    mapping[int(class_id)] = group_id
+            self.register_buffer('_hierarchy_class_to_group', mapping)
+            self._hierarchy_loss_weight = float(
+                self.hierarchy_cfg.get('loss_weight', 0.1))
+            self._hierarchy_focal_alpha = float(
+                self.hierarchy_cfg.get('focal_alpha', 0.25))
+            self._hierarchy_focal_gamma = float(
+                self.hierarchy_cfg.get('focal_gamma', 2.0))
+            if (self._hierarchy_loss_weight < 0
+                    or not 0.0 < self._hierarchy_focal_alpha < 1.0
+                    or self._hierarchy_focal_gamma < 0):
+                raise ValueError('invalid BASQ hierarchy loss settings')
+        else:
+            self._hierarchy_class_to_group = None
+        if self.safe_band_cfg.get('enabled', False):
+            if float(self.safe_band_cfg.get('weight', 0.1)) < 0:
+                raise ValueError('BASQ safe-band weight must be non-negative')
+            for class_id, bounds in self.safe_band_cfg.get(
+                    'class_ranges', {}).items():
+                if (not 0 <= int(class_id) < self.num_classes
+                        or len(bounds) != 2
+                        or not 0.0 <= float(bounds[0]) < float(bounds[1]) <= 1.0):
+                    raise ValueError('invalid BASQ safe-band class range')
+        self._safe_band_count = 0
+        self._basq_last_metrics = {}
+
+    def _init_layers(self):
+        super()._init_layers()
+        if self.use_hierarchy:
+            self.conv_hier = nn.Conv2d(
+                self.feat_channels,
+                self.num_anchors * self._num_hierarchy_groups,
+                kernel_size=1)
 
     # ------------------------------------------------------------------
     # context interface (called by the detector)
@@ -779,15 +1083,50 @@ class SGCBAnchor3DHead(Anchor3DHead):
             # Same discipline for the CBM projections: zero-init identity
             # (the whole CBM contribution is exactly zero at init).
             self.cbm_memory.init_weights()
+        if self.existence is not None:
+            self.existence.init_weights()
+        if self.quality is not None:
+            self.quality.init_weights()
+        if self.state_quality is not None:
+            self.state_quality.init_weights()
+        if self.use_hierarchy:
+            nn.init.normal_(self.conv_hier.weight, std=0.01)
+            nn.init.zeros_(self.conv_hier.bias)
 
     def forward(self, feats, cls_logit_residual=None):
         self._sgcb_level_counter = 0
         self._sgcb_aux = {}
-        return super().forward(feats, cls_logit_residual)
+        self._existence_logits = []
+        self._quality_deltas = []
+        self._state_quality_deltas = []
+        self._hierarchy_logits = []
+        outputs = super().forward(feats, cls_logit_residual)
+        if self.use_quality:
+            if len(self._quality_deltas) != len(outputs[0]):
+                raise RuntimeError('SGCB-Q level count does not match forward')
+            if (self.use_state_quality
+                    and len(self._state_quality_deltas) != len(outputs[0])):
+                raise RuntimeError('SCQR-E level count does not match forward')
+            self._quality_cls_refs = tuple(outputs[0])
+            self._quality_bbox_refs = tuple(outputs[1])
+        return outputs
 
     def forward_single(self, x, cls_logit_residual=None):
+        if self.use_hierarchy and self.training:
+            self._hierarchy_logits.append(self.conv_hier(x))
         cls_score, bbox_pred, dir_cls_preds = super().forward_single(
             x, cls_logit_residual)
+        level_index = None
+        if self.use_existence:
+            ex = self.existence(x, self.sgcb_ctx)
+            self._existence_logits.append(ex)
+            # The existence loss backprops through the live residual into
+            # h_cur/z_cur and the RSSM.  The main cls loss must NOT take the
+            # same path: detach_cls=True makes the residual a fixed additive
+            # bias for the classification objective, so this arm's only new
+            # RSSM gradient is the existence objective.
+            cls_score = cls_score + (
+                ex.detach() if self.existence.detach_cls else ex)
         if self.use_sgcb and bbox_pred is not None:
             level_index = self._sgcb_level_counter
             self._sgcb_level_counter += 1
@@ -807,6 +1146,24 @@ class SGCBAnchor3DHead(Anchor3DHead):
                     f'forward): max |refined - baseline bbox_pred| = '
                     f'{max_abs:.3e}', logger='mmdet')
                 self._sgcb_identity_logged = True
+        if self.use_quality:
+            quality_ctx = self.sgcb_ctx
+            if self._quality_use_uncertainty:
+                if level_index is None or level_index not in self._sgcb_aux:
+                    raise RuntimeError('SGCB-Q uncertainty level is missing')
+                quality_ctx = dict(self.sgcb_ctx)
+                quality_ctx['sgcb_aux'] = self._sgcb_aux[level_index]
+            self._quality_deltas.append(self.quality(
+                x, cls_score, bbox_pred, quality_ctx))
+            if self.use_state_quality:
+                state_ctx = self.sgcb_ctx
+                if not self._state_quality_train_rssm:
+                    state_ctx = dict(state_ctx)
+                    for key in ('h_cur', 'z_cur'):
+                        if state_ctx.get(key) is not None:
+                            state_ctx[key] = state_ctx[key].detach()
+                self._state_quality_deltas.append(self.state_quality(
+                    state_ctx, x.shape[-2:]))
         return cls_score, bbox_pred, dir_cls_preds
 
     # ------------------------------------------------------------------
@@ -819,20 +1176,75 @@ class SGCBAnchor3DHead(Anchor3DHead):
         self._sgcb_loss_level = 0
         self._sgcb_level_nll = []
         self._sgcb_level_gate = []
+        self._existence_loss_level = 0
+        self._existence_losses = []
+        self._quality_loss_level = 0
+        self._quality_losses = []
+        self._state_quality_losses = []
+        self._quality_metrics = []
+        self._hierarchy_losses = []
+        self._safe_band_count = 0
+        self._quality_gt_bboxes = gt_bboxes
+        self._quality_gt_labels = gt_labels
+        if self.use_quality and len(self._quality_deltas) != len(cls_scores):
+            raise RuntimeError('SGCB-Q side-channel does not match this loss')
+        if (self.use_state_quality
+                and len(self._state_quality_deltas) != len(cls_scores)):
+            raise RuntimeError('SCQR-E side-channel does not match this loss')
         losses = super().loss(
             cls_scores, bbox_preds, dir_cls_preds, gt_bboxes, gt_labels,
             input_metas, bev_semantic_mask=bev_semantic_mask,
             gt_bboxes_ignore=gt_bboxes_ignore)
+        if self.use_existence and losses is not None and self._existence_losses:
+            losses['loss_existence'] = torch.stack(
+                self._existence_losses).mean()
         if self.use_sgcb and losses is not None:
             if self._sgcb_nll_weight > 0 and self._sgcb_level_nll:
                 losses['loss_sgcb_nll'] = list(self._sgcb_level_nll)
             if self._sgcb_gate_weight > 0 and self._sgcb_level_gate:
                 losses['loss_sgcb_gate'] = torch.stack(
                     self._sgcb_level_gate).mean()
+        if self.use_quality and losses is not None and self._quality_losses:
+            base_quality_loss = self._quality_loss_weight * torch.stack(
+                self._quality_losses).mean()
+            if self.use_state_quality:
+                losses['loss_sgcb_q_base'] = base_quality_loss
+                if self._state_quality_losses:
+                    losses['loss_sgcb_q_state'] = (
+                        self._state_quality_loss_weight * torch.stack(
+                            self._state_quality_losses).mean())
+            else:
+                losses['loss_sgcb_q'] = base_quality_loss
+        if self.use_hierarchy and losses is not None and self._hierarchy_losses:
+            losses['loss_basq_hier'] = (
+                self._hierarchy_loss_weight * torch.stack(
+                    self._hierarchy_losses).mean())
+        if self._quality_metrics:
+            self._basq_last_metrics = {
+                key: sum(float(metrics[key]) for metrics in self._quality_metrics)
+                / len(self._quality_metrics)
+                for key in self._quality_metrics[0]
+            }
+            self._basq_last_metrics['safe_band_count'] = self._safe_band_count
+            if self.use_state_quality and losses is not None:
+                for key in ('base_delta_absmax', 'base_delta_rms',
+                            'state_delta_absmax', 'state_delta_rms'):
+                    losses[f'stat_sgcb_q_{key}'] = losses[
+                        'loss_sgcb_q_base'].new_tensor(
+                            self._basq_last_metrics[key])
         # Use-once: never let aux tensors pin an old graph.
         self._sgcb_aux = {}
         self._sgcb_level_nll = []
         self._sgcb_level_gate = []
+        self._quality_losses = []
+        self._state_quality_losses = []
+        self._quality_metrics = []
+        self._hierarchy_losses = []
+        self._hierarchy_logits = []
+        self._quality_deltas = []
+        self._state_quality_deltas = []
+        self._quality_gt_bboxes = None
+        self._quality_gt_labels = None
         return losses
 
     def loss_single(self, cls_score, bbox_pred, dir_cls_preds, labels,
@@ -843,6 +1255,14 @@ class SGCBAnchor3DHead(Anchor3DHead):
             cls_score, bbox_pred, dir_cls_preds, labels, label_weights,
             bbox_targets, bbox_weights, dir_targets, dir_weights, iou_pred,
             anchors, num_total_samples, **kwargs)
+        if self.use_existence:
+            level_index = self._existence_loss_level
+            self._existence_loss_level += 1
+            if level_index < len(self._existence_logits):
+                loss_ex = self.existence.loss(
+                    self._existence_logits[level_index], labels,
+                    label_weights, cls_score)
+                self._existence_losses.append(loss_ex)
         if self.use_sgcb:
             level_index = self._sgcb_loss_level
             self._sgcb_loss_level += 1
@@ -852,7 +1272,329 @@ class SGCBAnchor3DHead(Anchor3DHead):
                     bbox_pred, bbox_targets, labels, anchors, aux)
                 self._sgcb_level_nll.append(nll)
                 self._sgcb_level_gate.append(gate_mean)
+        if self.use_quality:
+            level_index = self._quality_loss_level
+            self._quality_loss_level += 1
+            if level_index >= len(self._quality_deltas):
+                raise RuntimeError('SGCB-Q loss is missing a forward level')
+            if self.use_state_quality:
+                if level_index >= len(self._state_quality_deltas):
+                    raise RuntimeError(
+                        'SCQR-E loss is missing a forward state level')
+                base_loss, state_loss, metrics = self._scqr_e_loss(
+                    self._quality_deltas[level_index],
+                    self._state_quality_deltas[level_index], cls_score,
+                    bbox_pred, labels, label_weights, anchors,
+                    self._quality_gt_bboxes, self._quality_gt_labels)
+                self._quality_losses.append(base_loss)
+                self._state_quality_losses.append(state_loss)
+                self._quality_metrics.append(metrics)
+            else:
+                hier_logit = None
+                if self.use_hierarchy:
+                    if level_index >= len(self._hierarchy_logits):
+                        raise RuntimeError(
+                            'BASQ hierarchy is missing a forward level')
+                    hier_logit = self._hierarchy_logits[level_index]
+                quality_loss, hierarchy_loss, metrics = self._quality_loss(
+                    self._quality_deltas[level_index], cls_score, bbox_pred,
+                    labels, label_weights, anchors, self._quality_gt_bboxes,
+                    self._quality_gt_labels, hier_logit=hier_logit)
+                self._quality_losses.append(quality_loss)
+                self._quality_metrics.append(metrics)
+                if self.use_hierarchy:
+                    self._hierarchy_losses.append(hierarchy_loss)
         return losses
+
+    def _scqr_e_loss(self, base_delta, state_delta, cls_score, bbox_pred,
+                     labels, label_weights, anchors, gt_bboxes, gt_labels):
+        """One-stage, two-readout SCQR-E losses on one fixed candidate set."""
+        labels_flat = labels.reshape(-1)
+        label_weights_flat = label_weights.reshape(-1)
+        cls_flat = cls_score.permute(0, 2, 3, 1).reshape(
+            -1, self.num_anchors * self.num_classes).reshape(
+                -1, self.num_classes)
+        base_flat = base_delta.permute(0, 2, 3, 1).reshape(
+            -1, self.num_anchors * self.num_classes).reshape(
+                -1, self.num_classes)
+        state_flat = state_delta.permute(0, 2, 3, 1).reshape(
+            -1, self.num_anchors * self.num_classes).reshape(
+                -1, self.num_classes)
+        if base_flat.shape != cls_flat.shape or state_flat.shape != cls_flat.shape:
+            raise ValueError('SCQR-E quality delta and class layouts differ')
+        bbox_flat = bbox_pred.permute(0, 2, 3, 1).reshape(
+            -1, self.box_code_size)
+        anchors_flat = anchors.reshape(-1, self.box_code_size)
+        anchors_per_image = anchors_flat.size(0)
+        if anchors_per_image == 0 or labels_flat.numel() % anchors_per_image:
+            raise ValueError('SCQR-E anchor/image layout mismatch')
+        if label_weights_flat.shape != labels_flat.shape:
+            raise ValueError('SCQR-E label weights do not match labels')
+        batch_size = labels_flat.numel() // anchors_per_image
+        base_losses, state_losses, metrics = [], [], []
+        for image_id in range(batch_size):
+            start = image_id * anchors_per_image
+            end = start + anchors_per_image
+            image_labels = labels_flat[start:end]
+            image_weights = label_weights_flat[start:end]
+            raw_logits = cls_flat[start:end].detach()
+            image_base = base_flat[start:end]
+            image_state = state_flat[start:end]
+            safe_band_mask = torch.zeros_like(image_labels, dtype=torch.bool)
+            if self.safe_band_cfg.get('enabled', False):
+                safe_weight = float(self.safe_band_cfg.get('weight', 0.1))
+                safe_band_mask = (
+                    (image_labels == self.num_classes)
+                    & (image_weights > 0)
+                    & (image_weights == image_weights.new_tensor(safe_weight)))
+            selected, candidate_weights, _ = select_scqr_candidates(
+                image_labels, raw_logits, image_weights, safe_band_mask,
+                nms_pre=self._quality_nms_pre,
+                boundary_lower_ratio=self._quality_boundary_lower_ratio,
+                boundary_upper_ratio=self._quality_boundary_upper_ratio,
+                per_class_quota=self._quality_per_class_quota)
+            if not selected.numel():
+                base_losses.append(image_base.sum() * 0.0)
+                state_losses.append(image_state.sum() * 0.0)
+                zero_metrics = dict(
+                    base_qfl=0.0, state_qfl=0.0, candidates=0,
+                    safe_band_count=0, state_residual_mean=0.0,
+                    state_residual_std=0.0, state_residual_pos_neg_gap=0.0,
+                    base_delta_absmax=0.0, base_delta_rms=0.0,
+                    state_delta_absmax=0.0, state_delta_rms=0.0)
+                for class_id in range(self.num_classes):
+                    zero_metrics[f'target_positive_mass_{class_id}'] = 0.0
+                metrics.append(zero_metrics)
+                continue
+            global_indices = selected + start
+            with torch.no_grad():
+                candidates = self.bbox_coder.decode(
+                    anchors_flat[selected], bbox_flat[global_indices])
+            target = metric_quality_targets(
+                candidates, gt_bboxes[image_id], gt_labels[image_id],
+                self._quality_thresholds, self._quality_temperature,
+                self._quality_iou_chunk_size)
+            s0 = raw_logits + image_base
+            base_logits = s0[selected]
+            state_logits = s0.detach()[selected] + image_state[selected]
+            base_loss = soft_quality_focal_loss(
+                base_logits, target, self._quality_qfl_beta,
+                weights=candidate_weights)
+            state_loss = soft_quality_focal_loss(
+                state_logits, target, self._quality_qfl_beta,
+                weights=candidate_weights)
+            base_losses.append(base_loss)
+            state_losses.append(state_loss)
+
+            selected_labels = image_labels[selected]
+            selected_state = image_state[selected]
+            state_mean = selected_state.mean()
+            state_std = (selected_state.std(unbiased=False)
+                         if selected_state.numel() > 1 else selected_state.new_zeros(()))
+            positives = ((selected_labels >= 0)
+                         & (selected_labels < self.num_classes))
+            hard_negatives = ((selected_labels == self.num_classes)
+                              & ~safe_band_mask[selected])
+            gap = selected_state.new_zeros(())
+            if positives.any() and hard_negatives.any():
+                state_score = selected_state.max(dim=1).values
+                gap = (state_score[positives].mean()
+                       - state_score[hard_negatives].mean())
+            positive_mass = target.sum(dim=0)
+            image_metrics = dict(
+                base_qfl=float(base_loss.detach()),
+                state_qfl=float(state_loss.detach()),
+                candidates=selected.numel(),
+                safe_band_count=int(safe_band_mask[selected].sum()),
+                state_residual_mean=float(state_mean.detach()),
+                state_residual_std=float(state_std.detach()),
+                state_residual_pos_neg_gap=float(gap.detach()),
+                base_delta_absmax=float(image_base.detach().abs().max()),
+                base_delta_rms=float(image_base.detach().square().mean().sqrt()),
+                state_delta_absmax=float(image_state.detach().abs().max()),
+                state_delta_rms=float(
+                    image_state.detach().square().mean().sqrt()))
+            for class_id in range(self.num_classes):
+                image_metrics[f'target_positive_mass_{class_id}'] = float(
+                    positive_mass[class_id].detach())
+            metrics.append(image_metrics)
+        if not base_losses:
+            zero_metrics = dict(
+                base_qfl=0.0, state_qfl=0.0, candidates=0,
+                safe_band_count=0, state_residual_mean=0.0,
+                state_residual_std=0.0, state_residual_pos_neg_gap=0.0,
+                base_delta_absmax=0.0, base_delta_rms=0.0,
+                state_delta_absmax=0.0, state_delta_rms=0.0)
+            for class_id in range(self.num_classes):
+                zero_metrics[f'target_positive_mass_{class_id}'] = 0.0
+            return (base_flat.sum() * 0.0, state_flat.sum() * 0.0,
+                    zero_metrics)
+        mean_metrics = {
+            key: sum(item[key] for item in metrics) / len(metrics)
+            for key in metrics[0]
+        }
+        return (torch.stack(base_losses).mean(),
+                torch.stack(state_losses).mean(), mean_metrics)
+
+    def _quality_loss(self, delta, cls_score, bbox_pred, labels,
+                      label_weights, anchors, gt_bboxes, gt_labels,
+                      hier_logit=None):
+        labels_flat = labels.reshape(-1)
+        label_weights_flat = label_weights.reshape(-1)
+        cls_flat = cls_score.permute(0, 2, 3, 1).reshape(
+            -1, self.num_anchors * self.num_classes).reshape(
+                -1, self.num_classes)
+        delta_flat = delta.permute(0, 2, 3, 1).reshape(
+            -1, self.num_anchors * self.num_classes).reshape(
+                -1, self.num_classes)
+        bbox_flat = bbox_pred.permute(0, 2, 3, 1).reshape(
+            -1, self.box_code_size)
+        anchors_flat = anchors.reshape(-1, self.box_code_size)
+        anchors_per_image = anchors_flat.size(0)
+        if anchors_per_image == 0 or labels_flat.numel() % anchors_per_image:
+            raise ValueError('SGCB-Q anchor/image layout mismatch')
+        if label_weights_flat.shape != labels_flat.shape:
+            raise ValueError('SGCB-Q label weights do not match labels')
+        batch_size = labels_flat.numel() // anchors_per_image
+        hier_flat = None
+        if self.use_hierarchy:
+            if hier_logit is None:
+                raise RuntimeError('BASQ hierarchy logits are missing')
+            hier_flat = hier_logit.permute(0, 2, 3, 1).reshape(
+                -1, self.num_anchors * self._num_hierarchy_groups).reshape(
+                -1, self._num_hierarchy_groups)
+            if hier_flat.shape[0] != labels_flat.shape[0]:
+                raise ValueError('BASQ hierarchy and label layouts differ')
+        quality_losses = []
+        hierarchy_losses = []
+        metrics = []
+        for image_id in range(batch_size):
+            start = image_id * anchors_per_image
+            end = start + anchors_per_image
+            image_labels = labels_flat[start:end]
+            image_weights = label_weights_flat[start:end]
+            raw_logits = cls_flat[start:end].detach()
+            image_delta = delta_flat[start:end]
+            if self._quality_candidate_mining == 'deployment':
+                selected, selected_rank = select_basq_candidates(
+                    image_labels, raw_logits, image_delta,
+                    nms_pre=self._quality_nms_pre,
+                    boundary_lower_ratio=self._quality_boundary_lower_ratio,
+                    boundary_upper_ratio=self._quality_boundary_upper_ratio,
+                    tail_classes=self._quality_tail_classes,
+                    tail_per_class=self._quality_tail_per_class)
+            else:
+                selected = select_quality_candidates(
+                    image_labels, raw_logits,
+                    self._quality_pool_per_class,
+                    self._quality_geometry_pool_size)
+                selected_rank = None
+            if not selected.numel():
+                continue
+            global_indices = selected + start
+            candidates = self.bbox_coder.decode(
+                anchors_flat[selected], bbox_flat[global_indices])
+            target = metric_quality_targets(
+                candidates, gt_bboxes[image_id], gt_labels[image_id],
+                self._quality_thresholds, self._quality_temperature,
+                self._quality_iou_chunk_size,
+                target_mode=self._quality_target_mode)
+            joint_full = raw_logits + image_delta
+            joint_logits = joint_full[selected]
+            qfl = soft_quality_focal_loss(
+                joint_logits, target, self._quality_qfl_beta,
+                class_weights=self._quality_class_weights)
+            ranking = joint_full.sum() * 0.0
+            topk = joint_full.sum() * 0.0
+            if self._quality_candidate_mining == 'deployment':
+                ranking = boundary_ranking_loss(
+                    joint_full, raw_logits, image_labels, image_weights,
+                    selected, self.num_classes,
+                    negatives_per_class=self._quality_rank_negatives_per_class,
+                    margin=self._quality_rank_margin)
+                topk = topk_membership_loss(
+                    joint_full, image_labels, image_weights, selected,
+                    selected_rank, self._quality_nms_pre,
+                    int(self._quality_nms_pre
+                        * self._quality_boundary_lower_ratio),
+                    int(math.ceil(self._quality_nms_pre
+                                  * self._quality_boundary_upper_ratio)),
+                    ring_only=self._quality_topk_ring_only)
+            quality_losses.append(
+                qfl + self._quality_rank_weight * ranking
+                + self._quality_topk_weight * topk)
+            hierarchy = hier_flat.sum() * 0.0 if hier_flat is not None else None
+            if self.use_hierarchy:
+                hierarchy = semantic_hierarchy_focal_loss(
+                    hier_flat[start:end], image_labels, image_weights,
+                    selected, self._hierarchy_class_to_group,
+                    alpha=self._hierarchy_focal_alpha,
+                    gamma=self._hierarchy_focal_gamma)
+                hierarchy_losses.append(hierarchy)
+            metrics.append(dict(
+                qfl=float(qfl.detach()),
+                rank=float(ranking.detach()),
+                topk=float(topk.detach()),
+                hierarchy=(float(hierarchy.detach())
+                           if hierarchy is not None else 0.0),
+                candidates=selected.numel()))
+        if not quality_losses:
+            zero_metrics = dict(
+                qfl=0.0, rank=0.0, topk=0.0, hierarchy=0.0, candidates=0)
+            hierarchy_zero = (hier_flat.sum() * 0.0
+                              if hier_flat is not None else None)
+            return delta.sum() * 0.0, hierarchy_zero, zero_metrics
+        mean_metrics = {
+            key: sum(item[key] for item in metrics) / len(metrics)
+            for key in metrics[0]
+        }
+        hierarchy_mean = (torch.stack(hierarchy_losses).mean()
+                          if hierarchy_losses else None)
+        return (torch.stack(quality_losses).mean(), hierarchy_mean,
+                mean_metrics)
+
+    def get_bboxes(self, cls_scores, bbox_preds, dir_cls_preds, input_metas,
+                   cfg=None, rescale=False):
+        if self.use_quality and self.quality_mode != 'qoff':
+            if len(self._quality_deltas) != len(cls_scores):
+                raise RuntimeError('SGCB-Q side-channel does not match this forward')
+            if (self.use_state_quality
+                    and len(self._state_quality_deltas) != len(cls_scores)):
+                raise RuntimeError('SCQR-E side-channel does not match this forward')
+            deltas = []
+            for level_index, base_delta in enumerate(self._quality_deltas):
+                if not self.use_state_quality or self.quality_mode in (
+                        'qonly', 'zero'):
+                    delta = base_delta
+                    if (self.use_state_quality
+                            and self.quality_mode == 'zero'):
+                        # StateQualityResidual(zero h/z) is exactly zero.
+                        delta = delta + torch.zeros_like(
+                            self._state_quality_deltas[level_index])
+                elif self.quality_mode == 'real':
+                    delta = base_delta + self._state_quality_deltas[level_index]
+                else:
+                    ctx = self.sgcb_ctx
+                    if (ctx is None or ctx.get('h_cur') is None
+                            or ctx.get('z_cur') is None):
+                        raise ValueError(
+                            'SCQR-E shift mode requires current h_cur/z_cur')
+                    shifted_ctx = dict(ctx)
+                    for key in ('h_cur', 'z_cur'):
+                        shifted_ctx[key] = torch.roll(
+                            ctx[key].detach(), shifts=(1, 1), dims=(-2, -1))
+                    with torch.no_grad():
+                        shifted_delta = self.state_quality(
+                            shifted_ctx, base_delta.shape[-2:])
+                    delta = base_delta + shifted_delta
+                deltas.append(delta)
+            cls_scores = [
+                cls + delta.to(dtype=cls.dtype)
+                for cls, delta in zip(cls_scores, deltas)
+            ]
+        return super().get_bboxes(
+            cls_scores, bbox_preds, dir_cls_preds, input_metas,
+            cfg=cfg, rescale=rescale)
 
     def _sgcb_aux_losses(self, bbox_pred, bbox_targets, labels, anchors,
                          aux):
