@@ -34,6 +34,7 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 4. **必须配置有界自动续跑**：`Restart=on-failure`、`RestartSec=30`，并设置 `StartLimitIntervalSec` 与 `StartLimitBurst`，避免无限重启掩盖持续性错误。正常完成的训练不得被自动重复拉起。
 5. **启动后必须验收**：核对 unit 的 `ActiveState/SubState` 与 `MainPID`、runtime receipt 为 `running`、物理 GPU UUID 正确、日志出现首个有限训练迭代；保留 `systemctl --user status <unit>`、`/proc/<MainPID>/cgroup` 和 receipt 证据。验收通过后才能报告“保护性启动成功”。
 6. **训练期不得因关闭软件而中断**：Qoder/Zcode/Codex/OMP/ClaudeCode/SSH 等只负责观察和读取证据，不是训练进程的父生命周期。监控可以随 Qoder 关闭而消失，但训练 unit 必须继续运行。
+7. **所有正式训练必须带 `--deterministic --seed 0`**（2026-11-27 成文）：11-20 前发射的锚家族（gpu1base/gpu1sgcb/laca_gpu4/seed3407/3card 等）未加 det，属纪律成型前遗漏，已在文档披露；resume 这些 run 时不得擅自补加 det 改变数值族。
 
 ## 关键入口
 

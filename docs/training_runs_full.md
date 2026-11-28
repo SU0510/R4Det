@@ -38399,6 +38399,15 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
   baseline，不能用 GPU4/5 历史臂直接下定论。
 - 证据：`docs/evidence/sgcb_aggressive_20261125/interim_20261127.json`。
 
+### 246.6 最终冻结：18e 跑完；跨卡不作对比，AP 归因悬置（2026-11-28，2026-11-28 勘误重写）
+
+- **勘误（用户指出，规则：跨卡或跨协议只能作混杂参照并就地标注，不能归因模块效果；归属未知时不作严格对比）**：本节首版把本臂（GPU6）对 §207（GPU4）/§223（GPU5）的 Peak-3/窗口/逐类别差值与「13.93% 提速」（GPU6 s/iter ÷ GPU4 s/iter）当作 AP 代价与提速证据，并据此下了「h/z64 不保留」判定——全部违规，已撤回。§246.5 中期的「13.94% 提速」「AP 代价偏大」同样建立在跨卡参照上，一并降为混杂背景、不作归因依据。历史 sgcbv1 参照全部在 GPU4/GPU5，本臂在 GPU6 ⇒ **当前不存在任何同卡同协议 sgcbv1 对照，本臂的 AP 效果与长测提速幅度均不可归因**。
+- 运行事实：receipt `runtime_receipts/rank_0_pid_2590298.json` `status=completed`、`exit_code=0`，`finished_at=2026-11-28T02:12:58 UTC`（UTC+8 10:12）；`latest.pth → epoch_18.pth`。resume lineage：首段 log `20261125_153229.log`（ep1–3），第二段 `20261126_050228.log` 从 `epoch_4.pth` 续跑（ep5–18），lineage 已合并；ep4 仍为固定 checkpoint 复评 35.1486，单列 §250.7 不插曲线。
+- 本臂自身读数（不涉及任何跨臂对比）：完整逐 epoch 曲线（`pts_bbox/KITTI/Overall_3D_moderate`）ep1 25.0464、ep2 30.4542、ep3 38.5799、（ep4 复评 35.1486 单列）、ep5 40.5232、ep6 41.2086、ep7 43.9262、ep8 42.7071、ep9 43.7298、ep10 42.8311、ep11 42.4701、ep12 44.0699、ep13 43.2623、ep14 43.7923、ep15 43.9932、ep16 **44.1914**、ep17 43.5710、ep18 43.9966；**Peak-3 Mean 44.0860（ep16/12/18）**、**Best Val 44.1914@ep16**、ep12–16 窗口 n=5 mean 43.8618 / median 43.9932；长训 s/iter（epoch median 的 median）**1.8388**（仅本臂事实，不与他臂求比值）。
+- 可归因的速度/显存证据仅剩同卡同 checkpoint 短测（§246.3，GPU6 A/B）：bundle **−26.23% s/iter、peak allocated −3.00 GiB**；其局限（无 DDP/dataloader、15–40 iter 窗口）照旧。
+- 判定状态：**§246.5 预登记门「若没有明显回升，h/z64 不保留」在规则约束下无法执行**——门的「AP 代价」一条依赖跨卡差值，已作废；本臂内 ep15/16 有小幅回升（43.9295→44.0860）但无同卡基线可判好坏。h/z64 bundle 的 keep/drop **悬置**，待补 **GPU6 同卡同协议 sgcbv1 baseline**（h/z256、2D 开、重算版，18e/GA6/det/seed0/KL0–8 与本臂对齐）后单变量结算。注意 §255 的 GPU6 official_parity base（ETA ≈ 11-29 晚）与本臂差 LACA/SGCB 头/h/z64/no-2D/免重算多变量，**不能充当该基线**；GPU6 被 §255 占用期间不排新臂。
+- 证据：本节读数均回查原始日志（两段 log + `hz64_ep4_val_gpu0123_20261126/epoch_4_val_metrics.json`）；interim 证据 `docs/evidence/sgcb_aggressive_20261125/interim_20261127.json`。
+
 ## 247. 全历史同卡同协议训练清单与统一口径 v2 排名（2026-11-25 建立，2026-11-26 21:19 快照）
 
 ### 247.1 扫描范围、总账与分组规则
@@ -39810,3 +39819,86 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 因此本臂**尚未发射完整 18e**，也没有 val/AP 结论。释放可用 24GB 物理卡后，
   先运行 `tools/smoke_future_write_20261127.py --device cuda --batch-size 2
   --require-signal`，全部门通过后再由用户确认正式 run。
+
+## 255. GPU6 干净对照臂：official_parity det=True fresh 基线发射（2026-11-28）
+
+### 255.1 目的（关闭两条跨协议悬案 + 一条顺带勘误）
+
+- **动机**：§239.3 把 GPU6 单卡家族的两个判决降为【⚠️同卡跨协议/lineage】——
+  DVC（Peak-3 44.5981，Best 45.0194@ep12，截断 ep16）与 writeback 单卡
+  （Peak-3 43.2335，Best 43.6491@ep12，截断 ep17）的对照 gpu1base 为
+  **det=False + freshopt 恢复**，+0.95/−0.86 均不可归因模块。
+- **惯例核对（本轮实测）**：全库 223 目录 det=True vs 28 目录 det=False；
+  mask_v2 主线（11-05）即 det=True——det=True 是既成惯例，gpu1base/
+  laca_sgcb_3card（11-12/11-16）是掉队的例外。**顺带勘误**：§221「SGCB 三卡
+  −0.72 不复现」为 laca_sgcb_3card（det=False）vs mask_v2（det=True）——
+  除 §239 已标注的跨卡外还叠跨 det，判决置信度再降一档。
+- **前提核实**：base 链与 DVC 臂 `temporal_fusion.action_dim=0` 一致 ⇒ DVC
+  config 的 Motion encoder 换装是零参数基础设施（velocity_bev 仅 DVC 门
+  消费），基线用原 encoder 即可，结构差 = DVC 完整干预。
+
+### 255.2 配置与协议指纹（对齐 §247 K06）
+
+- config：`TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det.py`
+  （快照 r4det_e271dbe_writeback_20261113，`_base_` = official_parity 主线，
+  仅 workers 4 + cumulative_iters 6；无 dvc/eid 键，merge 验证：原 encoder、
+  双钩子中性、action_dim=0）。
+- 指纹：world=1 / spg2×GA6=12 / N3 / BPTT0 / 18e / lr 2e-4 cosine /
+  pretrained fresh / seed0 / **deterministic**。物理卡 = GPU6
+  （UUID GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2，launch.sh 显式锁）。
+
+### 255.3 保护性启动与验收（新训练规范全项）
+
+- unit：`gpu6base-det.service`（systemd-run，Restart=on-failure /
+  RestartSec=30 / StartLimit 1800s×5），Linger=yes；cgroup
+  `user@1001.service/app.slice/gpu6base-det.service`（脱离 agent cgroup）；
+  TMPDIR=/data/lurui/tmp；master_port 27602。
+- **验收记录（11-28 11:04 UTC+8）**：ActiveState=active/running、MainPID
+  727777；receipt `running`、`detect_anomaly_effective=False`；日志
+  `deterministic: True`；GPU UUID 比对 = 训练进程（727868）实占
+  GPU-31dee648…与锁卡一致；首个有限迭代 Epoch[1][200/5706]，loss 3.81、
+  grad_norm 12.3、显存 20.6GB/94%。
+- work-dir：`official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`；
+  ETA 18e ≈ 26h（ep12-16 窗口 ≈ 11-29，完整 ≈ 11-29 晚）。
+
+### 255.4 判读计划（发射前冻结）
+
+- **主判据 = Peak-3 Mean**（口径 v2）：完整 18e 后 vs DVC 44.5981 / writeback
+  43.2335（同为 GPU6 det=True；若本臂被打断则按 §233.2 UUID 锁卡续训，
+  lineage 向 fresh_then_resume 对齐）。
+- 判决规则：DVC − base ≥ +0.30 → DVC 强正入主表候选；0~+0.30 弱正（保留，
+  议 DVC ep16-18 resume 补完）；<0 → DVC 关线（机制归因用 §228 预登记门）。
+  writeback：|Δ| ≤ 噪声带内 → 「三卡 +0.53 为协议交互」坐实；单卡显著为负 →
+  concat 读出对单卡协议敏感（与 SGCB 同型发现）。
+- Ped/Cyc 逐类保护解读沿用（DC 签名检查适用于 DVC 一侧，基线自身无门）。
+
+### 255.5 发射后全面复核（2026-11-28，用户要求「不要再返工」；发现一项 DVC 隐藏混杂，正在跑的对照臂不受影响）
+
+- **配置逐键 diff（协议层）**：
+  - 新 base vs gpu1base dump：仅 `gpu_ids`/`work_dir` 两个运行时注入字段——
+    **协议逐键相等**，唯一协议差 = det 开关（launch 侧，正是本臂目的）；
+  - 新 base vs writeback 单卡 dump：仅 `temporal_fusion.type`（writeback_mode）
+    + resume lineage ⇒ **writeback 线的裁决将是干净单变量** ✓；
+  - **DVC 臂 dump vs gpu1base dump：17 处 diff 中藏着一个非预期项——
+    `pts_voxel_encoder.in_channels: base=6 vs dvc=5`**。DVC config（11-20 本会话
+    所写）的 Motion encoder 块从 9418d1 层复制（in_channels=5），而主线在
+    official_parity 层覆写为 6——第 6 通道是 **RadarStaticDynamicScore**
+    （Doppler 静/动分数逐点装饰，robust ego-fit）。⇒ DVC 的 44.5981 是
+    {DVC 模块 + Motion 换装 + **丢失 RCS 输入通道**} 的复合效应，对 base 的
+    归因不干净。**DVC 模块级判决需要用修正后 config 重跑**（GPU6 空出后）；
+    本对照臂对 writeback 线仍然完全有效，作为家族 det=True base 的地位不变。
+- **修复**：DVC config `in_channels 5→6`（快照，注释标注 §255.5）。修正后 DVC
+  重跑待 base 完成后排 GPU6。
+- **DVC resume 线取证**（另一会话 11-23 `dvc_resume.service`）：实际训练
+  2h20m 至 ep17[600/5706]，被 SIGTERM 停止；interval=2 ⇒ **无新 ckpt/val 产出**，
+  latest.pth 仍为 ep16 态——该次续训无收获无损失；其失败非 --resume-from
+  参数问题（runtime 接受该参数，已验证）。
+- **崩溃续跑保护**：launch.sh 增加 latest.pth 检测 + `--resume-from`（当前
+  进程 exec 已替换 bash，改文件不影响在跑；systemd Restart 重读时生效），
+  避免 Restart 后从零重跑 26h。
+- **基座中性复验（当前 R4Det.py 态）**：base 构建 dvc/eid manager 双 None ✓；
+  DVC 臂构建 OK（6,864 参数）✓。快照为多会话共享：eid 包参数量 2319→2991
+  （另一会话有改动），R4Det.py 后续被改会让 on-failure 重启继承新代码——
+  共享快照固有风险，记录在案。
+- 磁盘 /data 59G 可用（90% 用量），18e 产物 ≈12GB，够；unit 清理：stale
+  failed 单元已 reset。在跑臂复核：active、[400+/5706] 推进、零 Traceback。

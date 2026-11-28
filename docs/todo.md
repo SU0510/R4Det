@@ -23,6 +23,7 @@
 
 - [ ] **SCQR-E v1 修复版 18e 收尾（GPU5，在跑）**：无独立预注册，当前仅作探索性证据；完整跑完 18e，按 Peak-3 Mean / Best Val / ep12–16 mean/median 记录，观察 QFL 与 delta 动力学。Q-only/state 对照如需成立，必须另开同协议匹配训练臂，不能用推理 `qoff/qonly` 替代（§252）。
 - [ ] **SGCB-Q 18e 收尾与同协议对照（GPU7，在跑）**：完整跑完 18e，按 Peak-3 Mean / Best Val / ep12–16 mean+median 记录；v1-repro GPU5 仅作【⚠️跨卡条件参照】，正式归因需 GPU7 同卡同协议 baseline。
+- [ ] **SGCB-Q 低迷根因探针（已诊断待跑，2026-11-28）**：同卡证据——ep12–14 Q 臂 41.53/40.61/39.78，同卡 DKP（共享 LACA+SGCB）44.47/44.35/46.27、sgcb-gpu7（无 LACA）44.11/43.62/42.97，且 Q 臂 3D/BEV/2D-投影全线同步下陷（Cyc loose −11.9/−13.0 vs 两臂）；训练侧无损（loss_cls/bbox 单调降、gn 稳定、零 NaN、QFL 已 detach 不回流 base 头）。**代码/配置审计（2026-11-28，实现忠实于 §248.2 预登记；缺陷在预登记设计本身）**：① joint logit 目标 = (IoU−τ)/T（T=0.05 ⇒ 斜率 20/IoU 单位），QFL 最优解把分数场重定标为 Q 头的 IoU 线性回归（斜率 20 ⇒ IoU 预测误差 0.05 = 1 logit 分数噪声，直接进 top-1000/NMS 排序 ⇒ 震荡）；② 负样本监督实际为零——QFL 调制 |t−p|²·BCE 在 t≈0（背景目标 −5/−10）时梯度 ~1e-7，512 全图等距 pool 无学习信号，99.5% 未监督区 Δq 为外推；③ 代码已有对症 `candidate_mining='deployment'`（rank/topk/tail 配额）但 config 用默认 `legacy` 全部关闭；④ τ=[.25,.25,.5,.5] 低于 strict 评测阈（Ped/Cyc 0.5、Car 0.7），IoU 次阈框被抬至 p≈0.73–0.95 进 NMS 竞争；⑤ `delta_clamp=None` 无界，容量不对称：高 raw 硬负样本压不到位、raw∈[−2,+5] 中段重排完全生效（部署 `nms_pre=1000/score_thr=0.0` 下中段即全部闸门）；⑥ 次要：`radar_occ` 实为 |radar BEV| 均值非 occupancy、`cls_score.clamp(±12)` 截断 Q 输入。同卡 DKP/sgcb-gpu7 均保持 base 分数场，唯一重写分数场的是 Q 臂。**修复方案（2026-11-28 文献卡 11 + 仓库历史定稿）→ 已实施并完成 Layer 0（2026-11-28）**：审计修复 ①②④⑤ 已并入 BASQ config（未发射，无 lineage 冲突）：`target_mode='real_iou'`（GFL 忠实，正/负例共用真实 IoU 单尺度，τ/T 退役）、`class_mask=[False,True,True,True]`（Ped 架构级门控，loss 与推理同一掩码）、`delta_clamp=2.0`、deployment mining/rank/topk/tail/safe_band/hierarchy 沿 BASQ 原设计；work_dir `basq_v1_18e_20261128`。代码：`quality.py`（target_mode/class_weights/class_channel_mask，persistent=False）、`sgcb_head.py`（构建接线 + `_quality_loss`；SCQR-E 默认行为不变）。**Layer 0 状态**：① CPU 回归 **41 passed**（新增 formal head init-identity 断言：给定同 base 权重 forward 与 Anchor3DHead 逐位一致 + formal 新键落位）；③ 复现锚点 = snapshot commit `4a887f7` / tag `basq-v1-auditfix-20261128`（排除 diagnostics 474M）；④ 预登记 `basq_v1_prereg_20261128.json` status=layer0_executed_awaiting_gpu_window；② audit dry-run **改期 GPU7 释放后**（工具守卫强制 GPU5/6/7，三卡当前占满；~20-40min，排短屏前置）。**Layer 1 计划（GPU7 明晨释放后）**：真实 batch smoke（~30min）→ fresh ep1–2（~8h）→ ep2 veto 读数（对照 SGCB-Q `epoch_2.pth` 同卡同 lineage：pre/post-NMS recall、ranking AUC、score-vs-IoU 校准、逐类）；通过 ⇒ 同 run resume 18e（余程 ~57h），失败 ⇒ 8h 止损。v1→v2 决策规则已冻结：校准差+外推主导→v2=稠密覆盖；校准好+排序差→v2=影响加权；都好+AP 不行→查 base 轨迹不动 head。未改：Varifocal 权重（defer v2）、radar_occ 语义、cls clamp(±12)。验收按 lit 卡 §7.4：Peak-3 + pre/post-NMS recall（工具族已备）+ 逐类 + 校准 + ranking AUC；对照基线=GPU7 同卡 SGCB-Q 终值（bundle 归因），跨卡参照仅条件性。**诊断路径（遵守 §252.5：推理摘 Q=qoff/qonly 属未训练配置，禁止用作对照）**：只读 dump 原配置 val 输出，离线验证审计 ①–④；Q 净效应归因须另开 GPU7 同卡同协议无-Q 匹配训练臂。当前 GPU0–3 被占、GPU4 禁触、GPU5/6/7 长训，探针/BASQ 待卡窗口。
 - [ ] **局部未来写入臂发射前验收（未发射）**：SGCB-v1 单变量叶配置已完成，13 项单测与 CUDA 融合 checkpoint smoke 通过；全模型真实 batch smoke 仍待空闲可用 GPU。不得把融合 smoke 当作完整 run 验收（§253）。
 
 ## 训练启动前必查（通用硬性两条 + dense-head C0/G 附加硬门，2026-10-16/21）
@@ -388,7 +389,9 @@
 
 ### sgcbv1 激进提速 18e（2026-11-25，GPU6 UUID）
 
-- [ ] ep14 val 已出：当前 Peak-3 **43.9295（ep12/7/14）**、Best **44.0699@ep12**，ep12–14 mean/median **43.7082/43.7923（n=3）**。对 §207 同 seed 跨卡条件参照：Peak-3 **−3.0641**、ep12–14 mean **−2.6581**，Cyc/Truck 分别 **−5.59/−3.28**；真实日志提速 **13.94%**、省显存 **2.92GiB**。显存达标但 AP 代价偏大，等 ep15/16 冻结；h/z64 若不撑，下一顺位 h/z128 + 免重算。正式归因仍需 GPU6 同卡同协议 baseline。
+- [x] ep14 中期（2026-11-27）：本臂 Peak-3 43.9295（ep12/7/14）、Best 44.0699@ep12。证据 `interim_20261127.json`。
+- [x] **最终冻结（2026-11-28，§246.6，勘误版）**：18e 跑完（receipt completed，UTC+8 10:12）。本臂自身读数：Peak-3 **44.0860（ep16/12/18）**、Best **44.1914@ep16**、ep12–16 43.8618/43.9932（n=5）、长训 s/iter（epoch-median）1.8388。**跨卡不作对比**（历史 sgcbv1 参照均在 GPU4/GPU5）：不再引用任何 ΔAP/逐类差值/s-iter 比值，同卡证据仅 §246.3 短测（−26.23% / −3.00GiB，同 checkpoint A/B）。
+- [ ] **h/z64 keep/drop 悬置，待 GPU6 同卡同协议 sgcbv1 baseline**（h/z256、2D 开、重算版，协议与本臂对齐）；§255 的 official_parity base 与本臂差 LACA/SGCB/h-z64/no-2D/免重算多变量，不能充当。GPU6 空出（§255 ETA ≈ 11-29 晚）后再排基线或 h/z128 + 免重算同卡配对臂。
 
 ### 训练补充
 
@@ -2326,4 +2329,16 @@
   `/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125`，launcher pgid 1767707；
   18e cosine、bs2×GA6、KL0–8、deterministic/anomaly-off、checkpoint interval4。
 - [x] 证据：`docs/evidence/sgcb_aggressive_20261125/summary.json`；完整记录 §246/§250.2。
-- [ ] 中期（2026-11-27 22:15 UTC+8）：ep14 Peak-3 43.9295、Best 44.0699@ep12；ep12–14 mean 43.7082。对 §207 跨卡条件参照 Peak-3 −3.0641、窗口 −2.6581；长测提速 13.94%、省 2.92GiB。AP 代价偏大，等 ep15/16；证据 `interim_20261127.json`。
+- [x] 中期（2026-11-27 22:15 UTC+8）：ep14 本臂 Peak-3 43.9295、Best 44.0699@ep12（中期节的跨卡差值与「13.94% 提速」按规则降为混杂背景，见 §246.6 勘误）。
+- [x] 最终冻结（2026-11-28）：本臂 Peak-3 **44.0860（ep16/12/18）**、Best **44.1914@ep16**、ep12–16 43.8618/43.9932、s/iter 1.8388；同卡证据仅短测 −26.23%/−3.00GiB。**AP 效果与长测提速均不可归因（无同卡同协议 sgcbv1 基线），h/z64 keep/drop 悬置**；详见 §246.6。
+
+### GPU6 干净对照臂发射（2026-11-28，§255）
+
+- [x] 立项与惯例核对：det=True 223 vs det=False 28 目录；gpu1base/laca_sgcb_3card
+  为掉队例外；§221 SGCB 三卡判决补跨 det 勘误。
+- [x] 发射：`gpu6base-det.service`（UUID 锁 GPU6、det=True、fresh、seed0、GA6 单卡
+  18e），验收全项 PASS（receipt/cgroup/UUID/首迭代）。
+- [ ] 18e 完成后按 §255.4 判读：Peak-3 vs DVC 44.5981 / writeback 43.2335，
+  关闭两条悬案；DVC 若 0~+0.30 议 ep16-18 resume 补完。
+- [ ] （移交）EID/G0 线另一会话；SCQR-E（GPU5）/SGCB-Q（GPU7）在跑；GPU4 空闲
+  可选发 EID 的同款 det=True 对照臂（未与用户确认，不自动发射）。
