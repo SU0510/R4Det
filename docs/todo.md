@@ -56,6 +56,8 @@
 
 ## 未完成事项
 
+- [ ] **val 提速 A/B + bs4 逐位验证（2026-11-27 立项，等 GPU ≥8G 空窗）**：同一 checkpoint（建议 hz64 `epoch_18.pth` 或 existence ep16）同一张卡跑三组，各 2040 帧全量：(A) bs2 + `R4Det.py:2073` empty_cache 现状基线；(B) bs2 注释 empty_cache；(C) bs4 注释 empty_cache。记录 val 循环墙钟 + 逐样本检测张量 hash + AP 81 项。预期：B vs A 省 4-8 分钟（20-35%，预估待证）；C vs B 再近似减半。判定：B 逐位=A（预期真，只省时）；C 逐位=B 才允许 bs4 用于**补评入档**（口径须与原 run bs2 曲线一致），若仅 AP 等而逐位 1e-7 差，则 bs4 限审计/速度实验用途。bs4 显存约需 8-10G。
+
 ### 论文主线推进（2026-11-04：证据门先于结构）
 
 - [x] **Class-agnostic existence head 18e 臂——终态 FAIL（2026-11-27 结算，§238.6）**：
