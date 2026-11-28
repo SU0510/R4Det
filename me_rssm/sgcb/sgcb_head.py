@@ -1226,6 +1226,25 @@ class SGCBAnchor3DHead(Anchor3DHead):
                 for key in self._quality_metrics[0]
             }
             self._basq_last_metrics['safe_band_count'] = self._safe_band_count
+            if self.use_quality and losses is not None and self._quality_deltas:
+                # Plain-Q observability (SCQR-E parity): delta magnitude and
+                # supervised-candidate counts, log-only keys (no 'loss'
+                # substring) so _parse_losses records but never sums them.
+                donor = None
+                for key in ('loss_sgcb_q', 'loss_sgcb_q_base', 'loss_cls'):
+                    candidate = losses.get(key)
+                    if torch.is_tensor(candidate):
+                        donor = candidate
+                        break
+                flat = torch.cat([d.reshape(-1) for d in self._quality_deltas])
+                if donor is None:
+                    donor = flat
+                losses['stat_sgcb_q_delta_absmax'] = donor.new_tensor(
+                    float(flat.abs().max()))
+                losses['stat_sgcb_q_delta_rms'] = donor.new_tensor(
+                    float(flat.pow(2).mean().sqrt()))
+                losses['stat_sgcb_q_candidates'] = donor.new_tensor(
+                    sum(m['candidates'] for m in self._quality_metrics))
             if self.use_state_quality and losses is not None:
                 for key in ('base_delta_absmax', 'base_delta_rms',
                             'state_delta_absmax', 'state_delta_rms'):
