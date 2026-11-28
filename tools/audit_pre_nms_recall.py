@@ -285,11 +285,14 @@ def main():
     parser.add_argument('--shard-index',type=int,default=0)
     parser.add_argument('--num-shards',type=int,default=1)
     parser.add_argument('--parity-interval',type=int,default=100)
+    parser.add_argument('--allow-short-test-gpu',action='store_true',
+                        help='permit physical GPU0-3 for a tens-of-minutes audit short test; long-run GPUs 5/6/7 remain the default')
     args = parser.parse_args()
     if args.workers<0 or args.parity_interval<1:
         parser.error('workers >= 0 and parity-interval >= 1 required')
     visible = os.environ.get('CUDA_VISIBLE_DEVICES','')
-    if visible not in ('5','6','7'): parser.error('exactly one physical project GPU5/6/7 required')
+    if visible not in ('5','6','7') and not (args.allow_short_test_gpu and visible in ('0','1','2','3')):
+        parser.error('exactly one physical project GPU5/6/7 required (or --allow-short-test-gpu with GPU0-3)')
     import numpy as np
     import torch
     import training_old_version
