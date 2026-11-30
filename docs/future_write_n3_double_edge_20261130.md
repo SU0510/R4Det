@@ -145,36 +145,59 @@ treatment smoke/parity gate under the prescribed systemd launch protocol.
 
 ## Formal comparison command draft (do not run here)
 
-Use one physical GPU6 UUID for both arms, sequential, same launcher and systemd
-user-service protection. Replace the work-dir names only if an existing
-directory collision is found. Before either command, verify
-`loginctl show-user lurui -p Linger` is `yes`; after launch verify the unit
-cgroup, receipt, physical UUID and first finite iteration per the repository
-training-launch rules.
+`tools/dist_train_runtime.sh` enforces `CUDA_VISIBLE_DEVICES` in `{5,6,7}` and
+relies on `python` being on `PATH`, so it **cannot** run a UUID-locked systemd
+unit (it exits `Only GPUs 5/6/7 allowed` and has no `python` under systemd).
+The form below reproduces the launcher body with the absolute r4det
+interpreter so physical GPU6 is pinned by UUID regardless of enumeration order.
+
+Preflight smoke on the same physical UUID (must pass before any run):
 
 ```bash
 repo=/home/lurui/workspace/R4Det
 gpu_uuid=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2  # physical GPU6
-
-systemd-run --user --unit=fw-n3-base-24e-seed0 \
-  --property=WorkingDirectory="$repo" \
-  --setenv=CUDA_VISIBLE_DEVICES="$gpu_uuid" \
-  --setenv=TMPDIR=/tmp \
-  --property=Restart=on-failure --property=RestartSec=30 \
-  --property=StartLimitIntervalSec=600 --property=StartLimitBurst=3 \
-  /bin/bash tools/dist_train_runtime.sh \
-    configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py \
-    1 --detect-anomaly off --deterministic --seed 0 \
-    --work-dir /data/lurui/work_dirs/future_write_n3_base_24e_seed0_20261130
-
-systemd-run --user --unit=fw-n3-treatment-24e-seed0 \
-  --property=WorkingDirectory="$repo" \
-  --setenv=CUDA_VISIBLE_DEVICES="$gpu_uuid" \
-  --setenv=TMPDIR=/tmp \
-  --property=Restart=on-failure --property=RestartSec=30 \
-  --property=StartLimitIntervalSec=600 --property=StartLimitBurst=3 \
-  /bin/bash tools/dist_train_runtime.sh \
-    configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_future_write_n3.py \
-    1 --detect-anomaly off --deterministic --seed 0 \
-    --work-dir /data/lurui/work_dirs/future_write_n3_treatment_24e_seed0_20261130
+config=configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_future_write_n3.py
+loginctl show-user lurui -p Linger   # must be yes
+rtk proxy env CUDA_VISIBLE_DEVICES="$gpu_uuid" PYTHONWARNINGS=ignore \
+  /home/lurui/envs/miniforge3/envs/r4det/bin/python \
+  me_rssm/sanity/smoke_fgfull_gpu.py 8 "$config"
+# pass gate: nonzero >= 4/8, both-edges >= 1, grad_finite=True
 ```
+
+Formal paired runs (one physical GPU, sequential, same protocol):
+
+```bash
+repo=/home/lurui/workspace/R4Det
+gpu_uuid=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2
+py=/home/lurui/envs/miniforge3/envs/r4det/bin/python
+common=(--nnodes=1 --node_rank=0 --master_addr=127.0.0.1 --nproc_per_node=1)
+
+launch_arm () {  # $1=unit $2=config $3=workdir $4=master_port
+  systemd-run --user --unit="$1" \
+    --property=WorkingDirectory="$repo" \
+    --setenv=CUDA_VISIBLE_DEVICES="$gpu_uuid" \
+    --setenv=TMPDIR=/tmp \
+    --setenv=NUMBA_CUDA_FORCE_PTX_VERSION=82 \
+    --setenv=NCCL_P2P_DISABLE=1 --setenv=NCCL_IB_DISABLE=1 \
+    --setenv=OMP_NUM_THREADS=1 --setenv=MKL_NUM_THREADS=1 \
+    --setenv=PYTHONFAULTHANDLER=1 --setenv=NATTEN_LOG_LEVEL=critical \
+    --setenv=PYTHONPATH="$repo" \
+    --property=Restart=on-failure --property=RestartSec=30 \
+    --property=StartLimitIntervalSec=600 --property=StartLimitBurst=3 \
+    "$py" -m torch.distributed.launch "${common[@]}" --master_port="$4" \
+      "$repo/tools/train_vod_runtime.py" --config "$2" \
+      --seed 0 --launcher pytorch --deterministic \
+      --detect-anomaly off --work-dir "$3"
+}
+
+launch_arm fw-n3-base-24e-seed0 \
+  configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py \
+  /data/lurui/work_dirs/future_write_n3_base_24e_seed0_20261130 29511
+launch_arm fw-n3-treatment-24e-seed0 \
+  configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_future_write_n3.py \
+  /data/lurui/work_dirs/future_write_n3_treatment_24e_seed0_20261130 29512
+```
+
+Then verify per the repository launch rules: unit `ActiveState/SubState`,
+`MainPID`, `/proc/<MainPID>/cgroup` under `user@1001.service/app.slice/`,
+runtime receipt `running`, physical UUID, and the first finite iteration.
