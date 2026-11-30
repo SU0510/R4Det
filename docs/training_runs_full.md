@@ -40361,9 +40361,19 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - GPU6（物理 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`）真实数据 8-iter smoke：**nonzero 7/8、both-edges 7/8、grad_finite=True**、peak 15.49 GiB、val 2/2 正常；iter1 双边各 15 pos + 15 neg，combined 0.0890 = (1/3)·0.0925 + (2/3)·0.0872。日志 `docs/evidence/future_write_n3_20261130/gpu6_smoke_fixed_20261130.log`。
 - UUID 绑定独立复验：以 `CUDA_VISIBLE_DEVICES=<GPU6 UUID>` 起进程后，`nvidia-smi --query-compute-apps` 将 PID 列在该 UUID 下（物理卡 6，RTX 4090 D 24 GiB）。
 
-#### 262.3 发射事实（base 臂，stage 1）
+#### 262.3 首次发射作废（协议错误，2026-12-01）
 
-- unit `fw-n3-base-24e-seed0.service`（invocation `3a80ad8cc8074a33b143fb5ec556b074`），MainPID 3765108 → ExecMainPID 3765152；cgroup `user.slice/user-1001.slice/user@1001.service/app.slice/fw-n3-base-24e-seed0.service`；receipt `runtime_receipts/rank_0_pid_3765152.json` = `running`，`detect_anomaly_effective=false`。
-- 配置 `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`，work-dir `/data/lurui/work_dirs/future_write_n3_base_24e_seed0_20261130`，`--seed 0 --deterministic --detect-anomaly off`；seq_len 3 / rssm_bptt_steps 0 / samples_per_gpu 2 / lr 1.5e-4 / 24e / 预训练 `checkpoints/pretrained_tj4d.pth`。
-- 起跑 16:27:34 UTC（00:27:34 +8）；首个有限迭代 `Epoch [1][50/5706] loss 5.7393 grad_norm 24.3982`（16:28:57 UTC / 00:28:57 +8）；iter150 `loss 3.3799 gn 20.8001`，~0.85 s/iter，GPU6 12.6 GiB。
-- **treatment 未启动**：按同卡顺序配对协议，等 base 完成后由主线程裁决再发 `fw-n3-treatment-24e-seed0`（文档 `docs/future_write_n3_double_edge_20261130.md`）。
+- 首次 `fw-n3-base-24e-seed0.service` 使用 24e N3 FG-FULL 配置，尽管单卡、seed0/deterministic 且在 GPU6 UUID 上正常训练，但 horizon 与要做的单卡 18e 对照不符；同时原配置 GA2 导致单卡有效 batch=4，而非匹配目标 batch=12。故该次运行不作为对照或 AP 证据。
+- 用户指出协议错误后于 16:40:12 UTC（12-01 00:40:12 UTC+8）停止；当时仅 ep1 iter800 左右、无 val/AP。旧 work-dir/log/receipt 保留，不续跑、不纳入结果。GPU6 释放，无残留训练进程。
+- 后续改为独立、匹配的 18e schedule + 单卡 GA6，有效 batch=12；配置与发射记录见 §263。
+
+
+## 263. N=3 双边 future-write：单卡 matched 18e 配对基线发射（2026-12-01 UTC+8）
+
+- **审计决策**：本工作区已有可复用的 N3 双边实现属于 FG-FULL/no2d/noIGDR/Anchor3DHead 家族；已有 official-parity LACA+SGCB future-write v1 18e 在独立快照和旧 API 中，不能与当前实现拼接后声称单变量。因此选 GPU6 上在同一工作区重训一对 N3/BPTT0 18e base+treatment。此前 24e 单卡 run 同时错 horizon 和 GA（单卡有效 batch 4），已作废，详见 §262.3。
+- **base**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_18e_pretrained_v2_head_no2d_igdr_bptt0.py`；**treatment**：同名加 `_future_write_n3.py`。唯一处理差为五个 `temporal_fusion.future_write_*` 配置项；base 默认关闭分支。
+- **匹配协议**：单卡物理 GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`；seq_len=3、BPTT0、no2d/noIGDR、bs2×GA6=12、workers=2、val bs4、AdamW lr=1.5e-4、18e cosine(min_lr_ratio=1e-5)、KL ramp ep0–8、同一 `pretrained_tj4d.pth`、seed0/deterministic、eval每epoch/checkpoint每2 epoch。此为同协议的 base→treatment 顺序配对；不把 GPU5 的旧 LACA+SGCB v1 run 当作直接因果对照。
+- **发射前门**：resolved Config 核实 epochs=18 / seq=3 / BPTT=0 / bs=2 / GA=6 / lr=1.5e-4 / KL end=8 / pretrained；GPU6 treatment 真实数据 8-iter smoke PASS：future loss 非零 7/8、old+recent 同时有效 7/8、grad finite、peak 15.49 GiB。
+- **正式 base 启动**：unit `fw-n3-double-edge-18e-base-seed0.service`，invocation `e4a146f7c627404f8c7e49ea95e78450`，MainPID 3801465，worker PID 3801481；cgroup `/user.slice/user-1001.slice/user@1001.service/app.slice/fw-n3-double-edge-18e-base-seed0.service`；receipt `runtime_receipts/rank_0_pid_3801481.json` status=`running`、`detect_anomaly_effective=false`。work-dir `/data/lurui/work_dirs/future_write_n3_base_18e_seed0_20261201`。
+- **健康首迭代**：2026-11-30 16:57:37 UTC（12-01 00:57:37 UTC+8），`Epoch [1][50/5706]`，lr `1.500e-4`、loss `6.7515`、grad_norm `24.0918`；GPU PID 3801481 映射到目标 UUID，约 12.6 GiB。systemd `ActiveState=active/SubState=running`。base 完成前不启动 treatment。
+
