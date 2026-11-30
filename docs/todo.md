@@ -57,6 +57,7 @@
 ## 未完成事项
 
 - [x] **val 提速 A/B + bs4 逐位验证（2026-11-30 完成，GPU0-3 4卡分片，hz64 epoch_18.pth，2040帧全量）**：A(bs2+EC) 266.6s / B(bs2去EC) 261.6s / C(bs4去EC) 251.6s。**B==A 逐位相同+AP全等(44.1313)** → empty_cache 移除数值安全但提速仅 ~2%（预估 20-35% 证伪，瓶颈不在 allocator）→ 不改，保留防御代码。**C 不逐位且 AP 漂 +0.099(44.2303)** → bs4 判负：不得用于补评入档，审计用途须注明 AP 会漂 ~0.1。证据 `docs/evidence/valbench_abc_20261130/`。
+- [x] **取证三件归档（2026-11-30 完成，training_runs_full §257）**：①gpu1base 11-20 错配置（gpu1sgcb.py ×8 receipts）事故定案——commit 验证训练时即错，ep16-17 混血，干净三值 Peak-3 43.9598（ep14,11,12）/Best 44.0595@ep14/窗口 43.5654,43.8338（ep12-15 n=4），K16/§227.1/§228 原地加 supersede 指针，不重跑（由 §255 gpu6base_det 取代）；②9 案 config 漂移 commit 取证——4 良性基建 + 3 语义但 0 受影响 epoch + 1 语义边缘（cbm），laca_gpu4「干净」维持（附 ep17 迭代重跑注记），无任何 val 点跨版本；③§209 探针 ckpt 来源核查——receipt sha256+mtime+git 三证确认干净 ep16，+3.0724 维持有效。
 
 ### 论文主线推进（2026-11-04：证据门先于结构）
 

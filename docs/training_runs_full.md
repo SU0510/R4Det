@@ -35503,7 +35503,9 @@ prior 推向 posterior（L_rep 权重虽小但 mu_diff² 从 0.0043 压到 0.000
   decoded-footprint 修复臂（A 臂）立项提供直接证据。
 - 快照 `/data/lurui/source/r4det_laca_sgcb_20261105`（2a90473）**零改动**，全部新增文件在
   `diagnostics_20261108/`；**（2026-11-19 勘误：「零改动」属实，但该树引用应更新：实测 HEAD=`7e2aeec`（2a90473 为其祖先，中间隔 45 commit），树内另有 30 条未提交改动；复现引用 tag `paper-mainline/laca-sgcb-20261119`（4d4bb66），见 `docs/paper_audit/repro_anchors.md`。）**checkpoint `epoch_16.pth` 只读；仅用 GPU4（起/止均 `4, 7 MiB`，
-  GPU0-3/5-7 未触碰）。
+  GPU0-3/5-7 未触碰）。〔2026-11-30 来源核查：该 ckpt 经 receipt sha256+mtime+git
+  三证确认为 11-05 正确 config 单次连续训练的干净 ep16，早于 11-20 gpu1base 污染
+  事件，+3.0724 维持有效，见 §257.3。〕
 - 协议：`tools/test_vod.py --eval bbox --gpu-id 0 --launcher none`，2040 帧，两臂日志各含
   1 行 `USING EVAL TOOLS OF TJ4D DATASET`，`Traceback/RuntimeError/CUDA error/OOM` 命中 0。
   `--detect-anomaly off` 说明：eval 工具无该参数（属 `train_vod_runtime.py` 训练协议），
@@ -36919,7 +36921,7 @@ Cyc 20.6/Car 12.7/Truck 7.9）同量级——本探针口径可信。
   **ep17 val 数字（43.7892 / 44.2228）已于停止前落盘，窗口与峰值结算不受影响**。
 - **定格结算（v2）**：
   - LACA-only（GPU4）Peak-3 `44.2740（ep12/16/15）`，Best Val `44.7003@ep12`；
-  - baseline（GPU6）Peak-3 `44.0946（ep17/14/16）`，Best Val `44.2228@ep17`；
+  - baseline（GPU6）Peak-3 `44.0946（ep17/14/16）`，Best Val `44.2228@ep17`；〔supersede：含混血 ep16-17，干净三值见 §257.1〕
   - ⇒ Peak-3 条件差 `+0.1794`，但 GPU4 vs GPU6 跨卡，LACA 主效应未识别；
   - v1 seed0 复现（GPU5）Peak-3 `45.7505（ep13/15/9）`，对 GPU6 base 的 `+1.6559`
     同为跨卡；SGCB 份额待同卡同协议臂裁决。
@@ -37079,7 +37081,7 @@ holdout pos/neg 仅约 50–140/通道；这是“z 可线性编码身份”的�
   40.7631 / 42.4044 / 41.3144 / 40.7326 / 43.1515 / 44.1137 / 43.6192 / 42.9664 /
   43.1942 / 42.9516。
 - **Peak-3 Mean（v2，ep1–16 截断）**：SGCB-only `43.6424（ep12/13/15）`，Best Val
-  `44.1137@ep12`；base `44.0946（ep17/14/16）`，条件差 `−0.4522`。
+  `44.1137@ep12`；base `44.0946（ep17/14/16）`，条件差 `−0.4522`。〔supersede：base 侧含混血 ep16-17，干净 Peak-3 43.9598，见 §257.1〕
 - **旧 ep12–16 窗口**：`43.3690 / median 43.1942`；对 base 旧窗口 `43.6526` 的逐点
   差为 `+0.21/+1.09/−1.09/−0.57/−1.05`，均值 `−0.2836`，仅稳定性。
 - **裁决边界**：SGCB-only 在 GPU7、base 在 GPU6，且 lineages 未完全统一；旧窗口
@@ -37204,7 +37206,7 @@ holdout pos/neg 仅约 50–140/通道；这是“z 可线性编码身份”的�
 
 - **run**：`dvc_gpu1_seed0_20261120`（GPU6 单卡，SGDet3D++ 式确定性稠密记忆：
   径向速度矛盾门控硬替换 + identity 起步读出；预注册门 ep12-16 ≥43.9526 强正）。
-- **v2 主判据**：DVC Peak-3 `44.5981（ep12/14/11）`，gpu1base Peak-3 `44.0946（ep17/14/16）`，条件差 `+0.5035`；Best Val 分别 `45.0194@ep12 / 44.2228@ep17`，窗口 `44.2460/44.1315 vs 43.6526/43.9032` 只作稳定性。
+- **v2 主判据**：DVC Peak-3 `44.5981（ep12/14/11）`，gpu1base Peak-3 `44.0946（ep17/14/16）`，条件差 `+0.5035`；Best Val 分别 `45.0194@ep12 / 44.2228@ep17`，窗口 `44.2460/44.1315 vs 43.6526/43.9032` 只作稳定性。〔supersede：gpu1base 侧含 11-20 错配置混血 ep16-17，干净 Peak-3 43.9598（ep14,11,12），见 §257.1；差值符号不变〕
 - **可比性纠正**：两者同在 GPU6，但 base 首跑未显式 deterministic 且使用 freshopt 恢复，DVC 显式 deterministic 且为 fresh→resume；因此 +0.5035 是【⚠️同卡跨协议/lineage 条件差】，不是干净单变量正结果。预登记窗口门 +0.5934 保留为历史决策，但不替代 v2 主判据。
 - **定性**：DVC 是条件性正信号，不能称“2×2 系列第一个干净单变量正”。文献锚 SGDet3D++ +2.75 与本体 +0.50 只能作方向性参照。**主线程排序教训入档**：11-17 终审扫描曾以
   「注入位置与 CBM 负结果一侧相同」把 DVC 排到 EID 之后——CBM 失败的是
@@ -38583,7 +38585,7 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 - **K15. official_parity | GPU[5] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | fresh_then_resume | det=False**
   - `sgcbv1_repro18e_gpu5_seed3407_20261119`（截断）：Peak-3 **43.7348**，Top-3 ep14, ep13, ep16；Best 44.0144@ep14；窗口 43.0548 / 43.2764；val 16 / ep1–16。
 - **K16. official_parity | GPU[6] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | fresh_then_resume | det=False**
-  - `official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116`（截断）：Peak-3 **44.0946**，Top-3 ep17, ep14, ep16；Best 44.2228@ep17；窗口 43.6526 / 43.9032；val 17 / ep1–17。
+  - `official_parity_N3_18e_rssm_bptt0_gpu1base_seed0_20261116`（截断）：Peak-3 **44.0946**，Top-3 ep17, ep14, ep16；Best 44.2228@ep17；窗口 43.6526 / 43.9032；val 17 / ep1–17。〔supersede：ep16-17 系 11-20 错配置（gpu1sgcb.py）混血产出，本行三值作废；干净三值 Peak-3 43.9598（ep14,11,12）/ Best 44.0595@ep14 / 窗口 43.5654,43.8338（ep12-15 n=4），见 §257.1〕
 - **K17. official_parity | GPU[7] | world=1 | spg=2×GA6=12 | N3/BPTT0 | 18e | lr=0.0002 | CosineAnnealing | fresh_then_resume | det=False**
   - `official_parity_N3_18e_rssm_bptt0_gpu1sgcb_seed0_20261116`（截断）：Peak-3 **43.6424**，Top-3 ep12, ep13, ep15；Best 44.1137@ep12；窗口 43.3690 / 43.1942；val 16 / ep1–16。
 
@@ -40082,3 +40084,60 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 
 - 证据：`docs/evidence/valbench_abc_20261130/`（timing.txt / compare_result.txt / compare.py / run.sh / R4Det.py.bak_bench / summary.json / metrics_{A,B,C}.json）；完整 pkl 留在 `work_dirs/valbench_20261130/`。
 - 执行卫生：systemd user transient unit 托管；EC 注入断言恰好 1 处；EXIT trap 恢复源码并 diff 验证；端口冲突两次（27612/27613 被遗留 TCPStore 占用）换 27730-27732 重发；无训练被触碰。
+
+## 257. 取证归档三件：gpu1base 错配置事故 + 9 案 config 漂移 commit 取证 + §209 探针 ckpt 来源核查（2026-11-30，只读取证，无训练）
+
+### 257.1 gpu1base 错配置事故（11-20 freshopt 续跑误用 gpu1sgcb.py）与干净三值
+
+- **事实链**：§225.3 全灭恢复时，v2 watchdog 的 sed 漏洞使 `gpu1base` 的恢复脚本
+  CFG 仍指向 `gpu1sgcb.py`；11-20 起 8 次 freshopt resume 的 runtime receipts 全部
+  记录 `config=..._laca_sgcb.py`（即 gpu1sgcb 同款 SGCB-only config）。
+  commit 验证（用户质询「跑的时候就错了还是后来改的」）：`gpu1sgcb.py` 在
+  f645f6e（11-16，发射版）→ 7e2aeec（11-18）间内容演进但 `cumulative_iters=6`
+  等协议参数全程未变，且 11-20 后无再改——**训练时即错，非事后改动**。
+- **后果**：gpu1base 的 **ep16-17 由 SGCB-hybrid 结构产出**（base 权重载入 SGCB 头
+  config），ep16-17 的 val 值不能代表纯 base；ep1-15 干净。
+- **干净三值（剔除 ep16/17 重算）**：Peak-3 **43.9598（ep14, ep11, ep12）**；
+  Best **44.0595@ep14**；窗口 ep12-15（n=4，跨度不完整）mean **43.5654** / median
+  **43.8338**。
+- **受污染旧值与更正指针**：K16 行（§247.2）与 §228.1 引用的 Peak-3 `44.0946
+  (ep17/14/16)`、窗口 `43.6526/43.9032`、Best `44.2228@ep17` 均含混血 ep——
+  已在原地加 supersede 指针，历史行不重写。
+- **处置**：不重跑。gpu1base 已被 §255 `gpu6base_det`（GPU6 det=True fresh 干净
+  对照）取代；该臂 ep12=45.9149、ep14=46.0454 已使 DVC 判负锁定并覆盖 base 对照
+  职能。
+
+### 257.2 9 案 config 漂移 commit 取证汇总（全部 sha↔commit 闭合，零「无法裁定」）
+
+对「同一 work_dir 训练期间 config/代码语义漂移」疑点的逐案 commit 铁证
+（用户质询「确定是跑的时候就错了而不是后来改的吗」的总答复）：
+
+| # | run/文件 | 漂移内容 | 裁定 |
+|---|---|---|---|
+| 1 | a8 `code_weight` 8→7 | 语义（辅助损失权重） | 旧版只存在于启动即崩的失败尝试，**0 个 epoch**，正式 run 单版本 |
+| 2 | fgfull_officialized | 序列化重构 | 良性基建；该 run 本身 0 val |
+| 3 | object_bev KL warmup 改法 | 语义 | 旧版仅在失败尝试，正式 run 单版本 |
+| 4 | balancev1 LACA transform 冻结 | 语义 | 全部 val 点单版本产出 |
+| 5 | **laca_gpu4** | 仅 `checkpoint_config interval=1`（save-before-val 基建） | **「干净」维持**；ep1-17 的 17 个 val 全部单版本。附注①：11-20 凌晨 3 次误用 gpu1sgcb.py 启动，模型加载期即崩未训练；附注②：续跑后 **ep17 训练迭代重跑过一遍**（ep17 val 不受影响，ep17→18 迭代账目按重复计） |
+| 6 | bufpred | 纯注释 | 良性 |
+| 7 | cbm（ROI bbox head 8 参数冻结） | 语义边缘 | 若 8 参数确实 grad-dead 则数值等价，但佐证审计文件在快照缺失，严格等价不可证；ep5 ~1000 iter 丢弃重启，**无 val 点跨版本** |
+| 8 | parity base 本体 | hook import 一行 | 良性；该 run 本身 0 val |
+| （0）| gpu1sgcb | f645f6e→e72afb4→7e2aeec 三版 | NaN-guard 基建演进，协议参数全程不变，良性（见 257.1） |
+
+- **跨案模式**：漂移绝大多数发生在「失败尝试 → 修 config → 正式启动」**之前**；
+  真正训练中途变更仅 #5（checkpoint interval）与 #7（冻结），且**没有任何一例
+  存在跨语义版本的 val 点**。
+
+### 257.3 §209 探针 checkpoint 来源核查（结论：干净）
+
+- 质询背景：§209-探针（同 ckpt SGCB on/off 配对 +3.0724）所用 ckpt 是否受 257.1
+  污染（「是不是混血 epoch_17」）。
+- **核查结果（receipt + mtime + git 三证）**：
+  1. 探针 ckpt = `sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth`——是 **ep16，
+     不是 ep17**，且属 LACA+SGCB v1 run（§207），**不是** gpu1base 目录；
+  2. 该 run 启动 receipt（11-05）`config_sha256=17990536…` 与磁盘现存 config
+     **逐位一致** ⇒ 启动时即为正确 LACA+SGCB config；
+  3. 目录仅此一份 receipt、无后续 resume 记录；`epoch_16.pth` mtime
+     2026-11-08 06:11 UTC = 单次连续训练产出；
+  4. 探针执行日 2026-11-08 **早于** 11-20 污染事件。
+- **结论：§209 的 +3.0724 配对结论不受污染影响，维持有效。**
