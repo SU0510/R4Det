@@ -36,6 +36,8 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 6. **训练期不得因关闭软件而中断**：Qoder/Zcode/Codex/OMP/ClaudeCode/SSH 等只负责观察和读取证据，不是训练进程的父生命周期。监控可以随 Qoder 关闭而消失，但训练 unit 必须继续运行。
 7. **所有正式训练必须带 `--deterministic --seed 0`**。
 8. **一次性探针/脚本必须先 smoke（单 batch 或 CPU 侧）验证，再全量执行**（2026-11-30 成文）。
+9. **源码快照目录必须处理 `.git` 后才能使用**（2026-11-30 成文，背景见 §261.4）：为开新训练复制既有源码目录时，拷贝产生的 `.git` 指针文件必须立即处理——要么用 `git worktree add` 正规注册独立元数据，要么删除/改名该指针使其脱离版本控制。禁止原样保留指向其它目录 worktree 元数据的指针：那会使多个磁盘共享同一 index/HEAD，任何 git 操作都会把别的执行盘卷进来（已发生：laca/sgcbq/officialized_bundle 三盘共一 index）。
+10. **源码快照/执行目录内 git 一律只读**（2026-11-30 成文）：`/data/lurui/source/r4det_*` 等快照目录是训练执行盘，禁止在其中执行 `git add/commit/checkout/stash/reset` 等写操作；版本控制只在 workspace 主仓进行。需快照执行盘真态时，用临时索引 plumbing（`GIT_INDEX_FILE` + `write-tree`/`commit-tree`，挂到 `snapshot/*` 分支）或把文件拷回主仓后再 commit。执行树真态以 `snapshot/*` 分支为准（laca=`4a30e03`、sgcbq=`c12d0e4`）；提交后必须用 `git diff HEAD` 验空确认提交内容与磁盘一致。
 
 ## 关键入口
 
