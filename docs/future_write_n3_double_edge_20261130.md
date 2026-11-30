@@ -17,12 +17,18 @@ The two supervised edges are consecutive and directed old -> new:
 | old | `t-2 -> t-1` | 1 |
 | recent | `t-1 -> t` | 2 |
 
-For each edge, source GT centres are labelled positive iff the next frame has
-an unused target GT with the **same class label** and LiDAR BEV centre distance
-`<= 2.0 m`. Matching is deterministic greedy one-to-one, nearest first, then
-source/target index as tie breakers. Unmatched in-range source objects are
-valid negatives. Invalid/missing source-target pairs are masked out and are
-never converted into negatives.
+Each valid sample greedily matches source GT to **same-class** target GT by
+nearest LiDAR BEV centre within `<= 2.0 m` (deterministic one-to-one, nearest
+first, source/target index as tie breakers). Only matched pairs supervise.
+For each pair the displacement `target_centre - source_centre` is computed, the
+per-sample median displacement vector is treated as the dominant ego/scene
+flow and subtracted, and the scalar residual `||disp - flow||` measures how far
+the object moved relative to its own clip. Residuals are pooled across the
+batch and split at their median: the top `ceil(n/2)` are positive, the rest
+negative. Samples with fewer than two matched pairs (cannot estimate a flow)
+and samples with degenerate identical residuals (no relative-motion signal)
+are dropped. Missing/invalid frames are masked out and never converted into
+negatives.
 
 The head samples a `3x3` average of `h/z` around each source centre
 (`future_write_context_radius=1`), matching the preregistered 3x3 state-context
@@ -30,9 +36,36 @@ contract rather than the earlier reference implementation's no-op radius.
 
 Matching limitation: this is centre-distance matching in the LiDAR BEV plane;
 it does not check box size, yaw, velocity, occlusion, or identity across a
-track. Objects that move more than 2 m between adjacent frames are negatives.
-The threshold is explicit in the treatment config and must stay fixed for the
-matched comparison.
+track, so the label is a **relative-motion proxy**, not a verified track
+association. The 2 m gate is explicit in the treatment config and must stay
+fixed for the matched comparison.
+
+## Sparse-supervision fix (2026-11-30)
+
+The preregistered persistence label ("present within 2 m in the next frame")
+was degenerate on TJ4D. A full-train scan of all consecutive frame pairs
+(5,672 pairs / 24,095 source objects) gave **96.2 % positive** at the 2 m gate
+(Cyclist 97.9 %, Pedestrian 98.6 %, Car 95.2 %, Truck 95.3 %), so most
+per-GPU batches contained only positives. With the class-balanced BCE gated on
+both classes present, the GPU6 smoke saw `loss_rssm_future_write == 0` on
+**6/8** iterations and never supervised both edges in one batch. Opening BCE
+on all-positive batches would collapse the head to a constant positive logit,
+so the fix changes the target rather than the gate.
+
+Why the median split and not a fixed threshold: per-clip median displacement
+ranged from 0.067 m (p5) to 1.188 m (p95) due to ego speed, so any absolute
+threshold makes roughly half the clips single-class (measured: ~44-50 % of
+clips all-one-class for thresholds 0.15-0.30 m). Removing the per-sample median
+displacement vector and splitting the residual at its batch median keeps both
+classes. The residual is also not a range shortcut: correlation of the
+flow-removed residual with range is -0.03, and with forward distance 0.005.
+
+Real-data validation of the new builder (CPU, real `Tr_velo_to_cam` to LiDAR,
+real `point_cloud_range`, 2-sample batches): 1,188/1,410 (84.3 %) consecutive
+batches have both classes; only 1/1,410 is residual-degenerate and the rest are
+object-poor clips with `<2` matched pairs in both samples. Real training
+shuffles clips (`DistributedGroupSampler`), so independent-sample coverage is
+~`1 - 0.15^2 ≈ 98 %`, versus 25 % before.
 
 ## Compute graph and gradient boundary
 
@@ -81,25 +114,30 @@ statistics, BN train flags, persistent `h/z`, and CPU RNG are restored/unchanged
 
 ## Validation performed
 
-- `py_compile`: passed for implementation, tests and treatment config.
-- New tests: `19 passed` (`tests/test_future_write_n3.py`), covering off parity,
-  state-dict/init compatibility, edge indices, class/spatial matching,
-  DataContainer-like wrapper unwrapping, N=2 single-edge compatibility,
-  2:1 normalization, valid/single-class/empty edges, BPTT gradient from recent
-  loss to earlier local RSSM, decoder/prior/output/input gradient exclusion,
-  BN/RNG/persistent-state parity, 3x3 state context, backward after a later main-frame BN update,
-  invalid-frame reset, pending cleanup,
-  detector `forward_train` loss merge, and config single-delta.
+- `py_compile`: passed for implementation, tests, CPU smoke, GPU smoke and
+  treatment config.
+- New tests: `23 passed` (`tests/test_future_write_n3.py`), adding to the prior
+  coverage: `all_matched_objects_still_yield_balanced_labels` (the 6/8
+  failure mode: every object persists, loss must stay `> 0` with both
+  classes), `relative_motion_removes_per_sample_ego_flow` (common ego shift is
+  dropped, differential motion is kept), `median_split_labels_deterministic_and_balanced`,
+  and `sample_with_single_match_is_skipped`.
 - Existing RSSM regression script: `85 tests` passed
   (`mmdet3d/models/fusion_layers/test_rssm_fusion.py`, CPU with no GPU use).
+- CPU toy smoke: `tools/smoke_future_write_n3_20261130.py` passed all checks,
+  including `loss_positive`, `old_both_classes`, `recent_both_classes`,
+  `grad_finite`, `both_edges_supervised == 2` and `all_matched_labels_balanced`;
+  observed `loss_rssm_future_write = 0.0945`, old/recent each 3 pos + 3 neg.
+- GPU smoke hard gate: `me_rssm/sanity/smoke_fgfull_gpu.py` now requires (with
+  future-write enabled) the future-write loss non-zero on at least
+  `ceil(iters/2)` iterations, `old+recent` supervised together at least once,
+  and all future-write graph gradients finite. It fails the smoke otherwise.
 - Full treatment model CPU build: passed; 57,406,681 parameters, future head
   66,049 parameters, `torch.cuda.is_initialized() == False`.
 - Full base/treatment CPU state comparison: 1,127 shared tensors,
   `missing=0`, `mismatch=0`; treatment adds exactly 6
   `temporal_fusion.future_write_head.*` tensors. Evidence:
   `docs/evidence/future_write_n3_20261130/full_model_cpu_build.json`.
-- CPU toy smoke: `tools/smoke_future_write_n3_20261130.py` passed all checks;
-  evidence: `docs/evidence/future_write_n3_20261130/cpu_smoke.json`.
 
 The CPU smoke is not a full detector/backbone run and says nothing about AP.
 Before launch, the main agent still must run the repository's GPU6 base-vs-

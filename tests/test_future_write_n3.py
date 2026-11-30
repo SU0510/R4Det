@@ -11,6 +11,7 @@ try:
     torch.cuda.is_available = lambda: True
     from me_rssm.future_write import (
         FutureWriteHead,
+        _median_split_labels,
         build_batch_future_write_target,
         build_consecutive_future_write_edges,
         combine_future_write_edges,
@@ -57,34 +58,30 @@ def box(x, y, yaw=0.0):
 
 
 def n3_frames(batch_size=2):
-    boxes = []
-    labels = []
-    for frame_index in range(3):
-        frame_boxes, frame_labels = [], []
-        for sample_index in range(batch_size):
-            if sample_index == 0:
-                src = [box(2.0, 0.0), box(6.0, 0.0)]
-                src_labels = [2, 2]
-                target = [box(2.1 + frame_index * 0.05, 0.0)]
-                target_labels = [2]
-            else:
-                src = [box(3.0, 2.0), box(8.0, -2.0)]
-                src_labels = [0, 2]
-                target = ([box(3.1 + frame_index * 0.05, 2.0)]
-                          if frame_index < 2 else [])
-                target_labels = [0] if target else []
-            frame_boxes.append(src)
-            frame_labels.append(src_labels)
-        boxes.append(frame_boxes)
-        labels.append(frame_labels)
-    # Make the edges source -> next frame, not source -> its own target.
+    """Three frames with >=3 matched, differentially-moving objects/sample.
+
+    Each source->next pair shares the same class and every object is matched
+    within ``match_dist`` (the former all-positive failure mode), but the
+    per-object displacements differ so the relative-motion residual is
+    non-degenerate and the median split keeps both classes.
+    """
+    assert batch_size == 2, 'fixture is defined for two samples'
     boxes = [
-        [[box(2.0, 0.0), box(6.0, 0.0)],
-         [box(3.0, 2.0), box(8.0, -2.0)]],
-        [[box(2.1, 0.0)], [box(3.1, 2.0)]],
-        [[box(2.2, 0.0)], []],
+        # t-2: sample0 Car, sample1 Pedestrian
+        [[box(2.0, 0.0), box(6.0, 0.0), box(10.0, 0.0)],
+         [box(3.0, 2.0), box(7.0, 2.0), box(11.0, 2.0)]],
+        # t-1
+        [[box(2.0, 0.0), box(6.8, 0.0), box(10.5, 0.0)],
+         [box(3.2, 2.0), box(7.1, 2.0), box(11.6, 2.0)]],
+        # t
+        [[box(2.1, 0.0), box(7.3, 0.0), box(11.4, 0.0)],
+         [box(3.5, 2.0), box(7.9, 2.0), box(12.0, 2.0)]],
     ]
-    labels = [[[2, 2], [0, 2]], [[2], [0]], [[2], []]]
+    labels = [
+        [[2, 2, 2], [0, 0, 0]],
+        [[2, 2, 2], [0, 0, 0]],
+        [[2, 2, 2], [0, 0, 0]],
+    ]
     return boxes, labels
 
 
@@ -154,31 +151,36 @@ def test_missing_or_invalid_frame_is_masked_not_negative():
     ]
     edges = build_consecutive_future_write_edges(
         boxes, labels, frame_valid, PCR, torch.device('cpu'))
-    # Sample 0 has an invalid source for the old edge, so no old candidates
-    # from it; that missing edge is not converted into a negative label.
+    # Sample 0 is invalid for the old edge, so only sample 1 contributes and
+    # the masked sample is never turned into a negative label.
     old = edges[0]['target']
-    assert old['sample_ids'].tolist() == [1, 1]
-    assert old['labels'].numel() == 2
+    assert old['sample_ids'].tolist() == [1, 1, 1]
+    assert old['labels'].numel() == 3
+    assert set(old['labels'].tolist()) == {0.0, 1.0}
 
 
 def test_matching_is_class_conditional_one_to_one_and_coordinate_based():
-    source = [box(2.0, 0.0), box(2.1, 0.0), box(2.0, 0.0)]
-    target = [box(2.05, 0.0), box(2.0, 0.0)]
+    # Four source Cars near two target Cars: greedy one-to-one keeps exactly
+    # two pairs and never matches across classes.
+    source = [box(2.0, 0.0), box(2.1, 0.0), box(6.0, 0.0), box(6.1, 0.0)]
+    target = [box(2.0, 0.0), box(6.5, 0.0)]
     target_labels = torch.tensor([2, 0])
 
     same_class = build_batch_future_write_target(
-        [source], [torch.tensor([2, 2, 2])], [target], [target_labels],
+        [source], [torch.tensor([2, 2, 2, 2])],
+        [target], [torch.tensor([2, 2])],
         torch.tensor([True]), PCR, torch.device('cpu'))
-    assert same_class['labels'].tolist() == [1.0, 0.0, 0.0]
+    assert same_class['centers'].shape[0] == 2
+    assert set(same_class['labels'].tolist()) == {0.0, 1.0}
 
     different_class = build_batch_future_write_target(
-        [source], [torch.tensor([2, 2, 2])], [target],
+        [source], [torch.tensor([2, 2, 2, 2])], [target],
         [torch.tensor([1, 1])], torch.tensor([True]), PCR,
         torch.device('cpu'))
-    assert different_class['labels'].tolist() == [0.0, 0.0, 0.0]
+    assert different_class['labels'].numel() == 0
 
     out_of_range = build_batch_future_write_target(
-        [[box(30.0, 0.0)]], [torch.tensor([2])], [target],
+        [[box(30.0, 0.0), box(31.0, 0.0)]], [torch.tensor([2, 2])], [target],
         [target_labels], torch.tensor([True]), PCR, torch.device('cpu'))
     assert out_of_range['labels'].numel() == 0
 
@@ -193,13 +195,85 @@ def test_box_and_label_wrapper_unwrapping_after_scatter():
             self.data = data
 
     target = build_batch_future_write_target(
-        [TensorWrapper(torch.tensor([box(2.0, 0.0)]))],
-        [DataWrapper(torch.tensor([2]))],
-        [TensorWrapper(torch.tensor([box(2.1, 0.0)]))],
-        [DataWrapper(torch.tensor([2]))],
+        [TensorWrapper(torch.tensor([box(2.0, 0.0), box(6.0, 0.0)]))],
+        [DataWrapper(torch.tensor([2, 2]))],
+        [TensorWrapper(torch.tensor([box(2.0, 0.0), box(6.6, 0.0)]))],
+        [DataWrapper(torch.tensor([2, 2]))],
         torch.tensor([True]), PCR, torch.device('cpu'))
-    assert target['labels'].tolist() == [1.0]
-    assert target['sample_ids'].tolist() == [0]
+    assert target['sample_ids'].tolist() == [0, 0]
+    assert target['labels'].numel() == 2
+    assert set(target['labels'].tolist()) == {0.0, 1.0}
+
+
+def test_all_matched_objects_still_yield_balanced_labels():
+    """Regression for the sparse-supervision bug.
+
+    Every source object persists within ``match_dist`` (the old all-positive
+    failure mode), yet the relative-motion median split must keep both classes
+    and a strictly positive loss so the head is never starved.
+    """
+    source = [[box(2.0, 0.0), box(4.0, 0.0), box(6.0, 0.0), box(8.0, 0.0)]]
+    moved = [[box(2.0, 0.0), box(4.6, 0.0), box(6.1, 0.0), box(9.2, 0.0)]]
+    labels_in = [torch.tensor([2, 2, 2, 2])]
+    target_dict = build_batch_future_write_target(
+        source, labels_in, moved, labels_in,
+        torch.tensor([True]), PCR, torch.device('cpu'))
+    assert target_dict['centers'].shape[0] == 4
+    labels = target_dict['labels']
+    assert int((labels > 0.5).sum()) == 2
+    assert int((labels <= 0.5).sum()) == 2
+
+    fusion = make_fusion().train()
+    edges = build_consecutive_future_write_edges(
+        [[source[0]], [moved[0]]],
+        [[torch.tensor([2, 2, 2, 2])], [torch.tensor([2, 2, 2, 2])]],
+        [torch.tensor([True]), torch.tensor([True])],
+        PCR, torch.device('cpu'))
+    loss = fusion.future_write_step({0: observations(batch_size=1)[0]}, edges)
+    assert float(loss) > 0
+    stats = fusion.pending_future_write_stats
+    assert stats['stat_future_write_valid_edges'].item() == 1
+    assert stats['stat_future_write_recent_pos'].item() > 0
+    assert stats['stat_future_write_recent_neg'].item() > 0
+
+
+def test_relative_motion_removes_per_sample_ego_flow():
+    # Two objects share the same +1.0 m ego shift: after flow removal the
+    # residual is degenerate and the edge is dropped instead of faking labels.
+    degenerate = build_batch_future_write_target(
+        [[box(2.0, 0.0), box(8.0, 0.0)]], [torch.tensor([2, 2])],
+        [[box(3.0, 0.0), box(9.0, 0.0)]], [torch.tensor([2, 2])],
+        torch.tensor([True]), PCR, torch.device('cpu'))
+    assert degenerate['labels'].tolist() == [0.0, 0.0]
+    loss, stats = future_write_loss(
+        torch.zeros(2), degenerate['labels'])
+    assert loss.item() == 0 and stats['available'].item() == 0
+
+    # One object rides the ego flow, the other moves 0.4 m more: both classes.
+    mixed = build_batch_future_write_target(
+        [[box(2.0, 0.0), box(8.0, 0.0)]], [torch.tensor([2, 2])],
+        [[box(3.0, 0.0), box(9.4, 0.0)]], [torch.tensor([2, 2])],
+        torch.tensor([True]), PCR, torch.device('cpu'))
+    assert set(mixed['labels'].tolist()) == {0.0, 1.0}
+
+
+def test_median_split_labels_deterministic_and_balanced():
+    residual = torch.tensor([0.5, 0.1, 0.9, 0.3, 0.7])
+    labels = _median_split_labels(residual)
+    assert torch.equal(labels, _median_split_labels(residual.clone()))
+    assert int((labels > 0.5).sum()) == 3
+    assert int((labels <= 0.5).sum()) == 2
+    assert labels[2].item() == 1.0 and labels[1].item() == 0.0
+    assert _median_split_labels(torch.zeros(4)).tolist() == [0.0, 0.0, 0.0, 0.0]
+    assert _median_split_labels(torch.tensor([0.3])).tolist() == [0.0]
+
+
+def test_sample_with_single_match_is_skipped():
+    target = build_batch_future_write_target(
+        [[box(2.0, 0.0)]], [torch.tensor([2])],
+        [[box(2.1, 0.0)]], [torch.tensor([2])],
+        torch.tensor([True]), PCR, torch.device('cpu'))
+    assert target['labels'].numel() == 0
 
 
 def test_class_balanced_loss_and_single_class_zero():

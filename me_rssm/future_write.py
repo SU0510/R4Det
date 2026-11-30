@@ -1,8 +1,9 @@
 """GT-only utilities for the opt-in RSSM future-write objective.
 
-The future-write branch scores whether each source-frame GT object is present
-in the next frame.  It never consumes target-frame observations: target GT is
-used only to build the binary persistence label.
+The future-write branch scores, for each source-frame GT object, how far it
+moved relative to its own clip's dominant flow.  It never consumes
+target-frame observations: target GT is used only to build the binary
+relative-motion label.
 """
 
 import torch
@@ -45,27 +46,67 @@ def _label_array(value, name, count):
     return value
 
 
+def _median_split_labels(residual):
+    """Split residuals into exactly balanced upper/lower halves.
+
+    The highest ``ceil(n/2)`` residuals get label 1 and the rest label 0 using
+    a stable argsort, so the result is deterministic and always has both
+    classes when ``n >= 2``.  Degenerate residuals (all equal) carry no
+    relative-motion signal and are returned all-zero so the consumer drops the
+    edge instead of training on noise.
+    """
+    residual = residual.reshape(-1)
+    labels = residual.new_zeros(residual.numel())
+    if residual.numel() < 2:
+        return labels
+    if float(residual.max() - residual.min()) <= 1e-6:
+        return labels
+    order = torch.argsort(residual, stable=True)
+    n_neg = residual.numel() // 2
+    labels[order[n_neg:]] = 1.0
+    return labels
+
+
 @torch.no_grad()
 def build_batch_future_write_target(
         source_boxes, source_labels, target_boxes, target_labels,
-        sample_valid, point_cloud_range, device, match_dist=2.0):
-    """Build one-to-one class-matched persistence labels at source centres.
+        sample_valid, point_cloud_range, device, match_dist=2.0,
+        min_pairs_per_sample=2):
+    """Build class-balanced relative-motion labels at source centres.
 
-    Matching is greedy nearest-centre in the LiDAR BEV plane.  A source and
-    target match only when their class labels are equal and their centre
-    distance is <= ``match_dist``.  Unmatched source objects are valid
-    negatives; missing/invalid frames must be excluded through
-    ``sample_valid`` and are never treated as negatives.
+    Each valid sample greedily matches source GT to same-class target GT by
+    nearest LiDAR BEV centre within ``match_dist`` (one-to-one).  Matched pairs
+    get the displacement ``target_centre - source_centre``; the per-sample
+    median displacement vector is treated as the dominant ego/scene flow and is
+    subtracted.  The scalar residual ``||disp - flow||`` measures how far the
+    object moved relative to its own clip.  Residuals are pooled across the
+    batch and split at their median, so a usable edge is ~50/50.
+
+    Why: the former "persisted within ``match_dist``" label was ~96% positive
+    on TJ4D (near-static ego flow + 2 m gate), so most per-GPU batches held
+    only positives, the class-balanced BCE was skipped, and the loss was
+    exactly zero on 6/8 GPU smoke iterations.  A median split of the
+    ego-removed residual keeps both classes present on ordinary batches
+    without opening BCE on all-positive data.  Matching remains centre-distance
+    only (no size/yaw/velocity/identity), so it is a relative-motion proxy, not
+    a verified track association.
+
+    Samples with fewer than ``min_pairs_per_sample`` matched pairs cannot
+    estimate a flow and are skipped; missing/invalid frames are never treated
+    as negatives.
     """
     if match_dist <= 0:
         raise ValueError('future-write match_dist must be positive')
+    if min_pairs_per_sample < 2:
+        raise ValueError(
+            'future-write min_pairs_per_sample must be >= 2')
     sample_valid = _tensor(sample_valid)
     sample_valid = torch.as_tensor(sample_valid).detach().reshape(-1).bool()
     if sample_valid.numel() != len(source_boxes):
         raise ValueError(
             'sample_valid length does not match source batch size')
 
-    centers, labels, valid, sample_ids = [], [], [], []
+    centers, residuals, sample_ids = [], [], []
     x0, y0, _, x1, y1, _ = point_cloud_range
     for batch_id, (src_boxes, src_labels, dst_boxes, dst_labels) in enumerate(
             zip(source_boxes, source_labels, target_boxes, target_labels)):
@@ -85,44 +126,53 @@ def build_batch_future_write_target(
         if src.numel() == 0:
             continue
 
-        matched = torch.zeros(
-            src.shape[0], dtype=torch.bool, device=device)
         dst = _box_array(dst_boxes, 'target_boxes')
-        if dst is not None and dst.numel() > 0:
-            dst_labels = _label_array(
-                dst_labels, 'target_labels', dst.shape[0])
-            dst = dst.to(device=device)
-            dst_labels = dst_labels.to(device=device)
-            keep_dst = dst_labels >= 0
-            dst, dst_labels = dst[keep_dst], dst_labels[keep_dst]
-            if dst.numel() > 0:
-                distance = torch.cdist(src[:, :2], dst[:, :2])
-                candidates = torch.nonzero(
-                    (distance <= match_dist)
-                    & (src_labels[:, None] == dst_labels[None, :]),
-                    as_tuple=False)
-                if candidates.numel():
-                    # Deterministic greedy one-to-one matching: nearest first,
-                    # then source/target index as stable tie breakers.
-                    pairs = candidates.detach().cpu().tolist()
-                    distance_cpu = distance.detach().cpu()
-                    pairs.sort(key=lambda pair: (
-                        float(distance_cpu[pair[0], pair[1]]), pair[0],
-                        pair[1]))
-                    used_src, used_dst = set(), set()
-                    for i, j in pairs:
-                        if i in used_src or j in used_dst:
-                            continue
-                        matched[i] = True
-                        used_src.add(i)
-                        used_dst.add(j)
+        if dst is None or dst.numel() == 0:
+            continue
+        dst_labels = _label_array(dst_labels, 'target_labels', dst.shape[0])
+        dst = dst.to(device=device)
+        dst_labels = dst_labels.to(device=device)
+        keep_dst = dst_labels >= 0
+        dst, dst_labels = dst[keep_dst], dst_labels[keep_dst]
+        if dst.numel() == 0:
+            continue
 
-        centers.append(src[:, :2])
-        labels.append(matched.float())
-        valid.append(torch.ones(
-            src.shape[0], dtype=torch.bool, device=device))
+        distance = torch.cdist(src[:, :2], dst[:, :2])
+        candidates = torch.nonzero(
+            (distance <= match_dist)
+            & (src_labels[:, None] == dst_labels[None, :]),
+            as_tuple=False)
+        if candidates.numel() == 0:
+            continue
+        # Deterministic greedy one-to-one matching: nearest first, then
+        # source/target index as stable tie breakers.
+        pairs = candidates.detach().cpu().tolist()
+        distance_cpu = distance.detach().cpu()
+        pairs.sort(key=lambda pair: (
+            float(distance_cpu[pair[0], pair[1]]), pair[0], pair[1]))
+        used_src, used_dst = set(), set()
+        matched = []
+        for i, j in pairs:
+            if i in used_src or j in used_dst:
+                continue
+            used_src.add(i)
+            used_dst.add(j)
+            matched.append((i, j))
+        if len(matched) < min_pairs_per_sample:
+            continue
+
+        src_index = torch.tensor(
+            [pair[0] for pair in matched], dtype=torch.long, device=device)
+        dst_index = torch.tensor(
+            [pair[1] for pair in matched], dtype=torch.long, device=device)
+        disp = dst[dst_index, :2] - src[src_index, :2]
+        flow = torch.median(disp, dim=0).values
+        residual = (disp - flow).norm(dim=1)
+
+        centers.append(src[src_index, :2])
+        residuals.append(residual)
         sample_ids.append(torch.full(
-            (src.shape[0],), batch_id, dtype=torch.long, device=device))
+            (len(matched),), batch_id, dtype=torch.long, device=device))
 
     if not centers:
         return dict(
@@ -131,12 +181,20 @@ def build_batch_future_write_target(
             valid=torch.zeros((0,), dtype=torch.bool, device=device),
             sample_ids=torch.zeros(
                 (0,), dtype=torch.long, device=device),
+            residual=torch.zeros((0,), device=device),
             point_cloud_range=point_cloud_range)
+
+    centers = torch.cat(centers)
+    residual = torch.cat(residuals)
+    sample_ids = torch.cat(sample_ids)
+    labels = _median_split_labels(residual)
     return dict(
-        centers=torch.cat(centers),
-        labels=torch.cat(labels),
-        valid=torch.cat(valid),
-        sample_ids=torch.cat(sample_ids),
+        centers=centers,
+        labels=labels,
+        valid=torch.ones(
+            labels.numel(), dtype=torch.bool, device=device),
+        sample_ids=sample_ids,
+        residual=residual,
         point_cloud_range=point_cloud_range)
 
 

@@ -64,13 +64,22 @@ def main():
     buffers_before = {
         name: value.detach().clone() for name, value in fusion.named_buffers()}
 
+    # Every source object matches within match_dist (former all-positive
+    # failure mode) but displacements differ, so the relative-motion median
+    # split keeps both classes on both edges.
     frame_boxes = [
-        [[box(2.0, 0.0), box(6.0, 0.0)],
-         [box(3.0, 2.0), box(8.0, -2.0)]],
-        [[box(2.1, 0.0)], [box(3.1, 2.0)]],
-        [[box(2.2, 0.0)], []],
+        [[box(2.0, 0.0), box(6.0, 0.0), box(10.0, 0.0)],
+         [box(3.0, 2.0), box(7.0, 2.0), box(11.0, 2.0)]],
+        [[box(2.0, 0.0), box(6.8, 0.0), box(10.5, 0.0)],
+         [box(3.2, 2.0), box(7.1, 2.0), box(11.6, 2.0)]],
+        [[box(2.1, 0.0), box(7.3, 0.0), box(11.4, 0.0)],
+         [box(3.5, 2.0), box(7.9, 2.0), box(12.0, 2.0)]],
     ]
-    frame_labels = [[[2, 2], [0, 2]], [[2], [0]], [[2], []]]
+    frame_labels = [
+        [[2, 2, 2], [0, 0, 0]],
+        [[2, 2, 2], [0, 0, 0]],
+        [[2, 2, 2], [0, 0, 0]],
+    ]
     frame_valid = [torch.ones(2, dtype=torch.bool) for _ in range(3)]
     edges = build_consecutive_future_write_edges(
         frame_boxes, frame_labels, frame_valid, PCR, torch.device('cpu'))
@@ -89,11 +98,23 @@ def main():
         key: float(value.detach().cpu())
         for key, value in fusion.pending_future_write_stats.items()}
     parameters = dict(fusion.named_parameters())
+    grad_finite = all(
+        parameter.grad is None
+        or bool(torch.isfinite(parameter.grad).all())
+        for parameter in parameters.values())
     checks = {
         'cpu_only': not torch.cuda.is_initialized(),
         'loss_finite': bool(torch.isfinite(loss).item()),
+        'loss_positive': float(loss.detach().cpu()) > 0.0,
         'both_edges_supervised':
             stats['stat_future_write_valid_edges'] == 2.0,
+        'old_both_classes':
+            stats['stat_future_write_old_pos'] > 0
+            and stats['stat_future_write_old_neg'] > 0,
+        'recent_both_classes':
+            stats['stat_future_write_recent_pos'] > 0
+            and stats['stat_future_write_recent_neg'] > 0,
+        'grad_finite': grad_finite,
         'old_weight': edges[0]['weight'] == 1.0,
         'recent_weight': edges[1]['weight'] == 2.0,
         'state_unchanged':
@@ -123,6 +144,20 @@ def main():
                                for value in obs_for_branch.values()),
         'pending_consumed_once': False,
     }
+
+    # Explicit regression for the sparse-supervision failure: four objects all
+    # match within 2 m (the old all-positive case) yet labels stay balanced.
+    from me_rssm.future_write import build_batch_future_write_target
+    all_match = build_batch_future_write_target(
+        [[box(2.0, 0.0), box(4.0, 0.0), box(6.0, 0.0), box(8.0, 0.0)]],
+        [torch.tensor([2, 2, 2, 2])],
+        [[box(2.0, 0.0), box(4.6, 0.0), box(6.1, 0.0), box(9.2, 0.0)]],
+        [torch.tensor([2, 2, 2, 2])],
+        torch.tensor([True]), PCR, torch.device('cpu'))
+    degeneracy_labels = all_match['labels']
+    checks['all_matched_labels_balanced'] = (
+        int((degeneracy_labels > 0.5).sum()) > 0
+        and int((degeneracy_labels <= 0.5).sum()) > 0)
     fusion.pop_pending_future_write()
     checks['pending_consumed_once'] = (
         fusion.pop_pending_future_write() == (None, None))
