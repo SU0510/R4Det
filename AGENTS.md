@@ -35,6 +35,7 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 5. **启动后必须验收**：核对 unit 的 `ActiveState/SubState` 与 `MainPID`、runtime receipt 为 `running`、物理 GPU UUID 正确、日志出现首个有限训练迭代；保留 `systemctl --user status <unit>`、`/proc/<MainPID>/cgroup` 和 receipt 证据。验收通过后才能报告“保护性启动成功”。
 6. **训练期不得因关闭软件而中断**：Qoder/Zcode/Codex/OMP/ClaudeCode/SSH 等只负责观察和读取证据，不是训练进程的父生命周期。监控可以随 Qoder 关闭而消失，但训练 unit 必须继续运行。
 7. **所有正式训练必须带 `--deterministic --seed 0`**。
+8. **一次性探针/脚本必须先 smoke（单 batch 或 CPU 侧）验证，再全量执行**（2026-11-30 成文）。
 
 ## 关键入口
 
