@@ -40141,3 +40141,121 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
      2026-11-08 06:11 UTC = 单次连续训练产出；
   4. 探针执行日 2026-11-08 **早于** 11-20 污染事件。
 - **结论：§209 的 +3.0724 配对结论不受污染影响，维持有效。**
+
+## 258. N=3 双边 recency future-write：实现与 CPU smoke 通过，AP 待同卡配对训练（2026-11-30，无训练/无 GPU）
+
+### 258.1 机制与唯一变量
+
+- **base**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`
+- **treatment**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_future_write_n3.py`
+- 唯一建模差 = `temporal_fusion.future_write_*`。保持 N=3、`rssm_bptt_steps=0`、
+  pretrained 初始化、bs/workers、lr、scheduler、24e horizon、GA 和 seed0/deterministic 不变。
+- 两个有向边固定为 `t-2→t-1`（weight 1）和 `t-1→t`（weight 2），按当前有效边
+  归一化；双边同时有效时为 `1/3 old + 2/3 recent`。
+- 标签为同类别、LiDAR BEV 中心距离 ≤2m、确定性贪心一对一匹配；源 frame 有效而
+  target frame 缺失时 strict mask，绝不落成负例。未匹配源 GT 为有效负例。
+
+### 258.2 计算图与关闭 parity
+
+- 主 detector 仍以 BPTT0 跑历史；future 分支只在独立局部路径重算
+  `o_(t-2).detach → s_(t-2) → s_(t-1)`，保留这两步间 BPTT。
+- target frame 的 observation/radar/posterior/主检测图不进入预测；target GT 仅建标签。
+- future loss 可达 RSSM encoder/alignment/transition/posterior-mean/future-head；
+  decoder、output projection、prior、camera/radar backbone、LACA、detector/head
+  均无梯度。分支冻结 BN eval 语义，不写 running stats，不改 persistent h/z 或 RNG。
+- 默认 off 无新 loss/state_dict key/forward 行为；N=2 单边输入保留兼容路径。
+- 每边记录 `loss/valid/pos/neg/available/logit_std`，总记录
+  `loss_rssm_future_write`、`stat_future_write_loss`、`stat_future_write_valid_edges`；
+  pending loss 由当前帧 `extract_feat` 消费一次并在 reset 清空。
+
+### 258.3 已跑验证（准确输出）
+
+- `py_compile`：实现、测试、treatment config 全通过。
+- `tests/test_future_write_n3.py`：**19 passed**（off parity、state_dict/init、
+  edge index、2:1 权重、recent→earlier local RSSM 非零梯度、backbone/BEV/detector/
+  decoder 无梯度、无效帧/reset、空/单类、pending、BN/RNG/state parity、
+  future 图建立后主帧 BN 更新仍可反传、forward_train
+  接线、config 单变量）。
+- `mmdet3d/models/fusion_layers/test_rssm_fusion.py`：CPU 回归 **85 tests OK**。
+- 全 treatment 模型 CPU build：通过；总参数 57,406,681，future head 66,049，
+  `torch.cuda.is_initialized()==False`。base/treatment CPU state 对比：1127 个共享张量
+  `missing=0 / mismatch=0`，treatment 只多 6 个
+  `temporal_fusion.future_write_head.*` 张量。
+- CPU toy smoke：`docs/evidence/future_write_n3_20261130/cpu_smoke.json`，全部 check
+  为 true；`loss_rssm_future_write=0.1140294671`，old loss `0.0879899785`（pos/neg
+  2/2），recent loss `0.1270492077`（pos/neg 1/1），both supervised edges=2。
+- **未跑**：真实 detector/backbone 前向、GPU6 smoke/parity、训练、val、AP。因此本节的
+  “机制图正确性”有 CPU evidence，**AP 未知**；不得写成性能收益或论文数字。
+
+### 258.4 发射前边界与证据
+
+- 当前匹配不校验 size/yaw/velocity/identity；遮挡、超 2m 近邻运动和漏标均可能改变
+  标签，需在正式实验后做匹配敏感性/失败归因。
+- CPU smoke 只验证 8×8 toy 特征上的真实 autograd 与边界；全模型需在主代理验收后按
+  systemd user-service、physical GPU6 UUID、`--deterministic --seed 0` 执行 base 与
+  treatment 两臂。
+- 文件：`me_rssm/future_write.py`、`mmdet3d/models/fusion_layers/rssm_fusion.py`、
+  `mmdet3d/models/detectors/R4Det.py`、treatment config、`tests/test_future_write_n3.py`、
+  `tools/smoke_future_write_n3_20261130.py`；命令草案见
+  `docs/future_write_n3_double_edge_20261130.md`。
+
+## 259. BASQ v1 ep2 pre-NMS 审计：机制闸 3/3 FAIL（veto 按字面触发），但同卡 ep12 AP +2.61 四类全升，训练续跑至 18e（2026-11-30，GPU6 只读审计）
+
+### 259.1 背景、口径与唯一变量
+
+- BASQ v1（audit-fix bundle：real_iou 目标 + deployment mining + class_mask Ped 架构级门控
+  + delta_clamp=2.0 + hierarchy/safe-band）于 GPU7 fresh 18e 发射，同卡同协议对照 =
+  SGCB-Q 终值（truncated ep14，Peak-3 40.9359@ep12/7/13）。发射前预登记 ep2 审计 veto
+  门（`docs/evidence/basq_v1_prereg_20261128.json` veto_reference）。
+- 审计工具 `tools/audit_pre_nms_recall.py` schema v2，2040/2040 帧，4-shard 并行于
+  GPU6（UUID 31dee648 锁定），merge 全门通过（status=complete、parity 24/24、
+  state digest、coverage 无缺口无重复）。证据
+  `docs/evidence/basq_ep2_prenms_audit_20261130/`（含 veto_analysis_output.txt）。
+- 参照：`docs/evidence/sgcbq_ep2_prenms_audit_20261128/`（SGCB-Q ep2 同 lineage）。
+
+### 259.2 审计结果 vs 冻结参照
+
+| 门 | 结果 |
+|---|---|
+| 覆盖 flat（pre_nms 逐类 ≥ 参照） | FAIL：Ped 37.94 vs 55.96（-18.0）/ Cyc 53.32 vs 71.39（-18.1）/ Truck 44.02 vs 47.44（-3.4）；Car PASS +1.1（76.91） |
+| 覆盖 flat（post_nms） | FAIL：Ped -16.7 / Cyc -17.7 / Truck -5.3；Car PASS +1.8（73.15） |
+| ranking AUC pre_nms（逐类 >0.5） | FAIL：Ped 0.3656 / Cyc 0.4025 / Car 0.4418 / Truck 0.4688（对 SGCB-Q 参照 0.3133/0.3858/0.5041/0.4172：三类改善、Car 微降） |
+| 校准单调（0.0-0.1 bin 不得最高） | FAIL：两阶段逐类 0.0-0.1 bin 仍为最高分组 |
+| Δq clamp 契约（absmax ≤2.0） | PASS：训练日志 stat_sgcb_q_delta_absmax 峰值 2.0000（tanh 边界生效） |
+| 候选数 ~1272 | PASS：均值 1264.5 |
+
+### 259.3 与 AP 轨迹的矛盾及判定
+
+- BASQ val 曲线（同卡同协议）：ep1 23.6420 → ep7 45.2016 → ep12 44.1442；截至 ep12
+  Peak-3 = 44.3359（ep7/12/11），已高于 SGCB-Q 终值 40.9359（+3.40）。
+- ep12 逐类（3D_moderate_loose）对 SGCB-Q ep12：Ped 26.25 vs 23.91（+2.34）/ Cyc 55.80 vs
+  44.79（+11.00）/ Car 73.37 vs 72.69（+0.68）/ Truck 48.22 vs 46.88（+1.34），四类全升。
+- **判定**：机制闸按预登记字面 veto 触发——"AP 收益来自 pre-NMS 构成与 NMS 排序改善"
+  的假设在 ep2 不成立（Ped/Cyc pre-NMS 覆盖反而大幅回退，AUC/校准未修复）；但 AP 强势
+  且四类全升，收益来源与预登记假设不符。按 fail_interpretation 路径，收益来源归因推迟
+  到 ep12 审计（已排队 GPU6）定位；训练不中断（GPU7 无其他租户，剩余成本仅为时间，
+  且中断会摧毁 Peak-3 终值证据）。
+- 执行事故（已闭环）：审计曾因 CUDA_VISIBLE_DEVICES 索引映射失误落 GPU7 与训练抢卡，
+  触发 6 连 CUDA OOM、systemd 重启烧尽；幻影孤儿 worker（4.1GB）清理后实例 6 以干净
+  状态续跑成功（cgroup 在 user@1001.service/app.slice、iter100 验收、deterministic/seed0
+  续跑 ep13）。教训同 §239：一律 UUID 锁卡。
+
+## 258. 训练宿主同步批量化（fused `_parse_losses` + NaN guard 合并）50-iter GPU smoke：提速为零，判负收口；顺带钉死模型 run 间非逐位复现的根因（2026-11-30，GPU6，无正式训练）
+
+### 258.1 判定
+
+- **提速为零**：同批 50 batch 双臂对比（U=上游逐 key `.item()` 解析，F=fused 单次 D2H；LACA+SGCB config bs2，GPU6 UUID `31dee648` 锁卡，systemd transient unit）。U **2.457** s/iter vs F **2.460** s/iter（iters 10-49 均值）= **−0.1%**。立项预期 5-15% 证伪；30+ 次/iter 的 `.item()` 硬同步开销被前向计算流水线完全掩盖（CPU 本就在等 GPU）。与 §256 val A/B（empty_cache 预估 20-35%→实测 ~2%）同构：**「同步/allocator 理论开销必须实测」第三次成立**。U-vs-U 复测（U1 2.551 / U2 2.718 s/iter）显示 run 间计时波动 ±5% 本身大于任何解析路径效应。
+- **处置**：不改发射路径；fused 实现（`_parse_losses_fused` + nan_guard fused flag）留在 `r4det_laca_sgcb_20261105` 快照中不启用，对不显式选它的 config 零影响（原设计即 opt-in）。
+
+### 258.2 bit-equality 契约的裁定（机制级归因）
+
+- **现象**：iter0 全部 log_vars/loss 逐位相等；iter1 起 eps 级发散（loss 相对差 ~3e-6）；50 步后权重 max|diff| ~1e-7（float32 eps），首个发散层 = `pts_voxel_encoder.pfn_layers.0.norm*`。
+- **U-vs-U 对照（探针自检）**：两条**完全相同**的 upstream 臂互比，发散模式与量级同 U-vs-F 一致 ⇒ **非 fused 之罪**。
+- **根因**：voxel encoder 的 scatter backward 使用 atomicAdd，累加顺序不定 → 梯度 eps 级非确定 → 下一次 forward 权重轨迹分叉。`torch.backends.cudnn.deterministic` 不覆盖原子操作；`torch.use_deterministic_algorithms` 可覆盖但在本栈触发 `bbox_weights[pos_inds,:] = 1.0` 标量广播断言（attempt D 伪影），且正式训练的 `--deterministic` 语义仅 cudnn/cublas 级。
+- **口径结论**：本模型 **run 间本就不逐位复现**（eps 级），「权重复现以多次运行取最好为准」的既有口径与之自洽；任何「逐位等价」验收在本模型只能下探到 eps 带（~1e-7 权重 / ~3e-6 loss 相对差），逐位契约改判为**不可测目标**。
+
+### 258.3 证据与执行卫生
+
+- 证据：`docs/evidence/sync_smoke_20261130/`（result.json 主判定 / result_uvu.json U-vs-U 归因 / smoke 脚本全文）。脚本：快照 `me_rssm/smoke_sync_fused_gpu_20261130.py`（预取 50 批共享、双臂、`torch.equal` 逐位比对 + repr 浮点记录）。
+- 排障链（5 次失败修复，全部只读烟测无正式训练受影响）：①多进程 dataloader worker 被宿主内存压力杀（`ancdata 0 items`，247G 内存剩 6G 时）→ 改全进程内 collate；②mmseg 工厂强制 `persistent_workers=True` 与 workers=0 不兼容 → 绕过工厂；③R4Det 需 `meta_info`（train_vod.py:172-174 注入）→ smoke 补注；④`use_deterministic_algorithms` 把 index_put 路由到确定性核并触发断言 → 移除对齐正式训练语义；⑤包装层 `train_step` 分发（MMDataParallel scatter 不可绕过）。
+- 侧发现：烟测 s/iter（2.46-2.72）与正式训练日志均值（2.42-2.59）一致，交叉验证训练计时口径无系统性偏差。
