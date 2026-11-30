@@ -902,6 +902,13 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 z_t = self.sample(mu_p, logstd_p)
         return h_t, z_t
 
+    def _future_state_path_frozen(self, feat, h_state, z_state):
+        """Checkpoint-safe wrapper that keeps BN state private on recompute."""
+        with _frozen_batch_norm(self):
+            return self._future_state_path(
+                feat, h_state, z_state, None,
+                use_posterior=True, deterministic=True)
+
     def _future_write_zero(self):
         return sum(parameter.sum()
                    for parameter in self.future_write_head.parameters()) * 0.0
@@ -1013,9 +1020,18 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                     observation = torch.where(
                         sample_valid[:, None, None, None], observation,
                         torch.zeros_like(observation))
-                    h_state, z_state = self._future_state_path(
-                        observation, h_state, z_state, None,
-                        use_posterior=True, deterministic=True)
+                    if frame_index > 0 and torch.is_grad_enabled():
+                        # The current detector graph and the future graph would
+                        # otherwise coexist until the runner's single backward.
+                        # Recompute the later history step to cut peak memory.
+                        from torch.utils.checkpoint import checkpoint
+                        h_state, z_state = checkpoint(
+                            self._future_state_path_frozen,
+                            observation, h_state, z_state)
+                    else:
+                        h_state, z_state = self._future_state_path(
+                            observation, h_state, z_state, None,
+                            use_posterior=True, deterministic=True)
                     h_state = torch.where(
                         sample_valid[:, None, None, None], h_state,
                         torch.zeros_like(h_state))

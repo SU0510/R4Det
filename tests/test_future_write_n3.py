@@ -612,3 +612,40 @@ def test_treatment_config_has_one_temporal_delta_and_explicit_bptt0():
     assert arm.model.seq_len == 3
     assert arm.model.rssm_bptt_steps == 0
     assert arm.model.temporal_fusion.type == 'MotionAlignedRSSMFusion'
+
+
+def test_gpu6base_det_config_preserves_igdr_off_and_only_adds_future_head():
+    from mmcv import Config
+    from mmdet3d.models import build_detector
+
+    root = '/home/lurui/workspace/R4Det'
+    base = Config.fromfile(
+        root + '/configs/r4det/'
+        'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det.py')
+    arm = Config.fromfile(
+        root + '/configs/r4det/'
+        'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_'
+        'future_write_n3.py')
+    assert base.model.use_igdr is False
+    assert arm.model.temporal_fusion.future_write_all_history_edges is True
+
+    def build(cfg):
+        return build_detector(
+            cfg.model, train_cfg=cfg.get('train_cfg'),
+            test_cfg=cfg.get('test_cfg'))
+
+    base_model = build(base)
+    arm_model = build(arm)
+    assert base_model.igdr_fusion is None
+    assert arm_model.temporal_fusion.future_write_head is not None
+    base_keys = set(base_model.state_dict())
+    arm_keys = set(arm_model.state_dict())
+    assert arm_keys - base_keys == {
+        'temporal_fusion.future_write_head.net.0.bias',
+        'temporal_fusion.future_write_head.net.0.weight',
+        'temporal_fusion.future_write_head.net.1.bias',
+        'temporal_fusion.future_write_head.net.1.weight',
+        'temporal_fusion.future_write_head.net.3.bias',
+        'temporal_fusion.future_write_head.net.3.weight',
+    }
+    assert base_keys - arm_keys == set()
