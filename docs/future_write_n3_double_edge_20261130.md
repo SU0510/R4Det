@@ -106,9 +106,11 @@ statistics, BN train flags, persistent `h/z`, and CPU RNG are restored/unchanged
 - Available edges are normalized by their weights. With both edges active the
   combined loss is `(1/3) * old + (2/3) * recent`; with one active edge its
   effective weight is 1.
-- Per-edge logs: `stat_future_write_{old,recent}_{loss,valid,pos,neg,available,logit_std}`.
-- Overall logs: `loss_rssm_future_write`, `stat_future_write_loss`,
-  `stat_future_write_valid_edges`.
+- Per-edge logs: `stat_future_write_{old,recent}_{bce,valid,pos,neg,available,logit_std}`.
+- Overall logs: `loss_rssm_future_write`, `stat_future_write_bce`,
+  `stat_future_write_valid_edges`. Diagnostics must not contain `loss` because
+  mmdet's `_parse_losses` sums every key containing that substring into the
+  reported total.
 - The pending loss is popped exactly once by current-frame `extract_feat` and is
   cleared by `reset_state`; there is no cross-iteration carry.
 
@@ -138,6 +140,17 @@ statistics, BN train flags, persistent `h/z`, and CPU RNG are restored/unchanged
   `missing=0`, `mismatch=0`; treatment adds exactly 6
   `temporal_fusion.future_write_head.*` tensors. Evidence:
   `docs/evidence/future_write_n3_20261130/full_model_cpu_build.json`.
+- Post-fix GPU6 real-data smoke (2026-11-30, physical UUID
+  `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`, 8 iters, samples_per_gpu=2):
+  `nonzero 7/8`, `both-edges 7/8`, `grad_finite=True`, peak 15.49 GiB,
+  2/2 val forwards OK. Every supervised edge logged 15 pos + 15 neg;
+  iter-1 combined loss 0.0890 = (1/3)·0.0925 + (2/3)·0.0872. Log:
+  `docs/evidence/future_write_n3_20261130/gpu6_smoke_fixed_20261130.log`.
+- Diagnostic stat keys are named `stat_future_write_bce` /
+  `stat_future_write_{old,recent}_bce`: mmdet `_parse_losses` sums every key
+  containing `loss`, so the earlier `stat_*_loss` names inflated the reported
+  total loss (gradients were detached and unaffected). A regression asserts no
+  non-`loss_*` key in the training dict contains that substring.
 
 The CPU smoke is not a full detector/backbone run and says nothing about AP.
 Before launch, the main agent still must run the repository's GPU6 base-vs-
@@ -164,13 +177,17 @@ rtk proxy env CUDA_VISIBLE_DEVICES="$gpu_uuid" PYTHONWARNINGS=ignore \
 # pass gate: nonzero >= 4/8, both-edges >= 1, grad_finite=True
 ```
 
-Formal paired runs (one physical GPU, sequential, same protocol):
+Formal paired runs (one physical GPU, sequential, same protocol).  Start
+exactly **one** arm per invocation; the treatment unit must not be started
+until the base unit has finished (`systemctl --user is-active` reports
+`inactive`/`failed`) and its curve has been reviewed.  The unit runs
+`tools/run_arm_systemd.sh`, which adds `--resume-from WORK_DIR/latest.pth`
+when a checkpoint exists, so `Restart=on-failure` continues a crashed run
+instead of retraining from epoch 0; a normal exit (code 0) is never restarted.
 
 ```bash
 repo=/home/lurui/workspace/R4Det
 gpu_uuid=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2
-py=/home/lurui/envs/miniforge3/envs/r4det/bin/python
-common=(--nnodes=1 --node_rank=0 --master_addr=127.0.0.1 --nproc_per_node=1)
 
 launch_arm () {  # $1=unit $2=config $3=workdir $4=master_port
   systemd-run --user --unit="$1" \
@@ -184,15 +201,16 @@ launch_arm () {  # $1=unit $2=config $3=workdir $4=master_port
     --setenv=PYTHONPATH="$repo" \
     --property=Restart=on-failure --property=RestartSec=30 \
     --property=StartLimitIntervalSec=600 --property=StartLimitBurst=3 \
-    "$py" -m torch.distributed.launch "${common[@]}" --master_port="$4" \
-      "$repo/tools/train_vod_runtime.py" --config "$2" \
-      --seed 0 --launcher pytorch --deterministic \
-      --detect-anomaly off --work-dir "$3"
+    "$repo/tools/run_arm_systemd.sh" "$2" "$3" "$4"
 }
 
+# Step 1 only: base. Start treatment only after this unit has completed and
+# the base curve has been reviewed.
 launch_arm fw-n3-base-24e-seed0 \
   configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py \
   /data/lurui/work_dirs/future_write_n3_base_24e_seed0_20261130 29511
+
+# Step 2 (later, never concurrently): treatment.
 launch_arm fw-n3-treatment-24e-seed0 \
   configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0_future_write_n3.py \
   /data/lurui/work_dirs/future_write_n3_treatment_24e_seed0_20261130 29512

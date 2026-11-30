@@ -561,6 +561,9 @@ def test_forward_train_wiring_merges_loss_and_clears_pending():
     assert losses['loss_rssm_future_write'].requires_grad
     assert torch.isfinite(losses['loss_rssm_future_write'])
     assert losses['stat_future_write_valid_edges'].item() == 2
+    # mmdet sums every key containing 'loss' into the total; only the real
+    # objective may carry that substring, never the stat_* diagnostics.
+    assert not [k for k in losses if 'loss' in k and not k.startswith('loss_')]
     assert fusion.pending_future_write_loss is None
     assert fusion.pending_future_write_stats is None
     assert any(name.startswith('future_write_head.')

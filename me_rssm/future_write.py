@@ -325,7 +325,7 @@ def future_write_loss(logits, labels, valid=None, loss_weight=0.1):
     available = (n_pos > 0) & (n_neg > 0)
     if not bool(available):
         return zero, dict(
-            loss=zero.detach(), pos=n_pos.float().detach(),
+            bce=zero.detach(), pos=n_pos.float().detach(),
             neg=n_neg.float().detach(),
             valid=logits.new_tensor(float(logits.numel())),
             available=zero.detach(),
@@ -335,7 +335,7 @@ def future_write_loss(logits, labels, valid=None, loss_weight=0.1):
     loss = loss_weight * 0.5 * (raw[pos].mean() + raw[neg].mean())
     logit_std = logits.std().detach() if logits.numel() > 1 else zero.detach()
     return loss, dict(
-        loss=loss.detach(), pos=n_pos.float().detach(),
+        bce=loss.detach(), pos=n_pos.float().detach(),
         neg=n_neg.float().detach(),
         valid=logits.new_tensor(float(logits.numel())),
         available=loss.new_tensor(1.0), logit_std=logit_std)

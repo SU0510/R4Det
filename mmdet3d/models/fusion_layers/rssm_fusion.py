@@ -938,13 +938,15 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 labels.new_tensor(float(labels.numel()))))
 
         zero = self._future_write_zero()
+        # mmdet's _parse_losses sums every key containing 'loss'; keep these
+        # diagnostics named 'bce' so only loss_rssm_future_write is optimized.
         if not any(info[2] for info in edge_info):
             stats = {
-                'stat_future_write_loss': zero.detach(),
+                'stat_future_write_bce': zero.detach(),
                 'stat_future_write_valid_edges': zero.detach(),
             }
             for _, name, _, n_pos, n_neg, n_valid in edge_info:
-                stats[f'stat_future_write_{name}_loss'] = zero.detach()
+                stats[f'stat_future_write_{name}_bce'] = zero.detach()
                 stats[f'stat_future_write_{name}_valid'] = n_valid.detach()
                 stats[f'stat_future_write_{name}_pos'] = n_pos.detach()
                 stats[f'stat_future_write_{name}_neg'] = n_neg.detach()
@@ -1047,7 +1049,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                     pos = labels > 0.5
                     neg = labels <= 0.5
                     stats = dict(
-                        loss=zero.detach(),
+                        bce=zero.detach(),
                         pos=pos.sum().float().detach(),
                         neg=neg.sum().float().detach(),
                         valid=labels.new_tensor(float(labels.numel())),
@@ -1064,7 +1066,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             combined = zero
 
         stats = {
-            'stat_future_write_loss': combined.detach(),
+            'stat_future_write_bce': combined.detach(),
             'stat_future_write_valid_edges': combined.new_tensor(
                 float(sum(availability))),
         }
