@@ -291,8 +291,13 @@ def main():
     if args.workers<0 or args.parity_interval<1:
         parser.error('workers >= 0 and parity-interval >= 1 required')
     visible = os.environ.get('CUDA_VISIBLE_DEVICES','')
-    if visible not in ('5','6','7') and not (args.allow_short_test_gpu and visible in ('0','1','2','3')):
-        parser.error('exactly one physical project GPU5/6/7 required (or --allow-short-test-gpu with GPU0-3)')
+    project_uuids = ('GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2',   # physical GPU6
+                     'GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745',   # physical GPU5
+                     'GPU-a29849fe-add2-351c-878e-b6b103bb091e')   # physical GPU7
+    if visible not in ('5','6','7') and visible not in project_uuids and not (
+            args.allow_short_test_gpu and visible in ('0','1','2','3')):
+        parser.error('exactly one physical project GPU5/6/7 required (index or UUID; '
+                     'index form needs CUDA_DEVICE_ORDER=PCI_BUS_ID, UUID form is unambiguous and preferred)')
     import numpy as np
     import torch
     import training_old_version
