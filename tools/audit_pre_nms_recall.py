@@ -285,19 +285,11 @@ def main():
     parser.add_argument('--shard-index',type=int,default=0)
     parser.add_argument('--num-shards',type=int,default=1)
     parser.add_argument('--parity-interval',type=int,default=100)
-    parser.add_argument('--allow-short-test-gpu',action='store_true',
-                        help='permit physical GPU0-3 for a tens-of-minutes audit short test; long-run GPUs 5/6/7 remain the default')
     args = parser.parse_args()
     if args.workers<0 or args.parity_interval<1:
         parser.error('workers >= 0 and parity-interval >= 1 required')
     visible = os.environ.get('CUDA_VISIBLE_DEVICES','')
-    project_uuids = ('GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2',   # physical GPU6
-                     'GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745',   # physical GPU5
-                     'GPU-a29849fe-add2-351c-878e-b6b103bb091e')   # physical GPU7
-    if visible not in ('5','6','7') and visible not in project_uuids and not (
-            args.allow_short_test_gpu and visible in ('0','1','2','3')):
-        parser.error('exactly one physical project GPU5/6/7 required (index or UUID; '
-                     'index form needs CUDA_DEVICE_ORDER=PCI_BUS_ID, UUID form is unambiguous and preferred)')
+    if visible not in ('5','6','7'): parser.error('exactly one physical project GPU5/6/7 required')
     import numpy as np
     import torch
     import training_old_version
@@ -331,10 +323,7 @@ def main():
     if state and all(k.startswith('module.') for k in state): state={k[7:]:v for k,v in state.items()}
     actual=model.state_dict()
     missing=sorted(set(actual)-set(state));unexpected=sorted(set(state)-set(actual))
-    allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc',
-             'pts_bbox_head.sgcb_refiner._kpt_units',  # deterministic keypoint-unit buffer, recomputed at init (hz64 ep4 single-eval precedent: warning-only skip)
-             'pts_bbox_head._quality_class_weights',   # deterministic constant buffers; repo mmcv _save_to_state_dict
-             'pts_bbox_head.quality.class_channel_mask'}  # drops the _non_persistent_buffers_set check (nn.BatchNorm2d rationale), so all non-persistent buffers land in every checkpoint
+    allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc'}
     if missing or set(unexpected)-allowed: raise AssertionError(f'unverified checkpoint mismatch {missing,unexpected}')
     if any(not torch.equal(actual[k].cpu(),state[k].cpu()) for k in actual):
         raise AssertionError('loaded model differs from checkpoint state')

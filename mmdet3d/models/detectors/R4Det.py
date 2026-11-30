@@ -30,6 +30,7 @@ from mmdet.models import build_head
 from mmdet3d.models.roi_heads.standard_roi_head import StandardRoIHead
 from mmdet3d.models.dense_heads import Anchor3DHead
 from mmdet3d.models.dense_heads.centerpoint_head import CenterHeadkitti
+from me_rssm.future_write import build_batch_future_write_target
 from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
 
@@ -1213,7 +1214,8 @@ class R4Det(MVXFasterRCNN):
     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
                      rssm_detach_state=True, rssm_deterministic=None,
                      rssm_history_losses=None, curr_frame_supervision=True,
-                     rssm_keep_pred_grad=False):
+                     rssm_keep_pred_grad=False,
+                     rssm_future_write_target=None):
         """Extract features from images and points.
 
         curr_frame_supervision=False is used for history frames during
@@ -1426,6 +1428,14 @@ class R4Det(MVXFasterRCNN):
                 history_fusion_kwargs = dict(rssm_fusion_kwargs)
                 if rssm_keep_pred_grad:
                     history_fusion_kwargs['keep_pred_grad'] = True
+                if rssm_future_write_target is not None:
+                    if not getattr(self.temporal_fusion,
+                                   'accepts_future_write', False):
+                        raise RuntimeError(
+                            'rssm_future_write_target requires a fusion with '
+                            'future_write enabled')
+                    history_fusion_kwargs['future_write_target'] = \
+                        rssm_future_write_target
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
@@ -1593,7 +1603,15 @@ class R4Det(MVXFasterRCNN):
         # semantic supervision and the class-logit readout are switched on.
         rssm_cls_logit_residual = None
         rssm_semantic_loss = None
+        rssm_future_write_loss = None
+        rssm_future_write_stats = None
         if feat_or_dict == 1 and self.temporal_fusion is not None:
+            rssm_future_write_loss = getattr(
+                self.temporal_fusion, 'pending_future_write_loss', None)
+            rssm_future_write_stats = getattr(
+                self.temporal_fusion, 'pending_future_write_stats', None)
+            self.temporal_fusion.pending_future_write_loss = None
+            self.temporal_fusion.pending_future_write_stats = None
             rssm_semantic_loss = getattr(
                 self.temporal_fusion, 'pending_semantic_loss', None)
             prepare = getattr(
@@ -1631,7 +1649,9 @@ class R4Det(MVXFasterRCNN):
                     rssm_latent_loss=rssm_latent_loss,
                     rssm_stats=rssm_stats,
                     rssm_cls_logit_residual=rssm_cls_logit_residual,
-                    rssm_semantic_loss=rssm_semantic_loss)
+                    rssm_semantic_loss=rssm_semantic_loss,
+                    rssm_future_write_loss=rssm_future_write_loss,
+                    rssm_future_write_stats=rssm_future_write_stats)
 
     def voxelpainting_depth_aware(self, context, pv_logits, depth_logits, points, lidar2img, temperature=1.0):
         B, _, H, W = pv_logits.shape
@@ -2050,7 +2070,7 @@ class R4Det(MVXFasterRCNN):
                 elif isinstance(result_dict[key], torch.Tensor) and result_dict[key].is_cuda:
                     result_dict[key] = result_dict[key].cpu()
 
-        torch.cuda.empty_cache()
+        # torch.cuda.empty_cache()  # bench-disabled
         return bbox_list
 
 
@@ -2117,6 +2137,13 @@ class R4Det(MVXFasterRCNN):
         # Always reset RSSM state at the start of each training step
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
+            if getattr(self.temporal_fusion, 'accepts_future_write', False):
+                if self.rssm_bptt_steps != 0:
+                    raise RuntimeError(
+                        'future_write requires rssm_bptt_steps=0')
+                if getattr(self.pts_bbox_head, 'use_cbm', False):
+                    raise RuntimeError(
+                        'future_write does not support the CBM head')
         # CBM (me_rssm/cbm): the candidate memory lives within one sample
         # sequence -- reset at the same boundary as the RSSM state.
         if getattr(self.pts_bbox_head, 'use_cbm', False):
@@ -2132,6 +2159,20 @@ class R4Det(MVXFasterRCNN):
             burn_in = history_steps - grad_steps
             for t in range(burn_in):
                 valid_t = frame_valid[t]
+                future_write_target = None
+                if (t == burn_in - 1
+                        and getattr(self.temporal_fusion,
+                                    'accepts_future_write', False)):
+                    cfg = self.temporal_fusion.future_write_cfg
+                    pair_valid = valid_t & frame_valid[t + 1]
+                    future_write_target = build_batch_future_write_target(
+                        frame_gt3d[t], frame_gtl3d[t],
+                        frame_gt3d[t + 1], frame_gtl3d[t + 1],
+                        frame_points[t + 1], pair_valid,
+                        self.point_cloud_range, device=frame_img[t].device,
+                        match_dist=float(cfg.get('match_dist', 2.0)),
+                        radar_zero_only=bool(cfg.get('radar_zero_only', True)),
+                        z_tolerance=float(cfg.get('z_tolerance', 0.3)))
                 # LAST burn-in frame: let the fusion build a live graph for
                 # its cross-frame prediction buffer (BPTT0 §208.8 fix). The
                 # call still runs under no_grad for everything else; the
@@ -2150,7 +2191,8 @@ class R4Det(MVXFasterRCNN):
                                 frame_points[t], frame_img[t],
                                 frame_img_metas[t], is_valid_mask=valid_t,
                                 feat_or_dict=0,
-                                rssm_keep_pred_grad=keep_pred_grad)
+                                rssm_keep_pred_grad=keep_pred_grad,
+                                rssm_future_write_target=future_write_target)
                     # CBM (me_rssm/cbm) history-frame memory probe (no_grad
                     # head-conv pass; 'last' | 'all' per head config).
                     self._cbm_observe_history_frame(t, valid_t)
@@ -2255,6 +2297,8 @@ class R4Det(MVXFasterRCNN):
         rssm_recon_loss = feature_dict.get('rssm_recon_loss')
         rssm_latent_loss = feature_dict.get('rssm_latent_loss')
         rssm_stats = feature_dict.get('rssm_stats')
+        rssm_future_write_loss = feature_dict.get('rssm_future_write_loss')
+        rssm_future_write_stats = feature_dict.get('rssm_future_write_stats')
         # Candidate A: additive z->class-logit evidence for the detection head
         # + the auxiliary z-semantic loss (both None on every legacy config).
         rssm_semantic_loss = feature_dict.get('rssm_semantic_loss')
@@ -2303,6 +2347,10 @@ class R4Det(MVXFasterRCNN):
             if rssm_stats is not None:
                 # stat_* keys: logged by logger but not summed into total loss
                 losses.update(rssm_stats)
+        if rssm_future_write_loss is not None:
+            losses['loss_rssm_future_write'] = rssm_future_write_loss
+            if rssm_future_write_stats is not None:
+                losses.update(rssm_future_write_stats)
         # Candidate A: the z-semantic supervision term. Unlike the stat_*
         # diagnostics this is a real gradient term, hence the `loss_` prefix so
         # the runner sums it (docs/rssm_candidate_A_prereg_20261010.md §4).

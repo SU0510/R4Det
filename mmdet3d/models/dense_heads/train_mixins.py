@@ -146,8 +146,7 @@ class AnchorTrainMixin(object):
                         assigner, current_anchors, gt_bboxes[gt_per_cls, :],
                         gt_bboxes_ignore, gt_labels[gt_per_cls], input_meta,
                         bev_semantic_mask=bev_semantic_mask,
-                        num_classes=num_classes, sampling=sampling,
-                        class_id=cls_idx)
+                        num_classes=num_classes, sampling=sampling)
                 else:
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes, gt_bboxes_ignore,
@@ -208,8 +207,7 @@ class AnchorTrainMixin(object):
                         assigner, current_anchors, gt_bboxes[gt_per_cls, :],
                         gt_bboxes_ignore, gt_labels[gt_per_cls], input_meta,
                         bev_semantic_mask=bev_semantic_mask,
-                        num_classes=num_classes, sampling=sampling,
-                        class_id=cls_idx)
+                        num_classes=num_classes, sampling=sampling)
                 else:
                     anchor_targets = self.anchor_target_single_assigner(
                         assigner, current_anchors, gt_bboxes, gt_bboxes_ignore,
@@ -297,8 +295,7 @@ class AnchorTrainMixin(object):
                                       input_meta,
                                       bev_semantic_mask=None,
                                       num_classes=1,
-                                      sampling=True,
-                                      class_id=None):
+                                      sampling=True):
         """Assign anchors and encode positive anchors.
 
         Args:
@@ -405,43 +402,8 @@ class AnchorTrainMixin(object):
 
         if len(neg_inds) > 0:
             label_weights[neg_inds] = 1.0
-        safe_band_cfg = getattr(self, 'safe_band_cfg', None)
-        if (safe_band_cfg and class_id is not None and len(gt_bboxes) > 0
-                and num_valid_anchors > 0):
-            count = apply_safe_band_weights(
-                labels, label_weights, assign_result.max_overlaps,
-                num_classes, class_id, safe_band_cfg, bbox_assigner)
-            if hasattr(self, '_safe_band_count'):
-                self._safe_band_count += count
         return (labels, label_weights, bbox_targets, bbox_weights, dir_targets,
                 dir_weights, pos_inds, neg_inds)
-
-
-def apply_safe_band_weights(labels, label_weights, max_overlaps, num_classes,
-                            class_id, cfg, bbox_assigner):
-    """Down-weight ignored near-GT anchors without changing their targets."""
-    if not cfg.get('enabled', False) or not max_overlaps.numel():
-        return 0
-    class_id = int(class_id)
-    class_ranges = cfg.get('class_ranges', {})
-    if class_id in class_ranges:
-        neg_thr, pos_thr = class_ranges[class_id]
-    elif str(class_id) in class_ranges:
-        neg_thr, pos_thr = class_ranges[str(class_id)]
-    else:
-        neg_thr = bbox_assigner.neg_iou_thr
-        pos_thr = bbox_assigner.pos_iou_thr
-    if isinstance(neg_thr, (tuple, list)):
-        neg_thr = neg_thr[min(class_id, len(neg_thr) - 1)]
-    if isinstance(pos_thr, (tuple, list)):
-        pos_thr = pos_thr[min(class_id, len(pos_thr) - 1)]
-    band = ((max_overlaps >= float(neg_thr))
-            & (max_overlaps < float(pos_thr)))
-    if cfg.get('protect_best_match', True):
-        band[max_overlaps.argmax()] = False
-    safe = band & (labels == int(num_classes)) & (label_weights == 0)
-    label_weights[safe] = float(cfg.get('weight', 0.1))
-    return int(safe.sum().item())
 
 
 def get_direction_target(anchors,

@@ -8,6 +8,116 @@ from mmcv.runner import BaseModule, auto_fp16
 from mmcv.cnn import ConvModule, xavier_init
 
 from mmdet3d.models.builder import FUSION_LAYERS
+from me_rssm.future_write import (
+    FutureWriteHead,
+    future_write_loss,
+    sample_object_states,
+)
+
+
+def _snapshot_rng():
+    state = [torch.get_rng_state()]
+    if torch.cuda.is_available():
+        state.extend(torch.cuda.get_rng_state_all())
+    return state
+
+
+def _restore_rng(state):
+    torch.set_rng_state(state[0])
+    if torch.cuda.is_available() and len(state) > 1:
+        torch.cuda.set_rng_state_all(state[1:])
+
+
+def _snapshot_bn(module):
+    state = []
+    for child in module.modules():
+        if isinstance(child, nn.modules.batchnorm._BatchNorm):
+            state.append((child, child.running_mean.detach().clone(),
+                          child.running_var.detach().clone(),
+                          child.num_batches_tracked.detach().clone()))
+    return state
+
+
+def _restore_bn(state):
+    for child, running_mean, running_var, num_batches_tracked in state:
+        child.running_mean.copy_(running_mean)
+        child.running_var.copy_(running_var)
+        child.num_batches_tracked.copy_(num_batches_tracked)
+
+
+def _swap_bn_to_clones(module):
+    """Replace live BN buffers with fresh clones (2026-11-29).
+
+    The recompute inside `_FutureStateCheckpoint.backward` runs BN forwards
+    whose in-place running-stat updates bump the version counter of the live
+    buffer tensors. If the surrounding graph (current-frame losses) saved
+    those same buffer tensors, autograd's version check then rejects the
+    backward. Recomputing against clones keeps every saved tensor untouched;
+    `_swap_bn_restore_objects` puts the original objects back afterwards, so
+    both content and version counter are exactly the forward-time state.
+    """
+    for child in module.modules():
+        if isinstance(child, nn.modules.batchnorm._BatchNorm):
+            child.running_mean = child.running_mean.detach().clone()
+            child.running_var = child.running_var.detach().clone()
+            child.num_batches_tracked = child.num_batches_tracked.detach().clone()
+
+
+def _swap_bn_restore_objects(module, state):
+    for child, running_mean, running_var, num_batches_tracked in state:
+        child.running_mean = running_mean
+        child.running_var = running_var
+        child.num_batches_tracked = num_batches_tracked
+
+
+class _FutureStateCheckpoint(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, fusion, feat, h_state, z_state, velocity,
+                use_posterior, deterministic, dummy):
+        ctx.fusion = fusion
+        ctx.save_for_backward(feat, h_state, z_state)
+        ctx.velocity = velocity
+        ctx.use_posterior = use_posterior
+        ctx.deterministic = deterministic
+        ctx.forward_rng = _snapshot_rng()
+        with torch.no_grad():
+            h_t, z_t, h_aligned, z_aligned = fusion._future_state_path(
+                feat, h_state, z_state, velocity,
+                use_posterior, deterministic)
+        ctx.mark_non_differentiable(h_aligned, z_aligned)
+        return h_t, z_t, h_aligned, z_aligned
+
+    @staticmethod
+    def backward(ctx, grad_h, grad_z, grad_h_aligned, grad_z_aligned):
+        feat, h_state, z_state = ctx.saved_tensors
+        # Content+object snapshot: `_swap_bn_to_clones` swaps in fresh buffer
+        # objects so the recompute's in-place running-stat updates bump only
+        # clones, and `_swap_bn_restore_objects` reinstates the original
+        # tensors -- content AND version counter identical to the moment the
+        # surrounding graph saved them (2026-11-29; `copy_`-based restore
+        # bumped versions and broke the joint backward, see §253.4).
+        bn_saved = _snapshot_bn(ctx.fusion)
+        rng_state = _snapshot_rng()
+        try:
+            _restore_rng(ctx.forward_rng)
+            _swap_bn_to_clones(ctx.fusion)
+            with torch.enable_grad():
+                h_t, z_t, _, _ = ctx.fusion._future_state_path(
+                    feat, h_state, z_state, ctx.velocity,
+                    ctx.use_posterior, ctx.deterministic)
+                outputs, gradients = [], []
+                if grad_h is not None:
+                    outputs.append(h_t)
+                    gradients.append(grad_h)
+                if grad_z is not None:
+                    outputs.append(z_t)
+                    gradients.append(grad_z)
+                if outputs:
+                    torch.autograd.backward(outputs, gradients)
+        finally:
+            _restore_rng(rng_state)
+            _swap_bn_restore_objects(ctx.fusion, bn_saved)
+        return (None, None, None, None, None, None, None, None)
 
 
 class ConvGRUCell(nn.Module):
@@ -560,8 +670,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_z_state=True,
         publish_aligned_states=False,
         init_cfg=None,
-        h_dim=None
+        h_dim=None,
+        future_write=None
     ):
+        self.future_write_cfg = dict(future_write) if future_write else None
+        self.accepts_future_write = self.future_write_cfg is not None
+        self.future_write_head = None
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
         # Set alignment attrs BEFORE super().__init__() because it calls
         # init_weights() → _init_alignment_weights() which reads these.
         self.align_kernel_size = align_kernel_size
@@ -632,6 +748,18 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         # Re-init: parent init_weights() already ran, overlay alignment zero-init
         self._init_alignment_weights()
 
+        if self.future_write_cfg is not None:
+            cfg = self.future_write_cfg
+            self.future_write_head_hidden = int(cfg.get('head_hidden_dim', 128))
+            self.future_write_loss_weight = float(cfg.get('loss_weight', 0.1))
+            self.future_write_context_radius = int(cfg.get('context_radius', 1))
+            if self.future_write_head_hidden <= 0 or self.future_write_loss_weight < 0:
+                raise ValueError('future_write hidden dim/loss weight are invalid')
+            with torch.random.fork_rng(devices=[]):
+                self.future_write_head = FutureWriteHead(
+                    self.h_dim + self.latent_dim,
+                    hidden_dim=self.future_write_head_hidden)
+
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
 
@@ -663,6 +791,13 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         """Override: parent init + zero-init for alignment layers."""
         super().init_weights()
         self._init_alignment_weights()
+        if self.future_write_head is not None:
+            self.future_write_head.reset_parameters()
+
+    def reset_state(self):
+        super().reset_state()
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
 
     def _deform_align(self, state, feat, offset_mask_conv, deform_conv):
         """Align a state tensor to the current frame via deformable convolution.
@@ -686,7 +821,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
-                deterministic=True, detach_state=True):
+                deterministic=True, detach_state=True,
+                future_write_target=None):
         """Process ONE frame through the motion-aligned RSSM.
 
         Same interface as BEVRSSMTemporalFusion.forward().
@@ -696,6 +832,10 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         Returns:
             output, reconstruction, kl, h_t, z_t, stats
         """
+        if future_write_target is not None:
+            return self._forward_future_write(
+                feat, velocity, use_posterior, deterministic,
+                detach_state, future_write_target)
         B, C, H, W = feat.shape
 
         # ---- velocity (skipped when use_action is False) ---------------
@@ -777,6 +917,88 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self._last_latent_loss_per_sample = (
             self._last_kl_per_sample * self.kl_scale)
         return (output, reconstruction, latent_loss, h_t, z_t, stats)
+
+    def _future_state_path(self, feat, h_state, z_state, velocity,
+                           use_posterior, deterministic):
+        B, C, H, W = feat.shape
+        if self.use_action:
+            if velocity is None:
+                velocity = torch.zeros(
+                    B, self.action_dim, device=feat.device)
+            velocity_map = velocity[:, :, None, None].expand(
+                B, self.action_dim, H, W)
+        else:
+            velocity_map = None
+        h_aligned = self._deform_align(
+            h_state, feat, self.align_h_offset_mask,
+            self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                z_state, feat, self.align_z_offset_mask,
+                self.align_z_deform_conv)
+        else:
+            z_aligned = z_state
+        x = (torch.cat((z_aligned, velocity_map), dim=1)
+             if self.use_action else z_aligned)
+        h_t = self.transition(x, h_aligned)
+        e_t = self.encoder(feat)
+        posterior_input = torch.cat((h_t, e_t), dim=1)
+        mu_q = self.posterior_mu(posterior_input)
+        logstd_q = self.posterior_logstd(posterior_input)
+        if use_posterior:
+            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
+        else:
+            mu_p = self.prior_mu(h_t)
+            logstd_p = self.prior_logstd(h_t)
+            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+        return h_t, z_t, h_aligned, z_aligned
+
+    def _forward_future_write(self, feat, velocity, use_posterior,
+                              deterministic, detach_state, target):
+        if not self.training:
+            raise RuntimeError('future_write_target is training-only')
+        if self.future_write_head is None:
+            raise RuntimeError('future_write_target requires future_write config')
+        B, C, H, W = feat.shape
+        if (self.h_state is None
+                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or self.h_state.device != feat.device
+                or self.h_state.dtype != feat.dtype):
+            self.h_state = torch.zeros(
+                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
+            self.z_state = torch.zeros(
+                B, self.latent_dim, H, W,
+                device=feat.device, dtype=feat.dtype)
+
+        with torch.enable_grad():
+            dummy = feat.new_zeros((), requires_grad=True)
+            h_t, z_t, h_aligned, z_aligned = _FutureStateCheckpoint.apply(
+                self, feat.detach(), self.h_state.detach(),
+                self.z_state.detach(), velocity, use_posterior,
+                deterministic, dummy)
+            state_rows, valid = sample_object_states(
+                h_t, z_t, target, target['point_cloud_range'],
+                context_radius=self.future_write_context_radius)
+            logits = self.future_write_head(state_rows)
+            loss, stats = future_write_loss(
+                logits, target['labels'], valid,
+                loss_weight=self.future_write_loss_weight)
+            stats['stat_future_write_candidates'] = target.get(
+                'num_candidates', loss.new_zeros(()))
+            stats['stat_future_write_radar_zero'] = target.get(
+                'num_radar_zero', loss.new_zeros(()))
+
+        # Preserve the baseline decoder BN update without retaining its graph.
+        with torch.no_grad():
+            self.decoder(torch.cat((h_t.detach(), z_t.detach()), dim=1))
+
+        self.h_state = h_t.detach()
+        self.z_state = z_t.detach()
+        if self.publish_aligned_states:
+            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
+        self.pending_future_write_loss = loss
+        self.pending_future_write_stats = stats
+        return feat, None, None, h_t.detach(), z_t.detach(), stats
 
 
 @FUSION_LAYERS.register_module()

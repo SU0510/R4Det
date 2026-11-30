@@ -1,0 +1,32 @@
+{
+  "timestamp_utc8": "2026-11-27 14:08 UTC+8",
+  "scope": "fusion-only CUDA checkpoint smoke; not a full-model real-batch smoke",
+  "runtime_root": "/data/lurui/source/r4det_laca_sgcb_20261105",
+  "physical_gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+  "device": "NVIDIA GeForce RTX 4090 D",
+  "checkpoint": "/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth",
+  "fusion_weights": "real SGCB ep16 temporal_fusion weights",
+  "input": {
+    "batch_size": 2,
+    "channels": 256,
+    "bev_height": 16,
+    "bev_width": 16,
+    "kind": "synthetic BEV features and states"
+  },
+  "result": {
+    "state_parity": true,
+    "bn_forward_parity": true,
+    "bn_checkpoint_preserved": true,
+    "state_detached": true,
+    "loss": 0.06493724137544632,
+    "future_only_grad_abs_sums": {
+      "future_write_head.net.0.weight": 82.31710815429688,
+      "encoder.0.conv.weight": 162.1343994140625,
+      "posterior_mu.weight": 403.87664794921875,
+      "transition.update_conv.weight": 77.27539825439453,
+      "align_h_offset_mask.weight": 303.83062744140625
+    },
+    "decoder_has_gradient": false
+  },
+  "status": "CUDA_FUSION_SMOKE_OK"
+}
