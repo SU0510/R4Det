@@ -40259,3 +40259,12 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 证据：`docs/evidence/sync_smoke_20261130/`（result.json 主判定 / result_uvu.json U-vs-U 归因 / smoke 脚本全文）。脚本：快照 `me_rssm/smoke_sync_fused_gpu_20261130.py`（预取 50 批共享、双臂、`torch.equal` 逐位比对 + repr 浮点记录）。
 - 排障链（5 次失败修复，全部只读烟测无正式训练受影响）：①多进程 dataloader worker 被宿主内存压力杀（`ancdata 0 items`，247G 内存剩 6G 时）→ 改全进程内 collate；②mmseg 工厂强制 `persistent_workers=True` 与 workers=0 不兼容 → 绕过工厂；③R4Det 需 `meta_info`（train_vod.py:172-174 注入）→ smoke 补注；④`use_deterministic_algorithms` 把 index_put 路由到确定性核并触发断言 → 移除对齐正式训练语义；⑤包装层 `train_step` 分发（MMDataParallel scatter 不可绕过）。
 - 侧发现：烟测 s/iter（2.46-2.72）与正式训练日志均值（2.42-2.59）一致，交叉验证训练计时口径无系统性偏差。
+
+### 256.5 补充：val 循环模块级分解（2026-11-30，GPU6，hook 墙钟法，existence ep16 checkpoint）
+
+- **方法**：顶层子模块前后钩子 + synchronize 计时（torch.profiler 的 with_modules 在本 torch 版本下 module 行 CUDA 时间恒 0，不可用）；39 profile batch，wall 1.061s/batch（与在训 val 1.37s/batch 的差异 = 分片数据加载 + 钩子口径）。
+- **分解**：depth_net 25.0% / temporal_fusion 19.3% / pts_bbox_head 16.5% / PaintBEVFusion 11.4% / backward_projection 6.9% / 其余各 <5%（含 img_view_transformer 4.6%）。前 4 项合计 72%，无单一巨无霸——**模块粒度再次确认 val 无白拿优化空间**。
+- **2D 分支平反**：img_rpn_head 仅 **0.2%**——此前"2D 分支陪跑 ~25%"的推测（由 hz64 vs existence 跨配置差反推）**错误**，混杂了 h/z64 与免重算变量；no-2D 的提速来自训练侧而非 val 前向。
+- **存疑标注**：img_backbone 仅 2.3% 反常低（ResNet×6 帧不可能 22ms/batch），存在 hook 计时穿透或调用路径绕行的可能，不影响主要结论。
+- **执行记录**：本探针连续 5 次返工（盲补丁 + 跳过冒烟），最终由 2-batch 冒烟定位作用域 bug 后一次通过——教训已固化为 AGENTS.md 启动规范第 8 条（探针/脚本先 smoke 再全量）。
+- 证据：`docs/evidence/valprofile_20261130/`（profile_result.json / profile_val.py / run.sh）。
