@@ -39966,6 +39966,19 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   `user@1001.service/app.slice/future-write-v1-18e` ✓；restart
   on-failure/30s + StartLimit 600s/3 ✓；`--deterministic --seed 0` ✓；
   work_dir `/data/lurui/work_dirs/future_write_v1_18e_20261129`（fresh）。
+
+### 253.7 中期追踪（截至 2026-11-30 22:57 UTC+8，ep6 后；趋势记录，不判定）
+
+- 原始来源：`work_dirs/future_write_v1_18e_20261129/20261129_132421.log.json`（val 全 6 次，无缺漏）。
+- 逐 epoch（`pts_bbox/KITTI/Overall_3D_moderate`，AP40 口径由 harness 注入）：
+  ep1 **23.9666** / ep2 28.0229 / ep3 37.7032 / ep4 39.3650 / ep5 42.0911 / ep6 **43.5636**。
+- 对照 v1-repro（同卡 GPU5 同协议，`sgcbv1_repro18e_gpu5_20261116/20261116_132643.log.json`）：
+  ep1 20.8567 / ep2 30.9195 / ep3 38.0104 / ep4 34.8286 / ep5 38.3922 / ep6 41.7195。
+- 逐 epoch 差（arm − control）：+3.11 / −2.90 / −0.31 / +4.54 / +3.70 / +1.84；
+  ep1–6 累计均值差 **+1.66**。ep6 领先且 ep2–3 的落后已被 ep4–6 反超——早期差值波动大，
+  按 §252 口径**中期读数不构成任何判定**；主判据仍为完成后全轮 Peak-3（对照 45.7505，ep13/15/9）。
+- 机制信号（首桶，§253.6）上线即激活，运行健康：无 NaN/OOM/Traceback，unit 持续 active。
+  ETA ~12-02 晚 UTC+8 完成 18e。
 - **启动验收（四项全过）**：unit active/running ✓；GPU5 实占
   24008 MiB ✓；receipt `rank_0_pid_2132929.json` status=running、
   anomaly_eff=False ✓；首迭代 `Epoch[1][50/5706]` loss=5.0866、
@@ -40252,21 +40265,23 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   状态续跑成功（cgroup 在 user@1001.service/app.slice、iter100 验收、deterministic/seed0
   续跑 ep13）。教训同 §239：一律 UUID 锁卡。
 
-## 258. 训练宿主同步批量化（fused `_parse_losses` + NaN guard 合并）50-iter GPU smoke：提速为零，判负收口；顺带钉死模型 run 间非逐位复现的根因（2026-11-30，GPU6，无正式训练）
+## 260. 训练宿主同步批量化（fused `_parse_losses` + NaN guard 合并）50-iter GPU smoke：提速为零，判负收口；顺带钉死模型 run 间非逐位复现的根因（2026-11-30，GPU6，无正式训练）
 
-### 258.1 判定
+〔勘误 2026-11-30：本节原文误编号 §258，与 N=3 future-write §258 撞号；因 §259 已被 BASQ 审计占用，改判 §260。commit `b7a5ead` message 中所引「§258」即本节。〕
+
+### 260.1 判定
 
 - **提速为零**：同批 50 batch 双臂对比（U=上游逐 key `.item()` 解析，F=fused 单次 D2H；LACA+SGCB config bs2，GPU6 UUID `31dee648` 锁卡，systemd transient unit）。U **2.457** s/iter vs F **2.460** s/iter（iters 10-49 均值）= **−0.1%**。立项预期 5-15% 证伪；30+ 次/iter 的 `.item()` 硬同步开销被前向计算流水线完全掩盖（CPU 本就在等 GPU）。与 §256 val A/B（empty_cache 预估 20-35%→实测 ~2%）同构：**「同步/allocator 理论开销必须实测」第三次成立**。U-vs-U 复测（U1 2.551 / U2 2.718 s/iter）显示 run 间计时波动 ±5% 本身大于任何解析路径效应。
 - **处置**：不改发射路径；fused 实现（`_parse_losses_fused` + nan_guard fused flag）留在 `r4det_laca_sgcb_20261105` 快照中不启用，对不显式选它的 config 零影响（原设计即 opt-in）。
 
-### 258.2 bit-equality 契约的裁定（机制级归因）
+### 260.2 bit-equality 契约的裁定（机制级归因）
 
 - **现象**：iter0 全部 log_vars/loss 逐位相等；iter1 起 eps 级发散（loss 相对差 ~3e-6）；50 步后权重 max|diff| ~1e-7（float32 eps），首个发散层 = `pts_voxel_encoder.pfn_layers.0.norm*`。
 - **U-vs-U 对照（探针自检）**：两条**完全相同**的 upstream 臂互比，发散模式与量级同 U-vs-F 一致 ⇒ **非 fused 之罪**。
 - **根因**：voxel encoder 的 scatter backward 使用 atomicAdd，累加顺序不定 → 梯度 eps 级非确定 → 下一次 forward 权重轨迹分叉。`torch.backends.cudnn.deterministic` 不覆盖原子操作；`torch.use_deterministic_algorithms` 可覆盖但在本栈触发 `bbox_weights[pos_inds,:] = 1.0` 标量广播断言（attempt D 伪影），且正式训练的 `--deterministic` 语义仅 cudnn/cublas 级。
 - **口径结论**：本模型 **run 间本就不逐位复现**（eps 级），「权重复现以多次运行取最好为准」的既有口径与之自洽；任何「逐位等价」验收在本模型只能下探到 eps 带（~1e-7 权重 / ~3e-6 loss 相对差），逐位契约改判为**不可测目标**。
 
-### 258.3 证据与执行卫生
+### 260.3 证据与执行卫生
 
 - 证据：`docs/evidence/sync_smoke_20261130/`（result.json 主判定 / result_uvu.json U-vs-U 归因 / smoke 脚本全文）。脚本：快照 `me_rssm/smoke_sync_fused_gpu_20261130.py`（预取 50 批共享、双臂、`torch.equal` 逐位比对 + repr 浮点记录）。
 - 排障链（5 次失败修复，全部只读烟测无正式训练受影响）：①多进程 dataloader worker 被宿主内存压力杀（`ancdata 0 items`，247G 内存剩 6G 时）→ 改全进程内 collate；②mmseg 工厂强制 `persistent_workers=True` 与 workers=0 不兼容 → 绕过工厂；③R4Det 需 `meta_info`（train_vod.py:172-174 注入）→ smoke 补注；④`use_deterministic_algorithms` 把 index_put 路由到确定性核并触发断言 → 移除对齐正式训练语义；⑤包装层 `train_step` 分发（MMDataParallel scatter 不可绕过）。
@@ -40280,3 +40295,44 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **存疑标注**：img_backbone 仅 2.3% 反常低（ResNet×6 帧不可能 22ms/batch），存在 hook 计时穿透或调用路径绕行的可能，不影响主要结论。
 - **执行记录**：本探针连续 5 次返工（盲补丁 + 跳过冒烟），最终由 2-batch 冒烟定位作用域 bug 后一次通过——教训已固化为 AGENTS.md 启动规范第 8 条（探针/脚本先 smoke 再全量）。
 - 证据：`docs/evidence/valprofile_20261130/`（profile_result.json / profile_val.py / run.sh）。
+
+### 256.6 补充二：eval forward 冗余审计（2026-11-30 深夜，纯代码只读，零 GPU）
+
+- **目的**：回应"val 推理是否在算不需要的东西"（history 帧 posterior 分支 / radar depth 监督头 / future_write 头三个嫌疑），这是 forward 本体为瓶颈情况下唯一可能逐位安全的裁剪方向。
+- **嫌疑 ①history 帧 posterior——排除（设计语义，非冗余）**：`rssm_fusion.py:102-109` 明文 "posterior ← used for both train & inference… both training and validation use the posterior mean deterministically"；`R4Det.py:1839-1841`（Candidate A 注释）确认 validation 路径**有意**使用 posterior mean。剪除会改变输出 → 不是逐位安全裁剪而是换模型语义；成本仅为 posterior_mu/posterior_logstd 两个小 Conv2d，占 temporal_fusion（19.3%）可忽略一角。
+- **嫌疑 ②radar depth 监督头——排除（已剪 + 推理必需）**：history 帧已传 `curr_frame_supervision=False`（`R4Det.py:1817-1819`），监督分支在历史帧上早已跳过；当前帧 `precise_depth` 在推理时被 IGDR 实例 BEV 图构建消费（`R4Det.py:1844→1897`），depth 是融合机制组成部分，不是纯监督头。
+- **嫌疑 ③future_write 头——排除（显式 train-only 门）**：`rssm_fusion.py:920` `raise RuntimeError('future_write_step is training-only')`，eval 路径不可达；base 配置（official_parity laca_sgcb）不含该头。
+- **顺带发现**：`R4Det.py:1978` 每样本一次 `torch.cuda.empty_cache()` 即 §256 A/B 的 EC 本体（已测 ~2%、逐位安全、保留防御代码）；可视化块 GT 门控 + SAVE_INTERVALS 间隔门控，量级可忽略；`.cpu()` 结果搬运（`R4Det.py:1966-1976`）为小张量 D2H，量级被 EC 桶覆盖。
+- **结论**：三嫌疑 = 设计语义 / 已剪 / 已门控，eval 前向无可白拿冗余，可回收量 <2-3%，与 §256.5"无巨无霸"交叉印证。**val 提速代码侧 + 剖析侧全部收口**；剩余路线 = 异步 val（前置双探针：val 是否动训练 RNG 流、跨卡 eval 漂移）/ 快看档（fp16/bs4 标注不入档）/ 方案 A 历史帧批量化（训练侧，等预登记臂结束）。
+- 证据：本节行号均可回查工作区源码（`mmdet3d/models/fusion_layers/rssm_fusion.py`、`mmdet3d/models/detectors/R4Det.py`）；无新文件。
+
+### 259.4 ep12 审计追补（2026-11-30 晚，GPU6 4-shard，merge 全门）
+
+- 证据 `docs/evidence/basq_ep12_prenms_audit_20261130/`（veto_analysis_output.txt）。
+- 自身轨迹 ep2→ep12：覆盖普遍恢复——Ped 37.94→45.45（仍低于参照 −10.5）/ Cyc 53.32→71.20
+  （追平）/ Car 76.91→78.54 / Truck 44.02→51.28；raw geom 全类上升（Truck 53.6→64.4）。
+- 机制指标 ep12：pre_nms AUC 仅 Car 0.539 过 0.5（Ped 0.327、Cyc 0.399、Truck 0.420），
+  校准 0.0-0.1 bin 仍逐类最高（两阶段）。
+- **归因收口**：预登记排序/校准机制到 ep12 未被修复；BASQ 的 AP 增益不归因于该机制。
+  拟补的 SGCB-Q ep12 同 epoch 审计经用户判定取消——SGCB-Q 本身机制负，赢了它推断力
+  不足。Q 分支净效应归因唯一干净路径 = GPU7 同卡同协议无-Q LACA+SGCB 匹配臂（~65h，
+  deferred；BASQ ep18 后 GPU7 释放即接）。
+
+## 261. run 仓库「归档锚 vs 执行树」分叉定案与修复（2026-11-30 深夜，只读取证 + 修复 commit，无训练受影响）
+
+### 261.1 现象与根因
+
+- **现象**：run 仓库 `r4det_laca_sgcb_20261105` 的 `git status` 显示 8 个删除（`me_rssm/sgcb/quality.py`、basq/q/scqr_e 三 config、三个 sgcb test、`smoke_scqr_e_20261127.py`）与 5 个修改（`sgcb_head.py` −662 / `train_mixins.py` / `R4Det.py` / `rssm_fusion.py` +226 / audit 工具），且全部无 commit、无 manifest。初判疑为「BASQ/Q/SCQR-E 退役删除事件」，**经取证否定**。
+- **根因 = 归档锚与执行树分叉**：11-28/11-30 的 anchor commits（`4a887f7` snapshot anchor、`46c04a4` basq stat logging、`84bca1c`/`3f3d287` audit 工具）把 workspace 侧内容以索引操作提交进 run 仓库 git 历史，**但从未同步磁盘**。证据：①磁盘 mtime 早于 commit 日期（`audit_pre_nms_recall.py` mtime 11-04 vs commit 11-30 13:31；`train_mixins.py` mtime 11-04 vs commit 11-28）——正常编辑→commit 流程不可能出现此时序；②三方哈希：`R4Det.py` 的 run-HEAD（11-28 归档态）/ run-磁盘（11-30 执行态）/ workspace 三者互不相同，各有用途；③「D」文件 = 索引有（11-28 塞入）而磁盘从未有，**无任何内容丢失**（`git checkout 4a887f7 -- <path>` 可全量恢复）。
+- **Q/BASQ/SCQR-E 实际执行仓库**：`/data/lurui/source/r4det_sgcbq_20261125`（GPU7 BASQ v1 进程 cwd 实测确认），与 run 仓库磁盘无关。
+
+### 261.2 重启安全复验（GPU5 future_write unit）
+
+- future_write config 链三文件全在磁盘 ✓；运行时 import 依赖（`me_rssm/future_write.py`、`me_rssm/cbm/cbm_memory.py`）全在磁盘 ✓；`train_vod.py` 无 quality/sgcb_q import ✓。⇒ on-failure 重启不会命中任何幽灵 D 文件，**分叉对在训臂无实际风险**。
+
+### 261.3 修复动作（commit 不触磁盘，训练零影响）
+
+- **run 仓库 `4a30e03`**（branch `codex/cbm-20261109`）：将磁盘执行态原样入档（22 files，+2140/−3722）——`rssm_fusion.py` BN object-swap 修复与 future_write 集成、`R4Det.py` 集成、`me_rssm/future_write.py`（v1，int64 已 float 化）、config/tests/smoke（含 parse_ok 门与 §260 smoke 脚本）。幽灵 D 一并按磁盘现实落定（HEAD 历史仍可恢复）。修后 `git status` 仅剩 `diagnostics_20261108/`（474M 探针产物，**有意保持 untracked 不入库**），`git diff HEAD` 为空。
+- **workspace `a589e5d`**（branch `codex/q-quality-screen`）：镜像提交 v1 修复 + n3 实现代码与 config/tests/smoke/文档，含小体积证据目录（fullmodel smoke 388K、n3 324K）；**basq_ep2/ep12 preNMS 审计证据目录（135M×3）留盘不入库**（git 膨胀控制，磁盘按 AGENTS 规范保留）。
+- **GPU5 unit 验证**：MainPID 2132929（11-29 13:24 UTC 启动）修复前后未变，训练未受任何影响。
+- **教训沉淀**：跨仓库「锚式提交」（内容不经磁盘入历史）会让 `git status` 失真、制造幽灵删除；今后 run 仓库 commit 必须与磁盘一致（提交前 `git diff HEAD` 验空），跨仓库同步一律走磁盘拷贝后再 commit。执行树真态以 commit 后的 run 仓库为准（当前 = `4a30e03`）。
