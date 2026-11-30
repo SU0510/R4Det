@@ -327,7 +327,9 @@ def main():
     actual=model.state_dict()
     missing=sorted(set(actual)-set(state));unexpected=sorted(set(state)-set(actual))
     allowed={'cross_attention.offset_bounds','cross_attention.z_refs','cross_attention._pos_enc',
-             'pts_bbox_head.sgcb_refiner._kpt_units'}  # deterministic keypoint-unit buffer, recomputed at init (hz64 ep4 single-eval precedent: warning-only skip)
+             'pts_bbox_head.sgcb_refiner._kpt_units',  # deterministic keypoint-unit buffer, recomputed at init (hz64 ep4 single-eval precedent: warning-only skip)
+             'pts_bbox_head._quality_class_weights',   # deterministic constant buffers; repo mmcv _save_to_state_dict
+             'pts_bbox_head.quality.class_channel_mask'}  # drops the _non_persistent_buffers_set check (nn.BatchNorm2d rationale), so all non-persistent buffers land in every checkpoint
     if missing or set(unexpected)-allowed: raise AssertionError(f'unverified checkpoint mismatch {missing,unexpected}')
     if any(not torch.equal(actual[k].cpu(),state[k].cpu()) for k in actual):
         raise AssertionError('loaded model differs from checkpoint state')
