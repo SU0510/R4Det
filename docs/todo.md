@@ -20,7 +20,7 @@
 - GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep7；训练 val 为 ep1/2/3/5/6，当前训练 Peak-3 **40.1039（ep6/5/3）**、Best **41.2086@ep6**。ep4 在 GPU0–3 的单独复评 **35.1486** 不插入训练 Peak-3/窗口（§250.5/§250.7）。
 - GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep5；ep1–4 val 为 `18.1588 / 30.1491 / 34.9952 / 29.4905`，当前训练 Peak-3 **31.5449（ep3/2/4）**、Best **34.9952@ep3**（§248.5–§248.7/§250.4）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
-- [ ] **N=3 双边 recency future-write**：实现 + CPU smoke 已过，待主代理验收后按 §258 在同一物理 GPU6、同协议 base-vs-treatment 发射；当前 AP 未知，不进入排名。
+- [ ] **N=3 双边 recency future-write：GPU6 真 batch smoke 暴露监督稀疏，正式配对 run 暂缓**：UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`，8 个连续 batch 仅 2 个有有效边，且均仅单边；先审计训练集边可用率/类别平衡并修订或否决目标，见 §258 与 `docs/evidence/future_write_n3_20261130/gpu6_smoke_validity.log`。
 
 **排队等卡窗口（2026-11-30 补立项，聊天议定但此前未落文档；优先级 1 > 2 > 3）：**
 

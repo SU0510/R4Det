@@ -40209,8 +40209,8 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - CPU toy smoke：`docs/evidence/future_write_n3_20261130/cpu_smoke.json`，全部 check
   为 true；`loss_rssm_future_write=0.1140294671`，old loss `0.0879899785`（pos/neg
   2/2），recent loss `0.1270492077`（pos/neg 1/1），both supervised edges=2。
-- **未跑**：真实 detector/backbone 前向、GPU6 smoke/parity、训练、val、AP。因此本节的
-  “机制图正确性”有 CPU evidence，**AP 未知**；不得写成性能收益或论文数字。
+- **GPU6 真 batch smoke（2026-11-30，UUID 锁定 `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`）**：`me_rssm/sanity/smoke_fgfull_gpu.py 8 <treatment-config>` 完成，真实 train forward/backward/optimizer-step 与 2 个 val forward 通过，峰值显存 15.28 GiB；但监督稀疏门**未通过**：8 个连续 train batch 中只有 2/8 有任何有效 future-write 边，且每个有效 batch 只有一条边可用；没有 batch 同时监督 old+recent。其余 6/8 batch 的 `loss_rssm_future_write=0`。具体日志见 `docs/evidence/future_write_n3_20261130/gpu6_smoke_validity.log`。这是按固定顺序取样的诊断，不等价全训练分布，但已暴露足以阻止正式 run 的监督稀疏风险；先对训练集全量/随机代表样本统计边可用率与正负数，再决定修正目标或放弃该设计。
+- **未跑**：正式训练、val/AP。GPU6 已确认空闲；不得在监督稀疏问题关闭前启动配对 run。
 
 ### 258.4 发射前边界与证据
 
