@@ -2,12 +2,41 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import math
+from contextlib import contextmanager
 
 from mmcv.ops import ModulatedDeformConv2d
 from mmcv.runner import BaseModule, auto_fp16
 from mmcv.cnn import ConvModule, xavier_init
 
 from mmdet3d.models.builder import FUSION_LAYERS
+
+
+@contextmanager
+def _frozen_batch_norm(module):
+    """Run a probe branch on cloned BN buffers without mutating live state."""
+    states = []
+    for child in module.modules():
+        if isinstance(child, nn.modules.batchnorm._BatchNorm):
+            states.append((
+                child, child.training, child.running_mean,
+                child.running_var, child.num_batches_tracked))
+            child.training = False
+            if child.running_mean is not None:
+                child.running_mean = child.running_mean.detach().clone()
+            if child.running_var is not None:
+                child.running_var = child.running_var.detach().clone()
+            if child.num_batches_tracked is not None:
+                child.num_batches_tracked = (
+                    child.num_batches_tracked.detach().clone())
+    try:
+        yield
+    finally:
+        for (child, was_training, running_mean, running_var,
+             num_batches_tracked) in states:
+            child.training = was_training
+            child.running_mean = running_mean
+            child.running_var = running_var
+            child.num_batches_tracked = num_batches_tracked
 
 
 class ConvGRUCell(nn.Module):
@@ -555,6 +584,11 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         use_doppler_action=False,
         doppler_channels=7,
         publish_quality_context=False,
+        future_write_all_history_edges=False,
+        future_write_hidden_dim=128,
+        future_write_loss_weight=0.1,
+        future_write_match_dist=2.0,
+        future_write_context_radius=1,
         init_cfg=None
     ):
         if use_doppler_action and action_dim <= 0:
@@ -569,6 +603,25 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self.use_doppler_action = use_doppler_action
         self.doppler_channels = doppler_channels
         self.publish_quality_context = bool(publish_quality_context)
+        self.future_write_all_history_edges = bool(
+            future_write_all_history_edges)
+        self.accepts_future_write = self.future_write_all_history_edges
+        self.future_write_loss_weight = float(future_write_loss_weight)
+        self.future_write_match_dist = float(future_write_match_dist)
+        self.future_write_context_radius = int(future_write_context_radius)
+        self.future_write_head_hidden = int(future_write_hidden_dim)
+        self.future_write_head = None
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+        if self.accepts_future_write:
+            if self.future_write_head_hidden <= 0:
+                raise ValueError('future-write hidden_dim must be positive')
+            if self.future_write_loss_weight < 0:
+                raise ValueError('future-write loss_weight must be >= 0')
+            if self.future_write_match_dist <= 0:
+                raise ValueError('future-write match_dist must be positive')
+            if self.future_write_context_radius < 0:
+                raise ValueError('future-write context_radius must be >= 0')
         self.doppler_encoder = None  # Created after super().__init__()
 
         # Parent sets up: encoder, transition, prior, posterior, decoder,
@@ -644,6 +697,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         # Re-init: parent init_weights() already ran, overlay alignment zero-init
         self._init_alignment_weights()
+        if self.accepts_future_write:
+            # Do not perturb initialization of any pre-existing module or the
+            # global RNG stream when this opt-in head is added.
+            with torch.random.fork_rng(devices=[]):
+                from me_rssm.future_write import FutureWriteHead
+                self.future_write_head = FutureWriteHead(
+                    self.channels + self.latent_dim,
+                    hidden_dim=self.future_write_head_hidden)
 
     def _load_from_state_dict(self, state_dict, prefix, local_metadata,
                               strict, missing_keys, unexpected_keys,
@@ -730,6 +791,21 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         """Override: parent init + zero-init for alignment layers."""
         super().init_weights()
         self._init_alignment_weights()
+        if self.future_write_head is not None:
+            self.future_write_head.reset_parameters()
+
+    def reset_state(self):
+        super().reset_state()
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+
+    def pop_pending_future_write(self):
+        """Consume the per-step future-write loss exactly once."""
+        loss = self.pending_future_write_loss
+        stats = self.pending_future_write_stats
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+        return loss, stats
 
     def _deform_align(self, state, feat, offset_mask_conv, deform_conv):
         """Align a state tensor to the current frame via deformable convolution.
@@ -784,6 +860,220 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         velocity_bev = F.avg_pool2d(velocity_bev, kernel_size=2)
         velocity_bev = velocity_bev.permute(0, 1, 3, 2).contiguous()
         return velocity_bev.to(dtype=feat.dtype)
+
+    def _future_state_path(self, feat, h_state, z_state, velocity,
+                           use_posterior=True, deterministic=True):
+        """One RSSM write step that does not touch persistent model state."""
+        if self.use_action:
+            if velocity is None:
+                velocity = feat.new_zeros(
+                    feat.shape[0], self.action_dim)
+            velocity_map = velocity[:, :, None, None].expand(
+                feat.shape[0], self.action_dim, feat.shape[2], feat.shape[3])
+        else:
+            velocity_map = None
+        h_aligned = self._deform_align(
+            h_state, feat, self.align_h_offset_mask,
+            self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                z_state, feat, self.align_z_offset_mask,
+                self.align_z_deform_conv)
+        else:
+            z_aligned = z_state
+        x = (torch.cat((z_aligned, velocity_map), dim=1)
+             if self.use_action else z_aligned)
+        h_t = self.transition(x, h_aligned)
+        e_t = self.encoder(feat)
+        posterior_input = torch.cat((h_t, e_t), dim=1)
+        mu_q = self.posterior_mu(posterior_input)
+        if use_posterior:
+            if deterministic:
+                z_t = mu_q
+            else:
+                logstd_q = self.posterior_logstd(posterior_input)
+                z_t = self.sample(mu_q, logstd_q)
+        else:
+            mu_p = self.prior_mu(h_t)
+            if deterministic:
+                z_t = mu_p
+            else:
+                logstd_p = self.prior_logstd(h_t)
+                z_t = self.sample(mu_p, logstd_p)
+        return h_t, z_t
+
+    def _future_write_zero(self):
+        return sum(parameter.sum()
+                   for parameter in self.future_write_head.parameters()) * 0.0
+
+    def future_write_step(self, observations_by_frame, edges, entry_state=None):
+        """Run a detached-input, future-only N=3 local RSSM rollout.
+
+        The branch re-encodes source observations and rolls the RSSM from the
+        clip-entry state so BPTT is retained from t-2 to t-1.  It never reads
+        target-frame observations, updates persistent h/z, decoder or output
+        projections, or consumes RNG.
+        """
+        if not self.accepts_future_write:
+            raise RuntimeError('future_write_step requires opt-in future-write')
+        if not self.training:
+            raise RuntimeError('future_write_step is training-only')
+        if not edges:
+            raise ValueError('future_write_step requires at least one edge')
+
+        from me_rssm.future_write import (
+            combine_future_write_edges, future_write_loss,
+            sample_object_states)
+
+        edge_info = []
+        for index, edge in enumerate(edges):
+            labels = edge['target']['labels'].reshape(-1)
+            pos = labels > 0.5
+            neg = labels <= 0.5
+            n_pos, n_neg = pos.sum(), neg.sum()
+            available = bool(n_pos.item() > 0 and n_neg.item() > 0)
+            edge_info.append((
+                index, str(edge.get('name', index)), available,
+                n_pos.float(), n_neg.float(),
+                labels.new_tensor(float(labels.numel()))))
+
+        zero = self._future_write_zero()
+        if not any(info[2] for info in edge_info):
+            stats = {
+                'stat_future_write_loss': zero.detach(),
+                'stat_future_write_valid_edges': zero.detach(),
+            }
+            for _, name, _, n_pos, n_neg, n_valid in edge_info:
+                stats[f'stat_future_write_{name}_loss'] = zero.detach()
+                stats[f'stat_future_write_{name}_valid'] = n_valid.detach()
+                stats[f'stat_future_write_{name}_pos'] = n_pos.detach()
+                stats[f'stat_future_write_{name}_neg'] = n_neg.detach()
+                stats[f'stat_future_write_{name}_available'] = zero.detach()
+            self.pending_future_write_loss = zero
+            self.pending_future_write_stats = stats
+            return zero
+
+        max_source = max(int(edge['source_index']) for edge in edges)
+        reference = None
+        for frame_index in range(max_source + 1):
+            observation = observations_by_frame.get(frame_index)
+            if observation is not None:
+                reference = observation.detach()
+                break
+        if reference is None:
+            raise RuntimeError(
+                'future-write has supervised edges but no valid source BEV '
+                'observation to define the local rollout shape')
+
+        if entry_state is None:
+            h_state = reference.new_zeros(
+                reference.shape[0], self.channels,
+                reference.shape[2], reference.shape[3])
+            z_state = reference.new_zeros(
+                reference.shape[0], self.latent_dim,
+                reference.shape[2], reference.shape[3])
+        else:
+            h_state, z_state = entry_state
+            h_state = h_state.detach().to(reference)
+            z_state = z_state.detach().to(reference)
+            expected_h = (reference.shape[0], self.channels,
+                          reference.shape[2], reference.shape[3])
+            expected_z = (reference.shape[0], self.latent_dim,
+                          reference.shape[2], reference.shape[3])
+            if tuple(h_state.shape) != expected_h or \
+                    tuple(z_state.shape) != expected_z:
+                raise ValueError('future-write entry state shape mismatch')
+
+        local_states = {}
+        edge_by_source = {
+            int(edge['source_index']): edge for edge in edges}
+        with torch.enable_grad(), _frozen_batch_norm(self):
+            for frame_index in range(max_source + 1):
+                edge = edge_by_source[frame_index]
+                sample_valid = edge['source_valid'].detach().to(
+                    device=reference.device, dtype=torch.bool)
+                observation = observations_by_frame.get(frame_index)
+                if observation is None:
+                    if sample_valid.any():
+                        raise RuntimeError(
+                            'future-write source frame is valid but its BEV '
+                            f'observation is missing (frame {frame_index})')
+                    observation = torch.zeros_like(reference)
+                else:
+                    observation = observation.detach().to(
+                        device=reference.device, dtype=reference.dtype)
+                if observation.shape != reference.shape:
+                    raise ValueError(
+                        'future-write source observations must share shape, '
+                        f'got {tuple(observation.shape)} vs '
+                        f'{tuple(reference.shape)}')
+                if sample_valid.any():
+                    observation = torch.where(
+                        sample_valid[:, None, None, None], observation,
+                        torch.zeros_like(observation))
+                    h_state, z_state = self._future_state_path(
+                        observation, h_state, z_state, None,
+                        use_posterior=True, deterministic=True)
+                    h_state = torch.where(
+                        sample_valid[:, None, None, None], h_state,
+                        torch.zeros_like(h_state))
+                    z_state = torch.where(
+                        sample_valid[:, None, None, None], z_state,
+                        torch.zeros_like(z_state))
+                else:
+                    h_state = torch.zeros_like(h_state)
+                    z_state = torch.zeros_like(z_state)
+                local_states[frame_index] = (h_state, z_state)
+
+            edge_losses, edge_weights, availability = [], [], []
+            per_edge_stats = {}
+            for index, name, available, _, _, _ in edge_info:
+                edge = edges[index]
+                h_source, z_source = local_states[
+                    int(edge['source_index'])]
+                target = edge['target']
+                labels = target['labels'].reshape(-1)
+                if available:
+                    rows, _ = sample_object_states(
+                        h_source, z_source, target,
+                        target['point_cloud_range'],
+                        context_radius=self.future_write_context_radius)
+                    logits = self.future_write_head(rows)
+                    loss, stats = future_write_loss(
+                        logits, labels,
+                        loss_weight=self.future_write_loss_weight)
+                else:
+                    loss = None
+                    pos = labels > 0.5
+                    neg = labels <= 0.5
+                    stats = dict(
+                        loss=zero.detach(),
+                        pos=pos.sum().float().detach(),
+                        neg=neg.sum().float().detach(),
+                        valid=labels.new_tensor(float(labels.numel())),
+                        available=zero.detach(),
+                        logit_std=zero.detach())
+                per_edge_stats[name] = stats
+                edge_losses.append(loss)
+                edge_weights.append(float(edge['weight']))
+                availability.append(available)
+
+        combined = combine_future_write_edges(
+            edge_losses, edge_weights, availability)
+        if combined is None:
+            combined = zero
+
+        stats = {
+            'stat_future_write_loss': combined.detach(),
+            'stat_future_write_valid_edges': combined.new_tensor(
+                float(sum(availability))),
+        }
+        for name, edge_stats in per_edge_stats.items():
+            for key, value in edge_stats.items():
+                stats[f'stat_future_write_{name}_{key}'] = value.detach()
+        self.pending_future_write_loss = combined
+        self.pending_future_write_stats = stats
+        return combined
 
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,

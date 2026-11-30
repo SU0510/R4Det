@@ -1209,7 +1209,9 @@ class R4Det(MVXFasterRCNN):
 
     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
                      rssm_detach_state=True, rssm_deterministic=None,
-                     rssm_history_losses=None, curr_frame_supervision=True):
+                     rssm_history_losses=None, curr_frame_supervision=True,
+                     rssm_future_write_observations=None,
+                     rssm_future_write_index=None):
         """Extract features from images and points.
 
         curr_frame_supervision=False is used for history frames during
@@ -1391,6 +1393,19 @@ class R4Det(MVXFasterRCNN):
             if feat_or_dict == 0:
                 # Prev frame: run RSSM to update internal h/z state
                 bev_feats_cache = bev_feats
+                if rssm_future_write_observations is not None:
+                    if rssm_future_write_index is None:
+                        raise ValueError(
+                            'future-write observation capture requires a frame '
+                            'index')
+                    if not getattr(
+                            self.temporal_fusion, 'accepts_future_write',
+                            False):
+                        raise RuntimeError(
+                            'future-write observation capture requires an '
+                            'opt-in future-write fusion')
+                    rssm_future_write_observations[
+                        int(rssm_future_write_index)] = bev_feats.detach()
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
@@ -1527,6 +1542,14 @@ class R4Det(MVXFasterRCNN):
         step_all_time = step1_time + step2_time + step3_time + step4_time + step5_time + step6_time
         self.recording_fps(step_all_time)
 
+        rssm_future_write_loss = None
+        rssm_future_write_stats = None
+        if (feat_or_dict == 1 and self.temporal_fusion is not None
+                and getattr(self.temporal_fusion, 'accepts_future_write',
+                            False)):
+            rssm_future_write_loss, rssm_future_write_stats = (
+                self.temporal_fusion.pop_pending_future_write())
+
         return dict(img_feats=img_feats,
                     # Explicit frozen-observer interface; no persistent hook/cache.
                     reader_lidar2img=final_lidar2img,
@@ -1548,6 +1571,8 @@ class R4Det(MVXFasterRCNN):
                     rssm_recon_loss=rssm_recon_loss,
                     rssm_latent_loss=rssm_latent_loss,
                     rssm_stats=rssm_stats,
+                    rssm_future_write_loss=rssm_future_write_loss,
+                    rssm_future_write_stats=rssm_future_write_stats,
                     rssm_cls_logit_residual=rssm_cls_logit_residual,
                     rssm_semantic_loss=rssm_semantic_loss)
 
@@ -2015,8 +2040,21 @@ class R4Det(MVXFasterRCNN):
             proposals = proposals[N - 1]
 
         # Always reset RSSM state at the start of each training step
+        future_write_enabled = (
+            self.temporal_fusion is not None
+            and getattr(self.temporal_fusion, 'accepts_future_write', False))
+        future_write_observations = {} if future_write_enabled else None
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
+        if future_write_enabled:
+            if self.rssm_bptt_steps != 0:
+                raise RuntimeError(
+                    'N=3 future-write requires rssm_bptt_steps=0; the branch '
+                    'recomputes its own detached-input local rollout')
+            if N not in (2, 3):
+                raise RuntimeError(
+                    'future-write supports N=2 single-edge or N=3 '
+                    f'double-edge, got N={N}')
 
         if self.temporal_fusion is not None:
             # Older frames serve as burn-in state without gradient.
@@ -2034,7 +2072,10 @@ class R4Det(MVXFasterRCNN):
                             self.extract_feat(
                                 frame_points[t], frame_img[t],
                                 frame_img_metas[t], is_valid_mask=valid_t,
-                                feat_or_dict=0)
+                                feat_or_dict=0,
+                                rssm_future_write_observations=(
+                                    future_write_observations),
+                                rssm_future_write_index=t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
 
@@ -2062,9 +2103,25 @@ class R4Det(MVXFasterRCNN):
                                     self.temporal_fusion,
                                     'latent_loss_is_primary', False)
                                 else None),
-                            curr_frame_supervision=False)
+                            curr_frame_supervision=False,
+                            rssm_future_write_observations=(
+                                future_write_observations),
+                            rssm_future_write_index=t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
+
+        if future_write_enabled:
+            from me_rssm.future_write import (
+                build_consecutive_future_write_edges)
+            future_write_edges = build_consecutive_future_write_edges(
+                frame_gt3d, frame_gtl3d, frame_valid,
+                self.point_cloud_range, device=frame_img[0].device,
+                match_dist=self.temporal_fusion.future_write_match_dist)
+            # Training clips reset at the boundary, so the detached entry state
+            # is the zero state; future_write_step keeps it private.
+            self.temporal_fusion.future_write_step(
+                future_write_observations, future_write_edges,
+                entry_state=None)
 
         # Current frame: full RSSM forward with gradients. Pass the LAST
         # history frame's validity — if the most recent history frame was
@@ -2121,6 +2178,9 @@ class R4Det(MVXFasterRCNN):
         rssm_recon_loss = feature_dict.get('rssm_recon_loss')
         rssm_latent_loss = feature_dict.get('rssm_latent_loss')
         rssm_stats = feature_dict.get('rssm_stats')
+        rssm_future_write_loss = feature_dict.get('rssm_future_write_loss')
+        rssm_future_write_stats = feature_dict.get(
+            'rssm_future_write_stats')
         # Candidate A: additive z->class-logit evidence for the detection head
         # + the auxiliary z-semantic loss (both None on every legacy config).
         rssm_semantic_loss = feature_dict.get('rssm_semantic_loss')
@@ -2170,6 +2230,10 @@ class R4Det(MVXFasterRCNN):
             if rssm_stats is not None:
                 # stat_* keys: logged by logger but not summed into total loss
                 losses.update(rssm_stats)
+        if rssm_future_write_loss is not None:
+            losses['loss_rssm_future_write'] = rssm_future_write_loss
+            if rssm_future_write_stats is not None:
+                losses.update(rssm_future_write_stats)
         # Candidate A: the z-semantic supervision term. Unlike the stat_*
         # diagnostics this is a real gradient term, hence the `loss_` prefix so
         # the runner sums it (docs/rssm_candidate_A_prereg_20261010.md §4).
