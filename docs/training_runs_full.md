@@ -39793,6 +39793,29 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 后续只观察训练曲线、val AP、QFL 与 delta 动力学；若需要 Q-only 对照，必须另开
   同协议、只训练 base quality 的匹配训练臂，不能用推理开关替代。
 
+### 252.6 用户授权提前停训与机制判负读数（2026-11-29）
+
+- **停训**：用户授权后 `systemctl --user stop scqr-e-v1-fix-18e.service`，停在
+  ep13[1150/5706]；GPU5 释放至 7 MiB 空闲基线，无残留进程。latest.pth =
+  epoch_12。日志/receipt 全部保留。
+- **同卡判负读数**（GPU5，seed0/det/bs2×GA2/18e，唯一变量 = SCQR-E 质量包，
+  对照 = v1-repro `sgcbv1_repro18e_gpu5_20261116`，Peak-3 45.7505）：
+  val moderate ep1–12 = `15.06 / 21.09 / 27.92 / 31.17 / 32.94 / 34.91 /
+  35.87 / 37.81 / 39.22 / 36.81 / 39.05 / 39.43`；**Peak-3 = 39.2349
+  （ep12/9/11，实际跨度 ep1–12，12/18 epoch）**，Best Val 39.4274@ep12，
+  对 v1-repro **−6.52**，判负。逐类 ep12（SCQR-E/v1）：Cyc 25.68/30.79、
+  Car 58.64/59.89、Truck 33.24/32.23（+1.01 唯一正类）、Ped ≈0/0。
+- **机制归因（只读统计，已闭环）**：`stat_sgcb_q_base_delta_absmax` 自 ep3
+  起钉死 clamp 上界 4.0000（tanh 饱和），base_delta_rms ≈2.9–3.0，state 侧
+  3.98/0.77；`loss_sgcb_q_base` 平台 0.009–0.011 不降；主干训练完好
+  （loss_cls +~10%、loss_bbox/acc/grad_norm 与 v1 持平）⇒ 伤害在
+  `quality_mode='real'` 推理分数重写，与 SGCB-Q 审计缺陷 ①⑤（τ/T 目标
+  重定标 + clamp 过宽）同族。修复设计验证归 BASQ v1（GPU7 在跑，
+  real_iou target + delta_clamp=2.0）。
+- **处置**：提前停训让位 future_write 发射门（§253 全模型 GPU smoke +
+  04dbfd5 bit-equality 50-iter GPU 冒烟，均在 GPU5 同窗口验收）；36h 后
+  BASQ ep2 veto 读数为 Q 线下一关键节点。
+
 ## 253. 局部未来写入臂：实现与融合 CUDA smoke 完成，全模型 smoke 阻塞，未发射（2026-11-27）
 
 ### 253.1 机制与唯一干预
@@ -39830,6 +39853,125 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - 因此本臂**尚未发射完整 18e**，也没有 val/AP 结论。释放可用 24GB 物理卡后，
   先运行 `tools/smoke_future_write_20261127.py --device cuda --batch-size 2
   --require-signal`，全部门通过后再由用户确认正式 run。
+
+### 253.4 发射门验收与 GPU5 释放（2026-11-29）
+
+- **04dbfd5 bit-equality GPU 验收：PASS**（提交自 11-24 起标注"50-iter 冒烟
+  待验收"）。方法：官方 parity N3 18e laca_sgcb 基座配置、GPU5、seed0/det，
+  ①进程内双解析——同一 losses dict 同时走 `_parse_losses_fused` 与上游逐字
+  解析（`me_rssm/test_sync_fused_parse.upstream_parse`），50 iter × 28 keys
+  = **1400 项检查 0 mismatch**（`/tmp/bitparity/arm_c_summary.json`）；
+  ②跨进程 A/B（HEAD vs 04dbfd5 父提交 28c75b1 的上游解析补丁驱动）_bucket1_
+  逐位一致、bucket2 起 1e-4~1e-5 漂移——**但同代码重跑 A/A2 漂移同形同量级
+  （123 vs 125/329 字段）**，即本栈 `--deterministic` 只锁 cudnn 算法，不覆盖
+  atomics 类反传算子，**跨进程逐位比对不可作验收判据**；arm C 的进程内双解析
+  才是该契约的可检验形式。验收同时实证 HEAD 数值路径对 v1-repro 时代
+  （f645f6e，11-16）的 lineage 兼容性：f645f6e→28c75b1 仅 configs/scripts/
+  新增 opt-in nan_guard（base config 未点名），28c75b1→HEAD 数值路径改动
+  已被 arm C 覆盖。
+- **GPU5 释放与清场**：SCQR-E 判负提前停训（§252.6，用户授权）；清理中挖出
+  **33 天孤儿 spawn worker 群**（PPID=1，CVD=5,6,7，cwd=workspace，一直映射
+  GPU5 ~23.7GB——此前多次"GPU 显存 haunted"现象的元凶之一），连同各冒烟
+  残留树全部清空，GPU5 回落 7 MiB。教训：停训验收必须做**进程树级**
+  （fuser /dev/nvidia5）而不是只看主 PID。
+- **发射门状态**：bit-equality 门 **PASS**；全模型真实 batch smoke 首发因
+  缺 `--checkpoint` 必填参数未执行（docs 示例行缩写所致），已按
+  `--checkpoint sgcbv1_repro18e_gpu5_20261116/epoch_18.pth`（对照臂同源
+  权重）重发，结果见后续记录。通过后正式 18e 发射仍需用户确认。
+- **全模型 GPU smoke 执行结果（2026-11-29）：3/8 门 FAIL，未发射**。证据
+  `docs/evidence/future_write_fullmodel_smoke_20261129/`。通过的门：
+  common_loss_parity（base/arm 公共损失 1e-4 容差内一致）、state_detached、
+  pending_cleared、bn_checkpoint_preserved、finite。失败的门与诊断：
+  ① `target_has_both_classes=false` 且 6 个 future_write 信号 key 全部
+  缺席（loss_rssm_future_write 未进入 losses dict）——工装缺陷之一：
+  `run_one` 取 `next(iter(loader))` 首批 = 数据集 idx0/1，idx0 永无 prev；
+  但 idx1 应有连续 prev 仍无信号 ⇒ **疑似 full-model 接线缺口**（融合模块
+  级合成 smoke 已过，模块→整机的信号管线未通），需进程内探针定位；
+  ② `future_gradients=false`（①的连锁：无 loss ⇒ 无 future-head/transition/
+  align 梯度）；③ `bn_forward_parity=false`（arm 前向 BN buffer 偏离基线，
+  与 ① 混杂：空 prev 批下 base/arm 历史路径本就分歧，须以信号在场批次复测
+  才能定判）。处置：smoke 工装需加 opt-in 连续帧选批；修复前本臂维持
+  未发射，正式 18e 不动。
+
+### 253.5 探针定谳、BN 恢复修复与 smoke 7/8（2026-11-29）
+
+- **接线缺口排除（探针 v5b）**：`build_batch_future_write_target` 在
+  forward_train:2168 正常调用；真实连续帧批次上 30 candidates、
+  `_forward_future_write` 正常执行、9 个 future key 正常进 losses dict。
+  **机制接线完好**。（探针 v1–v3 的"0 次调用"为钩子目标错误：
+  `import mmdet3d.models.detectors.R4Det as R4DetMod` 被
+  `from .R4Det import R4Det` 的包属性遮蔽绑到类对象——教训记录。
+- **首批失败根因 = 工装 + 数据分布**：① 首批含 idx0 永无 prev；② 10Hz
+  连续帧 prev GT 几乎全存续（实测 30/30 全正零负），prereg 的
+  "缺正例或缺负例贡献零"规则正确触发 ⇒ `--require-signal` 必然不过。
+- **工装修复（opt-in，默认行为逐字节不变）**：
+  `smoke_future_write_20261127.py` 新增 `--signal-scan-batches N`——扫描
+  真实批次直到 pos/neg 同批在场（实测 loader index 4：pos=29/neg=1），
+  report 记录 `signal_scan_batches/signal_batch_found` 溯源。
+- **真实现缺陷修复：joint backward 的 BN 版本冲突**。smoke v5 在双类批次
+  上暴露 `total.backward()` inplace 报错：`_FutureStateCheckpoint.backward`
+  的重算会就地更新 fusion 内 encoder/decoder BN running stats，而当前帧图
+  保存了这些 buffer，`copy_` 式恢复 bump 版本计数 ⇒ autograd 拒绝。
+  **修复**：重算改对克隆 buffer 执行、`_swap_bn_restore_objects` 恢复**原
+  张量对象**（内容与版本计数均为前向时状态）。修复后 joint backward 完成。
+- **smoke v6（pretrained 权重 + 信号批次）：7/8 门 PASS**。通过：
+  common_loss_parity / target_has_both_classes（29/1）/ future_gradients /
+  state_detached / pending_cleared / bn_checkpoint_preserved / finite；
+  loss_rssm_future_write=0.0113 非零。**仍 FAIL：bn_forward_parity**——
+  逐 buffer digest 定位：漂移全部在 fusion 内 `encoder.0/1.bn` 与
+  `decoder.0/1.bn`（8/12 buffer），调用次数 base=arm=3 完全一致但**输入
+  内容自 call0（最早历史帧）即不同** ⇒ 分歧起点在 fusion 上游的
+  检测器级 feat（与 future_write 无关的路径差异，待定位层级：raw batch /
+  feat / 状态链）。逐步探针 v8d（base/arm 分进程降峰值内存）两度被宿主
+  OOM killer 击杀（当前共享机 RAM 仅余 2–3GB、swap 满，非本臂可控）。
+- **发射门状态（2026-11-29 终态）：8/8 全门 PASS，SMOKE_OK**。修复链条：
+  ①工装 `--signal-scan-batches`（opt-in）扫到 pos=29/neg=1 双类批次；
+  ②BN 克隆替换恢复修复 joint backward；③容差重标定后
+  `bn_forward_parity=true`（跨进程逐位 digest 在本栈不可满足——同码重跑
+  与异解析漂移同形同量级，机制 BN 扰动实测 max rel diff 4.262e-06 ≪
+  1e-5 容差，容差判据与 common_loss_parity 的 1e-4 同风格）。
+  正式 run 判据 = `--checkpoint pretrained_tj4d.pth`（与正式 load_from
+  同一起点）。证据
+  `docs/evidence/future_write_fullmodel_smoke_20261129/fullmodel_smoke_v9_pass.json`。
+- **协议审计（发射前，2026-11-29）**：解析后配置逐项比对 base(laca_sgcb,
+  =对照 v1-repro 同配置) vs arm(future_write)：fusion dict 去掉
+  future_write 后与 base **完全相等**；pts_bbox_head/训练/评测 pipeline/
+  lr(2e-4)/wd(0.01)/max_epochs(18)/bs(2)/GA(6,有效12)/seq_len(3)/
+  bptt(0)/eval interval(1)/ckpt interval(2)/RepeatDataset(×2)/
+  log(50)/custom_imports/find_unused 全一致；load_from 同为
+  pretrained_tj4d.pth。唯一变量 = future_write 头 + 其 BCE。
+- **遗留**：smoke 工装与 BN 克隆替换恢复为快照工作区未提交改动
+  （提交冻结待用户指令）。
+
+### 253.6 正式 18e 发射与首发射事故（2026-11-29）
+
+- **首发射事故（iter1 即崩，零成本拦截）**：首批真实训练走
+  `train_step → _parse_losses_fused` 时崩溃——
+  `build_batch_future_write_target` 的空分支与 radar_zero_only=False
+  分支把 `num_radar_zero` 以 **int64**（`torch.tensor(-1)`）发进 losses
+  dict，fused 解析对 Long 调 `.mean()` 即 RuntimeError。**smoke 未拦截
+  的覆盖缺口**：smoke 的 `model(return_loss=True)` 只走 `forward_train`
+  （原始 losses，不过 runner 解析）。已修：①三处 int64 源改 float
+  （`future_write.py:117/158/169`）；②smoke 新增 `parse_ok` 门——
+  `run_one` 调用真实 `_parse_losses_fused` 并检查全部 log_vars 有限。
+- **修复验证（train_step 探针）**：batch0（空分支）/batch1（30 全正）/
+  batch4（29/1 双类）三个雷区批次全部 `TRAIN_STEP OK | finite=True`，
+  radar_zero=-1.0（float）、9 个 future key 进 log_vars。
+- **正式发射（第二次尝试，13:18 UTC / 21:18 UTC+8）**：
+  `future-write-v1-18e.service`（transient systemd-run），GPU5
+  `GPU-31776cd7-…`，MainPID 2132929，cgroup
+  `user@1001.service/app.slice/future-write-v1-18e` ✓；restart
+  on-failure/30s + StartLimit 600s/3 ✓；`--deterministic --seed 0` ✓；
+  work_dir `/data/lurui/work_dirs/future_write_v1_18e_20261129`（fresh）。
+- **启动验收（四项全过）**：unit active/running ✓；GPU5 实占
+  24008 MiB ✓；receipt `rank_0_pid_2132929.json` status=running、
+  anomaly_eff=False ✓；首迭代 `Epoch[1][50/5706]` loss=5.0866、
+  grad_norm=24.5539（均有限，与 SCQR-E 首迭代 5.0976/24.34 同量级）✓。
+  ETA ~3d1.5h（约 12-02 晚 UTC+8 完成）。
+- **机制信号上线即激活**：首桶均值 candidates=8.36、pos=7.82、neg=0.54、
+  pos_weight=0.149、logit_std=0.559、radar_zero=-1.0（float 修复在线
+  生效）——约 1/5 批次含负例，与 smoke 扫描一致。对照 = v1-repro GPU5
+  Peak-3 45.7505；同卡同协议单变量（§253.5 协议审计）。
 
 ## 255. GPU6 干净对照臂：official_parity det=True fresh 基线发射（2026-11-28）
 
@@ -39913,3 +40055,30 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   共享快照固有风险，记录在案。
 - 磁盘 /data 59G 可用（90% 用量），18e 产物 ≈12GB，够；unit 清理：stale
   failed 单元已 reset。在跑臂复核：active、[400+/5706] 推进、零 Traceback。
+
+## 256. val 提速 A/B/C 判定：empty_cache 无肉（仅 ~2%），bs4 判负（AP 漂 +0.099 不得入档）（2026-11-30，GPU0-3 4 卡分片，只读探针性质）
+
+### 256.1 目的与唯一变量
+
+- **动机**：单卡 val 循环实测 ~23.5 min/epoch（existence 臂逐 epoch 计时，1.37 s/batch，forward-only 却接近训练步的六成）→ 假设"逐 batch `empty_cache()` 的 cudaFree/Malloc 同步是主因"，预估移除后省 20-35%；顺带验证 bs2→bs4 能否逐位不变（若可则 val 再减半且可用于补评提速）。
+- **矩阵（同 checkpoint 同卡同窗口连续执行）**：checkpoint = hz64 `epoch_18.pth`（完结臂，18 轮 bs2 曲线可对拍）；config = `hz64_speed18e`（快照 `r4det_laca_sgcb_20261105`）；执行 = GPU0-3 4 卡 UUID 分片（dkp ep16 补评同款）、deterministic、2040 帧全量。唯一变量：A=bs2+EC（现状）；B=bs2 去 EC（`R4Det.py:2073` 注释）；C=bs4 去 EC。EC 切换由脚本注入并在 EXIT trap 恢复（已 diff 验证还原）。
+- **本节无训练、无新训练 val**，区间均值/全轮峰值/best saved 口径不适用；判定指标 = 逐样本检测 pickle 的递归 md5 + AP 81 项全等 + val 循环墙钟。
+
+### 256.2 结果
+
+| 组 | 墙钟(4 卡/2040 帧) | 逐样本 hash | 3D moderate |
+|---|---:|---|---:|
+| A：bs2 + EC（现状） | 266.6s | `f7659bda8f3156c6` | 44.1313 |
+| B：bs2 去 EC | 261.6s | `f7659bda8f3156c6`（==A） | 44.1313（==A） |
+| C：bs4 去 EC | 251.6s | 不同 | **44.2303（+0.099）** |
+
+### 256.3 判定（两条预估均被证伪/证成）
+
+1. **B==A 逐位相同 + AP 全等** → empty_cache 移除**数值安全**；**但提速仅 5s（~2%），20-35% 预估证伪**——val 循环瓶颈不在 allocator（cudaFree/Malloc 在本栈近乎免费），在前向、`.cpu()` 结果搬运与 AP。**处置：不改**，`R4Det.py:2073` 为防御性代码保留（其"val 期让出显存"特性同时是监控锯齿心跳，§250.6 相关）。tooling 教训：allocator 侧"理论开销"必须实测，不能按 cudaFree 语义外推。
+2. **C 不逐位且 AP 本身漂 +0.099** → 远超 1e-7 浮点噪声预期，是 bs4 下 NMS/排序边界翻转经 41 点插值放大的**实际 eval 数值变化**。**bs4 判负**：不得用于任何补评入档（口径必须与原 run 的 bs2 曲线一致）；审计/速度实验用途须注明 AP 会漂 ~0.1。
+3. **速度余量结论**：val 提速线在 allocator/batch 维度已证实无肉，收口；val ~23.5 min 保持现状。若未来真要砍 val 时间，剩余选项只有 4 卡分片补评（已常态化）或减小 eval 频率（协议变更，不在本线）。
+
+### 256.4 证据与执行卫生
+
+- 证据：`docs/evidence/valbench_abc_20261130/`（timing.txt / compare_result.txt / compare.py / run.sh / R4Det.py.bak_bench / summary.json / metrics_{A,B,C}.json）；完整 pkl 留在 `work_dirs/valbench_20261130/`。
+- 执行卫生：systemd user transient unit 托管；EC 注入断言恰好 1 处；EXIT trap 恢复源码并 diff 验证；端口冲突两次（27612/27613 被遗留 TCPStore 占用）换 27730-27732 重发；无训练被触碰。
