@@ -40336,3 +40336,12 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **workspace `a589e5d`**（branch `codex/q-quality-screen`）：镜像提交 v1 修复 + n3 实现代码与 config/tests/smoke/文档，含小体积证据目录（fullmodel smoke 388K、n3 324K）；**basq_ep2/ep12 preNMS 审计证据目录（135M×3）留盘不入库**（git 膨胀控制，磁盘按 AGENTS 规范保留）。
 - **GPU5 unit 验证**：MainPID 2132929（11-29 13:24 UTC 启动）修复前后未变，训练未受任何影响。
 - **教训沉淀**：跨仓库「锚式提交」（内容不经磁盘入历史）会让 `git status` 失真、制造幽灵删除；今后 run 仓库 commit 必须与磁盘一致（提交前 `git diff HEAD` 验空），跨仓库同步一律走磁盘拷贝后再 commit。执行树真态以 commit 后的 run 仓库为准（当前 = `4a30e03`）。
+
+### 261.4 深层根因修正（supersede 261.1 的过渡判读）+ sgcbq 兜底快照（2026-11-30 深夜）
+
+- **真根因 = worktree 指针文件被手工复制，三目录共享同一份 worktree 元数据**：`/data/lurui/source/r4det_laca_sgcb_20261105/.git` 与 `/data/lurui/source/r4det_sgcbq_20261125/.git` 均为 86 字节指针文件，指向 `workspace/.git/worktrees/r4det_officialized_bundle_20261104`——与真身 `/home/lurui/source/r4det_officialized_bundle_20261104` **三方共享同一 index/HEAD/分支**。⇒ 所谓「run 仓库」从来不是独立仓库；全部 `/data/lurui/source/r4det_*` 快照目录都是 workspace 主仓（`/home/lurui/workspace/R4Det/.git`）的 worktree，所有 commit 同属一个对象库。「anchor commits 内容与磁盘不符」= 在快照目录跑 git 命令时，index/分支用的是共享元数据、磁盘用的是 cwd 目录——三个盘的状态被搅在一个 index 里。本节 261.3 的 `4a30e03` 也是经此机制提交（碰巧目的就是快照 laca 磁盘，结果正确）。
+- **sgcbq 兜底快照 `c12d0e4`**（branch `snapshot/sgcbq-exec-20261130`，temp-index plumbing 生成，不触共享 index/分支）：sgcbq 磁盘 = Q/BASQ/SCQR-E 完整执行树（quality.py/三 config/三 test/smoke 在此为实体 + 4 个共享源文件的 Q-era 版本），此前**无任何 commit 兜底**；GPU7 basq-v1（PID 3404174）执行盘即此。diagnostics_20261108（474M）仍留盘。
+- **残留隐患与铁律**（彻底根除需正规化，待用户定）：
+  1. **三目录禁 git 写操作**（add/commit/checkout/stash/reset）——任何一次都会把别的盘卷进共享 index；最坏情形 = 在 sgcbq 里 `git checkout -- .` 用 future_write 时代 HEAD 覆盖 Q/BASQ 执行树（现已有 `c12d0e4` 可恢复，但 GPU7 重启会跑错代码）。
+  2. `officialized_bundle_20261104` 真身在共享 HEAD 前进后必然显示 dirty（无训练依赖，损失可控，勿动）。
+  3. 正规化两选项：A = 为 laca/sgcbq 各注册独立真 worktree + 独立分支；B（推荐，最小干预）= 约定快照目录 **git 只读**，快照需求一律 temp-index plumbing 或拷回主仓 commit。快照纪律：执行树真态一律以「snapshot/* 分支」为准，laca = `4a30e03`、sgcbq = `c12d0e4`。
