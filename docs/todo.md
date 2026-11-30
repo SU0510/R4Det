@@ -17,10 +17,10 @@
 现有 **Peak-3 RSSM−GRU = +0.1795**（三 seed Δ `+2.6444/−0.2854/−1.8204`，sample std `2.2684`），仍 UNRESOLVED；ep12–16 的 `−0.1298` 只作稳定性体检。不要把扩 seed 当新机制实验。
 
 - GPU5：**future_write v1 18e 正式在跑**（2026-11-29 21:18 UTC+8 发射，unit `future-write-v1-18e`，MainPID 2132929，smoke 8/8 + §253.5 协议审计全过后发射；首发射 int64 事故已修见 §253.6）。首迭代 loss=5.0866/gn=24.55 ✓，机制信号上线即激活（首桶 pos=7.82/neg=0.54）。对照 = 同卡 v1-repro Peak-3 **45.7505（ep13/15/9）**，单变量 = future_write 头。**中期追踪（§253.7，11-30 晚）**：ep1–6 = 23.97/28.02/37.70/39.37/42.09/43.56，对 v1-repro ep1–6 累计均值差 +1.66、ep6 领先 +1.84——趋势性读数不判定，待完成后 Peak-3 结算。SCQR-E 已于同日判负停训（§252.6）。
-- GPU6：hz64 已从 `epoch_4.pth` 续训，当前 ep7；训练 val 为 ep1/2/3/5/6，当前训练 Peak-3 **40.1039（ep6/5/3）**、Best **41.2086@ep6**。ep4 在 GPU0–3 的单独复评 **35.1486** 不插入训练 Peak-3/窗口（§250.5/§250.7）。
+- GPU6：**future-write N=3 base 24e 正式在跑**（2026-12-01 00:27 UTC+8 发射，unit `fw-n3-base-24e-seed0`，§262）。旧 hz64 条目已过时：hz64 已从 `epoch_4.pth` 续训至 ep7；训练 val 为 ep1/2/3/5/6，当前训练 Peak-3 **40.1039（ep6/5/3）**、Best **41.2086@ep6**。ep4 在 GPU0–3 的单独复评 **35.1486** 不插入训练 Peak-3/窗口（§250.5/§250.7）。
 - GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep5；ep1–4 val 为 `18.1588 / 30.1491 / 34.9952 / 29.4905`，当前训练 Peak-3 **31.5449（ep3/2/4）**、Best **34.9952@ep3**（§248.5–§248.7/§250.4）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
-- [ ] **N=3 双边 recency future-write：GPU6 真 batch smoke 暴露监督稀疏，正式配对 run 暂缓**：UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`，8 个连续 batch 仅 2 个有有效边，且均仅单边；先审计训练集边可用率/类别平衡并修订或否决目标，见 §258 与 `docs/evidence/future_write_n3_20261130/gpu6_smoke_validity.log`。
+- [x] **N=3 双边 recency future-write：监督稀疏已修复，GPU6 base 正式在跑（§262）**：旧 persistence 标签 96.2% 正例 → 改为「减 per-sample 中位流 + batch 中位切分」相对运动标签；修复后同 UUID smoke **nonzero 7/8、both-edges 7/8、grad_finite=True**（`docs/evidence/future_write_n3_20261130/gpu6_smoke_fixed_20261130.log`）。base 臂 unit `fw-n3-base-24e-seed0`（GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`，seed0/deterministic，24e），treatment 待 base 完成后主线程裁决。
 
 **排队等卡窗口（2026-11-30 补立项，聊天议定但此前未落文档；优先级 1 > 2 > 3）：**
 

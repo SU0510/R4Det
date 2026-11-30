@@ -40345,3 +40345,25 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
   1. **三目录禁 git 写操作**（add/commit/checkout/stash/reset）——任何一次都会把别的盘卷进共享 index；最坏情形 = 在 sgcbq 里 `git checkout -- .` 用 future_write 时代 HEAD 覆盖 Q/BASQ 执行树（现已有 `c12d0e4` 可恢复，但 GPU7 重启会跑错代码）。
   2. `officialized_bundle_20261104` 真身在共享 HEAD 前进后必然显示 dirty（无训练依赖，损失可控，勿动）。
   3. 正规化两选项：A = 为 laca/sgcbq 各注册独立真 worktree + 独立分支；B（推荐，最小干预）= 约定快照目录 **git 只读**，快照需求一律 temp-index plumbing 或拷回主仓 commit。快照纪律：执行树真态一律以「snapshot/* 分支」为准，laca = `4a30e03`、sgcbq = `c12d0e4`。
+
+### 262. future-write N=3：监督稀疏修复 + GPU6 base 正式发射（2026-11-30 / 12-01 UTC+8）
+
+#### 262.1 修复事实（commit `3c57e9b` + `6908278`）
+
+- **根因**：旧 persistence 标签（下一帧 2 m 内同类存在）在全训练集 5,672 对帧 / 24,095 个源目标上 **96.2% 为正**，class-balanced BCE 在多数 per-GPU batch 只剩单类而被整体跳过 → 8-iter smoke 6/8 次 `loss_rssm_future_write == 0`（§258）。
+- **新目标**：同类 GT 最近邻一对一匹配（≤2 m）→ 每样本减中位位移向量（主导 ego/scene flow）→ batch 中位切分二分类。语义是**相对主导流的运动强弱代理**，不是轨迹/身份真值，也不能预先断言提升 AP。
+- **诊断键改名**：`stat_future_write_bce` / `stat_future_write_{old,recent}_bce`。mmdet `_parse_losses` 把任何含 `loss` 的键加进上报总 loss，旧的 `stat_*_loss` 会污染上报值（这些张量是 `detach()` 的，梯度不受影响）；回归断言训练 dict 中除 `loss_*` 外不得含该子串。
+- **续跑脚本**：新增 `tools/run_arm_systemd.sh`，unit `Restart=on-failure` 重启时自动 `--resume-from WORK_DIR/latest.pth`，正常退出（code 0）不会被重复拉起。
+
+#### 262.2 验证（发射前）
+
+- 单测 `tests/test_future_write_n3.py` **23 passed**（含新增“全匹配仍双边平衡”“非 loss 键不得含 loss 子串”）；`mmdet3d/models/fusion_layers/test_rssm_fusion.py` **85 passed**（需 GPU 可见才能过 `MSDeformableAttention3D` import 门，全程 CPU 计算）。
+- GPU6（物理 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`）真实数据 8-iter smoke：**nonzero 7/8、both-edges 7/8、grad_finite=True**、peak 15.49 GiB、val 2/2 正常；iter1 双边各 15 pos + 15 neg，combined 0.0890 = (1/3)·0.0925 + (2/3)·0.0872。日志 `docs/evidence/future_write_n3_20261130/gpu6_smoke_fixed_20261130.log`。
+- UUID 绑定独立复验：以 `CUDA_VISIBLE_DEVICES=<GPU6 UUID>` 起进程后，`nvidia-smi --query-compute-apps` 将 PID 列在该 UUID 下（物理卡 6，RTX 4090 D 24 GiB）。
+
+#### 262.3 发射事实（base 臂，stage 1）
+
+- unit `fw-n3-base-24e-seed0.service`（invocation `3a80ad8cc8074a33b143fb5ec556b074`），MainPID 3765108 → ExecMainPID 3765152；cgroup `user.slice/user-1001.slice/user@1001.service/app.slice/fw-n3-base-24e-seed0.service`；receipt `runtime_receipts/rank_0_pid_3765152.json` = `running`，`detect_anomaly_effective=false`。
+- 配置 `configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py`，work-dir `/data/lurui/work_dirs/future_write_n3_base_24e_seed0_20261130`，`--seed 0 --deterministic --detect-anomaly off`；seq_len 3 / rssm_bptt_steps 0 / samples_per_gpu 2 / lr 1.5e-4 / 24e / 预训练 `checkpoints/pretrained_tj4d.pth`。
+- 起跑 16:27:34 UTC（00:27:34 +8）；首个有限迭代 `Epoch [1][50/5706] loss 5.7393 grad_norm 24.3982`（16:28:57 UTC / 00:28:57 +8）；iter150 `loss 3.3799 gn 20.8001`，~0.85 s/iter，GPU6 12.6 GiB。
+- **treatment 未启动**：按同卡顺序配对协议，等 base 完成后由主线程裁决再发 `fw-n3-treatment-24e-seed0`（文档 `docs/future_write_n3_double_edge_20261130.md`）。
