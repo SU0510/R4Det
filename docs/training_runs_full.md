@@ -40525,3 +40525,17 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 | future_write_n3（GPU6，fw 改进版） | **workspace R4Det** | 4e4428942f4d |
 
 跨树配对标注：fw_v1 ↔ v1-repro 同树（间隔 commit = fw 模块 + §258 已验证轨迹中性的 fused parse，干净）；**fw_n3 ↔ gpu6base_det 跨树**（workspace vs writeback 快照）——fw_n3 对 gpu6base_det 的差值必须继续标【⚠️跨树/跨快照】条件参照；若未来要把 fw_n3 升级为干净判定，需在同树补 base 或把对照 run 在 workspace 树重放。
+
+### 264.7 fw-n3 移植 writeback 树重发：bit-equality 验证 + 干净树发射（2026-12-01 UTC+8）
+
+> 用户指令：把 fw_n3 从 workspace 树移植到 `r4det_e271dbe_writeback_20261113`（gpu6base_det 同树）
+> 重发，消除 §264.6 注记①的跨树混杂。移植后树状态 = S1 + 仅 fw；今后 fw 线在该树演进，
+> workspace 的 fw 代码副本废弃不再改。
+
+- **移植内容**：`rssm_fusion.py` 的 future_write 方法组（`_frozen_batch_norm`/`pop_pending_future_write`/`_prepare_doppler_action`/`_future_state_path*`/`_future_write_zero`/`future_write_step`）+ doppler 门（默认关、zero-init）+ action-kernel `_load_from_state_dict`；`R4Det.py` 的 7 处 `rssm_future_write_*` 接线；`me_rssm/future_write.py`（无内部依赖）+ 24 项单测 + treatment config。**未搬**：`publish_quality_context`（quality 线）、counterfactual/pre-rssm 回归、height_fold、SRP rangeview 改动、RoI-mask 修复、vis 守卫（S1 `R4Det.py:3090` 自带空过滤后 GT 守卫，无 §264.3 崩溃环风险）。
+- **验证**：24/24 单测过（`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`）；CPU 构建过（fusion=`MotionAlignedRSSMFusion`、fw head 66049 参数、`use_action=False`、bptt=0、seq_len=3）。
+- **固化**：目标树原无 `.git`（纯拷贝、无指针文件，无跨盘共享 index 风险）；`git init` 后两段历史：`6c96bb4` S1 基线（e271dbe 原件）→ `e14dad7` fw port → tag **`fw-n3-port-20261201`** → `b1c37de` launch infra。提交后 `git status` 验空。
+- **bit-equality smoke（比预注册口径更强）**：不只用零初始化 identity——两相各加载 gpu6base_det **已完成 ep18 权重**，A=移植树+fw config（future_write 分支真实运行、双边 edge 真实监督）、B=同树+base config，同 batch 同 seed 逐 key 比对检测损失：**400 iter / 7200 key 逐位相等，0 mismatch**（wall 2198s，2.7s/iter；2-iter 自检先行，rule 8）。工具 `tools/smoke_fwport_biteq_20261201.py`（workspace）；证据 `/data/lurui/work_dirs/fwport_smoke_20261201/`（biteq_result.json；服务 stdout 在 journal `fwport-biteq-smoke`）。
+- **重发**：旧 unit `fw-n3-gpu6base-18e-seed0`（workspace 版）停止弃用，work_dir `/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201` 保留（无 ckpt，仅日志）。新持久化 unit `fw-n3-wbtree-gpu6.service`：WorkingDirectory=writeback 树、UUID 锁 `GPU-31dee648`、`TMPDIR=/tmp`、`Restart=on-failure`+`RestartSec=30`+`StartLimitIntervalSec=600`/`Burst=3`、resume-aware wrapper（`tools/run_arm_systemd.sh`，`latest.pth` 存在则 `--resume-from`）。work_dir `/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree`，master port 29647。
+- **发射验收（2026-12-01 04:29 UTC / 12:29 UTC+8）**：`ActiveState=active/SubState=running`；MainPID cgroup `user@1001.service/app.slice/fw-n3-wbtree-gpu6.service`；receipt `rank_0_pid_332691.json` status=running、`detect_anomaly_effective=false`；compute PID 332691 绑定 `GPU-31dee648`；首个有限迭代 `Epoch [1][50/5706]` loss=5.0984、grad_norm=21.63、2.72s/iter，机制信号上线即激活（old pos 4.04 / recent pos 4.00）。ETA 约 3d5:37。
+- **对照判定**：直接对照 = gpu6base_det（同树同卡同协议，Peak-3 **45.9064**（ep14/12/11）、Best **46.0454@ep14**，§257.1b），无需新对照臂；§264.6 注记①（跨树）就此消除，注记②（allocator env，速度侧）以本 unit 环境为准记录。workspace 旧 run 的 §264.4 状态作废，由本节取代。

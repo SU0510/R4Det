@@ -21,6 +21,7 @@
 - GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep5；ep1–4 val 为 `18.1588 / 30.1491 / 34.9952 / 29.4905`，当前训练 Peak-3 **31.5449（ep3/2/4）**、Best **34.9952@ep3**（§248.5–§248.7/§250.4）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
 - [x] **N=3 双边 recency future-write：监督与 smoke 已验证；matched base 试验停止，treatment 改接已完成 official_parity GPU6 base（§263→§264）**：旧 persistence 标签 96.2% 正例 → 改为「减 per-sample 中位流 + batch 中位切分」相对运动标签；GPU6 UUID smoke **nonzero 7/8、both-edges 7/8、grad_finite=True**。原误发射的 24e base 已在 12 分钟后停止（无 val/AP）；§263 matched base 在 ep1[1550/5706] 停止（无 val/AP）。最终 treatment 直接接已完成 `official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`（Peak-3 45.9064），GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`、seed0/deterministic；首次发射的 86 restart crash-loop 与修复见 §264.3。
+- [ ] **N=3 双边 future-write writeback 树重发（GPU6 在跑，§264.7）**：已移植到 `r4det_e271dbe_writeback_20261113`（tag `fw-n3-port-20261201`，S1 基线 `6c96bb4` → port `e14dad7`），400iter/7200key bit-equality smoke 逐位相等 PASS 后经持久化 unit `fw-n3-wbtree-gpu6` 于 2026-12-01 12:29 UTC+8 发射，work_dir `future_write_n3_gpu6base_18e_seed0_20261201_wbtree`；对照 = 同树同卡 gpu6base_det（Peak-3 45.9064），§264.6 跨树注记消除；workspace 旧 fw 副本废弃不改。当前 AP 未知，不进入排名。
 
 **排队等卡窗口（2026-11-30 补立项，聊天议定但此前未落文档；优先级 1 > 2 > 3）：**
 
