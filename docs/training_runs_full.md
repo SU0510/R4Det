@@ -40499,3 +40499,29 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **注记 ①（代码树）**：两臂非同一 commit，属"逐项验证过等价/门控关闭的漂移"，不是字面同 commit；引用对比结论时应注明代码树版本（对照 `e271dbe` 快照 vs treatment workspace HEAD）。
 - **注记 ②（环境差异，速度侧）**：treatment unit 环境多出 `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`（对照 launch 无此设置；推断为 crash-loop 排障期加入后留存）。该设置仅改变显存分配策略防碎片，不参与计算、不改数值语义，但有减速贡献；§264.5 的 1.62→2.76-2.80 s/iter 差异 = future_write 分支 + 代码树 + allocator 设置三者叠加（未单独定量）。**两臂 s/iter 不得直接比较训练效率**。
 - **注记 ③（iter 差异）**：iter50 总 loss 对照 5.0150 vs treatment 5.2224，含 future_write 项 ~0.065 与梯度耦合，属预期模型差异；且两 run 本就不逐位复现（§258）。
+
+### 258.4 后续全线安检：NaN-guard 实际触发扫描 + 决策 run lineage 表（2026-12-01，只读，用户授权「都查查」）
+
+**① NaNGuardCumulativeOptimizerHook 实际触发扫描**（receipt 全库 173 run，显式选 guard 的仅 4 条，全部在 `r4det_laca_sgcb_20261105` 树）：
+
+| run | NaN-skip 事件 |
+|---|---|
+| gpu1sgcb（11-16） | **1**（ep0 iter5123，grad-kind：`pts_voxel_encoder.pfn_layers.0.norm*`——与 §258.2 定位的非确定层同族；guard 拦截一次污染，属基建履职非语义漂移） |
+| laca_gpu4 | **0** |
+| dkp18e | **0** |
+| gpu1base | **0** |
+
+结论：guard 对全部现行判定的语义影响 = 单 run 单 iter（gpu1sgcb ep0 一次 grad-skip，已在该 run 判定语境内）；其余 169 条 run 连 guard 都未选，暴露面为零。
+
+**② 决策相关 run 的 lineage 表**（receipt config_sha256 前 12 位；全部 det=True）：
+
+| run | 树 | cfg sha |
+|---|---|---|
+| v1-repro（GPU5，fw 的 matched 对照） | r4det_laca_sgcb_20261105 | 179905364d88 |
+| future_write_v1（GPU5） | r4det_laca_sgcb_20261105 | b374d7ee56ed |
+| existence_curhz（GPU5） | r4det_laca_sgcb_20261105 | 8961a1e7d4fd |
+| gpu6base_det（GPU6，干净对照） | r4det_e271dbe_writeback | bd35488a7f29 |
+| basq / sgcbq / scqr_e（GPU7/GPU5） | r4det_sgcbq_20261125 | 3221e4b37047 / 4ea3be2c8e4b / 1d2ed7b19e61 |
+| future_write_n3（GPU6，fw 改进版） | **workspace R4Det** | 4e4428942f4d |
+
+跨树配对标注：fw_v1 ↔ v1-repro 同树（间隔 commit = fw 模块 + §258 已验证轨迹中性的 fused parse，干净）；**fw_n3 ↔ gpu6base_det 跨树**（workspace vs writeback 快照）——fw_n3 对 gpu6base_det 的差值必须继续标【⚠️跨树/跨快照】条件参照；若未来要把 fw_n3 升级为干净判定，需在同树补 base 或把对照 run 在 workspace 树重放。
