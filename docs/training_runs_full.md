@@ -40552,3 +40552,7 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **断链**：24 棵树逐个 `mv .git .git.detached-20261201`（指针文件改名、可逆；磁盘文件零改动）；逐树验证 `git status` 报 not-a-repository ✓。
 - **注销**：主仓 `git worktree prune --expire=now` 清 21 条元数据（另有 3 条在首轮默认过期策略下已清）；`git worktree list` 仅剩主仓 ✓，主仓 `git status` 干净 ✓。
 - **不动的**：三个活树、全部 work_dirs、分支 refs（`codex/cbm-20261109`、`codex/q24e-numeric-guard-20261029` 等保留在主仓）；`/tmp/e271dbe_check` 仅断链未删目录。冻结臂若日后从老快照 resume，文件现场完好，但树内 git 命令失效（取证走主仓 `GIT_INDEX_FILE` plumbing，规范第 10 条既定路径）。
+
+### 264.8a 悬空指针扫尾（2026-12-01 UTC+8，接 §264.8）
+
+prune 后复查发现 4 个**未在 worktree 名单内**的残留 `.git` 指针文件，全部指向同一已注销的 bundle 元数据目录（§261.4"三盘共一 index"的最终残留）：`r4det_laca_sgcb_20261105`、`r4det_sgcbq_20261125`（两棵活树，训练不依赖 git、进程验证无恙）、`r4det_fusionbptt1_20261109`、`r4det_sgcbv2_20261108`。逐个改名 `.git.detached-20261201` 脱离。全盘扫描确认：仅存 `.git` 目录 = wbtree 独立仓（有意保留），指针文件清零。
