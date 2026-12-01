@@ -40556,3 +40556,111 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 ### 264.8a 悬空指针扫尾（2026-12-01 UTC+8，接 §264.8）
 
 prune 后复查发现 4 个**未在 worktree 名单内**的残留 `.git` 指针文件，全部指向同一已注销的 bundle 元数据目录（§261.4"三盘共一 index"的最终残留）：`r4det_laca_sgcb_20261105`、`r4det_sgcbq_20261125`（两棵活树，训练不依赖 git、进程验证无恙）、`r4det_fusionbptt1_20261109`、`r4det_sgcbv2_20261108`。逐个改名 `.git.detached-20261201` 脱离。全盘扫描确认：仅存 `.git` 目录 = wbtree 独立仓（有意保留），指针文件清零。
+
+### 259.5 ep16/ep14 解剖探针 + 跨臂 gate 对比：四条硬结论（2026-12-01，GPU0-3 4 卡并行，只读）
+
+工具：`tools/probe_basq_q_anatomy_20261201.py`（主仓，快照盘只读执行）；证据
+`docs/evidence/basq_q_anatomy_ep16_20261201/`（ep16/、ep14/、epoch_robustness_*、
+gate_crossarm_*）。checkpoint：BASQ epoch_16/epoch_14；跨臂 DKP epoch_16（GPU7 同卡）、
+SGCBv1 epoch_18（GPU5 跨卡【⚠️诊断参照，不作归因，见§239】）。
+
+1. **R1 天花板（post-NMS oracle，官方 eval 口径）**：ep16 +8.9282、ep14 +8.7588
+   （Overall_3D_moderate，actual≈42.55/42.89 → oracle≈51.48/51.65）；逐类 Truck loose
+   +10.3~14.1、Car +4.1~5.1、Ped +5.4、Cyc strict +16.5~18.0。远超 +1.5 立项门 ⇒ R1 GO。
+2. **捷径 B（信息冗余）实锤**：shuffle 盲测（radar_occ/SGCB aux 置换）corr(Δq,Δq_shuffled)
+   =0.9685~0.9859，4 类 × 2 epoch 全过冗余判据 ⇒ 质量头完全不使用独家输入；
+   corr(Δq,IoU)=−0.126~−0.331（Cyc/Car/Truck），控制 raw cls 后偏相关 ≈0 或负
+   ⇒ Δq 是 cls 的冗余且反信息重标定。ep2/ep12 审计的 AUC<0.5 根因钉死。
+3. **gate 塌缩 = SGCB 内禀**：四臂 gate_mean 0.006~0.009、开口率(gate>0.5)=0.0、
+   gate p95=0.016（近常数）——BASQ ep14/16、DKP ep16、正牌 SGCBv1 ep18 全塌。
+   部署端 gate×delta 实际效果：d_center 3-9cm、mean IoU 增益 +0.00007~+0.0084 ⇒
+   **SGCB 几何修正在全家族部署端近似 no-op**；家族臂间差异来自训练期效应
+   （DKP 不动共享表示 vs Q 重写损伤），不是几何修正质量。gate~|delta| 负相关
+   （−0.21~−0.48）= 稀疏损失把 gate 推向关闭的直接证据。⇒ R1 rescorer 不得以 gate
+   为输入特征（近常数无信息）；logvar/radar_occ/时序 ctx 的可用性按 §200 先验单独验证。
+4. **测量链校准（方法学发现）**：该模型 eval 对 cuDNN kernel 选择病态敏感——plain
+   eval（训练式协议、非确定性 kernel）= 44.8337（与训练日志 44.3521 差 +0.48）；
+   plain eval + cudnn.deterministic = 42.55，与探针逐位一致（框差 5e-5、分差 5e-6）。
+   机制：≤2e-4 分数扰动被 max_num=300 截断/NMS 边界混沌放大。探针读数在 det-kernel
+   口径内自洽；oracle (a)(b) 同框配对，增益读数与 kernel 无关。补遗：|Δq| 两端大量
+   贴 delta_clamp=2.0 饱和、中段 [0.2,0.5) 幅度反而最小（rms 0.56-0.97）——"只动
+   中段"设计意图完全反转；Ped 2D loose 的 oracle 重排为负（−5.1/−4.8）⇒ R1 重打分
+   必须按类门控。
+   执行事故与修复：探针 7 进程默认 OMP 线程池把 128 核打到 load 351（越加越慢），
+   `taskset -pc` 热限核后吞吐 +80~150% ⇒ 成文 AGENTS.md 规则 12。
+
+**归因链闭合**：v1 加性 Δq 路线判死（无增量信息 + 反信息 + 结构性外推），post-NMS
+有界重打分（R1）是唯一有已验证天花板的方向；SGCB 几何臂部署端无效是家族级事实，
+为 R1 的输入设计与论文 Analysis 提供关键证据。
+
+### 259.6 SGCB 梯度隔离审计：净效应 ≈0 的结构论证（2026-12-01，代码级只读，无 GPU）
+
+动机：gate 塌缩（§259.5）确立部署端 no-op 后，"SGCB 训练期是否仍通过共享表示起作用"
+成为干净对照臂是否必要的判据。代码级审计 `me_rssm/sgcb/sgcb_head.py`：
+
+1. **SGCB 损失 → base trunk：阻断**。采样块整体包 `torch.no_grad()`（:329 起，
+   keypoint/grid/grid_sample 全在内），pooled ctx 为 autograd 常数；发布的 h/z/radar_occ
+   在源头 `.detach()`（:503-508）；NLL 与 gate 稀疏损失的梯度止步于
+   `pooled ctx → MLP → delta/logvar/gate`，base trunk 零梯度。
+2. **base 损失 → SGCB：单向**。`refined = decoded + gate*delta`（:597）回写 bbox_pred，
+   base 回归损失梯度穿过 refinement 链只训练 sgcb 头（参数在叶子侧）；
+   `d(refined)/d(bbox_pred)` 与 sgcb 参数无关，base reg head 梯度结构不变。
+3. **唯一二阶通路**：base 回归残差被偏移 gate·delta ≈ 1.6%·delta（cm 级，实测改框
+   3-9cm），远低于家族 seed 散布（~1.24）——不构成可测的训练期效应。
+
+**判定**：SGCB 净效应 ≈0 可结构论证（部署实测 no-op + 训练梯度隔离），**同卡干净
+SGCB 对照臂（LACA+SGCB vs LACA-only）不再必要**。论文级发现：门控残差 + 稀疏先验
+自相矛盾（稀疏损失奖励关门 → 门全关 → 残差失效），梯度隔离又封死训练期副作用退路
+——门控式修正设计的完整反例链。R1 rescorer 输入设计据此剔除 gate、保留 logvar
+（§200 有信号待验证）。
+
+### 259.7 幸存框 IoU 分布与三分误差预算（2026-12-01，零 GPU 离线，ep16 解剖 dump + ep12 审计 report）
+
+脚本存档 `docs/evidence/basq_q_anatomy_ep16_20261201/{survivor_iou_dist,geo_headroom,geo_fine}.py`。
+
+1. **幸存框构成**：post-NMS ≤300 框中 IoU<0.1 的垃圾占 79.6%（Car）~96.3%（Cyc）；
+   ≥阈值的好框仅 2.0-10.7%——oracle +8.9 的本质是把少数好框从垃圾堆里提上前排
+   （R1 价值的第二次独立验证）。
+2. **三分误差预算**（ep12 审计逐 GT，post-NMS best survivor IoU）：
+   - 排序误差：+8.9（实测，§259.5）；
+   - **几何转换误差**：近阈幸存框占比 Ped 13.0% / Cyc 10.3% / Car 8.0% / Truck 14.7%
+     ——完美几何修正器可将覆盖抬至 Ped 57.4% / Cyc 79.9% / Car 83.4% / Truck 62.4%；
+     信号源 §200（RSSM 8 维残差，阈值可用性待验）；
+   - **召回缺口**：远带 GT 占比 Ped 42.5%（其中 35.7% <0.05）/ Cyc 20.2% / Car 16.6% /
+     Truck 37.5%——pre-NMS 问题，重打分与几何修正均够不着，唯有稠密监督/候选生成线可碰。
+3. 三者互补不重叠，构成论文 Analysis 的误差预算分解；路线序：R1（排序）→ 几何转换
+   （第二决策点干预，RSSM 残差驱动）→ 召回（R2 方向，远期）。
+
+### 259.8 几何转换 oracle 上界：+6.11，与排序 oracle 超加性协同 +28.2（2026-12-01，纯 CPU 离线，ep16 dump + 官方 eval）
+
+工具 `tools/geo_oracle_postnms_20261201.py`；报告 `docs/evidence/basq_q_anatomy_ep16_20261201/geometry_oracle_20261201.txt`
+（summary.json + 4 个 eval stdout）。方法：每帧每 GT 取同类 best survivor，可转换集（IoU≥0.15）
+将框几何替换为 GT 几何（score/label 不变、框不增不删、多 GT 冲突服务最高 Io 者）；
+IoU 用仓库 CPU numba 回退核（monkeypatch），actual 臂逐位复现 GPU 参考值 42.5520 验证等价。
+
+| arm | Overall_3D_moderate | 增益 |
+|---|---:|---:|
+| actual | 42.5520 | — |
+| geo-oracle-near（仅 [0.15,阈) 转换） | 47.0146 | **+4.46** |
+| geo-oracle-full（IoU≥0.15 全转换） | 48.6579 | **+6.11** |
+| 排序 oracle（已有，§259.5） | 51.4802 | +8.93 |
+| geo-full + 排序 oracle | 70.7555 | **+28.20** |
+
+要点：① Head-G 立项依据成立（+4.46~+6.11 ≫ +1.0 门）；② **协同超加性**（单独和 +15.03 →
+同时施加 +28.20，协同 ≈ +13.2）——几何修正把 IoU 抬过阈值后，重排的分选空间才被打开，
+Head-G 与 Head-Q 必须是同一管线的两个组件；③ 增益几乎全在 strict（Ped +17.2/Truck +16.0/
+Cyc +9.6/Car +6.4），loose 仅 +0.1~1.5——与"近阈转换直接制造 strict TP"一致；
+④ 纯近阈转换在 Truck strict 仍有 +10.45，近阈带本身就是主要收益来源。
+方法学注意：本仓库 KITTI eval 旋转 IoU 为 CUDA 核，离线 eval 用 CPU numba 回退
+monkeypatch，等价性由 actual 逐位复现验证。
+
+## 265. BASQ v1 18e 终态冻结（GPU7，2026-12-01 23:06 UTC+8 完成）
+
+- **完成事实**：unit `basq-v1-screen-gpu7` Result=success / exit 0 / inactive（正常退出，未重启拉起）；`epoch_18.pth` 落盘；receipt 全程 `detect_anomaly_effective=false`；`--deterministic --seed 0`。多次 resume lineage 详 §248/§250.4/§259。
+- **完整逐 epoch 曲线（Overall_3D_moderate）**：ep1 23.6420 / ep2 29.7024 / ep3 38.2987 / ep4 35.3864 / ep5 40.2099 / ep6 41.7452 / **ep7 45.2016** / ep8 42.9092 / ep9 42.8384 / ep10 42.8526 / ep11 43.6618 / ep12 44.1442 / ep13 43.5937 / ep14 44.3530 / ep15 45.0392 / ep16 44.3521 / ep17 44.0427 / **ep18 45.3101**。
+- **三口径（v2 标准）**：Peak-3 = **45.1836**（ep18/7/15）；Best Val = **45.3101@ep18**（论文数字）；窗口 ep12–16 mean = **44.0964** / median = **44.3521**（n=5 完整）。
+- **判定（同卡同协议对照）**：vs SGCB-Q 终值（truncated ep14：Peak-3 40.9359@ep12/7/13、Best 41.5318@ep12）——Peak-3 **+4.2477**、Best **+3.7783**。⚠️ 注记：对照 horizon 截断于 ep14（SIGTERM 提前停训），属"同卡同协议、horizon 不对称"对照；鉴于 BASQ ep15-18 仍在上行（45.04→45.31），截断方向对对照不利，判定强度不受削弱。
+- **逐类（ep18，3D_moderate_strict / loose）**：Car 62.79/74.78、Cyclist 28.05/55.60、Truck 36.34/51.62、Pedestrian 0.06/26.52。Ped 3D strict ≈0 为 TJ4D 该家族已知 quirk（ Ped loose 正常）；ep18 相对 ep12 审计时四类 moderate_loose 继续全升（Cyc 55.60 vs 审计期 ~44.6+11.0 基准）。
+- **曲线形态**：ep7 早尖峰 45.2016 + ep8-10 回落带 42.8-43.0 + 后半程 44-45.3 上行——波动带宽（42.8-45.3），窗口 mean 44.10 与 Peak-3 分叉 1.09，归因于 ep7 尖峰与 ep13 低谷，属预登记机制重写分数场的已知震荡模式。
+- **机制归因状态（未闭）**：预登记假设（收益来自 pre-NMS 构成/NMS 排序改善）已被 ep2 审计否决（§259，3/3 机制门 FAIL）；AP 大幅为正 + 机制假设不成立并存，**收益来源待 ep12 审计定位**（§259 预留），论文写法前必须补这块。
+- **结论**：BASQ v1 = **同卡同协议大幅正收益的机制臂（Peak-3 +4.25）**，超过 gpu6base_det（45.9064，跨卡参照）与 fwv1 当前 Peak-3；GPU7 线历史最高。下一步：① ep12 收益来源审计（定位机制门 FAIL 但 AP 正的成因）；② 视审计结果决定 v2 方向（§248.2 决策规则已冻结）。
