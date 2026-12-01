@@ -40543,3 +40543,12 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **重发**：旧 unit `fw-n3-gpu6base-18e-seed0`（workspace 版）停止弃用，work_dir `/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201` 保留（无 ckpt，仅日志）。新持久化 unit `fw-n3-wbtree-gpu6.service`：WorkingDirectory=writeback 树、UUID 锁 `GPU-31dee648`、`TMPDIR=/tmp`、`Restart=on-failure`+`RestartSec=30`+`StartLimitIntervalSec=600`/`Burst=3`、resume-aware wrapper（`tools/run_arm_systemd.sh`，`latest.pth` 存在则 `--resume-from`）。work_dir `/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree`，master port 29647。
 - **发射验收（2026-12-01 04:29 UTC / 12:29 UTC+8）**：`ActiveState=active/SubState=running`；MainPID cgroup `user@1001.service/app.slice/fw-n3-wbtree-gpu6.service`；receipt `rank_0_pid_332691.json` status=running、`detect_anomaly_effective=false`；compute PID 332691 绑定 `GPU-31dee648`；首个有限迭代 `Epoch [1][50/5706]` loss=5.0984、grad_norm=21.63、2.72s/iter，机制信号上线即激活（old pos 4.04 / recent pos 4.00）。ETA 约 3d5:37。
 - **对照判定**：直接对照 = gpu6base_det（同树同卡同协议，Peak-3 **45.9064**（ep14/12/11）、Best **46.0454@ep14**，§257.1b），无需新对照臂；§264.6 注记①（跨树）就此消除，注记②（allocator env，速度侧）以本 unit 环境为准记录。workspace 旧 run 的 §264.4 状态作废，由本节取代。
+
+### 264.8 worktree 全量断链清理（2026-12-01 UTC+8，运维记录）
+
+主仓历史累积的 **24 个 linked worktree**（20 个 `/data/lurui/source/r4det_*` 老快照 + 3 个 `/home/lurui/source` + `/tmp/e271dbe_check`）是面板噪音与 §261.4 类跨盘 index 隐患的共同根源。处置（AGENTS 第 9 条允许路径）：
+
+- **发射前核查**：三个在跑训练 cwd（`r4det_laca_sgcb_20261105`/`r4det_sgcbq_20261125`/`r4det_e271dbe_writeback_20261113`）均**不在** worktree 列表（laca/sgcbq 为普通目录、wbtree 为独立 repo）——清理不触及任何活树。
+- **断链**：24 棵树逐个 `mv .git .git.detached-20261201`（指针文件改名、可逆；磁盘文件零改动）；逐树验证 `git status` 报 not-a-repository ✓。
+- **注销**：主仓 `git worktree prune --expire=now` 清 21 条元数据（另有 3 条在首轮默认过期策略下已清）；`git worktree list` 仅剩主仓 ✓，主仓 `git status` 干净 ✓。
+- **不动的**：三个活树、全部 work_dirs、分支 refs（`codex/cbm-20261109`、`codex/q24e-numeric-guard-20261029` 等保留在主仓）；`/tmp/e271dbe_check` 仅断链未删目录。冻结臂若日后从老快照 resume，文件现场完好，但树内 git 命令失效（取证走主仓 `GIT_INDEX_FILE` plumbing，规范第 10 条既定路径）。
