@@ -40370,10 +40370,98 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 
 ## 263. N=3 双边 future-write：单卡 matched 18e 配对基线发射（2026-12-01 UTC+8）
 
+> **后续处置（2026-12-01）**：本节的 matched base 在 17:18:43 UTC 停止于 `Epoch [1][1550/5706]`，无 val/AP；该 base 与后续选定的已完成 official_parity GPU6 base 不是同一协议，故不纳入对照。实际 treatment 改用 §264 的已完成 GPU6 base；以下保留为历史发射记录。
+
 - **审计决策**：本工作区已有可复用的 N3 双边实现属于 FG-FULL/no2d/noIGDR/Anchor3DHead 家族；已有 official-parity LACA+SGCB future-write v1 18e 在独立快照和旧 API 中，不能与当前实现拼接后声称单变量。因此选 GPU6 上在同一工作区重训一对 N3/BPTT0 18e base+treatment。此前 24e 单卡 run 同时错 horizon 和 GA（单卡有效 batch 4），已作废，详见 §262.3。
 - **base**：`configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_18e_pretrained_v2_head_no2d_igdr_bptt0.py`；**treatment**：同名加 `_future_write_n3.py`。唯一处理差为五个 `temporal_fusion.future_write_*` 配置项；base 默认关闭分支。
 - **匹配协议**：单卡物理 GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`；seq_len=3、BPTT0、no2d/noIGDR、bs2×GA6=12、workers=2、val bs4、AdamW lr=1.5e-4、18e cosine(min_lr_ratio=1e-5)、KL ramp ep0–8、同一 `pretrained_tj4d.pth`、seed0/deterministic、eval每epoch/checkpoint每2 epoch。此为同协议的 base→treatment 顺序配对；不把 GPU5 的旧 LACA+SGCB v1 run 当作直接因果对照。
 - **发射前门**：resolved Config 核实 epochs=18 / seq=3 / BPTT=0 / bs=2 / GA=6 / lr=1.5e-4 / KL end=8 / pretrained；GPU6 treatment 真实数据 8-iter smoke PASS：future loss 非零 7/8、old+recent 同时有效 7/8、grad finite、peak 15.49 GiB。
 - **正式 base 启动**：unit `fw-n3-double-edge-18e-base-seed0.service`，invocation `e4a146f7c627404f8c7e49ea95e78450`，MainPID 3801465，worker PID 3801481；cgroup `/user.slice/user-1001.slice/user@1001.service/app.slice/fw-n3-double-edge-18e-base-seed0.service`；receipt `runtime_receipts/rank_0_pid_3801481.json` status=`running`、`detect_anomaly_effective=false`。work-dir `/data/lurui/work_dirs/future_write_n3_base_18e_seed0_20261201`。
 - **健康首迭代**：2026-11-30 16:57:37 UTC（12-01 00:57:37 UTC+8），`Epoch [1][50/5706]`，lr `1.500e-4`、loss `6.7515`、grad_norm `24.0918`；GPU PID 3801481 映射到目标 UUID，约 12.6 GiB。systemd `ActiveState=active/SubState=running`。base 完成前不启动 treatment。
+
+
+## 264. N=3 双边 future-write 接已完成 official_parity GPU6 base：发射、87 次 crash-loop 事故与 clean run（2026-12-01 UTC+8）
+
+### 264.1 最终方案与单变量
+
+- **base 复用**：不再重训 §263 的 FG-FULL matched base；直接复用已完成的
+  `official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`。该 base 为 GPU6
+  单卡、18/18 epoch 完成，统一口径 **Peak-3 45.9064（ep14/12/11）**、**Best 46.0454@ep14**。
+- **§263 处置**：其 matched base 于 2026-11-30 17:18:43 UTC 在 `Epoch [1][1550/5706]`
+  被停止，无 val/AP；其 `no2d/noIGDR/lr1.5e-4` 协议与 official_parity base 不同，
+  不纳入本次对照，仅保留日志/receipt。
+- **treatment config**：
+  `configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3.py`。
+  继承 `..._gpu6base_det.py`，仅增加五个 `temporal_fusion.future_write_*` 配置项：
+  `all_history_edges=True`、`hidden_dim=128`、`loss_weight=0.1`、`match_dist=2.0`、
+  `context_radius=1`。
+- **协议**：物理 GPU6 UUID
+  `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`；seq_len=3、BPTT=0、bs2×GA6=12、
+  workers=4、AdamW lr=2e-4、18e cosine(min_lr_ratio=1e-5)、KL ramp ep0–8、
+  `Anchor3DHead`、2D RPN/RoI enabled、IGDR disabled、seed0/deterministic、
+  从 `checkpoints/pretrained_tj4d.pth` fresh start。
+- **模型差核验**：base state dict 参数 95,114,523；treatment 95,180,572；
+  treatment 仅多 `future_write_head` 的 6 个张量。base 权重对 historical
+  `epoch_18.pth` 的 missing/extra 均为 0。`use_igdr` 门控已恢复，避免无 IGDR 参数的
+  historical checkpoint 被错误加载。
+- **显存控制**：未来写分支在 backward 时对较晚历史步（`frame_index > 0`）使用
+  `torch.utils.checkpoint` + frozen-BN wrapper 重算，见
+  `mmdet3d/models/fusion_layers/rssm_fusion.py::_future_state_path_frozen`；
+  formal unit 固定 `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`。
+
+### 264.2 发射前验证
+
+- `tests/test_future_write_n3.py`：**24 passed**；
+  `mmdet3d/models/fusion_layers/test_rssm_fusion.py`：**85 tests OK**；`py_compile` PASS。
+- GPU6 真实数据 smoke：`nonzero 7/8`、`both-edges 7/8`、`grad_finite=True`、
+  val `2/2`、peak **21.15 GiB**、`==== SMOKE: ALL OK ====`。
+- 证据：`docs/evidence/future_write_n3_gpu6base_20261201/gpu6_smoke_ckpt.log`。
+- 回归：`test_gpu6base_det_config_preserves_igdr_off_and_only_adds_future_head`
+  通过；base/treatment resolved config 仅 future-write 键不同。
+- 实现/协议提交：`f305af2 feat: apply N3 future-write to GPU6 official base`。
+
+### 264.3 87 次 crash-loop 事故与 plotting-only 修复
+
+- **首次发射**：2026-11-30 17:27:08 UTC（12-01 01:27:08 UTC+8），unit
+  `fw-n3-gpu6base-18e-seed0.service`，work-dir
+  `/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201`。
+- **首次失败**：17:31:55 UTC；根因是 `R4Det.draw_pts_completion()` 对一个
+  “非空但 `label != -1` 后全被过滤为空”的 GT 调用
+  `LiDARInstance3DBoxes.corners`，触发 `lidar_box3d.py:288` 的
+  `assert len(self.tensor) != 0`。这是**绘图/可视化路径**，不是 RSSM 或训练目标。
+- **重启计数**：systemd restart counter 达到 **86**，即 initial + 86 restarts =
+  **87 次失败发射**；`work_dir` 内共有 88 个训练日志（87 次失败 + 1 次 clean）。
+  每次约 4 分 40 秒后崩溃，`RestartSec=30s`，因此约每 5 分 10 秒重拉一次。
+- **为什么没有早停**：unit 为 `Restart=on-failure`；`StartLimitBurst=3 / 10min`
+  在约 5 分钟一次的失败频率下始终没有达到（10 分钟窗口内约 2 次失败）。启动后
+  只验证了第一个有限迭代 `Epoch [1][50/5706]` 正常；等待逻辑只盯
+  `Epoch(val) [1]`，没有同时监控 `Traceback`、服务退出或 `NRestarts`，所以没有在
+  第一次崩溃时触发人工/agent 停止。此事故是**监控与重启策略失误**，不是训练本身。
+- **修复**：`e8014dc fix: guard empty filtered GT in draw_pts_completion`
+  （2026-12-01 01:02:09 UTC / 09:02:09 UTC+8），只在 `gt_bboxes_3d_filtered`
+  为空时跳过画框；训练语义、loss、参数和输入不变量未改。
+- **日志证据**：首次 `20261130_172720.log`；最后一次失败
+  `20261201_005925.log`；修复后 clean `20261201_010118.log`。
+- **流程教训**：正式训练必须在第一次非零退出/`Traceback` 时停服并检查，不能用
+  `on-failure` 代替失败门；必须配置 `OnFailure`/外部告警，并同时监控
+  `ActiveState/SubState/MainPID/NRestarts` 与日志 traceback。
+
+### 264.4 Clean run 当前状态（记录时点 2026-12-01 02:20 UTC）
+
+- **unit**：`fw-n3-gpu6base-18e-seed0.service`，invocation
+  `1557fb5aef3d4511a1c66a1e448a2921`，MainPID `98320`，compute PID `98334`，
+  start `2026-12-01 01:01:06 UTC`（09:01:06 UTC+8）。
+- **系统状态**：`ActiveState=active`、`SubState=running`、`NRestarts=0`；
+  cgroup 在 `user@1001.service/app.slice/fw-n3-gpu6base-18e-seed0.service`。
+- **runtime receipt**：`runtime_receipts/rank_0_pid_98334.json`，status `running`、
+  `detect_anomaly_effective=false`、config sha256 `4e442894...`。
+- **GPU 绑定**：compute PID `98334` 映射到
+  `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`，gpu memory 约 24,056 MiB。
+- **训练进度**：`Epoch [1][1700/5706]`，`time=2.797 s/iter`、`data_time=0.067`、
+  memory `20,961 MiB`、`loss=2.2808`、`loss_rssm_future_write=0.0703`、
+  `stat_future_write_valid_edges=1.98`，
+  old/recent available 约 `0.98/1.00`。总 ETA 约 3 天 6 小时。
+- **结论**：clean run 已越过旧 crash-loop 触发区间，当前无重启；尚无 `Epoch(val) [1]`
+  或 AP，按 2.8 s/iter 估算第一轮训练约在 05:30 UTC 完成，验证约在 05:50–05:55 UTC
+  （13:50–13:55 UTC+8）出数。后续 Peak-3/Best 按本文统一口径结算。
 
