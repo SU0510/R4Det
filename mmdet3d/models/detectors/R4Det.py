@@ -3092,6 +3092,15 @@ class R4Det(MVXFasterRCNN):
                 if gt_bboxes_3d is not None:
                     if len(gt_bboxes_3d) != 0:
                         gt_bboxes_3d_filtered = gt_bboxes_3d[i][gt_labels_3d[i] != -1]
+                        # A frame may be non-empty but have every box dropped by
+                        # the label!=-1 filter; LiDARInstance3DBoxes.corners
+                        # asserts on an empty tensor and would kill training
+                        # from a plotting-only path.
+                        if len(gt_bboxes_3d_filtered) == 0:
+                            gt_bboxes_3d_filtered = None
+                    else:
+                        gt_bboxes_3d_filtered = None
+                    if gt_bboxes_3d_filtered is not None:
                         gt_bbox_corners = gt_bboxes_3d_filtered.corners[:, [0, 2, 4, 6], :2]
                         gt_bbox_corners = gt_bbox_corners.cpu().detach().numpy()[:, (0, 1, 3, 2), :]  # clock_corners
                         for bbox in gt_bbox_corners:
