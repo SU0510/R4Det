@@ -40488,3 +40488,14 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **当前 AP 状态**：截至记录时点仍无 ep1 val/AP；本侧会讨论的是运行事实、速度归因和
   事故闭环，不是 AP 结论。后续结果只在真实 `Epoch(val)` 日志出现后补入本文。
 
+
+### 264.6 对照干净性审计（2026-12-01，本会话）
+
+对 §264 treatment（`fw-n3-gpu6base-18e-seed0`）vs §257.1b/§264 base（`official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`）的对照性逐层核验，结论：**干净单变量对照成立，单变量 = future_write 分支**，附三条注记。
+
+- **resolved config 逐项 diff（两 run 各自 dump 的最终生效配置）**：差异仅有 ① 5 个 `temporal_fusion.future_write_*` 键（预期单变量）；② work_dir/figures_path/project_name 路径；③ KL 调度 hook 模块路径（`mmdet3d.kl_hook` vs `mmdet3d.core.hook.kl_scale_scheduler`，逐行比对功能等价：同参数 ep0-3 线性 0→0.1、同公式、同挂载逻辑，重写版）。GA6（有效 batch 12）、world=1、`samples_per_gpu=2`、workers 4、18e cosine、seed0、`--deterministic` 两侧一致（两 run receipt argv 均含 `--deterministic --seed 0`）。
+- **代码树漂移分类（对照 = `r4det_e271dbe_writeback_20261113` 快照，treatment = workspace HEAD）**：两树在 `R4Det.py`（419 行）/`rssm_fusion.py`（552 行）有差异，逐 commit 定性为：future_write 实现（`a589e5d`/`6908278`/`f305af2`，即预期变量本身）、plotting-only 守卫（`e8014dc`，已验证不改训练数值）、门控功能默认关且 resolved config 无激活键（`use_doppler_action=False`、`quality_head_only=False`、`counterfactual/train_regression_from_pre_rssm=False`、`height_fold='mean'`——`fold_height` mean 模式有测试钉死为原始行为，且本 config Z=1 下为 no-op）。入口 `tools/train_vod.py` 与 `detectors/base.py` 零漂移。
+- **修复不改数值的证据**：crash-loop 版与 clean run 的 iter50 loss `5.2224/grad 21.1368` vs `5.2227/grad 21.1428`，eps 级差与 §258 证实的 atomicAdd 环境级非确定性同量级（`--deterministic` 不覆盖 voxel scatter backward）。
+- **注记 ①（代码树）**：两臂非同一 commit，属"逐项验证过等价/门控关闭的漂移"，不是字面同 commit；引用对比结论时应注明代码树版本（对照 `e271dbe` 快照 vs treatment workspace HEAD）。
+- **注记 ②（环境差异，速度侧）**：treatment unit 环境多出 `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`（对照 launch 无此设置；推断为 crash-loop 排障期加入后留存）。该设置仅改变显存分配策略防碎片，不参与计算、不改数值语义，但有减速贡献；§264.5 的 1.62→2.76-2.80 s/iter 差异 = future_write 分支 + 代码树 + allocator 设置三者叠加（未单独定量）。**两臂 s/iter 不得直接比较训练效率**。
+- **注记 ③（iter 差异）**：iter50 总 loss 对照 5.0150 vs treatment 5.2224，含 future_write 项 ~0.065 与梯度耦合，属预期模型差异；且两 run 本就不逐位复现（§258）。
