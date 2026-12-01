@@ -38,6 +38,7 @@ radar-camera 3D 感知模型 **R4Det**，在 baseline 之上做真实的机制�
 8. **一次性探针/脚本必须先 smoke（单 batch 或 CPU 侧）验证，再全量执行**（2026-11-30 成文）。
 9. **源码快照目录必须处理 `.git` 后才能使用**（2026-11-30 成文，背景见 §261.4）：为开新训练复制既有源码目录时，拷贝产生的 `.git` 指针文件必须立即处理——要么用 `git worktree add` 正规注册独立元数据，要么删除/改名该指针使其脱离版本控制。禁止原样保留指向其它目录 worktree 元数据的指针：那会使多个磁盘共享同一 index/HEAD，任何 git 操作都会把别的执行盘卷进来（已发生：laca/sgcbq/officialized_bundle 三盘共一 index）。
 10. **源码快照/执行目录内 git 一律只读**（2026-11-30 成文）：`/data/lurui/source/r4det_*` 等快照目录是训练执行盘，禁止在其中执行 `git add/commit/checkout/stash/reset` 等写操作；版本控制只在 workspace 主仓进行。需快照执行盘真态时，用临时索引 plumbing（`GIT_INDEX_FILE` + `write-tree`/`commit-tree`，挂到 `snapshot/*` 分支）或把文件拷回主仓后再 commit。执行树真态以 `snapshot/*` 分支为准（laca=`4a30e03`、sgcbq=`c12d0e4`）；提交后必须用 `git diff HEAD` 验空确认提交内容与磁盘一致。
+11. **新训练用"主仓定稿 → 纯拷贝快照 → 快照无 git"流程，禁用 `git worktree`**（2026-12-01 成文，§264.8 清理后）：① 代码在主仓改完并 commit（必要则打 tag）；② `cp -a`（排除 `.git`）生成 `/data/lurui/source/r4det_<标签>_<日期>/` 纯目录快照，训练记录写明"快照 = 主仓 commit `<SHA>` 拷贝"；③ 保护性 unit 的 `WorkingDirectory` 指向快照盘。历史快照树原地冻结、树内 git 命令失效属预期（取证走主仓 plumbing）。训练中途改代码：主仓 commit → 同步文件到快照盘 → 训练记录记一行同步内容，重启/resume 后生效。
 
 ## 关键入口
 
