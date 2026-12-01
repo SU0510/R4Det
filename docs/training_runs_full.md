@@ -38562,8 +38562,11 @@ seed0、显式 deterministic、anomaly off、官方 pretrained 从头起训；�
 
 | 组内序 | run | 状态 | Peak-3 Mean | Top-3 epoch | Best Val | ep12–16 mean / median | val n / span |
 |---:|---|---|---:|---|---:|---|---:|
-| 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122` | 截断 | 45.5182 | ep14, ep15, ep12 | 46.2749@ep14 | 45.2251 / 45.1399 (ep12–15, n=4) | 14 / ep1–15 |
+| 1 | `official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122` | 截断 | 45.8511 | ep14, ep15, ep16† | 46.2749@ep14 | 45.2731 / 45.4651 (ep12–16, n=5) | 14 / ep1–15+16† |
 | 2 | `sgcbq_seed0_gpu7_18e_20261125` | 截断 | 31.5449 | ep3, ep2, ep4 | 34.9952@ep3 | — | 4 / ep1–4 |
+
+> † dkp 行 2026-12-01 用户指令修订：ep16 固定 checkpoint 复评值 45.4651 计入曲线（§249.2/§250.8）；
+> 其余 run 的 standalone 复评仍不入曲线。
 
 
 #### 247.2.2 单 run 协议组（9 组 / 9 run）
@@ -39519,15 +39522,15 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 ### 249.2 dkp18e 终态（GPU7，截断补记；SIGTERM 切 GPU7 给 SGCB-Q §248）
 
 - **截断点**：11-26 03:31（UTC+8）SIGTERM（PGID 145819），ep16 训练完成/val 未跑，18e horizon 未达，**Peak-3/Best 为下界**。
-- **统一口径 v2 三值**（与 §247 独立重算一致）：
-  - **Peak-3 Mean = 45.5182 (ep14, ep15, ep12)**
+- **统一口径 v2 三值**（2026-12-01 用户指令修订：ep16 固定 checkpoint 复评值计入曲线，
+  覆盖 §250.8 对本 run 的"不入曲线"规则；与 §247 独立重算的 ep1–15 部分一致）：
+  - **Peak-3 Mean = 45.8511 (ep14, ep15, ep16)**
   - **Best Val = 46.2749 @ep14**
-  - **窗口 ep12–16 不完整**：ep12–15 n=4，mean = 45.2251 / median = 45.1399
-- **逐 epoch 曲线（仅 GPU7 本 run）**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / **ep6 缺 val** / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133（ep16–18 缺）。§233.3 的 GPU5 ep6 `39.0973` 是跨卡参照，不填入本曲线。
+  - **窗口 ep12–16 完整（n=5）**：mean = 45.2731 / median = 45.4651
+- **逐 epoch 曲线（仅 GPU7 本 run）**：26.5673 / 34.3672 / 35.2160 / 33.4633 / 37.6432 / **ep6 缺 val** / 42.4611 / 43.8082 / 44.2530 / 43.9355 / 42.7601 / 44.4665 / 44.3459 / **46.2749** / 45.8133 / 45.4651*（ep16 为固定 checkpoint 复评值，非训练内 val；ep17–18 缺）。§233.3 的 GPU5 ep6 `39.0973` 是跨卡参照，不填入本曲线。
 - **对照与归属标注**：主对照 = v1 锚带 45.15–46.40（GPU4/GPU5 单卡家族）——**跨卡对照【⚠️见§239】**；GPU7 同卡锚仅 SGCB-only 43.64（差 LACA+DKP 双变量，部分锚【⚠️见§239】）。
-- **读数**：Best 46.2749@ep14；已观测 ep12–15（n=4）窗口均值 45.2251 落在预登记平价带，但五轮窗口未完成，不能判“平价”。DKP 线按 §223 预登记主门（window ≥46.40 强正 / 45.15–46.40 平价 / <45.15 负）当前为 **未裁决**，Peak-3/Best 也只是截断下界，**线保持开放**；如需终审须 resume 补 ep16–18（`epoch_16.pth` 可续）。
-- **后续固定 checkpoint 复评（§250.8）**：ep16 standalone = `45.4651`；该值不插入
-  训练 Peak-3/窗口，因此本节训练口径仍为 `45.5182` 与 ep12–15 n=4，不改为“完整五点”。
+- **读数**：Best 46.2749@ep14；ep12–16（n=5，含 ep16 复评值）窗口均值 45.2731 落在预登记平价带。DKP 线按 §223 预登记主门（window ≥46.40 强正 / 45.15–46.40 平价 / <45.15 负）当前为 **未裁决**，18e horizon 未达，**线保持开放**；如需终审须 resume 补 ep17–18（`epoch_16.pth` 可续）。
+- **后续固定 checkpoint 复评（§250.8）**：ep16 standalone = `45.4651`。**2026-12-01 用户指令：该值计入 dkp 曲线**（本节三值已按此更新），§250.8"standalone 复评不入训练 Peak-3/窗口"的通用规则对其它 run 维持不变；引用 dkp ep16 时保留"固定 checkpoint 复评"的来源标注。
 
 ### 249.3 writeback concat 单卡臂终态（GPU6，SIGTERM 让位 §246 hz64 臂）
 
@@ -39606,9 +39609,10 @@ a8_code_weight_z_h_seed0_20261101 | logs=20261101_001933.log.json
 - **ep16 主指标**：`Overall_3D_moderate=45.4651`；逐类为 Pedestrian loose `31.2176`、Cyclist loose `54.8610`、Car strict `58.7307`、Truck strict `37.0510`；`Overall_BEV_moderate=51.2771`。
 - **ep16 standalone 复评**：`Overall_3D_moderate=45.4651`。这是固定 checkpoint 的独立
   验证，不是原始训练 val 行；按 §249.1 与 v2 口径，不插入训练 Peak-3/窗口。
-- **训练曲线口径不变**：Peak-3 Mean `45.5182（ep14/15/12）`，Best Val `46.2749@ep14`；
-  ep12–15（n=4）mean `45.2251 / median 45.1399`。ep16 standalone 值若用于论文，只能
-  标注为“ep16 checkpoint 固定复评”，不能把 ep12–16 称为完整训练窗口。
+- **训练曲线口径（2026-12-01 用户指令修订）**：ep16 standalone 值 `45.4651` **计入 dkp 曲线**
+  （§249.2 三值已更新为 Peak-3 `45.8511（ep14/15/16）`、Best `46.2749@ep14`、窗口 ep12–16
+  n=5 mean/median `45.2731/45.4651`）。原"不入曲线"规则对其它 run（hz64 ep4 等）维持不变。
+  论文引用 dkp ep16 时仍标注"ep16 checkpoint 固定复评"来源。
 - 本次只补一个固定 checkpoint 的独立验证点，不改写原始训练日志，不作为新训练臂或
   跨臂因果归因。加载时仅报告一个 unexpected source key `pts_bbox_head.sgcb_refiner._kpt_units`，
   无 missing-key/traceback，完整 val 成功。
