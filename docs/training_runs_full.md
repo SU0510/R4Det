@@ -40922,3 +40922,4 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - **P1-ext**：写头 AUC 在 train 子集候选上加算一份（复用 P3' 的 train 捕获，零额外 GPU），读数 = train/val AUC 泛化差。
 - **P5**：v1 pre-NMS 审计——快照盘现成 `tools/audit_pre_nms_recall.py`（只执行不修改，git 只读铁律不变），对 v1 `epoch_18.pth` 全量 val dump pre-NMS 候选，方法论照 §259/§259.4 BASQ 审计先例；并视资源对对照 ckpt 跑同款审计形成两份 pre-NMS 逐类对比。**判定门**：Ped/Cyc 增益落在 pre-NMS recall 通道 → "写入让状态保留将被需要的对象"成立（论文 Analysis 核心证据）；落在排序/校准通道 → 机制归因改写。GPU5 队列，排在 P1-P4 后。
 - 执行卡仍为 GPU5 优先（v1 同卡）；v2 设计冻结不变，全部读数仅作证据。
+- **P3' ckpt 集修正（2026-12-02 深夜，子代理取证）**：v1 interval=2 只存偶数 epoch、对照盘中间 ckpt 已被历史清理轮删除（仅剩 ep12/18）——原预登记"ep4/9/15 三点"不存在，改为 **{ep12, ep18} 两点配对** + v1 单臂偶数全序列趋势点（ep2-16，可选增强）。判定门"剂量随 epoch 上升"以两点+趋势点共同支撑，偏差已要求在 evidence summary 显著标注。
