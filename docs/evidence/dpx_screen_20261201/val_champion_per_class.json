@@ -1,0 +1,60 @@
+{
+ "actual": {
+  "Pedestrian": {
+   "strict": 0.1607,
+   "loose": 31.102
+  },
+  "Cyclist": {
+   "strict": 26.364,
+   "loose": 54.4017
+  },
+  "Car": {
+   "strict": 55.2804,
+   "loose": 76.8647
+  },
+  "Truck": {
+   "strict": 34.3423,
+   "loose": 50.606
+  }
+ },
+ "dpx": {
+  "Pedestrian": {
+   "strict": 0.1972,
+   "loose": 30.7368
+  },
+  "Cyclist": {
+   "strict": 27.7602,
+   "loose": 53.2994
+  },
+  "Car": {
+   "strict": 56.6795,
+   "loose": 76.4453
+  },
+  "Truck": {
+   "strict": 34.0715,
+   "loose": 50.566
+  }
+ },
+ "delta": {
+  "Pedestrian": {
+   "strict": 0.0365,
+   "loose": -0.3652
+  },
+  "Cyclist": {
+   "strict": 1.3962,
+   "loose": -1.1023
+  },
+  "Car": {
+   "strict": 1.3991,
+   "loose": -0.4194
+  },
+  "Truck": {
+   "strict": -0.2708,
+   "loose": -0.04
+  }
+ },
+ "overall": {
+  "actual": 43.7816,
+  "dpx": 43.6968
+ }
+}

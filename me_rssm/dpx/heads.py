@@ -12,7 +12,8 @@ near-constant p95=0.016, no information) — enforced structurally by
 import torch
 from torch import nn
 
-MAX_HIDDEN = 128   # prereg: hidden <= 128
+MAX_HIDDEN = 256   # exploration_matrix allows hidden in {64, 128, 256};
+                    # design_locked frozen config stays at 128
 MAX_HEAD_HIDDEN = 128
 
 
@@ -22,7 +23,7 @@ class HeadQ(nn.Module):
     def __init__(self, in_dim, hidden=64):
         super().__init__()
         if not 0 < hidden <= MAX_HEAD_HIDDEN:
-            raise ValueError('HeadQ hidden must be in (0, %d]' % MAX_HIDDEN)
+            raise ValueError('HeadQ hidden must be in (0, %d]' % MAX_HEAD_HIDDEN)
         self.fc = nn.Linear(in_dim, hidden)
         self.act = nn.ReLU(inplace=True)
         self.out = nn.Linear(hidden, 1)
@@ -49,7 +50,7 @@ class HeadG(nn.Module):
     def __init__(self, in_dim, hidden=64):
         super().__init__()
         if not 0 < hidden <= MAX_HEAD_HIDDEN:
-            raise ValueError('HeadG hidden must be in (0, %d]' % MAX_HIDDEN)
+            raise ValueError('HeadG hidden must be in (0, %d]' % MAX_HEAD_HIDDEN)
         self.fc = nn.Linear(in_dim, hidden)
         self.act = nn.ReLU(inplace=True)
         self.out = nn.Linear(hidden, self.NUM_OUT)

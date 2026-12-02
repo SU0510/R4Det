@@ -40664,3 +40664,152 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - **曲线形态**：ep7 早尖峰 45.2016 + ep8-10 回落带 42.8-43.0 + 后半程 44-45.3 上行——波动带宽（42.8-45.3），窗口 mean 44.10 与 Peak-3 分叉 1.09，归因于 ep7 尖峰与 ep13 低谷，属预登记机制重写分数场的已知震荡模式。
 - **机制归因状态（未闭）**：预登记假设（收益来自 pre-NMS 构成/NMS 排序改善）已被 ep2 审计否决（§259，3/3 机制门 FAIL）；AP 大幅为正 + 机制假设不成立并存，**收益来源待 ep12 审计定位**（§259 预留），论文写法前必须补这块。
 - **结论**：BASQ v1 = **同卡同协议大幅正收益的机制臂（Peak-3 +4.25）**，超过 gpu6base_det（45.9064，跨卡参照）与 fwv1 当前 Peak-3；GPU7 线历史最高。下一步：① ep12 收益来源审计（定位机制门 FAIL 但 AP 正的成因）；② 视审计结果决定 v2 方向（§248.2 决策规则已冻结）。
+
+## 260. BASQ v1 终值结算：Peak-3 45.1836（ep18/7/15），Best 45.3101@ep18，SGCB-Q 门 +4.25 通过；GPU7 释放转入 DPx screen 线（2026-12-01，18/18 完成，unit success）
+
+完整逐 epoch（Overall_3D_moderate）：23.6420/29.7024/38.2987/35.3864/40.2099/41.7452/
+45.2016/42.9092/42.8384/42.8526/43.6618/44.1442/43.5937/44.3530/45.0392/44.3521/
+44.0427/45.3101。
+
+- **Peak-3 Mean = 45.1836（ep18/7/15）**；Best Val = 45.3101@ep18；ep12-16 窗口
+  mean/median = 44.2964/44.1442（n=5 完整）。
+- 主门（≥ SGCB-Q 同卡终值 +1.0）：**+4.25 通过**（40.9359）。
+- 家族排名（GPU7 同卡）：SGCB-Q 40.9359 < BASQ 45.1836 < DKP 45.5182（截断 ep16 下界，
+  Best 46.2749@ep14）——**DKP resume ep17-18 成为排名决胜手**（BASQ ep18 45.31 的末段
+  上翘后差距缩至 0.33）。
+- ep18 逐类（3D_moderate_loose）：Ped 26.52 / Cyc 55.60 / Car 74.78 / Truck 51.62，
+  对 SGCB-Q ep12 全 +2.1~+10.8，保护门（Ped/Cyc 降幅≤0.5）无虞。
+- 机制归因结论不变（§259.5-259.8）：排序/几何 headroom 在 DPx，Q 加性路线判死。
+- 后续：GPU7 释放 → DPx screen 线（预登记 r1_dpx_prereg_20261201.json）；DKP resume
+  ep17-18 排 GPU 队列；无-Q 臂去留等 screen 结果 + 用户论文叙事决定。
+
+### 260.1 DKP resume 执行盘中途代码同步（规则 11 流程，2026-12-02 01:5x UTC+8）
+
+- 背景：DPx 缓存 dump 在 train 帧 4900 触发 `test_mixins.py simple_test_mask` 的
+  `roi_layer/roi_layers` typo（快照代码空 2D 分支笔误，commit `fd30f4e` 修复）；
+  DKP 执行盘 `r4det_laca_sgcb_20261105` 含同款 typo（280-281 行核实）。
+- 风险评估：typo 仅在 test 分支触发；DKP 训练循环不经过；val 2040 帧已实证无触发帧
+  （DPx dump 的 val 全套前向零 crash）——ep17/18 预计安全；同步为零成本保险。
+- 动作：主仓 commit `fd30f4e` 的修复文件同步至执行盘
+  `mmdet3d/models/roi_heads/test_mixins.py`（md5 与 sgcbq_dpx 快照修复版一致）；
+  运行中进程（PID 887039，已 import 旧模块）不受影响；若意外重启则自愈加载修复版。
+- DKP resume 发射验收（watcher 自动链 + 主线程复核）：train 重跑存活 3240s 正常退出、
+  GPU7 清空确认、unit active/running、MainPID 887039、cgroup
+  `user@1001.service/app.slice/dkp-resume-gpu7.service` ✓、非 det 协议（原协议保全）。
+- DPx train 缓存现状：4902/5706（86%，两次 crash 断点各一，均修复 commit 在主仓）；
+  剩余 804 帧待 GPU 窗口全量重跑补齐（~64min，与现存缓存逐位无缝）；screen 探索按
+  86% 缓存起步，正式数字待全量缓存复核。
+
+### 260.2 train 缓存作废：增广坐标系污染（规则 13① 的数据管线变体，2026-12-02 凌晨）
+
+- 发现：探索代理跑矩阵前的健康复核证实 train 缓存监督目标无效——dump 用
+  `--split train` 构建了 cfg.data.train 的增广 pipeline（ImageAug3D2 is_train=True +
+  GlobalRotScaleTransFlipAll），test_mode=True 在该 mmdet3d 线不切换 pipeline；
+  post-NMS 框落在增广坐标系、GT 在原始系 ⇒ 缓存自算 iou_s 逐帧 max 中位数 0.011
+  （val 同口径 0.7779），仅 14% 帧有正目标。`train_split_partial_4080` 同样坏。
+- 处置：按预登记纪律停在漏斗入口，矩阵/holdout AP/val eval 全部未跑（避免在坏目标上
+  产出"AUC≈0.5 → 误判 DPx 冗余"的假阴性）。CPU 侧修复尝试（RNG 重放/刚体恢复/帧错位/
+  流变体）全部失败，留档。
+- 解锁：修复版 dump `tools/dump_dpx_features_trainfix_20261201.py`（train 分裂改用
+  test pipeline，首帧 iou_s<0.1 熔断）待 GPU 窗口 ~65min；其后矩阵(~1h CPU)→holdout
+  AP→冠军 val 双臂 eval 命令现成（探索代理 tools/train_dpx_screen_20261201.py、
+  eval_dpx_offline_20261201.py、21 配置清单、4412/490 fit/holdout 旧切分作废需重切）。
+- 教训归档：规则 13① 的又一变体——"部署忠实复现"不仅适用于算子/设备，也适用于
+  **数据管线**（train split 的增广 pipeline ≠ 部署 test pipeline；复现部署必须显式走
+  test pipeline 并加 iou_s 熔断自检）。
+
+## 261. DKP resume 终值：Peak-3 45.9318（ep14/15/18），Best 46.2749@ep14，家族最优确认（2026-12-02，GPU7，18/18 完成 unit success）
+
+- ep17/18（本次 resume）：45.4622 / 45.7072；结合 §249.2 修订版 ep12-16
+  （42.7601/44.4665/44.3459/46.2749/45.8133）与全部早期 epoch，
+  **Peak-3 = 45.9318（ep14/15/18）**，Best = 46.2749@ep14（完整）。
+- 家族最终排名（GPU7 同卡）：SGCB-Q 40.9359（truncated）< BASQ 45.1836 < **DKP 45.9318**。
+  producer 选型 C1（DKP ep16）验证正确。
+- 协议备注：resume 保持原非确定协议（unit 内联命令去掉 run_arm_systemd.sh 的
+  `--deterministic`），理由 = det 会令 ep17/18 被 kernel 口径系统性压低 ~2 分
+  （BASQ ep16 实测 42.55 vs 44.83），破坏 Peak-3 内部可比性；规则 7 字面偏离已记录。
+- 执行链：watcher 自动链（train 重跑正常退出 3240s + GPU7 清空双条件）发射，验收
+  MainPID/cgroup/非 det 全 ✓；ep18 val 00:57 UTC+8 出数后 unit success 干净退出。
+- DPx train 缓存收尾：trainfix dump（缩进修复 commit `ceabc5f` + CPU dry-run 实测）
+  已于 GPU7 空出后发射（PID 1135132，1.4 帧/s），ETA ~65min；完成后探索代理接手
+  （全量 5706 重切 fit/holdout → 矩阵 → 漏斗 AP → 冠军 val 双臂 eval）。
+
+## 262. DPx screen 判定：FAIL（主门 −0.085 vs +1.0），模块未被证伪；缓存修复→21 配置矩阵→漏斗全流程完成（2026-12-01/02，全 CPU，探索代理执行）
+
+- **缓存修复**：trainfix dump（test pipeline + iou_s 首帧熔断，commit `ceabc5f`）
+  5706/5706 帧健康复核通过：逐帧 max-iou mean 0.8812 / median 0.9005，98%+ 帧
+  有正目标（对照旧缓存 median 0.011，§260.2 失效结论坐实为数据管线根因）。
+- **探索矩阵**（21 配置 × 10 epoch，holdout=571 帧重切，seed 0）：
+  逐类 ranking AUC 全部 >0.94；B1 分箱一致优于 B2 连续（+0.010 AUC）；
+  冠军 `lr0.001_h256_B1`（holdout AUC 0.9632）；split_trunk / unmatched_weak /
+  posdef_strict 均未超过核心配置（≤+0.005）；饱和率 ≤0.0013。
+- **漏斗判定**：top-5 配置 holdout AP **全部负增益**（−0.45 ~ −1.02）；
+  冠军 val 单次 eval（2040 帧配对双臂）：actual 43.7816 → dpx 43.6968，
+  **Δ = −0.085，主门 ≥+1.0 FAIL**。逐类 strict：Cyc +1.40 / Car +1.40 /
+  Ped +0.04 / Truck −0.27（保护子门过，主门不过）。
+- **基线对尺**：anatomy probe 的 ep16 原始预测过同 eval 管线精确复现 42.5520
+  （引擎无偏）；DPx val dump 的 actual 臂读 43.78（+1.23），说明 dump 预测集
+  与 anatomy capture **不同源（dump lineage 待查）**。+1.0 门按同管线配对判，
+  不跨管线读数。
+- **三个判死门全部未触发**：① 逐输入 shuffle：logvar −0.0094 / h −0.0551 /
+  z −0.0551 AUC（独家输入有信号，模块不死）；**radar_occ 零贡献**
+  （ΔAUC 0.0000，建议后续剔除）；② 最差类 AUC 0.955 > 0.5；③ unmatched
+  残差良性（mean|res| 0.0166 < matched 0.0240），identity 消融在噪声内。
+- **机制归因**：AUC 0.96 的排序信号真实存在，但被部署变换吃掉——
+  sqrt(s·q) 重打分重排 PR 积分净效应 ≈0（Cyc/Car +1.4 被 Truck/Ped 抵消）；
+  Head-G 的 0.15m RMS 修正在 holdout（候选 IoU 0.9+，记忆效应）把高 IoU
+  案例拉离 GT（AP −0.45），在 val（IoU 0.77）收益损耗相抵。**被证伪的是
+  当前部署融合形态的 +1.0 达标能力，不是 DPx 的输入信号。**
+- **oracle 吃下比例**：排序 +8.93 → ≈0%；几何 +6.11 → 未转化；协同 +28.20 → 未触及。
+- **建议后续（未执行，待用户裁决）**：(1) Head-Q 单臂（只重打分不 refine）与
+  Head-G 单臂（只 refine 不改分）分离配对消融——缓存已就绪，纯 CPU 可跑；
+  (2) 查 dump lineage 差异（43.78 vs 42.55 同 checkpoint 不同源）；(3) 后续臂
+  Head-Q 输入剔除 radar_occ。
+- 证据：`docs/evidence/dpx_screen_20261201/`（REPORT.md、
+  exploration_matrix_results.json、val_champion_per_class.json、
+  shuffle_gate_lr0.001_h256_B1.json、baseline_parity_check.json、
+  cache_health_audit.json、unmatched_residual_probe.json）。
+- 教训延伸：规则 13① 再加一变体已记录于 §260.2——复现部署除算子/设备外，
+  **数据管线必须显式走 test pipeline** 并加自检熔断。
+
+## 263. DPx 单臂分离配对消融：收益归 Head-G（val +0.31 可迁移），损耗归 Head-Q 的 sqrt(s·q)（val −0.43）；v2 预登记草稿就绪待冻结（2026-12-02，全 CPU，冠军 lr0.001_h256_B1）
+
+- **配对数字**（Overall_3D_moderate，参考 = 同管线 actual 臂；holdout 571 帧 / val 2040 帧）：
+  - Head-Q 单臂（只 sqrt(s·q) 重打分）：holdout **−0.877**，val **−0.426**——两分布一致为负；
+  - Head-G 单臂（只 refine）：holdout **+0.321**，val **+0.312**——两分布方向一致、可迁移；
+  - （screen 完整双头参照：holdout −0.455 / val −0.085）。
+- **归因结论**：
+  - **收益来自 Head-G**：val +0.31 集中 Car +1.21 / Cyc +0.86，Ped/Truck 中性；但只吃下几何 oracle +6.11 的 ≈5%（残差修正幅度受"候选已较准"限制，且训练分布 0.90 vs 部署 0.78 的错位仍在压迁移率）。
+  - **损耗来自 Head-Q 的 sqrt(s·q) 重打分**：s 在候选集上已良序时，逐框乘 sqrt(q) 只注入训练分布方差；screen 里 Car/Cyc +1.4 主要是两臂正向交互（refine 改善了 q 的几何输入），不是重打分本身。
+  - **指向**：Head-G 是当前可部署的最小正组件；Head-Q 在现目标+融合形式下无净价值，v2 需换目标（帧内 pairwise）+ 换融合（类门控/q-reNMS）+ 分布对齐（候选抖动）后重评。
+- **v2 预登记草稿**：`docs/evidence/r2_dpx_v2_prereg_20261202.json`（status=DRAFT_awaiting_main_thread_freeze，JSON 校验通过）。三断点方案：抖动增强（σ 网格 + W1 对 val iou_s 分布定标，fallback=producer 重 dump）；B1 分箱 + 帧内 pairwise ranking 共存（top-K=32、margin 0.05、帧内 ≤64 对、|Δiou| 加权；纯 pairwise / B1-only 各留消融臂）；融合两臂（类门控 sqrt——类集合只能由 holdout ΔAP>0 选出；q-reNMS——显式解锁 r1 的"无二次 NMS"锁定）；radar_occ 剔除。主门仍为同管线配对 val ≥ +1.0。探索矩阵 11 臂含 screen 冠军锚臂。
+- **待裁决**（草稿 open_points）：① 抖动定标用 val 只读分布统计的 leak 范围声明；② q-reNMS 解锁"无二次 NMS"；③ fallback producer 重 dump 批准条件；④ 融合臂先验（本节单臂数据已支持：Head-G 先验正、sqrt 重打分先验负）。
+- 执行纪律：脚本改动 `tools/eval_dpx_offline_20261201.py` 增 `--arm-mode {dpx,qonly,gonly}`，8 帧 smoke（含 gonly 框机械验证）后全量；全程 CPU 不碰 GPU；OMP 限额合规。
+- 证据：`docs/evidence/dpx_screen_20261201/single_arm/`（REPORT.md、single_arm_results.json、四份 eval summary）。
+
+## 264. DPx v2 screen 判定:FAIL(配对 val −1.25 vs 门 +1.0,劣于 v1 的 −0.09);"q 逐框重打分作为部署融合"形态两轮预登记后被证伪;可部署正组件仅剩 Head-G refine(+0.31)(2026-12-02,全 CPU,13 臂)
+
+- **执行面**:抖动 superset dump(GPU7 systemd unit,5706/5706,L1-L4 各 3.4G,
+  max-iou median 0.8572→0.7926→0.6954→0.5948 严格单调降,健康门全过);
+  W1 定标 σ*=L2(ratio 0.407);13 臂(11 矩阵 + 2 σ0 补臂)holdout **全负**;
+  锚臂 actual 精确复现 73.2901(管线连续);rule-8 smoke 15/15;val 全程仅冠军单次接触。
+- **冠军** v2_L2_pair(σ*=L2 + 纯 pairwise + sqrt,K=32,drop_occ):
+  val 2040 帧配对 actual 43.7816 → dpx 42.5303,**Δ = −1.2513,主门 FAIL**;
+  逐类:Ped +0.10 / Cyc +1.20 / Car −1.84 / Truck −2.90(子门同不过)。
+- **消融归因**:① 抖动是主导修法但有强目标依赖——σ0→σ* 使 pair 的部署代理
+  +1.65→+6.24,B1+pair +1.95→+5.95;pairwise 无抖动时 ≈0;
+  ② **代理 +6.24 未迁移到真实 val**:抖动候选(原框分数语义)≠真实低 IoU 候选,
+  sqrt(s·q) 在真实候选分数结构上仍系统性损耗 Car/Truck(r1 qonly −0.43 → v2 −1.25
+  同向且更差);③ **q-reNMS 死刑**(holdout −6.11);④ 类门控四类全负→空选退化恒等
+  (纪律正确否决)。**被证伪的是"q 逐框重打分作为部署融合"这一形态本身**;
+  可部署正组件仍只有 Head-G refine(§263:val +0.31,≈几何 oracle 的 5%)。
+- **排障记录**:eval 预存 renms NameError(smoke 抓到已修+补 drop_occ);
+  eval driver 相对路径 bug 致 3 次空跑(无产物污染)改绝对路径+pipefail;
+  定标脚本两处口径 bug 自查自修;全 CPU 不碰 GPU,omp≤8。
+- **DPx 线处置(待用户最终裁决)**:q 重打分线按 §199 惯例冻结判负(两轮预登记
+  同形态判负,证据链完整,转论文机制章素材:BASQ 解剖 + 三路误差预算 + 两轮
+  screen 证伪);Head-G refine 是否值得接入整体 18e 训练(val +0.31,离线 dump 口径)
+  由用户裁决。GPU7 已空闲。
+- 证据:`docs/evidence/dpx_v2_screen_20261202/`(REPORT.md、funnel.json、
+  jitter_calibration.json);原始产物 `/data/lurui/work_dirs/dpx_v2_screen_20261202/`;
+  预登记 JSON 含 execution_log 6 条(设计字段未动)。

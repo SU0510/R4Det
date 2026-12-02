@@ -1,0 +1,45 @@
+{
+ "experiment_id": "r1_postnms_rescorer_v1_20261201",
+ "created": "2026-12-01",
+ "status": "drafted_awaiting_user_review",
+ "hypothesis": "在不动 base 分数场的前提下，对 NMS 幸存框（≤300/帧）用 cls 之外的输入（radar_occ、SGCB logvar、RSSM 上下文池化）训练一个 frozen-Q rescorer，输出 q∈[0,1] 并以 sqrt(s*q) 乘性融合重排，可吃下 post-NMS oracle 上界（实测 +8.76~+8.93 Overall_3D_moderate）的显著部分（判定门：≥+1.0），且不损伤任何类别 ≥0.5。",
+ "motivation_chain": [
+  "v1 加性 Δq 判死：0.3% 监督/全场重写失衡（P1）+ 无增量信息（shuffle corr 0.97-0.99）+ 反信息（corr(Δq,IoU) −0.13~−0.33）",
+  "post-NMS 决策点介入 = 文献唯一无捷径路线（3D IoU-Net/PAA；卡 11 §5、卡 97 §2 NMS-score 路径）",
+  "oracle 上界官方口径双 epoch 复现（§259.5），介入面 ≤300 框/帧，监督密度 100%"
+ ],
+ "design": {
+  "intervention_point": "post-NMS（≤300 幸存框），完全不触碰 dense 分数场与 top-1000 构成",
+  "rescorer": "轻量 MLP：候选级池化特征（radar_occ、SGCB logvar、RSSM h/z 池化、box 几何量）→ hidden ≤128 → sigmoid q",
+  "inputs": [
+   "radar_occ（|radar BEV| 均值，标注语义）",
+   "SGCB logvar（逐 anchor，§200 有信号但需阈值可用性验证）",
+   "RSSM h/z 候选级池化",
+   "box 几何量（decode 后）"
+  ],
+  "excluded_inputs": [
+   "gate（四臂实测近常数 p95=0.016，无信息）"
+  ],
+  "fusion": "sqrt(s*q) 借 fuse_iou3d_scores（q∈[0,1] 只降分，伤害有界）；重打分按类门控（Ped 2D loose oracle 为负 −5.1/−4.8，须逐类开关验证）",
+  "training": "frozen-Q：base 全冻结（R4Det.py:910-953 已有机制），只训 rescorer，短 schedule（4-6e）+ --deterministic --seed 0",
+  "supervision": "幸存框真实同类 max-IoU（监督集=决策集，密度 100%）"
+ },
+ "historical_constraints": {
+  "s171": "rescorer 严格部署期融合、冻结训练——Q-on 重排 +0.29~+0.48 为正，训练耦合损伤共享表示 −1.4~−2.6 是死因，绝不重蹈",
+  "s196": "不指望修覆盖——oracle 在现有幸存集上量得，覆盖损失是独立问题（若 R1 残差诊断指向覆盖，另立项）",
+  "s199": "ep2 判死机制前置：shuffle 盲测（rescorer 输入置换后输出不变 ⇒ 冗余判死）+ 排序 AUC + 校准，在 ~2 epoch 即读数，不过关即停，不烧全程",
+  "s200": "RSSM state 有几何信号但阈值可用性未证——rescorer 输入的有效性以偏相关/shuffle 逐输入验证，不假设"
+ },
+ "decision_gates": {
+  "smoke": "单帧 + CPU 侧先验证（规则 8）；OMP_NUM_THREADS≤4（规则 12）",
+  "layer1_screen": "frozen-Q 短训 ~2 epoch：shuffle 判据（逐输入）、post-NMS ranking AUC>0.5 逐类、校准单调",
+  "primary": "Peak-3 口径 Overall_3D_moderate ≥ producer + 1.0 且四类降幅 ≤0.5（同卡同协议对照=producer 原值）",
+  "ceiling_reference": "oracle +8.76~+8.93；报告吃下比例",
+  "kill": "screen 判据任一 FAIL ⇒ 关闭 R1，负结果链 §171/196/199/200/259.5 完整归档"
+ },
+ "gpu_plan": "GPU7 队列（DKP resume → 无-Q 臂 → R1 screen），frozen-Q 短训约数小时/次，不与 65h 臂冲突",
+ "open_questions_for_user": [
+  "producer 用哪个 checkpoint（建议 BASQ ep16 终态或 DKP ep16——若用 DKP 则 rescorer 叠在最优 base 上，若用 BASQ 则延续 Q 叙事）",
+  "R1 screen 排在无-Q 臂之前还是之后（建议之后：无-Q 臂定 Q 分支去留，R1 是独立新路线可并行筹备）"
+ ]
+}

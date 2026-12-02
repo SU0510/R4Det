@@ -11,14 +11,14 @@
 
 ## 当前主线与运行中实验
 
-> 运行快照：2026-11-27 14:15 UTC+8；后续增量以 `docs/training_runs_full.md` §250–§253 为准。
+> 运行快照：2026-12-02 15:57 UTC+8；后续增量以 `docs/training_runs_full.md` §264–§265 为准。
 
 方案：`docs/rssm_paper_research_reset_20261104.md`；本轮审计与完整曲线见训练记录 §201。
 现有 **Peak-3 RSSM−GRU = +0.1795**（三 seed Δ `+2.6444/−0.2854/−1.8204`，sample std `2.2684`），仍 UNRESOLVED；ep12–16 的 `−0.1298` 只作稳定性体检。不要把扩 seed 当新机制实验。
 
-- GPU5：**future_write v1 18e 正式在跑**（2026-11-29 21:18 UTC+8 发射，unit `future-write-v1-18e`，MainPID 2132929，smoke 8/8 + §253.5 协议审计全过后发射；首发射 int64 事故已修见 §253.6）。首迭代 loss=5.0866/gn=24.55 ✓，机制信号上线即激活（首桶 pos=7.82/neg=0.54）。对照 = 同卡 v1-repro Peak-3 **45.7505（ep13/15/9）**，单变量 = future_write 头。**中期追踪（§253.7，11-30 晚）**：ep1–6 = 23.97/28.02/37.70/39.37/42.09/43.56，对 v1-repro ep1–6 累计均值差 +1.66、ep6 领先 +1.84——趋势性读数不判定，待完成后 Peak-3 结算。SCQR-E 已于同日判负停训（§252.6）。
-- GPU6：**official_parity GPU6 base 复用后的 N=3 双边 future-write treatment 18e 正式在跑**（2026-12-01 09:01 UTC+8 clean launch，unit `fw-n3-gpu6base-18e-seed0`，§264）；base = 已完成 `official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`（Peak-3 45.9064）；treatment 仅加 future_write 分支，seq3/BPTT0、bs2×GA6=12、2e-4、18e。当前 ep1[1700/5706]、无重启；此前 86 restart crash-loop 与 plotting-only 修复见 §264.3。旧 hz64 条目已过时：hz64 已从 `epoch_4.pth` 续训至 ep7；训练 val 为 ep1/2/3/5/6，当前训练 Peak-3 **40.1039（ep6/5/3）**、Best **41.2086@ep6**。ep4 在 GPU0–3 的单独复评 **35.1486** 不插入训练 Peak-3/窗口（§250.5/§250.7）。
-- GPU7：SGCB-Q 已从 `epoch_2.pth` 续训，当前 ep5；ep1–4 val 为 `18.1588 / 30.1491 / 34.9952 / 29.4905`，当前训练 Peak-3 **31.5449（ep3/2/4）**、Best **34.9952@ep3**（§248.5–§248.7/§250.4）。
+- GPU5：**future_write v1 18e 后程（ep16/18 在跑）**（快照 2026-12-02 15:57 UTC+8）：曲线已出 ep1-15，**Peak-3 = 46.5310（ep15/14/9）、Best = 46.9088@ep15**，对同卡对照 v1-repro（45.7505）**+0.78 翻正**，ep14/15 二连刷新 Best；下一个 val ep16 ≈ 16:55 UTC+8；完成 ETA 12-02 ~24:00 UTC+8，完成后按三口径冻结终态。
+- GPU6：**fw-n3 writeback 树重发版 18e 在跑（ep8）**（§264.7，unit `fw-n3-wbtree-gpu6`，port tag `fw-n3-port-20261201`；2026-12-01 09:29 UTC+8 发射，旧 workspace 版已弃用）；实测 1.9-2.1 s/iter；曲线 ep1-7：`22.83 / 33.07 / 34.05 / 35.45 / 38.83 / 39.27 / 39.62`，爬坡正常但斜率平缓；对照 = 同树同卡 gpu6base_det（Peak-3 45.9064，§257.1b）。下一个 val ep8 ≈ 16:20 UTC+8；完成 ETA 12-03 晚。
+- GPU7：**dkpdet 18e 在跑（并行会话 2026-12-02 14:11 UTC+8 发射，unit `dkpdet-gpu7.service`）**：config = official_parity_N3 + laca_sgcb + **decodedkp**，seed 0/deterministic，laca 树执行，保护性启动验收合规；ep1[3250/5706]，ETA 约 12-04 下午；对照对象由发射会话定义（dkp 系：同卡 v1-repro 45.7505 / dkp 训练口径 45.5182）。BASQ v1 已完成冻结终态（§265：Peak-3 45.1836，+4.25）。
 - GPU4：空闲；repro2 挂起，GPU4 仍失联待修。
 - [x] **N=3 双边 recency future-write：监督与 smoke 已验证；matched base 试验停止，treatment 改接已完成 official_parity GPU6 base（§263→§264）**：旧 persistence 标签 96.2% 正例 → 改为「减 per-sample 中位流 + batch 中位切分」相对运动标签；GPU6 UUID smoke **nonzero 7/8、both-edges 7/8、grad_finite=True**。原误发射的 24e base 已在 12 分钟后停止（无 val/AP）；§263 matched base 在 ep1[1550/5706] 停止（无 val/AP）。最终 treatment 直接接已完成 `official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128`（Peak-3 45.9064），GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`、seed0/deterministic；首次发射的 86 restart crash-loop 与修复见 §264.3。
 - [ ] **N=3 双边 future-write writeback 树重发（GPU6 在跑，§264.7）**：已移植到 `r4det_e271dbe_writeback_20261113`（tag `fw-n3-port-20261201`，S1 基线 `6c96bb4` → port `e14dad7`），400iter/7200key bit-equality smoke 逐位相等 PASS 后经持久化 unit `fw-n3-wbtree-gpu6` 于 2026-12-01 12:29 UTC+8 发射，work_dir `future_write_n3_gpu6base_18e_seed0_20261201_wbtree`；对照 = 同树同卡 gpu6base_det（Peak-3 45.9064），§264.6 跨树注记消除；workspace 旧 fw 副本废弃不改。当前 AP 未知，不进入排名。
@@ -2358,3 +2358,23 @@
   关闭两条悬案；DVC 若 0~+0.30 议 ep16-18 resume 补完。
 - [ ] （移交）EID/G0 线另一会话；SCQR-E（GPU5）/SGCB-Q（GPU7）在跑；GPU4 空闲
   可选发 EID 的同款 det=True 对照臂（未与用户确认，不自动发射）。
+
+### DPx post-NMS 决策点头训练线（2026-12-01/02，§262）
+
+- [x] 缓存修复：trainfix dump 5706 帧 test-pipeline 重 dump，健康复核通过（max-iou median 0.9005）。
+- [x] 探索矩阵 21 配置 + 漏斗 + 冠军 val 双臂 eval：**screen FAIL**（配对 Δ −0.085 vs 主门 +1.0）；
+  三判死门均未触发（模块未证伪，被证伪的是 sqrt(s·q) 部署融合形态）；radar_occ 零贡献。
+- [ ] 待用户裁决：Head-Q 单臂 / Head-G 单臂分离配对消融（缓存就绪，纯 CPU）；
+  dump lineage 差异调查（dump actual 43.78 vs anatomy 42.55 同 checkpoint 不同源）。
+- [x] DKP resume 终值 §261：Peak-3 45.9318（ep14/15/18），家族最优（SGCB-Q 40.94 < BASQ 45.18 < DKP 45.93）。
+- [x] 单臂分离配对消融完成（§263）：Head-G 单臂 val +0.31（Car +1.21/Cyc +0.86，可迁移）；Head-Q sqrt(s·q) 单臂 val −0.43（损耗源）；screen 的 +1.4 为两臂正向交互。
+- [x] DPx v2 预登记草稿：`docs/evidence/r2_dpx_v2_prereg_20261202.json`（DRAFT，待冻结）。
+- [ ] 待用户裁决：v2 四个 open points（抖动 leak 范围 / q-reNMS 解锁 / fallback producer dump 条件 / 融合臂先验确认）；抖动网格 superset dump 上 GPU7（磁盘已核：/data 余 54G，可先清 5.5G 无效旧缓存）。
+- [x] 抖动 superset dump 完成(5706/5706,四档单调降,unit 干净退出)。
+- [x] v2 screen 完成(§264):13 臂全负,冠军 val 配对 −1.25 FAIL;q-reNMS 死刑、类门控空选;
+  代理 +6.24 未迁移。**"q 逐框重打分作为部署融合"形态两轮证伪,冻结**。
+- [ ] 待用户裁决:① Head-G refine(+0.31)是否值得接入整体 18e 训练;② DPx Q 线冻结转机制章确认;
+  ③ fallback producer 重 dump 不再启用(预登记条款)。
+- [x] DKP-det 干净对照发射(GPU7,§265):唯一变量 --deterministic,config sha 逐字一致,验收全 PASS,ETA ~3.5 天。
+- [x] 发现原始 DKP 协议混合(ep7-15 det 进程),§261 表述勘误已记 §265;Peak-3 曲线 kernel 口径不一致。
+- [ ] DKP-det 完成后按 §265 判读预记结算;Head-G 集成 / SGCB 摘除臂(A−B 裁决)预登记待用户裁决。

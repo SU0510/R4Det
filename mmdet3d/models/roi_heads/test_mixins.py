@@ -275,11 +275,33 @@ class MaskTestMixin:
             # 如果所有图像都没有检测框
             # <<< 新增: 构造空的中间结果字典 >>>
             empty_device = x[0].device
+            # 2026-12-01 修复：SingleRoIExtractor 的属性是 roi_layers（复数
+            # ModuleList，mmdet single_level_roi_extractor.py:60 同款用法），
+            # 原 roi_layer 单数在"全帧 2D 零检测"分支必然 AttributeError
+            # （DPx train dump 第 4900 帧首次触发；val 无空检测帧故从未暴
+            # 露）。RoIAlign.output_size 是 int（非下标可索引），按 (s, s)
+            # 展开与非空分支 mask_feats 的 (N, C, 14, 14) 形状一致。
+            _mask_roi_out = getattr(self.mask_roi_extractor, 'roi_layers',
+                                    [None])[0] if hasattr(
+                                        self, 'mask_roi_extractor') else None
+            _mask_roi_spatial = None
+            if _mask_roi_out is not None:
+                _mask_roi_out_size = getattr(_mask_roi_out, 'output_size',
+                                             None)
+                if _mask_roi_out_size is not None:
+                    _mask_roi_spatial = (_mask_roi_out_size
+                                         if isinstance(_mask_roi_out_size,
+                                                       (tuple, list)) else
+                                         (_mask_roi_out_size,
+                                          _mask_roi_out_size))
+            if _mask_roi_spatial is not None:
+                _empty_instance_feats = torch.empty(
+                    (0, self.mask_roi_extractor.out_channels,
+                     *_mask_roi_spatial), device=empty_device)
+            else:
+                _empty_instance_feats = None
             empty_intermediate_results_dict = {
-                'instance_features': torch.empty(
-                    (0, self.mask_roi_extractor.out_channels, self.mask_roi_extractor.roi_layer.output_size[0],
-                     self.mask_roi_extractor.roi_layer.output_size[1]), device=empty_device) if hasattr(self,
-                                                                                                        'mask_roi_extractor') else None,
+                'instance_features': _empty_instance_feats,
                 'pred_masks_logits': torch.empty(
                     (0, self.mask_head.num_classes, self.mask_head.mask_size[0], self.mask_head.mask_size[1]),
                     device=empty_device) if hasattr(self, 'mask_head') else None,

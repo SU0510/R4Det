@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """DPx frozen-base feature cache dump (prereg r1_dpx_prereg_20261201.json).
 
-One full forward per val frame (base fully frozen, no_grad): capture the
+One full forward per frame (base fully frozen, no_grad): capture the
 post-NMS survivors (<= 300), pool the DPx-exclusive inputs at the surviving
 box positions (radar_occ, SGCB per-anchor logvar via the candidate mapping,
 RSSM h/z), compute per-box same-class GT max-IoU, and store one .npz per
 frame plus a manifest. Head training then runs on this cache with NO base
 forward (prereg ``training_protocol``: cache once (~4h GPU), heads iterate
-for free).
+for free). Split: --split train (head supervision, RepeatDataset unwrapped)
+and --split val (offline eval cache).
 
 Array contract per frame (keys of the per-frame .npz, all float32/float64
 numpy, no pickle):
@@ -23,7 +24,7 @@ numpy, no pickle):
     feat_z     [N, C_z] RSSM z pooled at box position
     sample_idx str      frame id (npz allows one str array)
 
-Usage (real GPU run, launched by the main thread in the GPU7 window):
+Usage (real GPU run, one process per physical GPU shard):
     OMP_NUM_THREADS=8 CUDA_VISIBLE_DEVICES=<one physical GPU UUID> \
         python tools/dump_dpx_features_20261201.py \
         --config <cfg> --checkpoint <ckpt> --out-dir <dir> \
@@ -53,6 +54,7 @@ ALLOWED_GPUS = frozenset({
     'GPU-cd0d2e3f-8511-a2a2-371d-035368a6c4cb',   # physical GPU2
     'GPU-c2e369ef-161e-9a60-9bda-eca345b2726e',   # physical GPU3
     'GPU-a29849fe-add2-351c-878e-b6b103bb091e',   # physical GPU7 (DPx window)
+    'GPU-32761a59-dbcc-57cf-84ec-491732474163',   # physical GPU4 (idle 2026-12-01, user-approved dump slot)
 })
 FLOAT_KEYS = ('box', 'score', 'label', 'iou_s', 'gt_box', 'gt_label',
               'feat_occ', 'feat_logvar', 'feat_h', 'feat_z')
@@ -94,9 +96,15 @@ def pool_box_center(bev_map, box_xy, map_range, layout_is_yx):
     x_min, y_min, x_max, y_max = map_range
     nx = (box_xy[:, 0] - x_min) / (x_max - x_min) * 2.0 - 1.0
     ny = (box_xy[:, 1] - y_min) / (y_max - y_min) * 2.0 - 1.0
+    # grid_sample's grid[..., 0] always indexes the LAST spatial dim.
+    # [y, x] map (level_feat, radar_occ): last dim = x -> grid (x, y).
+    # [x, y] map (published h/z / canvas_ctx): last dim = y -> flip to
+    # (y, x). Verified against sgcb_head._anchor_sample_chunk
+    # (gy = (2u-1, 2v-1) for [y,x] maps, gxy = gy.flip(-1) for [x,y] maps)
+    # and against a numeric grid_sample probe (2026-12-01).
     grid = torch.stack([nx, ny], dim=-1)          # [N, 2] as (x, y)
-    if layout_is_yx:
-        grid = grid[:, [1, 0]]                    # [y, x] map needs (y, x)
+    if not layout_is_yx:
+        grid = grid[:, [1, 0]]                    # [x, y] map needs (y, x)
     c = bev_map.size(0)
     sampled = torch.nn.functional.grid_sample(
         bev_map[None].float(),
@@ -241,8 +249,17 @@ def run_real_dump(args):
     setup_multi_processes(cfg)
     cfg.model.pretrained = None
     cfg.model.train_cfg = None
-    cfg.data.val.test_mode = True
-    dataset = build_dataset(cfg.data.val)
+    if args.split == 'val':
+        ds_cfg = cfg.data.val
+    else:
+        # Train split for head-training supervision (prereg: cache once,
+        # heads iterate on cache). Unwrap RepeatDataset: dump the UNIQUE
+        # frames once, in file order (temporal continuity preserved).
+        ds_cfg = cfg.data.train
+        if ds_cfg.get('type') == 'RepeatDataset':
+            ds_cfg = ds_cfg.dataset
+    ds_cfg.test_mode = True
+    dataset = build_dataset(ds_cfg)
     if tuple(dataset.CLASSES) != CLASS_NAMES:
         raise AssertionError('class order changed')
     indices = select_indices(len(dataset), args.shard_index, args.num_shards,
@@ -251,16 +268,39 @@ def run_real_dump(args):
         raise ValueError('empty shard')
     model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
     checkpoint = load_checkpoint(model, args.checkpoint, map_location='cpu')
+    state = checkpoint.get('state_dict', checkpoint)
+    if state and all(k.startswith('module.') for k in state):
+        state = {k[7:]: v for k, v in state.items()}
+    actual = model.state_dict()
+    missing = sorted(set(actual) - set(state))
+    unexpected = sorted(set(state) - set(actual))
+    allowed = {'pts_bbox_head.sgcb_refiner._kpt_units'}   # deterministic recompute buffer
+    if missing or set(unexpected) - allowed:
+        raise AssertionError(
+            f'unverified checkpoint mismatch {missing, unexpected}')
+    if any(not torch.equal(actual[k].cpu(), state[k].cpu()) for k in actual):
+        raise AssertionError('loaded model differs from checkpoint state')
     model.CLASSES = dataset.CLASSES
     model = MMDataParallel(model.cuda(args.gpu_id).eval(),
                            device_ids=[args.gpu_id]).eval()
     head = model.module.pts_bbox_head
     num_classes = head.num_classes
     code_size = head.box_code_size
+    test_cfg = cfg.get('test_cfg') or cfg.model.test_cfg
+    nms_pre = int(test_cfg.pts.nms_pre)
+    if head.iou_score_fusion or not head.use_sigmoid_cls:
+        raise ValueError('original sigmoid/non-fused score path required '
+                         '(candidate-id lineage depends on it)')
+
+    # BEV canvas range = anchor range (sgcb_head normalises pos with
+    # anchor_generator.ranges[0], lines "pc = head.anchor_generator.ranges[0]").
+    rng = head.anchor_generator.ranges[0]
+    map_range = (float(rng[0]), float(rng[1]), float(rng[3]), float(rng[4]))
 
     # Capture the deployment NMS result of every frame (same wrap lineage as
-    # tools/probe_basq_q_anatomy_20261201.py gbs_wrap) plus the published
-    # context (h/z/radar_occ) and the per-anchor SGCB logvar.
+    # tools/probe_basq_q_anatomy_20261201.py gbs_wrap) plus the pre-NMS
+    # top-nms_pre candidate list (flat anchor ids + decoded boxes) and the
+    # published context (h/z/radar_occ) via set_sgcb_ctx.
     capture = {}
 
     orig_gbs = head.get_bboxes_single
@@ -269,20 +309,46 @@ def run_real_dump(args):
                  input_meta, cfg_=None, rescale=False, iou_scores=None):
         result = orig_gbs(cls_scores, bbox_preds, dir_cls_preds, mlvl_anchors,
                           input_meta, cfg_, rescale, iou_scores=iou_scores)
-        capture['post'] = tuple(t.detach().float().cpu() for t in result)
+        post = []
+        for t in result[:3]:
+            if hasattr(t, 'tensor'):
+                t = t.tensor
+            post.append(t.detach().float().cpu())
+        capture['post'] = tuple(post)
         capture['sample_idx'] = str(input_meta.get('sample_idx'))
+        # Rebuild the pre-NMS top-nms_pre candidate list with the SAME ops
+        # on the SAME GPU tensors the deployed selection used (bitwise
+        # identical, so topk boundary ties resolve identically; recomputing
+        # sigmoid/topk on CPU diverged by ULP once at frame 4080 and made a
+        # post box unmatched). Decode also on GPU like get_bboxes_single.
+        levels = []
+        for level, (cs, bp, anchors) in enumerate(
+                zip(cls_scores, bbox_preds, mlvl_anchors)):
+            joint = cs.permute(1, 2, 0).reshape(-1, num_classes)
+            scores = joint.sigmoid()
+            boxes = head.bbox_coder.decode(
+                anchors, bp.permute(1, 2, 0).reshape(-1, code_size))
+            k = min(nms_pre, scores.shape[0])
+            ids = scores.max(1).values.topk(k).indices
+            levels.append(dict(
+                ids=ids.cpu(),
+                cand_boxes=boxes[ids].float().cpu(),
+                anchors=anchors.reshape(-1, anchors.shape[-1]).float().cpu(),
+                n_all=int(scores.shape[0])))
+        capture['levels'] = levels
         return result
 
     head.get_bboxes_single = gbs_wrap
-    if hasattr(head, 'set_sgcb_ctx'):
-        orig_set_ctx = head.set_sgcb_ctx
+    if not hasattr(head, 'set_sgcb_ctx'):
+        raise RuntimeError('SGCB head expected (set_sgcb_ctx missing)')
+    orig_set_ctx = head.set_sgcb_ctx
 
-        def ctx_wrap(ctx):
-            capture['ctx'] = {k: (v.detach() if torch.is_tensor(v) else v)
-                              for k, v in ctx.items()}
-            return orig_set_ctx(ctx)
+    def ctx_wrap(ctx):
+        capture['ctx'] = {k: (v.detach() if torch.is_tensor(v) else v)
+                          for k, v in ctx.items()}
+        return orig_set_ctx(ctx)
 
-        head.set_sgcb_ctx = ctx_wrap
+    head.set_sgcb_ctx = ctx_wrap
 
     loader = build_dataloader(torch.utils.data.Subset(dataset, indices),
                               samples_per_gpu=1, workers_per_gpu=args.workers,
@@ -296,54 +362,117 @@ def run_real_dump(args):
                         dtype=np.float64)
         return torch.as_tensor(gt), labels[valid]
 
-    def sgcb_logvar_matrix():
-        """Concatenate per-level per-anchor logvar -> [N_all, 7]."""
-        aux = getattr(head, '_sgcb_aux', None)
-        if not aux:
-            raise RuntimeError('SGCB logvar not published by this checkpoint')
-        return torch.cat([a['logvar'].detach().float().cpu()
-                          for a in aux], dim=0)
-
-    def match_post_to_anchor_index(post_boxes, flat_anchors):
-        """Index of the pre-NMS anchor each post box came from (nearest
-        centre, tolerance 0.05 m; probe ``match_post_to_cand`` lineage)."""
-        cand = flat_anchors[:, :2].cpu()
-        mapping = torch.full((len(post_boxes),), -1, dtype=torch.long)
-        for i, row in enumerate(post_boxes[:, :2].cpu()):
-            d = (cand - row).pow(2).sum(-1).sqrt()
-            j = int(d.argmin())
-            if float(d[j]) < 0.05:
-                mapping[i] = j
+    def match_post_to_cand(post_boxes, cand_boxes, cand_ids):
+        """Index into the flat anchor list of the pre-NMS candidate each
+        post box came from (probe ``match_post_to_cand`` verbatim: exact
+        rounded-box hit first, nearest-centre < 0.05 m fallback)."""
+        cand_boxes = np.asarray(cand_boxes)
+        cand_ids = np.asarray(cand_ids)
+        keys = {}
+        for row, cid in zip(cand_boxes, cand_ids):
+            keys.setdefault(tuple(np.round(row, 3)), []).append(int(cid))
+        mapping = np.full(len(post_boxes), -1, dtype=np.int64)
+        for i, row in enumerate(np.asarray(post_boxes)):
+            hit = keys.get(tuple(np.round(row, 3)))
+            if hit:
+                mapping[i] = hit.pop(0)
         if (mapping < 0).any():
-            raise AssertionError('post-NMS box unmatched to pre-NMS anchor')
+            centers = cand_boxes[:, :2]
+            for i in np.flatnonzero(mapping < 0):
+                d = np.linalg.norm(centers - np.asarray(post_boxes)[i, :2],
+                                   axis=1)
+                j = int(d.argmin())
+                if d[j] < 0.05:
+                    mapping[i] = int(cand_ids[j])
+        if (mapping < 0).any():
+            raise AssertionError('post-NMS box unmatched to pre-NMS candidate')
         return mapping
 
+    started = time.monotonic()
     rows = 0
+    sample_indices = []
     for local_index, data in enumerate(loader):   # noqa: B007 (progress var)
         index = indices[local_index]
         capture.clear()
         with torch.no_grad():
             model(return_loss=False, rescale=True, **data)
+        levels = capture.get('levels') or []
+        if len(levels) != 1:
+            raise AssertionError('single-level head expected')
+        lvl = levels[0]
         post_boxes, post_scores, post_labels = [
             t.double() for t in capture['post'][:3]]
         post_boxes = post_boxes[:, :7]
         ctx = capture.get('ctx') or {}
         for key in ('h', 'z', 'radar_occ'):
-            if key not in ctx:
+            if key not in ctx or not torch.is_tensor(ctx[key]):
                 raise RuntimeError('missing published ctx key %r' % key)
         gt, gt_labels = gt_of(index)
-        logvar_all = sgcb_logvar_matrix()
-        # Remaining wiring for the GPU window (single hook, main thread):
-        # rebuild the flat pre-NMS anchor list for this frame, map each
-        # post-NMS box to its source anchor (match_post_to_anchor_index),
-        # slice logvar_all at the mapping for feat_logvar, pool radar_occ /
-        # h / z at post_boxes[:, :2] with pool_box_center using the head's
-        # BEV canvas range, then frame_arrays + save_frame_npz.
-        raise NotImplementedError(
-            'real dump anchor-grid hook is intentionally left to the GPU '
-            'window launch (main thread); array contract is final and '
-            'verified by --dry-run and tests/test_dpx.py.')
+        aux = getattr(head, '_sgcb_aux', None)
+        if not aux or 0 not in aux or 'logvar' not in aux[0]:
+            raise RuntimeError('SGCB logvar not published by this checkpoint')
+        logvar_all = aux[0]['logvar'].detach().float().cpu()
+        if logvar_all.shape[0] != lvl['n_all']:
+            raise AssertionError(
+                'sgcb aux rows %d != flat anchor count %d'
+                % (logvar_all.shape[0], lvl['n_all']))
+        # feat_logvar: logvar of the pre-NMS candidate anchor each post box
+        # came from (probe match_post_to_cand lineage, exact-then-nearest).
+        mapping = match_post_to_cand(post_boxes.numpy(),
+                                     lvl['cand_boxes'].numpy(),
+                                     lvl['ids'].numpy())
+        feat_logvar = logvar_all[torch.as_tensor(mapping, dtype=torch.long)]
+        # Pool the DPx-exclusive inputs at the surviving box centres with the
+        # sgcb grid conventions (radar_occ [y,x] grid (x,y); h/z [x,y] grid
+        # (y,x); align_corners=False; padding zeros).
+        xy = post_boxes[:, :2].float().to(ctx['h'].device)
+        feat_occ = pool_box_center(
+            ctx['radar_occ'], xy, map_range, layout_is_yx=True)[:, 0]
+        feat_h = pool_box_center(ctx['h'], xy, map_range, layout_is_yx=False)
+        feat_z = pool_box_center(ctx['z'], xy, map_range, layout_is_yx=False)
+        arrays = frame_arrays(post_boxes, post_scores, post_labels, gt,
+                              gt_labels, feat_occ.cpu(), feat_logvar,
+                              feat_h.cpu(), feat_z.cpu())
+        sample_idx = capture['sample_idx']
+        expected_idx = str(dataset.data_infos[index]['image']['image_idx'])
+        if sample_idx != expected_idx:
+            raise AssertionError(
+                f'frame/GT identity mismatch {index}: '
+                f'{sample_idx} != {expected_idx}')
+        save_frame_npz(out / ('frame_%s.npz' % sample_idx), arrays, sample_idx)
+        sample_indices.append(sample_idx)
+        rows += 1
+        if rows == 1 or rows % 20 == 0:
+            progress = dict(status='running', completed=rows,
+                            expected=len(indices),
+                            elapsed_seconds=time.monotonic() - started)
+            (out / 'progress.json').write_text(
+                json.dumps(progress, indent=2, allow_nan=False))
+            print('[dpx-dump]', json.dumps(progress), flush=True)
 
+    summary = dict(
+        status='complete', tag=args.tag,
+        config=str(Path(args.config).resolve()),
+        checkpoint=str(Path(args.checkpoint).resolve()),
+        checkpoint_epoch=checkpoint.get('meta', {}).get('epoch'),
+        classes=list(CLASS_NAMES), split=args.split, n_frames=rows,
+        dataset_size=len(dataset), shard_index=args.shard_index,
+        num_shards=args.num_shards, dataset_indices=indices,
+        sample_indices=sample_indices, nms_pre=nms_pre,
+        map_range=list(map_range), num_classes=num_classes,
+        cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),
+        gpu_id=args.gpu_id,
+        sources={str(Path(p).resolve()): sha256_file(p)
+                 for p in (args.config, args.checkpoint,
+                           os.path.abspath(__file__))},
+        elapsed_seconds=time.monotonic() - started)
+    tmp = out / 'shard_summary.json.tmp'
+    tmp.write_text(json.dumps(summary, indent=2, allow_nan=False))
+    tmp.replace(out / 'shard_summary.json')
+    (out / 'progress.json').write_text(json.dumps(
+        dict(status='complete', completed=rows, expected=len(indices)),
+        indent=2, allow_nan=False))
+    print('[dpx-dump] COMPLETE', str(out / 'shard_summary.json'), flush=True)
     return 0
 
 
@@ -359,14 +488,38 @@ def parse_args():
     parser.add_argument('--workers', type=int, default=2)
     parser.add_argument('--shard-index', type=int, default=0)
     parser.add_argument('--num-shards', type=int, default=1)
+    parser.add_argument('--split', default='val', choices=('val', 'train'),
+                        help='dataset split to dump (train unwraps '
+                        'RepeatDataset; head-training supervision uses '
+                        'train, offline eval uses val)')
     parser.add_argument('--tag', default='')
     args = parser.parse_args()
     if args.dry_run:
         return args
     visible = os.environ.get('CUDA_VISIBLE_DEVICES', '')
     if visible not in ALLOWED_GPUS:
-        parser.error('CUDA_VISIBLE_DEVICES must be one allowed physical GPU '
-                     'UUID (GPU0-3 probe set or the GPU7 DPx window)')
+        # Index-form selection (GPU4 needs the index form: its CUDA driver
+        # rejects UUID-form enumeration, torch.cuda.is_available()=False).
+        # Resolve the index to its physical UUID via nvidia-smi and require
+        # membership — never trust the numeric index alone (GPU4 numbering
+        # anomaly, run-record §229).
+        resolved = ''
+        try:
+            import subprocess
+            proc = subprocess.run(
+                ['nvidia-smi', '-i', visible, '--query-gpu=uuid',
+                 '--format=csv,noheader'], capture_output=True, text=True,
+                timeout=15)
+            resolved = proc.stdout.strip()
+        except Exception:
+            resolved = ''
+        if resolved not in ALLOWED_GPUS:
+            parser.error(
+                'CUDA_VISIBLE_DEVICES=%r is not an allowed physical GPU '
+                '(resolved uuid=%r; allowed: GPU0-3, GPU4, GPU7 by UUID)'
+                % (visible, resolved))
+        print('[dpx-dump] index %r resolved to allowed UUID %s'
+              % (visible, resolved), flush=True)
     if not args.config or not args.checkpoint:
         parser.error('--config and --checkpoint are required without '
                      '--dry-run')

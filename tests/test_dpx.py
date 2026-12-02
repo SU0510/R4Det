@@ -71,16 +71,19 @@ def test_headq_output_range():
 
 
 def test_heads_hidden_bound_and_no_gate():
-    """hidden <= 128 enforced; no gate parameter/module in any head."""
+    """Head width <= MAX_HEAD_HIDDEN (128, deliberate); trunk hidden <=
+    MAX_HIDDEN (256, exploration_matrix sweep range); no gate param/module."""
     for module in (HeadQ(16, 128), HeadG(16, 128),
-                   DPxHeads(16, hidden=128), DPxModule(16, hidden=128)):
+                   DPxHeads(16, hidden=256), DPxModule(16, hidden=256)):
         assert assert_no_gate(module)
         assert all('gate' not in name.lower()
                    for name, _ in module.named_parameters())
         assert all('gate' not in name.lower()
                    for name, _ in module.named_modules())
     with pytest.raises(ValueError):
-        DPxHeads(16, hidden=129)
+        HeadQ(16, 129)
+    with pytest.raises(ValueError):
+        DPxHeads(16, hidden=257)
 
 
 def test_dpx_module_refine_then_score_order():
@@ -301,3 +304,40 @@ def test_dump_script_dry_run(tmp_path):
     assert manifest['shapes']['box'] == [3, 7]
     assert manifest['shapes']['feat_h'] == [3, 4]
     assert len(manifest['iou_s']) == 3
+
+
+def test_pool_box_center_layout_conventions():
+    """pool_box_center mirrors sgcb_head's grid conventions exactly.
+
+    sgcb_head._anchor_sample_chunk: [y, x] maps (level_feat, radar_occ)
+    sampled with grid (x, y); [x, y] maps (published h/z) with grid (y, x).
+    A numeric probe of grid_sample (2026-12-01) confirmed grid[..., 0]
+    indexes the LAST spatial dim. Lock both layouts with known values.
+    """
+    tools_dir = str(ROOT / 'tools')
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import importlib
+    dumper = importlib.import_module('dump_dpx_features_20261201')
+    rng = (0.0, -40.0, 70.4, 40.0)
+    # One-cell map filled with a unique marker per layout: put the marker at
+    # physical (x=35.4, y=0.2), which unnormalises (align_corners=False) to
+    # exactly cell (x=88, y=100) — the cell centre, so bilinear weight 1.
+    yx_map = torch.zeros(1, 2, 200, 176)          # [C, y, x]
+    yx_map[0, 1, 100, 88] = 7.0                   # y cell 100/200, x 88/176
+    xy = torch.tensor([[35.4, 0.2]])
+    got = dumper.pool_box_center(yx_map, xy, rng, layout_is_yx=True)
+    assert got.shape == (1, 2)
+    assert abs(float(got[0, 1]) - 7.0) < 1e-4, got     # sampled the marker
+    assert abs(float(got[0, 0])) < 1e-6
+    # [x, y] map: same physical point, transposed storage.
+    xy_map = torch.zeros(1, 3, 176, 200)          # [C, x, y]
+    xy_map[0, 2, 88, 100] = 9.0
+    got = dumper.pool_box_center(xy_map, xy, rng, layout_is_yx=False)
+    assert got.shape == (1, 3)
+    assert abs(float(got[0, 2]) - 9.0) < 1e-4, got     # sampled the marker
+    assert abs(float(got[0, 0])) < 1e-6 and abs(float(got[0, 1])) < 1e-6
+    # Off-canvas point -> zeros padding (padding_mode='zeros').
+    off = torch.tensor([[200.0, 0.0]])
+    got = dumper.pool_box_center(yx_map, off, rng, layout_is_yx=True)
+    assert float(got.abs().max()) == 0.0
