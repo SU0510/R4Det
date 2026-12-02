@@ -1,0 +1,84 @@
+{
+  "batches": 2,
+  "checks": {
+    "p1_alignment_ok": true,
+    "p1_auc_computed": true,
+    "p2_matrix_computed": true,
+    "p3_auc_computed": false,
+    "p3_chain_ran": true,
+    "p4_pairs_gt0": true
+  },
+  "device": "cpu",
+  "finished": "2026-12-02T17:24:08+0000",
+  "p1": {
+    "auc_overall": null,
+    "n_candidates": 42,
+    "n_neg": 0,
+    "n_pos": 42
+  },
+  "p1_auc_source": "synthetic_chain_validation",
+  "p1_n_candidates_single_class": 42,
+  "p1_synthetic_auc": 0.65993265993266,
+  "p2": {
+    "n_neg": 0,
+    "neg_mode_x_class": {
+      "near_range_edge": {
+        "Car": 0,
+        "Cyclist": 0,
+        "Pedestrian": 0,
+        "Truck": 0
+      },
+      "occluded_ge2": {
+        "Car": 0,
+        "Cyclist": 0,
+        "Pedestrian": 0,
+        "Truck": 0
+      },
+      "true_disappear": {
+        "Car": 0,
+        "Cyclist": 0,
+        "Pedestrian": 0,
+        "Truck": 0
+      },
+      "truncated_ge08": {
+        "Car": 0,
+        "Cyclist": 0,
+        "Pedestrian": 0,
+        "Truck": 0
+      }
+    }
+  },
+  "p3": [
+    {
+      "arm": "v1",
+      "epoch": 0,
+      "fit_train_auc": null,
+      "n_train": 42,
+      "n_train_pos": 42,
+      "n_val": 42,
+      "n_val_pos": 42,
+      "note": "fit skipped: This solver needs samples of at least 2 classes in the data, but the data contains only one class: 1",
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_v1_full.pt",
+      "val_auc": null,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_v1_full.pt"
+    },
+    {
+      "arm": "base",
+      "epoch": 0,
+      "fit_train_auc": null,
+      "n_train": 217,
+      "n_train_pos": 217,
+      "n_val": 217,
+      "n_val_pos": 217,
+      "note": "fit skipped: This solver needs samples of at least 2 classes in the data, but the data contains only one class: 1",
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_base_full.pt",
+      "val_auc": null,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_base_full.pt"
+    }
+  ],
+  "p4": {
+    "n_neg": 10,
+    "n_pairs": 50
+  },
+  "started": "2026-12-02T16:28:20+0000"
+}
