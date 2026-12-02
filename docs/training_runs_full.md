@@ -40813,3 +40813,39 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - 证据:`docs/evidence/dpx_v2_screen_20261202/`(REPORT.md、funnel.json、
   jitter_calibration.json);原始产物 `/data/lurui/work_dirs/dpx_v2_screen_20261202/`;
   预登记 JSON 含 execution_log 6 条(设计字段未动)。
+
+## 265. DKP-det 干净对照重跑发射(GPU7,唯一变量 = --deterministic)+ 原始 DKP 协议混合勘误(2026-12-02 UTC+8)
+
+- **发射动机**:用户裁决"重跑 DKP-det 作为规则 7 合规基线,完全干净对照只改 det";
+  Head-G 集成/后续所有 det 臂都在这把新尺上比,现有 45.9318(协议混杂)降为混杂参照。
+- **发射验收(全 PASS)**:unit `dkpdet-gpu7.service` active/running,MainPID 1325834,
+  cgroup `user@1001.service/app.slice/dkpdet-gpu7.service`;worker 1325849 落 GPU7
+  (UUID a29849fe,23.4GB);receipt status=running 且 config_sha256 = `4bc258b9…`
+  与原始首发 receipt **逐字一致**;日志 `Set random seed to 0, deterministic: True`
+  (det 生效实证);首迭代 Epoch[1][50/5706] 全损失有限,2.94 s/iter(det kernel
+  略慢,与原始 run det 段 3.37 s/iter 量级一致),ETA ~3.5 天。
+- **对照设计**:快照 `r4det_laca_sgcb_20261105` 原样(含此前同步的 test_mixins
+  修复,仅影响 test 分支不影响训练);配置 = 快照 `configs/r4det/…decodedkp_18e.py`
+  (fresh 臂,无 resume);命令 = torch.distributed.launch → train_vod_runtime.py
+  `--seed 0 --deterministic --work-dir <新目录>`,除 `--deterministic` 与新
+  work-dir 外与原始首发 argv 逐字对齐。work-dir:
+  `/data/lurui/work_dirs/dkpdet_seed0_gpu7_18e_20261202`。
+- **⚠ 原始 DKP 协议混合勘误(§261 表述不完整)**:receipt + 日志时间线核实——
+  ep1-5 非 det(11-22);ep6 det 进程(11-23 15:52,val 未落盘);**ep7-15 det 进程**
+  (11-24 02:29 重启,含 Peak-3 成员 ep14=46.2749 / ep15=45.8133,日志
+  20261124_022931);ep17-18 非 det resume(12-01/02,§261 该部分正确)。
+  逐 epoch 曲线因此**内部 kernel 口径不一致**(同 checkpoint det/非 det 评测差
+  ~2.3 分,BASQ ep16 实测);Peak-3 45.9318(ep14/15/18)三点混两种口径。
+  §261 中"ep12-16 (…)"五个值实为日志的 **ep11-15**(Peak-3 均值反推核对一致),
+  epoch 标签以 log.json 为准;ep6/ep16 的 val 出处不完整(ep6 疑似未 val,
+  ep16 val 待查 161325 日志)。**可检验推论**:若 det kernel 压分对 DKP 同样成立,
+  ep14/15 的非 det 口径真实读数应高于记录值——DKP-det 重跑曲线可直接验证。
+- **判读预记**:完成后按统一口径结算 Peak-3/Best,与 45.9318 的差值解读须先分离
+  (a) det kernel 对 val 读数的压分、(b) 训练轨迹差异(非 det 段不可复现);
+  本臂的意义是提供**单协议、可复现**的家族 det 基线尺,而非"复现 45.93"。
+
+## 266. git 证据产物规则 + 推送链路事件（2026-12-02 UTC+8）
+
+- **规则（用户指令成文）**：**大体积原始 dump（>10MB 单文件）不得进入 git**——`docs/evidence/` 只放汇总/结论性 json/md/图；逐帧 jsonl、npz 等原始分片只留本地磁盘并在 `.gitignore` 排除（evidence 保留规则不受影响：文件在盘上完整保留）。当前首例：`docs/evidence/basq_q_anatomy_ep16_20261201/`（14 个 frames.jsonl 分片共 ~1.1GB）已按此处理。
+- **事件**：并行会话把 basq_q_anatomy_ep16 的 326MB+ 原始 jsonl 提交进 git，导致本地领先远端 9 个提交、待推包 1.2GB，40KB/s 级上行推不完。处置：停推 → `git reset --soft 49c09b4` → `git rm -r --cached <dir>` + `.gitignore` 排除 → 单 squash 提交重灌（`3636974`，9 个原提交主题存 `/tmp/squashed_subjects.txt`：dpx v2 screen 判负收口、decodedkp 发射、三卡快照、AGENTS 规则 12 等）→ 新范围仅 69 对象/~0.3MB → 秒推成功。并行会话在途未提交改动（AGENTS/训练记录 diff 38 行）完好保留。
+- **推送链路定版**：GitHub 直连（HTTPS/22 端口）在本网络均不可用；`git push` 一律走 **SSH over tailscale 代理**：`origin = ssh://git@github.com/SU0510/R4Det.git` + `~/.ssh/config`（`ProxyCommand nc -X connect -x 100.114.163.110:7890 %h %p`，钥匙 id_ed25519，备份 `config.bak-20261202`）。全局 `url.https://github.com/.insteadOf` 重写已删除——它曾把一切 SSH 静默改回会挂死的 HTTPS（本次排障根因）。实测 SSH over 代理上传 2.6-4.9 MiB/s。
