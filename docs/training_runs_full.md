@@ -40772,7 +40772,7 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - 教训延伸：规则 13① 再加一变体已记录于 §260.2——复现部署除算子/设备外，
   **数据管线必须显式走 test pipeline** 并加自检熔断。
 
-## 263. DPx 单臂分离配对消融：收益归 Head-G（val +0.31 可迁移），损耗归 Head-Q 的 sqrt(s·q)（val −0.43）；v2 预登记草稿就绪待冻结（2026-12-02，全 CPU，冠军 lr0.001_h256_B1）
+## 269. DPx 单臂分离配对消融：收益归 Head-G（val +0.31 可迁移），损耗归 Head-Q 的 sqrt(s·q)（val −0.43）；v2 预登记草稿就绪待冻结（2026-12-02，全 CPU，冠军 lr0.001_h256_B1）
 
 - **配对数字**（Overall_3D_moderate，参考 = 同管线 actual 臂；holdout 571 帧 / val 2040 帧）：
   - Head-Q 单臂（只 sqrt(s·q) 重打分）：holdout **−0.877**，val **−0.426**——两分布一致为负；
@@ -40787,7 +40787,7 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - 执行纪律：脚本改动 `tools/eval_dpx_offline_20261201.py` 增 `--arm-mode {dpx,qonly,gonly}`，8 帧 smoke（含 gonly 框机械验证）后全量；全程 CPU 不碰 GPU；OMP 限额合规。
 - 证据：`docs/evidence/dpx_screen_20261201/single_arm/`（REPORT.md、single_arm_results.json、四份 eval summary）。
 
-## 264. DPx v2 screen 判定:FAIL(配对 val −1.25 vs 门 +1.0,劣于 v1 的 −0.09);"q 逐框重打分作为部署融合"形态两轮预登记后被证伪;可部署正组件仅剩 Head-G refine(+0.31)(2026-12-02,全 CPU,13 臂)
+## 267. DPx v2 screen 判定:FAIL(配对 val −1.25 vs 门 +1.0,劣于 v1 的 −0.09);"q 逐框重打分作为部署融合"形态两轮预登记后被证伪;可部署正组件仅剩 Head-G refine(+0.31)(2026-12-02,全 CPU,13 臂)
 
 - **执行面**:抖动 superset dump(GPU7 systemd unit,5706/5706,L1-L4 各 3.4G,
   max-iou median 0.8572→0.7926→0.6954→0.5948 严格单调降,健康门全过);
@@ -40814,7 +40814,7 @@ monkeypatch，等价性由 actual 逐位复现验证。
   jitter_calibration.json);原始产物 `/data/lurui/work_dirs/dpx_v2_screen_20261202/`;
   预登记 JSON 含 execution_log 6 条(设计字段未动)。
 
-## 265. DKP-det 干净对照重跑发射(GPU7,唯一变量 = --deterministic)+ 原始 DKP 协议混合勘误(2026-12-02 UTC+8)
+## 268. DKP-det 干净对照重跑发射(GPU7,唯一变量 = --deterministic)+ 原始 DKP 协议混合勘误(2026-12-02 UTC+8)
 
 - **发射动机**:用户裁决"重跑 DKP-det 作为规则 7 合规基线,完全干净对照只改 det";
   Head-G 集成/后续所有 det 臂都在这把新尺上比,现有 45.9318(协议混杂)降为混杂参照。
@@ -40849,3 +40849,12 @@ monkeypatch，等价性由 actual 逐位复现验证。
 - **规则（用户指令成文）**：**大体积原始 dump（>10MB 单文件）不得进入 git**——`docs/evidence/` 只放汇总/结论性 json/md/图；逐帧 jsonl、npz 等原始分片只留本地磁盘并在 `.gitignore` 排除（evidence 保留规则不受影响：文件在盘上完整保留）。当前首例：`docs/evidence/basq_q_anatomy_ep16_20261201/`（14 个 frames.jsonl 分片共 ~1.1GB）已按此处理。
 - **事件**：并行会话把 basq_q_anatomy_ep16 的 326MB+ 原始 jsonl 提交进 git，导致本地领先远端 9 个提交、待推包 1.2GB，40KB/s 级上行推不完。处置：停推 → `git reset --soft 49c09b4` → `git rm -r --cached <dir>` + `.gitignore` 排除 → 单 squash 提交重灌（`3636974`，9 个原提交主题存 `/tmp/squashed_subjects.txt`：dpx v2 screen 判负收口、decodedkp 发射、三卡快照、AGENTS 规则 12 等）→ 新范围仅 69 对象/~0.3MB → 秒推成功。并行会话在途未提交改动（AGENTS/训练记录 diff 38 行）完好保留。
 - **推送链路定版**：GitHub 直连（HTTPS/22 端口）在本网络均不可用；`git push` 一律走 **SSH over tailscale 代理**：`origin = ssh://git@github.com/SU0510/R4Det.git` + `~/.ssh/config`（`ProxyCommand nc -X connect -x 100.114.163.110:7890 %h %p`，钥匙 id_ed25519，备份 `config.bak-20261202`）。全局 `url.https://github.com/.insteadOf` 重写已删除——它曾把一切 SSH 静默改回会挂死的 HTTPS（本次排障根因）。实测 SSH over 代理上传 2.6-4.9 MiB/s。
+
+### 253.8 v1 验尸（零 GPU 部分）：逐类归因 + 负例供给 + 相位分析（2026-12-02，纯日志/CPU 只读）
+
+- **来源**：`future_write_v1_18e_20261129/20261129_132421.log.json`（1966 train iter + 17 val）vs 对照 `sgcbv1_repro18e_gpu5_20261116/20261116_132643.log.json`。写头 AUC 探针需 GPU，另列（§253.9 待 GPU5 释放）。
+- **当前主判据**：17 val 齐后 Peak-3 = **46.624（ep15 46.9088 / ep14 46.4930 / ep16 46.4701）**，ep18 val 未出；对同卡对照 v1-repro 45.7505（ep13/15/9）= **+0.8735**。
+- **发现 ①（逐类归因，预登记假设方向成立）**：3D_moderate_loose 逐类均值差（17 ep）= Ped **+2.27** / Cyclist **+2.25** / Car +0.38 / Truck **−1.21**；四类平均 +0.92 与 Overall +0.8735 口径自洽。**收益由 Ped/Cyc 双驱动**——存在性监督对"跨帧存在最不确定"的 VRU 类最有效，且 ep14-17 尾段 VRU 类稳定为正（Ped +2.4/+1.9/+1.2/+0.9，Cyc +4.1/+2.8/+2.4/+2.9）。Truck 在 13/17 epoch 为负——存在性几乎恒真的类被写入监督注入噪声的候选信号。
+- **发现 ②（修正 §253.6 的"约 1/5 批含负例"读法）**：log 的 pos/neg/candidates 是**累积桶均值**（GA6），逐 iter 分布被抹平——"批次级饥饿"不可从日志判定。可见事实：每帧均值 pos=7.75 vs **neg=0.31**（1966 iter 全程稳定），pos_weight=0.149 在总质量上配平（7.75×0.149≈1.15 vs 0.31）。⇒ 问题定性从"批次饥饿"改为**负例质量稀薄**：每帧仅 ~0.3 个消失对象，负例的多样性/覆盖天然受限；C2（负例供给修复）的价值 = 提升负例多样性（跨批积累不同消失模式），不是补数量。逐候选层面判定留给 AUC 探针。
+- **发现 ③（写头未学尽）**：`loss_future_write` 单调收敛 0.0054→0.0025，`logit_std` 全程增长 1.12→2.42（ep18 仍在涨）——存在性任务在 18e 内未饱和，头仍在锐化 ⇒ **更长 horizon / 更大写头容量是有依据的后续方向**（非超参搜索，是容量维度的机制延伸）。
+- **对后续臂的设计输入**：① v2 主升级（C1 存在性+位移）应带逐类不确定性自适应权重（Truck 信号）；② AUC 探针（GPU）+ Truck 假负例核查（出 FOV/遮挡比例）为下两个只读步骤。
