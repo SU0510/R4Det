@@ -27708,3 +27708,111 @@ fresh source 使用同源码、同单卡协议重测；historical source 仅作�
 - 在 `lr=2e-5 × 2e`、`cumulative_iters=6` 下，C0 head-only 更新没有把 fresh source 解推离预登记保留带；两轮均较 fresh source 上升，且 ep2 在 Overall 和四个 gate 类别上均为本 run 全轮峰值。
 - 该结果只证明 retention gate 通过，不证明 G 的几何修复有效，也不证明 2e 已收敛。
 - 下一步按预登记启动**同一源码、同一 source checkpoint、同一 lr/epoch/cumulative_iters**的 matched G；C0/G 差值是唯一研究变量归因依据。Q fitting、N3 三卡 post-fix 重跑和长训 seed 扩展仍须在 G 结果后分别决策，不能并行混入本对照。
+
+## 266. v2a+c 打包臂：v2e 免费试判负 + 发射失败双根因 + 修复重发射（2026-12-03）
+
+预登记：`docs/v2ac_prereg_20261203.md`（发射前冻结，v1 结构对齐版：机制假设
+含 §262/§263 P4 污染量化、梯度契约、发射前验收清单、训练中机制门含
+ep1-2 ckpt 的 disp-shuffle 因果干预门、AP 门 + Ped/Cyc 保护门、失败归因
+预案）。基座裁决 = 用户 2026-12-03 确认 **v1 训练真态（persist 存在性目标，
+主仓 `4a30e03`）**；协议裁决 = **非分布式**（见 §266.3）。
+
+### 266.1 任务 B：v2e 推理期消费免费试 —— 判定门 ≤−0.15，**有害**，关线
+
+- 执行：probe `tools/probe_v2e_infer_consumption_20261203.py`（工作区），
+  laca 快照代码树 + v1 ep18，GPU5 UUID 锁，2 帧/8 帧 smoke 后全量 val
+  2040 帧两臂（baseline / v2e），bs1+workers4+mmdet3d single_gpu_test
+  （与训练循环 EvalHook 同协议）。
+- **读数**：baseline 45.6823 → v2e **45.2952**，Δ = **−0.3871 ≤ −0.15 →
+  有害**。逐类 moderate Δ：Car −0.51/−0.49、Cyc −0.63/−0.24、
+  Ped −0.53/**+2.42**（strict 基数 0.15）、Truck −0.31/+0.09。
+- 机制归因：匹配率 20.9%（125485/600736）；匹配框上的 s 中位 **0.444 < 0.5**
+  → 2s−1 < 0，分数调整系统性**压低**匹配（近真值）框相对未匹配框
+  （Δ p25 −0.059 / p50 −0.011）。写头在 GT 中心训练的标定不迁移到
+  **预测框中心**——「推理期免费消费」通道关闭；Ped strict +2.42 为低基数
+  噪声，不构成通道。
+- 证据：`docs/evidence/v2e_20261203/`（readings_baseline_full.json /
+  readings_v2e_full.json / verdict_20261203.json / smoke*.json）。
+- **harness 漂移注记**：probe baseline 45.6823 vs 训练日志 ep18 45.8541
+  = −0.172；外部锚点证明这是本栈已知漂移类（hz64 同 ckpt valbench 44.1313
+  vs 训练日志 43.9966 = +0.135，§256 bs4 +0.099 同族；逐类模式
+  Car −0.15~−0.18 / Ped loose −0.50 / Cyc、Truck 持平 = NMS/排序边界翻转
+  特征）。判定门作用于**同 harness 配对 Δ**（两臂共享除分数调整外全部
+  路径）；训练日志数仅作外部锚。证据
+  `docs/evidence/v2e_20261203/baseline_harness_parity_20261203.json`。
+
+### 266.2 v2a+c 实现（工作区 commit `5182ac4` → `7333b65`，分支 `v2ac-20261203`）
+
+- 基座 `4a30e03`（= v1 执行树磁盘真态，三核心文件与 laca 快照逐一相等）
+  + test_mixins 12-01 盘上修复（val 无语义变化）。改动 14 文件 +877/−16
+  （future_write.py v2a/v2c、rssm_fusion 接线、R4Det.forward_train 签名、
+  数据贯通 6 文件、config、单测、launcher、smoke、预登记）。
+- config 唯一 delta = future_write 四新键（协议审计 JSON：
+  boundary_margin 3.0 / disp_loss_weight 0.1 / disp_regression True /
+  neg_filter True，其余逐键相等）。
+
+### 266.3 首发射失败双根因（2026-12-03 07:12-07:15 三连崩，iter-1 backward）
+
+- **根因 1（管线 flags 失配）**：`LoadAnnotations3D.__call__` 末尾对
+  label==-1（'Other' 类）做整列剔除时 `aligned_fields` 未含新键
+  gt_occluded/gt_truncated → 552 帧类帧 11 vs 10 失配 → dataloader
+  IndexError。修复 = 两键加入 aligned_fields（**结构性修复**：flags 是
+  同一索引空间的逐对象字段，与 gt_labels 同权益）；800 样本 workers=0
+  扫查 0 失败。
+- **根因 2（DDP double-ready，iter-1 必崩的那个）**：journalctl 三次均
+  `Parameter at index 649 has been marked as ready twice`，DETAIL 定位 =
+  `temporal_fusion.posterior_logstd.weight`。机制 = v1 遗产结构：future-write
+  的重入反向（`_FutureStateCheckpoint.backward` 重算状态路径）与当前帧图
+  在同一次 backward 内对同一 fusion 参数各触发一次 DDP 就绪钩子。
+  **归因证据**：v1 config（无 v2a/c）在同 harness（torch.distributed.launch
+  + --launcher pytorch）下同样 iter-1 崩（bisect log 归档）——非 v2a/c
+  引入；v1 基线本身**非分布式**（v1 receipt `argv_forwarded` 无
+  `--launcher pytorch`；v1 日志 `Distributed training: False`），现有
+  `run_arm_systemd.sh` 的 `--launcher pytorch` 是 12-01 10:41 为其他臂所加
+  （mtime > v1 发射时刻）。07:24 我的首次"复现跑通"是**无效复现**（漏传
+  `--launcher pytorch`，未走 DDP）——教训落档。
+- **处置 = 协议对齐，不修图**：新 launcher `tools/run_v2ac_systemd.sh`
+  非分布式启动（与 v1 同协议）；不采用 `_set_static_graph`（会引入与
+  基线不同的执行语义，破坏单变量）。DDP 不兼容登记为该族已知约束。
+- 快照盘 `kitti_dataset.py` 07:43 mtime 疑点核查：内容与 4a30e03 **逐字节
+  相等**（mtime-only，无语义改动，评测路径未触碰）。
+- 盲区教训：单测/CPU parity 均不覆盖分布式与 dataloader 全量；本次新增
+  ≥800 样本管线扫查 + 真实 launch harness 短跑两道门。
+
+### 266.4 发射前重验（全过，证据文件在 docs/evidence/v2ac_20261203_*）
+
+1. 单测 8/8（tests/test_future_write_v2ac.py，全量重跑）；
+2. CPU 双进程 parity 重验：state_dict = v1 + 仅
+   `future_write_head.disp_out.{weight,bias}`，共享 init 逐位相等；
+3. v1 ep18 ckpt 载入重验：缺键仅 disp 分支，shape mismatch 0；
+4. 协议审计：arm vs base 解析后逐键 diff = 4 个预登记键；
+5. **全链路 smoke（非分布式，v1 同协议）**：G1 管线对齐（逐批逐帧）/
+   G2 parse_ok（`_parse_losses_fused` 全 log_vars 有限）/
+   G3 v2a+c stats 在场有限 / G4 joint backward 到达 disp_out
+   （w_absmean 5.9e-3）/ G5 因果干预 init 记录（shuffled/aligned 1.135，
+   随机头下 aligned≈shuffled 属预期；**训练门 = ep1-2 ckpt 上置换损失
+   必须显著大于对齐损失**）→ JSON
+   `/data/lurui/tmp/v2ac_smoke_evidence.json`（归档
+   docs/evidence/v2ac_20261203_smoke.log + evidence json 同步快照）。
+
+### 266.5 重发射与四项验收（2026-12-03 08:03 UTC / 16:03 UTC+8）
+
+- 快照：主仓 commit `7333b65` → 纯拷贝重建
+  `/data/lurui/source/r4det_v2ac_20261203/`（无 .git；7 文件 sha256 与
+  分支树逐一对拍相等）；work_dir 旧残留清空（全新启动非 resume）；
+  `systemctl --user reset-failed v2ac-18e` 后重发射。
+- unit：`v2ac-18e.service`（transient），WorkingDirectory=快照盘，
+  CUDA_VISIBLE_DEVICES=GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745，
+  TMPDIR=/data/lurui/tmp，Restart=on-failure/30s，StartLimit 600s/3。
+- **验收四项**：①ActiveState=active/running ✓ ②MainPID=2290171 ✓
+  ③cgroup `user@1001.service/app.slice/v2ac-18e.service` ✓
+  ④首个有限迭代 `Epoch [1][50/5706]`（08:06:01 UTC）loss=5.1204、
+  grad_norm 19.63、无 nan/inf ✓；receipt running、
+  `Distributed training: False`（与 v1 同协议）✓；GPU5 实占 23996 MiB
+  UUID 对拍一致 ✓。
+- **首桶机制信号（上线即激活）**：pos 7.82/6.48、neg 0.40/0.26、
+  **neg_filtered 0.14/0.10（去噪在线生效）**、disp 0.0338/0.0124、
+  disp_count 7.52/6.16、loss_rssm_future_write 0.0435/0.0179——全部有限
+  非零。ETA ≈ 12-06 晚（UTC+8）完成 18e。
+- 判读：预登记 §5 门（Peak-3 vs 46.6240；Truck 恢复；Ped/Cyc 保护门）；
+  ep1-2 后跑 disp-shuffle 因果探针。

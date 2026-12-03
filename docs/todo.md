@@ -1571,3 +1571,17 @@
 - [x] head实际y/x布局、decoded bottom-z/center-z可微IoU、C0/corrected-G matched配置、真实checkpoint加载与head-only冻结已验证；旧G 100-step anomaly-off smoke只保留为historical接线证据，不代表corrected G。corrected G配置为 `configs/r4det/TJ4D-R4Det_dense_head_g_legacy_geomfix_20261021.py`。
 - [x] corrected-G 100-step runtime smoke与matched C0/G 4e正式训练已完成：实际GPU4执行（GPU5/6/7被长训占用），按§140修正后的变量记录；4e G在当前高温schedule下否决，禁止引用旧G尺寸交换结论。详见训练记录§139–140、§142–143。
 - [ ] G固定框上拟合Q、同权重quality off/on正式AP；记录逐epoch、逐类、ep12–16均值及全轮峰值。未启动；前置C0/G低学习率schedule gate未通过，当前4e G不得作为Q底座（§142–143）。
+
+## 2026-12-03 v2a+c / v2e 状态标记
+
+- [x] v2e 推理期消费免费试：**判负关线**（Δ Overall_3D_moderate = −0.3871
+  ≤ −0.15；写头 GT 中心标定不迁移到预测框中心，s 中位 0.444 系统性压低
+  匹配框；证据 docs/evidence/v2e_20261203/）。
+- [x] v2a+c 打包臂实现 + 预登记（docs/v2ac_prereg_20261203.md）+ 发射失败
+  双根因修复（管线 aligned_fields 漏 gt_occluded/gt_truncated；
+  DDP×future-write 重入结构不兼容 → 协议对齐非分布式）+ 重发射四项验收
+  通过（§266，commit 7333b65，unit v2ac-18e）。
+- [ ] v2a+c 18e 在跑（GPU5，ETA ≈ 12-06 晚 UTC+8）：完成后按预登记 §5 门
+  判读（Peak-3 vs 46.6240；Truck 恢复；Ped/Cyc 保护门）；ep1-2 ckpt 跑
+  disp-shuffle 因果探针（§4.5）。
+- [ ] v2b 存在性+位移：等 v2a+c 判读后按 §265.4 编排进第二波。
