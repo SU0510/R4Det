@@ -1103,12 +1103,17 @@ def assemble_n3_candidates(payload):
                             nd = names_a != 'DontCare'
                             occ = np_.asarray(fl['occluded'])[nd]
                             trn = np_.asarray(fl['truncated'])[nd]
-                            occ_k = occ[pl >= 0][keep][j]
-                            trn_k = trn[pl >= 0][keep][j]
-                            if np_.isfinite(occ_k):
-                                cand_occ[g] = occ_k
-                            if np_.isfinite(trn_k):
-                                cand_trunc[g] = trn_k
+                            if len(occ) != len(pl) or len(trn) != len(pl):
+                                # raw-anno vs pipeline GT count mismatch:
+                                # flags unresolvable -> NaN (flags_unknown)
+                                pass
+                            else:
+                                occ_k = occ[keep][j]
+                                trn_k = trn[keep][j]
+                                if np_.isfinite(occ_k):
+                                    cand_occ[g] = occ_k
+                                if np_.isfinite(trn_k):
+                                    cand_trunc[g] = trn_k
                         cc = centers[pos][li]
                         cand_near[g] = (cc[0] <= x0 + BOUNDARY_M or
                                         cc[0] >= x1 - BOUNDARY_M or
@@ -1179,7 +1184,7 @@ def analyze_p2n3(payload, out_path):
     np_ = __import__('numpy')
     rows = assemble_n3_candidates(payload)
     modes = ('near_range_edge', 'occluded_ge2', 'truncated_ge08',
-             'true_disappear')
+             'flags_unknown', 'true_disappear')
     matrix = {name: {c: 0 for c in CLASS_NAMES} for name in modes}
     unmatched = {c: 0 for c in CLASS_NAMES}
     pos_count = {c: 0 for c in CLASS_NAMES}
@@ -1209,6 +1214,9 @@ def analyze_p2n3(payload, out_path):
                 matrix['occluded_ge2'][name] += 1
             elif is_trn:
                 matrix['truncated_ge08'][name] += 1
+            elif not (np_.isfinite(r['cand_occ'][k]) and
+                      np_.isfinite(r['cand_trunc'][k])):
+                matrix['flags_unknown'][name] += 1
             else:
                 matrix['true_disappear'][name] += 1
         # vanished census: kept source GT minus matched, per class
@@ -1349,7 +1357,7 @@ def analyze_p4n3(snapshot_root, out_path, max_pairs=0):
     infos = dataset.data_infos
     match_dist = float(cfg.model.temporal_fusion.future_write_match_dist)
     modes = ('near_range_edge', 'occluded_ge2', 'truncated_ge08',
-             'true_disappear')
+             'flags_unknown', 'true_disappear')
     matrix = {name: {c: 0 for c in CLASS_NAMES} for name in modes}
     pos_count = {c: 0 for c in CLASS_NAMES}
     vanished = {c: 0 for c in CLASS_NAMES}
@@ -1446,6 +1454,8 @@ def analyze_p4n3(snapshot_root, out_path, max_pairs=0):
                 matrix['occluded_ge2'][name] += 1
             elif is_trn:
                 matrix['truncated_ge08'][name] += 1
+            elif not (np_.isfinite(occ_k) and np_.isfinite(trn_k)):
+                matrix['flags_unknown'][name] += 1
             else:
                 matrix['true_disappear'][name] += 1
     reading = dict(
