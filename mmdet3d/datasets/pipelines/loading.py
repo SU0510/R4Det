@@ -1194,7 +1194,12 @@ class LoadAnnotations3D(LoadAnnotations):
                 aligned_fields = (
                     'gt_labels_3d', 'gt_bboxes_3d', 'gt_bboxes',
                     'gt_labels', 'gt_masks', 'attr_labels', 'centers_2d',
-                    'centers2d', 'depths')
+                    'centers2d', 'depths',
+                    # v2a plumbing: the KITTI flag arrays are per-object
+                    # fields in the same index space; they must be filtered
+                    # together with the boxes or every later sync point
+                    # (ImageAug3D2/ObjectRangeFilter) indexes out of range.
+                    'gt_occluded', 'gt_truncated')
                 for field in aligned_fields:
                     if field in results and results[field] is not None:
                         values = results[field]
