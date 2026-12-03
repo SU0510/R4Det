@@ -1,0 +1,32 @@
+{
+  "arm": "v2e",
+  "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_18.pth",
+  "code_root": "/data/lurui/source/r4det_laca_sgcb_20261105",
+  "config": "/data/lurui/source/r4det_laca_sgcb_20261105/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write.py",
+  "match_radius_m": 2.0,
+  "n_samples": 2,
+  "sampling_semantics": {
+    "avg_pool_applied": false,
+    "code": "snapshot me_rssm.future_write.sample_object_states",
+    "context_radius_cfg": 1,
+    "note": "v1-trained semantics: pure centre grid_sample at context_radius=1; the rule-text \"3x3 avg-pool\" does not match the trained code path and was NOT applied"
+  },
+  "score_gain": 0.1,
+  "v2e_stats": {
+    "batches": 2,
+    "cur_boxes_total": 0,
+    "deltas": null,
+    "match_rate": null,
+    "matched_total": 0,
+    "prev_boxes_total": 0,
+    "s_matched": null,
+    "samples": 2,
+    "samples_applied": 0,
+    "samples_skipped_invalid": 2,
+    "scores_all_after": null,
+    "scores_all_before": null,
+    "scores_matched_after": null,
+    "scores_matched_before": null
+  },
+  "wall_seconds": 1.2
+}
