@@ -7,9 +7,10 @@
 # GPUs 0-4/6/7 never touched. OMP<=4. Smoke (2 frames) before full runs.
 set -u
 WS=/home/lurui/workspace/R4Det
+REPO=/home/lurui/workspace/R4Det
 SNAP=/data/lurui/source/r4det_laca_sgcb_20261105
 PY=/home/lurui/envs/miniforge3/envs/r4det/bin/python
-AUDIT="$SNAP/tools/audit_pre_nms_recall.py"
+AUDIT="$REPO/tools/audit_pre_nms_recall_p5_20261203.py"
 MERGE="$SNAP/tools/merge_pre_nms_audits.py"
 CAPDIR=/data/lurui/work_dirs/fw_v1_autopsy_20261202
 EVID="$WS/docs/evidence/fw_v1_autopsy_20261202"
@@ -51,8 +52,8 @@ run_shards() {  # tag cfg ck
     for idx in 0 1; do
         (
             cd "$SNAP" || exit 9
-            CUDA_VISIBLE_DEVICES=5 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
-            TMPDIR=/data/lurui/tmp \
+            CUDA_VISIBLE_DEVICES=GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+            TMPDIR=/data/lurui/tmp PYTHONPATH=$SNAP:$SNAP/tools:\
             timeout 21600 "$PY" -u "$AUDIT" --config "$cfg" \
                 --checkpoint "$ck" \
                 --out-dir "$CAPDIR/p5_audit_${tag}/shard${idx}" \
@@ -96,8 +97,8 @@ V1CK_AUDIT=/data/lurui/tmp/p5_retry_20261203/epoch_18_kptstripped.pth
 rm -rf "$CAPDIR/p5_audit_smoke_v1/smoke"
 (
     cd "$SNAP" || exit 9
-    CUDA_VISIBLE_DEVICES=5 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
-    TMPDIR=/data/lurui/tmp \
+    CUDA_VISIBLE_DEVICES=GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+    TMPDIR=/data/lurui/tmp PYTHONPATH=$SNAP:$SNAP/tools:\
     timeout 3600 "$PY" -u "$AUDIT" --config "$V1CFG" --checkpoint "$V1CK_AUDIT" \
         --out-dir "$CAPDIR/p5_audit_smoke_v1/smoke" --gpu-id 0 \
         --workers 0 --limit 2 --shard-index 0 --num-shards 1 \

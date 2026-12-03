@@ -40999,3 +40999,13 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **修正二（P4-n3 取消，脚本不运行）**：writeback 树的 `data` 是指向 laca 树的**符号链接**（同一份 infos_train.pkl），且 n3 config 的 match_dist=2.0 与 v1 相同——"laca 存在性 builder + writeback 数据"的普查会与 v1 的 P4 **逐数重复，零新增信息**。已写好的普查脚本（tools/probe_n3_p4_census_20261203.py）保留不跑，留作"若将来换数据集复活此线"的工具。
 - **修正三（P2-n3 表格语义降级）**：其 7675 个"负例"= 低位移匹配对，表中"true_disappear"命名不当（实为"低于中位位移的存续对象"）；该矩阵只可用作"writeback 树匹配对的遮挡流行度"参考，不得当消失解剖引用。
 - **对 n3 keep/kill 建议的影响：无**——三门证据（自身目标近机会 / AP 缺口 / 收敛慢）不受影响，反而加固：连它的目标函数在代码注释里都自证了"原目标退化 → 换目标"的被动处境。
+
+### 264.6 P5 preNMS 归因（2026-12-03 午，v1 ep18 vs 对照 ep18，各 2040 帧 2-shard，证据 docs/evidence/fw_v1_autopsy_20261202/p5_audit_*/）
+
+- **逐阶段 GT 覆盖率差（v1 − 对照，eligible_mixed）**：
+  - **Cyclist（AP +2.25）：recall 通道 ✅**——raw +0.001 → **pre_nms +0.030** → after_nms +0.034 → post_nms +0.039：增益在 **pre-NMS 候选生成/存活段进入并逐级放大**，"写入让更多 Cyc 真值活过候选管线"。
+  - **Pedestrian（AP +2.27）：不是 recall，是排序/精度通道 ✅（反直觉）**——覆盖差全程为负（pre_nms −0.018 → post_nms −0.028），**v1 的 Ped 候选覆盖的真值更少，但 AP 反而更高** ⇒ 得益在分数质量：更少的候选、更好的排序/更低的假阳性。与写头逐类 AUC（Ped 0.725 最低）合读：写入没有帮 Ped"多出候选"，而是帮它"把分打准"。
+  - Car（+0.38）：pre_nms +0.018 微弱 recall 增益，NMS 后衰减到 +0.011——与 AP 微增一致。
+  - Truck（−1.21）：全程持平偏负（−0.003~-0.018）——与遮挡假负例污染（P2）互证。
+- **结论（论文 Analysis 素材）**：存在性写入的收益是**双通道且异构**——Cyclist 走 recall（状态保住了将被需要的候选），Pedestrian 走 ranking/precision（状态改善了分数分离）。单一"召回提升"叙事不成立；这解释了为什么写头 AUC 最低的 Ped 反而增益最大。
+- **执行注记**：v1+对照审计各 2 shard 全量完成（各 24 min）；unit p5-retry-v3 全链路 exit=0；workspace audit 工具副本随后换 3f3d287 committed 版（§264.4 纠正动作）。
