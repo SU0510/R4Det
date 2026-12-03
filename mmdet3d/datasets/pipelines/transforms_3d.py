@@ -1087,6 +1087,12 @@ class ObjectRangeFilter(object):
         gt_bboxes_3d.limit_yaw(offset=0.5, period=2 * np.pi)
         input_dict['gt_bboxes_3d'] = gt_bboxes_3d
         input_dict['gt_labels_3d'] = gt_labels_3d
+        # v2a plumbing: keep the KITTI flag arrays in sync with the BEV range
+        # filtering (torch bool mask must not index numpy directly).
+        for flag_key in ('gt_occluded', 'gt_truncated'):
+            if flag_key in input_dict:
+                input_dict[flag_key] = input_dict[flag_key][
+                    mask.numpy().astype(np.bool_)]
 
         return input_dict
 

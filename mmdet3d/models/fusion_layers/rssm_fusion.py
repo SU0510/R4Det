@@ -10,6 +10,7 @@ from mmcv.cnn import ConvModule, xavier_init
 from mmdet3d.models.builder import FUSION_LAYERS
 from me_rssm.future_write import (
     FutureWriteHead,
+    future_disp_loss,
     future_write_loss,
     sample_object_states,
 )
@@ -753,12 +754,24 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             self.future_write_head_hidden = int(cfg.get('head_hidden_dim', 128))
             self.future_write_loss_weight = float(cfg.get('loss_weight', 0.1))
             self.future_write_context_radius = int(cfg.get('context_radius', 1))
+            # v2a (neg denoise) / v2c (displacement regression) switches.
+            # Defaults off: every pre-v2ac config keeps v1 behaviour and the
+            # v1 parameter set bit-identical.
+            self.future_write_neg_filter = bool(cfg.get('neg_filter', False))
+            self.future_write_boundary_margin = float(
+                cfg.get('boundary_margin', 3.0))
+            self.future_write_disp = bool(cfg.get('disp_regression', False))
+            self.future_write_disp_loss_weight = float(
+                cfg.get('disp_loss_weight', 0.1))
             if self.future_write_head_hidden <= 0 or self.future_write_loss_weight < 0:
                 raise ValueError('future_write hidden dim/loss weight are invalid')
+            if self.future_write_disp_loss_weight < 0:
+                raise ValueError('future-write disp loss weight must be >= 0')
             with torch.random.fork_rng(devices=[]):
                 self.future_write_head = FutureWriteHead(
                     self.h_dim + self.latent_dim,
-                    hidden_dim=self.future_write_head_hidden)
+                    hidden_dim=self.future_write_head_hidden,
+                    with_disp=self.future_write_disp)
 
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
@@ -979,14 +992,26 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             state_rows, valid = sample_object_states(
                 h_t, z_t, target, target['point_cloud_range'],
                 context_radius=self.future_write_context_radius)
-            logits = self.future_write_head(state_rows)
+            if self.future_write_disp:
+                logits, disp_pred = self.future_write_head.forward_with_disp(
+                    state_rows)
+            else:
+                logits = self.future_write_head(state_rows)
             loss, stats = future_write_loss(
                 logits, target['labels'], valid,
                 loss_weight=self.future_write_loss_weight)
+            if self.future_write_disp:
+                disp_loss, disp_stats = future_disp_loss(
+                    disp_pred, target['disp_targets'], target['disp_valid'],
+                    loss_weight=self.future_write_disp_loss_weight)
+                loss = loss + disp_loss
+                stats.update(disp_stats)
             stats['stat_future_write_candidates'] = target.get(
                 'num_candidates', loss.new_zeros(()))
             stats['stat_future_write_radar_zero'] = target.get(
                 'num_radar_zero', loss.new_zeros(()))
+            stats['stat_future_write_neg_filtered'] = target.get(
+                'num_neg_filtered', loss.new_zeros(())).float()
 
         # Preserve the baseline decoder BN update without retaining its graph.
         with torch.no_grad():

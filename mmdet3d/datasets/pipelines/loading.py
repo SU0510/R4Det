@@ -1056,6 +1056,12 @@ class LoadAnnotations3D(LoadAnnotations):
         #print(type(results['ann_infos'])) #test
         results['gt_bboxes_3d'] = results['ann_info']['gt_bboxes_3d']  #change infos
         results['bbox3d_fields'].append('gt_bboxes_3d')
+        # v2a plumbing: KITTI flags aligned with gt_bboxes_3d rows; absent
+        # for every dataset/config that does not provide them.
+        if 'gt_occluded' in results['ann_info']:
+            results['gt_occluded'] = results['ann_info']['gt_occluded']
+        if 'gt_truncated' in results['ann_info']:
+            results['gt_truncated'] = results['ann_info']['gt_truncated']
         return results
 
     def _load_bboxes_depth(self, results):

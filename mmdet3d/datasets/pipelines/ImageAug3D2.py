@@ -281,6 +281,12 @@ class ImageAug3D2():
             results['gt_labels'] = results['gt_labels'][valid_inds]
             results['gt_bboxes_3d'] = results['gt_bboxes_3d'][valid_inds]
             results['gt_labels_3d'] = results['gt_labels_3d'][valid_inds]
+            # v2a plumbing: keep the KITTI flag arrays in sync with the
+            # 2D-visibility filtering of gt_bboxes_3d.
+            if 'gt_occluded' in results:
+                results['gt_occluded'] = results['gt_occluded'][valid_inds]
+            if 'gt_truncated' in results:
+                results['gt_truncated'] = results['gt_truncated'][valid_inds]
             if 'centers_2d' in results: results['centers_2d'] = results['centers_2d'][valid_inds]
             if 'depths' in results: results['depths'] = results['depths'][valid_inds]
         if flip: 

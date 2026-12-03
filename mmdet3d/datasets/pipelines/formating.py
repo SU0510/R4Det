@@ -489,6 +489,11 @@ class CustomCollect3D2(object):
         data['img_metas'] = DC(img_metas, cpu_only=True)
         for key in self.keys:
             data[key] = results[key]
+        # v2a plumbing: auto-include the KITTI flag arrays when the dataset
+        # provides them (no config change needed, inert when absent).
+        for extra_key in ('gt_occluded', 'gt_truncated'):
+            if extra_key in results:
+                data[extra_key] = results[extra_key]
 
         return data
 

@@ -2085,6 +2085,8 @@ class R4Det(MVXFasterRCNN):
                       gt_masks=None,
                       img_depth=None,
                       proposals=None,
+                      gt_occluded=None,
+                      gt_truncated=None,
                       gt_bboxes_ignore=None,
                       bev_semantic_mask=None,
                       my_gt_depth=None,
@@ -2106,6 +2108,12 @@ class R4Det(MVXFasterRCNN):
         frame_gtl3d = [[gt[t] for gt in gt_labels_3d] for t in range(N)]
         frame_gtlabels = [[gt[t] for gt in gt_labels] for t in range(N)] if gt_labels is not None else None
         frame_gtbboxes = [[gt[t] for gt in gt_bboxes] for t in range(N)] if gt_bboxes is not None else None
+        # v2a/v2c: per-frame KITTI occluded/truncated flags aligned with
+        # gt_bboxes_3d rows (None for every non-v2ac config).
+        frame_gtocc = [[gt[t] for gt in gt_occluded] for t in range(N)] \
+            if gt_occluded is not None else None
+        frame_gttrunc = [[gt[t] for gt in gt_truncated] for t in range(N)] \
+            if gt_truncated is not None else None
 
         # Populate every frame's img_metas with its GT (preprocessing_information
         # requires gt_bboxes_3d/gt_labels_3d on all frames in training mode).
@@ -2165,14 +2173,31 @@ class R4Det(MVXFasterRCNN):
                                     'accepts_future_write', False)):
                     cfg = self.temporal_fusion.future_write_cfg
                     pair_valid = valid_t & frame_valid[t + 1]
+                    target_kwargs = dict(
+                        match_dist=float(cfg.get('match_dist', 2.0)),
+                        radar_zero_only=bool(cfg.get('radar_zero_only', True)),
+                        z_tolerance=float(cfg.get('z_tolerance', 0.3)))
+                    # v2a: negative denoise needs the KITTI flags plumbed
+                    # from the dataset pipeline; missing metadata is an error
+                    # only when the switch is on.
+                    if bool(cfg.get('neg_filter', False)):
+                        if frame_gtocc is None or frame_gttrunc is None:
+                            raise RuntimeError(
+                                'future_write neg_filter requires '
+                                'gt_occluded/gt_truncated in the batch '
+                                '(dataset pipeline must provide them)')
+                        target_kwargs.update(
+                            prev_occluded=frame_gtocc[t],
+                            prev_truncated=frame_gttrunc[t],
+                            neg_filter=True,
+                            boundary_margin=float(
+                                cfg.get('boundary_margin', 3.0)))
                     future_write_target = build_batch_future_write_target(
                         frame_gt3d[t], frame_gtl3d[t],
                         frame_gt3d[t + 1], frame_gtl3d[t + 1],
                         frame_points[t + 1], pair_valid,
                         self.point_cloud_range, device=frame_img[t].device,
-                        match_dist=float(cfg.get('match_dist', 2.0)),
-                        radar_zero_only=bool(cfg.get('radar_zero_only', True)),
-                        z_tolerance=float(cfg.get('z_tolerance', 0.3)))
+                        **target_kwargs)
                 # LAST burn-in frame: let the fusion build a live graph for
                 # its cross-frame prediction buffer (BPTT0 §208.8 fix). The
                 # call still runs under no_grad for everything else; the

@@ -223,12 +223,20 @@ class TJ4DDataset(Custom3DDataset):
 
         gt_labels = np.array(gt_labels).astype(np.int64)
         gt_labels_3d = copy.deepcopy(gt_labels)
+        # v2a: KITTI per-object flags aligned with gt_bboxes_3d rows (same
+        # remove_dontcare-filtered index space as loc/dims/rots). Consumed by
+        # the future-write negative denoise; inert for every other config.
+        gt_occluded = np.asarray(annos['occluded']).reshape(-1).astype(np.int64)
+        gt_truncated = np.asarray(annos['truncated']).reshape(-1) \
+            .astype(np.float32)
         anns_results = dict(
             gt_bboxes_3d=gt_bboxes_3d,
             gt_labels_3d=gt_labels_3d,
             bboxes=gt_bboxes,
             labels=gt_labels,
-            gt_names=gt_names)
+            gt_names=gt_names,
+            gt_occluded=gt_occluded,
+            gt_truncated=gt_truncated)
 
         return anns_results
 
@@ -251,6 +259,9 @@ class TJ4DDataset(Custom3DDataset):
             elif key in ['gt_bboxes', 'gt_labels', 'gt_labels_3d']:
                 empty_data = torch.zeros((0,) + inner.shape[1:], dtype=inner.dtype,
                                          device=getattr(inner, 'device', 'cpu'))
+            elif key in ['gt_occluded', 'gt_truncated']:
+                empty_data = np.zeros((0,), dtype=(
+                    np.int64 if key == 'gt_occluded' else np.float32))
             elif key == 'gt_masks':
                 # Determine the appropriate empty mask representation based on the inner type
                 empty_data = type(inner)([], inner.height, inner.width) if hasattr(inner, 'height') else []
@@ -297,7 +308,8 @@ class TJ4DDataset(Custom3DDataset):
                 v = fr[key]
                 inners.append(v.data if isinstance(v, DataContainer) else v)
 
-            if key in ['points', 'gt_bboxes_3d', 'gt_labels_3d', 'gt_bboxes', 'gt_labels', 'gt_masks']:
+            if key in ['points', 'gt_bboxes_3d', 'gt_labels_3d', 'gt_bboxes', 'gt_labels', 'gt_masks',
+                       'gt_occluded', 'gt_truncated']:
                 # Do not stack these items, pass them as a list (old→new)
                 final_data[key] = DataContainer(inners, stack=False,
                                                 cpu_only=getattr(curr_val[key], 'cpu_only', True))
