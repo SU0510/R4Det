@@ -811,6 +811,12 @@ def assemble_candidates(payload):
             nd = names != 'DontCare'
             occ = np_.asarray(fl['occluded'])[nd]
             trn = np_.asarray(fl['truncated'])[nd]
+            if len(occ) != len(pl) or len(trn) != len(pl):
+                # raw-anno (non-DontCare) count != pipeline GT count
+                # (non-4-class / DontCare filtering): flags unresolvable
+                # for this sample; leave NaN so P2 counts flags_unknown
+                missing_flag_frames.add(f'{img_idx}:lenmismatch')
+                continue
             occ2 = occ[keep]
             trn2 = trn[keep]
             if len(occ2) != int(mask.sum()):
@@ -926,8 +932,14 @@ def analyze_p2(payload, out_path):
     if n_mismatch:
         raise AssertionError(
             f'P2 candidate alignment failed on {n_mismatch} samples')
-    if missing:
-        raise AssertionError(f'P2 missing flag frames: {sorted(missing)[:5]}')
+    hard_missing = sorted(m for m in missing if not m.endswith(':lenmismatch'))
+    len_mismatch = sum(1 for m in missing if m.endswith(':lenmismatch'))
+    if hard_missing:
+        raise AssertionError(f'P2 missing flag frames: {hard_missing[:5]}')
+    if len_mismatch:
+        print(f'[P2] flags unresolvable on {len_mismatch} frames '
+              f'(raw-anno vs pipeline GT count); counted as flags_unknown',
+              flush=True)
     plabels = np_.concatenate([r['plabels'] for r in rows], 0)
     cls = np_.concatenate([r['cand_cls'] for r in rows], 0)
     occ = np_.concatenate([r['cand_occ'] for r in rows], 0)
@@ -943,7 +955,7 @@ def analyze_p2(payload, out_path):
                  (centers[:, 1] >= y_max - BOUNDARY_M))
     neg = plabels < 0.5
     modes = ('near_range_edge', 'occluded_ge2', 'truncated_ge08',
-             'true_disappear')
+             'flags_unknown', 'true_disappear')
     matrix = {name: {c: 0 for c in CLASS_NAMES} for name in modes}
     overlap = {name: {c: 0 for c in CLASS_NAMES} for name in modes[:3]}
     pos_count = {c: 0 for c in CLASS_NAMES}
@@ -968,6 +980,8 @@ def analyze_p2(payload, out_path):
         # precedence: near_edge > occluded > truncated > true disappear
         if is_edge:
             matrix['near_range_edge'][name] += 1
+        elif not (np_.isfinite(occ[i]) and np_.isfinite(trn[i])):
+            matrix['flags_unknown'][name] += 1
         elif is_occ:
             matrix['occluded_ge2'][name] += 1
         elif is_trn:
@@ -1586,6 +1600,7 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
     pos_count = {c: 0 for c in CLASS_NAMES}
     total_neg = 0
     n_pairs = 0
+    n_ann_mismatch = 0
     pc_range = list(cfg.get('point_cloud_range',
                             [0, -39.68, -4, 69.12, 39.68, 2]))
     x_min, y_min, _, x_max, y_max, _ = pc_range
@@ -1599,6 +1614,12 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
             break
         prev_ann = dataset.get_ann_info(i - 1)
         cur_ann = dataset.get_ann_info(i)
+        if len(prev_ann['gt_labels_3d']) != \
+                len(prev_ann['gt_bboxes_3d']) or \
+                len(cur_ann['gt_labels_3d']) != \
+                len(cur_ann['gt_bboxes_3d']):
+            n_ann_mismatch += 1
+            continue
         prev_boxes = prev_ann['gt_bboxes_3d'].tensor.cpu()
         prev_labels = torch.as_tensor(
             np_.asarray(prev_ann['gt_labels_3d'])).long()
@@ -1610,15 +1631,28 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
             pc_range, match_dist=match_dist, radar_zero_only=False,
             device='cpu')
         n_pairs += 1
-        keep = (prev_labels >= 0) & in_range_mask(
+        keep = ((prev_labels >= 0).numpy()) & in_range_mask(
             prev_boxes[:, :2].numpy(), pc_range)
+        if keep.ndim != 1 or len(keep) != len(prev_labels) \
+                or len(keep) != len(prev_boxes):
+            n_ann_mismatch += 1
+            continue
         if int(keep.sum()) != int(target['labels'].numel()):
             raise AssertionError(
                 f'P4 candidate alignment failed at info {i}')
         if int(keep.sum()) == 0:
             continue
         labs = target['labels'].numpy()
-        cls_arr = prev_labels.numpy()[keep]
+        try:
+            cls_arr = prev_labels.numpy()[keep]
+        except (IndexError, TypeError):
+            n_ann_mismatch += 1
+            print(f'[P4] flag-frame {i}: labels '
+                  f'{getattr(prev_labels, "shape", type(prev_labels))} '
+                  f'keep {getattr(keep, "shape", type(keep))} '
+                  f'boxes {getattr(prev_boxes, "shape", type(prev_boxes))} '
+                  f'keep_type={type(keep).__name__}', flush=True)
+            continue
         centers = prev_boxes[keep][:, :2].numpy()
         img_idx = int(infos[i - 1]['image']['image_idx'])
         fl = dataset.data_infos[i - 1].get('annos') or {}
@@ -1626,8 +1660,12 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
         nd = names != 'DontCare'
         occ = np_.asarray(fl.get('occluded', []))[nd]
         trn = np_.asarray(fl.get('truncated', []))[nd]
-        occ2 = occ[keep]
-        trn2 = trn[keep]
+        if len(occ) != len(prev_labels) or len(trn) != len(prev_labels):
+            occ2 = np_.full(int(keep.sum()), np_.nan)
+            trn2 = np_.full(int(keep.sum()), np_.nan)
+        else:
+            occ2 = occ[keep]
+            trn2 = trn[keep]
         near_edge = ((centers[:, 0] <= x_min + BOUNDARY_M) |
                      (centers[:, 0] >= x_max - BOUNDARY_M) |
                      (centers[:, 1] <= y_min + BOUNDARY_M) |
@@ -1652,6 +1690,8 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
                     overlap[flag][name] += 1
             if near_edge[k]:
                 matrix['near_range_edge'][name] += 1
+            elif not (np_.isfinite(occ2[k]) and np_.isfinite(trn2[k])):
+                matrix['flags_unknown'][name] += 1
             elif is_occ:
                 matrix['occluded_ge2'][name] += 1
             elif is_trn:
@@ -1661,6 +1701,7 @@ def analyze_p4(snapshot_root, out_path, max_pairs=0):
     reading = dict(
         schema='fw_v1_autopsy_p4_v1', probe='P4_trainset_negative_census',
         ann_file=ds_cfg.get('ann_file'), n_pairs=n_pairs,
+        n_ann_box_label_mismatch_skipped=int(n_ann_mismatch),
         n_candidates=int(total_neg + sum(pos_count.values())),
         n_neg=int(total_neg), pos_per_class=pos_count,
         neg_mode_x_class=matrix, flag_overlap_per_class=overlap,
