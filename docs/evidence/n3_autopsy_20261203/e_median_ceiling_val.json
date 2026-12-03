@@ -1,0 +1,76 @@
+{
+  "constants": {
+    "sec265_median_flow_placement_m": 0.253,
+    "sec265_per_frame_ego_m": 0.86,
+    "voxel_m": 0.32
+  },
+  "disp_norm_m": {
+    "p10": 0.0807,
+    "p25": 0.2154,
+    "p5": 0.0198,
+    "p50": 0.5768,
+    "p75": 0.8785,
+    "p90": 1.3641,
+    "p95": 1.6261,
+    "p99": 1.8785
+  },
+  "elapsed_sec": 0.9,
+  "flow_norm_m": {
+    "p10": 0.0517,
+    "p25": 0.224,
+    "p5": 0.0042,
+    "p50": 0.612,
+    "p75": 0.7936,
+    "p90": 1.1058,
+    "p95": 1.3845,
+    "p99": 1.668
+  },
+  "flow_vs_disp_direction": {
+    "frac_cos_gt_0": 0.886,
+    "frac_cos_gt_0p5": 0.8313,
+    "frac_cos_gt_0p9": 0.7719,
+    "mean_cos": 0.7565,
+    "n_cos_pairs": 7642
+  },
+  "generated": "2026-12-03T15:07:12+0000",
+  "label_degeneracy": {
+    "ambiguity_band": {
+      "frac_within_pm0.05m_of_median": 0.1714,
+      "frac_within_pm0.1m_of_median": 0.3649,
+      "frac_within_pm0.253m_of_median": 0.71
+    },
+    "disp_norm_auc_vs_median_split_label": 0.5384,
+    "note": "disp_norm AUC ~0.5 => label is NOT just raw-displacement ranking; high => label \u2248 absolute-motion ranking"
+  },
+  "match_dist": 2.0,
+  "n3_config": "/data/lurui/source/r4det_e271dbe_writeback_20261113/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3.py",
+  "n_contributing_samples": 1744,
+  "n_frame_pairs": 2029,
+  "n_matched_pairs": 7917,
+  "n_samples_degenerate_all_equal_residual": 1,
+  "n_samples_skipped_lt2": 261,
+  "note": "builder-exact greedy matching (wb tree semantics); samples with <2 matched pairs are skipped in training and here; all-equal-residual samples produce all-zero labels (edge unavailable) and are counted separately",
+  "probe": "E_median_ceiling",
+  "residual_norm_m": {
+    "median": 0.1498,
+    "p10": 0.0049,
+    "p25": 0.0496,
+    "p5": 0.0,
+    "p50": 0.1498,
+    "p75": 0.4723,
+    "p90": 0.8241,
+    "p95": 1.1282,
+    "p99": 1.5633
+  },
+  "schema": "n3_autopsy_median_ceiling_v1",
+  "split": "val",
+  "sub_resolution_fractions": {
+    "disp_lt_sec265_ego": 0.7366,
+    "disp_lt_voxel": 0.3232,
+    "median_residual_over_voxel": 0.468,
+    "residual_lt_half_voxel": 0.5161,
+    "residual_lt_sec265_ego": 0.9086,
+    "residual_lt_sec265_placement": 0.6173,
+    "residual_lt_voxel": 0.6659
+  }
+}

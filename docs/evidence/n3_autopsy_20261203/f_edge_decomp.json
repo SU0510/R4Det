@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "capture": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p1n3_capture.pt",
+      "ckpt": "/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree/epoch_12.pth",
+      "edge_stats": {
+        "old": {
+          "auc": 0.5745551767491046,
+          "balanced_bce_unweighted": 0.7213521324614743,
+          "balanced_bce_weighted": 0.07213521324614744,
+          "logit_mean": -0.0671,
+          "logit_std": 0.9356,
+          "loss_share_of_combined": 0.3353,
+          "n": 7822,
+          "n_neg": 3833,
+          "n_pos": 3989,
+          "train_weight": 1.0
+        },
+        "recent": {
+          "auc": 0.5653153956272774,
+          "balanced_bce_unweighted": 0.7149122493008551,
+          "balanced_bce_weighted": 0.07149122493008551,
+          "logit_mean": -0.0139,
+          "logit_std": 0.8392,
+          "loss_share_of_combined": 0.6647,
+          "n": 7842,
+          "n_neg": 3842,
+          "n_pos": 4000,
+          "train_weight": 2.0
+        }
+      },
+      "epoch": 12,
+      "n_batches": 892
+    }
+  ],
+  "generated": "2026-12-03T15:08:52+0000",
+  "loss_weight": 0.1,
+  "note": "AUC/bce computed from captured head logits on the head's own median-split labels; per-edge identity rebuilt from label availability (counter-tag bug safe, same rule as assemble_n3_candidates)",
+  "probe": "F_edge_decomp",
+  "schema": "n3_autopsy_edge_decomp_v1",
+  "weight_rule": "old w=1, recent w=2 (L201-242); combined loss normalizes weights over AVAILABLE edges; loss share = weight*loss / sum(weight*loss)"
+}

@@ -8,6 +8,7 @@
 # Logs: /data/lurui/work_dirs/fw_watch_20261203.log
 set -u
 PY=/home/lurui/envs/miniforge3/envs/r4det/bin/python
+WS=/home/lurui/workspace/R4Det
 V2AC_WD=/data/lurui/work_dirs/v2ac_18e_seed0_20261203
 N3_WD=/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree
 SNAP=/data/lurui/source/r4det_v2ac_20261203
@@ -93,6 +94,17 @@ EOF
   log "n3-settlement draft written"
 }
 
+n3_autopsy() {
+  # fire the n3 terminal-state autopsy pipeline once, after settlement
+  [ -f "$EV/n3_settlement_20261203/.done" ] || return 0
+  [ -f "$EV/n3_autopsy_20261203/.launched" ] && return 0
+  mkdir -p "$EV/n3_autopsy_20261203"
+  touch "$EV/n3_autopsy_20261203/.launched"
+  log "n3-autopsy pipeline launching (nohup, logs under n3_autopsy_20261203/)"
+  nohup bash "$WS/tools/n3_autopsy_pipeline_20261203.sh" \
+    >> "$EV/n3_autopsy_20261203/pipeline.log" 2>&1 &
+}
+
 g5_probe() {
   [ -f "$EV/v2ac_g5_20261203/.done" ] && return 0
   local ckpt
@@ -132,6 +144,7 @@ log "watcher started (pid $$)"
 while true; do
   v2ac_health
   n3_settle
+  n3_autopsy
   g5_probe
   sleep 600
 done
