@@ -1,0 +1,105 @@
+{
+  "capture": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p1n3_capture.pt",
+  "ckpt": "/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree/epoch_12.pth",
+  "cross_card_note": "n3/control train on GPU6, capture on GPU5 (cross-card diagnostic, in-place annotation per \u00a7239 format)",
+  "existence_auc_comparable_with_v1": {
+    "computable": false,
+    "n_unmatched_candidates_scored": 0,
+    "reason": "every n3 candidate is a matched/persisted pair; no vanished (unmatched) source GT is ever scored by the head in this capture, so a v1-style existence AUC (0.854 reference) is undefined here"
+  },
+  "fair_metric_recommendation": "gate \u00a7262.5 on n3-native metrics: auc_binary_target (head vs its own median-split objective) and spearman_logit_residual (continuous ranking of ego-removed relative motion); do NOT compare numerically against v1 existence AUC 0.854 (different label semantics and different candidate population)",
+  "label_semantics": {
+    "both_classes_are_matched_objects": true,
+    "formula": "residual_i = ||(c_target - c_source)_i - median_j(c_target - c_source)_j|| ; label_i = 1 if residual_i in top ceil(n/2) of the step-pool else 0; step-pool = all matched same-class pairs (greedy nearest one-to-one, centre dist <= 2.0 m, labels>=0, BEV-range filtered) across the batch for that edge; loss = class-balanced BCE only when both classes present, edges combined 1/3 old + 2/3 recent",
+    "is_binary": true,
+    "is_existence_or_persistence": false,
+    "semantics_change_vs_preregistration": "\u00a7258.1 preregistered persistence labels (unmatched source GT = negative); \u00a7262.1 amended to median-split ego-removed relative-motion residual because persistence was 96.2% positive and class-balanced BCE degenerated",
+    "source": "/data/lurui/source/r4det_e271dbe_writeback_20261113/me_rssm/future_write.py: build_batch_future_write_target + _median_split_labels"
+  },
+  "n_candidates": 15664,
+  "per_edge": {
+    "old": {
+      "auc_binary_target": 0.5745551767491046,
+      "auc_residual_selfcheck": 0.8963869595208896,
+      "n": 7822,
+      "n_neg": 3833,
+      "n_pos": 3989,
+      "pearson_logit_residual": 0.11555961874015895,
+      "per_class": {
+        "Car": {
+          "auc_binary_target": 0.565199219838395,
+          "n": 3855,
+          "spearman_logit_residual": 0.1583874019785694
+        },
+        "Cyclist": {
+          "auc_binary_target": 0.5282063658983686,
+          "n": 1882,
+          "spearman_logit_residual": 0.010267936720456977
+        },
+        "Pedestrian": {
+          "auc_binary_target": 0.593935343356967,
+          "n": 950,
+          "spearman_logit_residual": -0.2830662649516859
+        },
+        "Truck": {
+          "auc_binary_target": 0.5306349206349207,
+          "n": 1135,
+          "spearman_logit_residual": 0.13943869613504162
+        }
+      },
+      "pos_frac": 0.5099718742009716,
+      "spearman_logit_residual": 0.1644640911440064
+    },
+    "recent": {
+      "auc_binary_target": 0.5653153956272775,
+      "auc_residual_selfcheck": 0.8980222214992192,
+      "n": 7842,
+      "n_neg": 3842,
+      "n_pos": 4000,
+      "pearson_logit_residual": 0.08670260804690279,
+      "per_class": {
+        "Car": {
+          "auc_binary_target": 0.5736697356761546,
+          "n": 3866,
+          "spearman_logit_residual": 0.15043787795881744
+        },
+        "Cyclist": {
+          "auc_binary_target": 0.49986910423665953,
+          "n": 1883,
+          "spearman_logit_residual": -0.0837784714178848
+        },
+        "Pedestrian": {
+          "auc_binary_target": 0.5616858201691997,
+          "n": 953,
+          "spearman_logit_residual": -0.29507408697110477
+        },
+        "Truck": {
+          "auc_binary_target": 0.5265341245558626,
+          "n": 1140,
+          "spearman_logit_residual": 0.19414792765428332
+        }
+      },
+      "pos_frac": 0.510073960724305,
+      "spearman_logit_residual": 0.1276203688713029
+    }
+  },
+  "pooled": {
+    "auc_binary_target": 0.5700271097514783,
+    "auc_residual_selfcheck": 0.8972065906582463,
+    "n": 15664,
+    "n_neg": 7675,
+    "n_pos": 7989,
+    "pearson_logit_residual": 0.1017078238407006,
+    "pos_frac": 0.5100229826353422,
+    "spearman_logit_residual": 0.14752918291765768
+  },
+  "probe": "P1-n3 label semantics + fair per-edge head readouts",
+  "recompute_validation": {
+    "center_max_abs_diff": 0.0,
+    "label_mismatch": 0,
+    "n_edges": 1778,
+    "n_pairs_total": 15664,
+    "n_records": 1020
+  },
+  "schema": "fw_v1_autopsy_n3_label_semantics_v1"
+}

@@ -368,6 +368,12 @@ def install_hooks_n3(M, module, state, arm='n3'):
         if rec is not None and state.enabled:
             rec['edge_order'] = [str(e.get('name', i))
                                  for i, e in enumerate(edges)]
+            # the step skips unavailable edges (single-class median split):
+            # call k maps to the k-th AVAILABLE edge, not edge_order[k]
+            rec['avail_seq'] = [
+                str(e.get('name', i)) for i, e in enumerate(edges)
+                if (e['target']['labels'].reshape(-1) > 0.5).any()
+                and (e['target']['labels'].reshape(-1) <= 0.5).any()]
             rec['sample_counter'] = 0
             rec['loss_counter'] = 0
             rec.setdefault('edge_meta', []).append([
@@ -389,7 +395,7 @@ def install_hooks_n3(M, module, state, arm='n3'):
         if rec is not None and state.enabled:
             k = rec.get('sample_counter', 0)
             rec['sample_counter'] = k + 1
-            name = rec['edge_order'][k]
+            name = rec['avail_seq'][k]
             rec.setdefault('rows', []).append(
                 rows.detach().float().cpu().numpy())
             rec.setdefault('rows_edge', []).append(name)
@@ -402,7 +408,7 @@ def install_hooks_n3(M, module, state, arm='n3'):
         if rec is not None and state.enabled:
             k = rec.get('loss_counter', 0)
             rec['loss_counter'] = k + 1
-            name = rec['edge_order'][k]
+            name = rec['avail_seq'][k]
             rec.setdefault('logits', []).append(
                 logits.detach().float().cpu().numpy())
             rec.setdefault('logits_edge', []).append(name)
@@ -1048,7 +1054,17 @@ def assemble_n3_candidates(payload):
         if n and frames is not None and fw_labels is not None:
             # one loss call per AVAILABLE edge (both classes after the
             # median split); call ci carries that edge's whole candidate
-            # block (logits/labels/rows arrays), tags in logits_edge
+            # block (logits/labels/rows arrays).
+            # Recover per-call edge identity: the step runs edges in order
+            # but SKIPS unavailable ones.  Captures from the counter-tag
+            # bug shifted recorded tags, so rebuild the call sequence from
+            # per-edge label availability and fall back to recorded tags
+            # only if counts disagree.
+            avail_recon = [m['name'] for m in metas
+                           if (m['labels'] > 0.5).any()
+                           and (m['labels'] <= 0.5).any()]
+            if len(avail_recon) == len(logits_arrs):
+                logits_edges = avail_recon
             if len(rows_arrs) not in (0, len(logits_arrs)):
                 raise AssertionError(
                     f'n3 rows/loss call count mismatch batch {bi}')

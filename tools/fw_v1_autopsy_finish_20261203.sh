@@ -121,6 +121,7 @@ cat "$P5_NOTE"
 run_audit() {  # run_audit <tag> <config> <ckpt>
     local tag="$1" cfg="$2" ck="$3"
     local root="$CAPDIR/p5_audit_${tag}"
+    mkdir -p "$root"
     local idx sh
     for idx in 0 1; do
         sh="$root/shard$idx"
