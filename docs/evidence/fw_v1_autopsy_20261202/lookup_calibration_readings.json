@@ -1,0 +1,30 @@
+{
+  "affine": [
+    [
+      0.10740747690035946,
+      0.002374538185522486
+    ],
+    [
+      32.638894253093795,
+      -2.806800410336536
+    ],
+    [
+      -0.6361216144050446,
+      0.015559570100011194
+    ]
+  ],
+  "constant_baseline_median_m": 0.26151646927643324,
+  "flow_mean_vec": [
+    -0.522588806238617,
+    0.015573104998989007
+  ],
+  "flow_median_magnitude_m": 0.6215115060474974,
+  "generated": "2026-12-03T06:10:06+0000",
+  "n_clips": 1249,
+  "pre_calibration_median_m": 1.2469057415059608,
+  "r2": 0.12067868557966155,
+  "residual_eval_median_m": 0.25343935687663366,
+  "residual_fit_median_m": 0.2448080858755775,
+  "schema": "fw_v2_lookup_calibration_v1",
+  "verdict": "lookup unusable: post-affine R2=0.12, beats constant by 0.009m; empirical population median flow achieves 0.253m placement accuracy without any ego source; v2b buffer should use runtime per-clip median matched flow (self-calibrating)"
+}
