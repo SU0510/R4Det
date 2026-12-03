@@ -40985,3 +40985,9 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - 前任子代理 04:04Z 撞上 GPU5 驱动层显存异常（mem_get_info 仅 110 MiB free、nvidia-smi 无可见持有者，~24 GiB 被外命名空间持有；GPU4 ERR! + PID=[N/A] 外来进程 + 宿主 9.5 天 D 状态 `tee /sys/bus/pci/rescan`——驱动枚举部分失效）。**主会话 04:12Z 实测 GPU5 已恢复**（torch 视角 free=23.17 GiB）——瞬态故障，P5 立即以 transient unit `p5-prenms-audit` 发射（管线自带 index↔UUID 复核留痕 + 显存门控 + 2 帧 smoke 门）。
 - 前任另修复两前置 bug（父目录、ckpt 的 `_kpt_units` 遗留键等值剥离副本）；Ped/Cyc +2.3 的 recall/排序通道归因待 P5 出数。
 - 剥离副本 ckpt 在 /data/lurui/tmp（重启即失）；GPU4 ERR! 状态建议后续核查（不影响在跑训练）。
+
+### 264.4 勘误：4a30e03 快照回退了 3f3d287 的 audit guard 修复（2026-12-03 晨，用户指正）
+
+- **事实**：`3f3d287`（11-30）已修好 `tools/audit_pre_nms_recall.py` 的 GPU guard（接受 UUID，因 index 映射不可靠——§239 同源教训）。次日 `4a30e03` 执行树快照用 `git add -u` 提交磁盘旧内容，**把该修复在 codex/cbm-20261109 分支上回退**。本次 P5 排障时主会话读了磁盘旧文件、误判 guard 未修、重打功能等价补丁——被用户指正。
+- **不撤回 4a30e03 的理由**：它是 v1 训练执行环境的忠实记录（磁盘上的旧 guard 就是当时执行真态的一部分），且 AGENTS 规范第 10 条/§261/§263 多处引用其 sha 作为 provenance 锚——改写历史会破坏全部引用。回退的实质影响仅限"该分支 tip 携带旧 guard"。
+- **纠正动作**：①workspace 副本（P5 实际使用）在 P5 跑完后换成 `3f3d287` 的 committed 版；②长期教训固化（快照盘文件用/改前先 `git show` 最新提交版）；③规范第 11 条（12-01 起新流程 = 主仓定稿→纯拷贝快照→快照无 git）已从流程上杜绝此类事故——4a30e03 属旧流程的遗留产物。
