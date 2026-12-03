@@ -37,7 +37,7 @@ CTRLCFG=$WB/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_
 N3CK=$N3_WD/epoch_18.pth
 CTRLCK=$CTRL_WD/epoch_18.pth
 GPU6_UUID=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2
-GPU6_INDEX=6
+GPU6_INDEX="$GPU6_UUID"  # 2026-12-03 主线程勘误: 实测本机 torch 从 UUID 形式 CVD 正常初始化(device_count=1, RTX 4090 D), 子代理的"UUID 不可用"结论与其引用的 p5_index_uuid_deviation.log 先例均不成立(该日志不存在); index 形式在本机有落错卡前科(GPU5 事故), 回退 UUID 形式
 GPU4_INDEX=4   # import-visibility only for CPU steps (mmdet3d ops assert
                # torch.cuda.is_available() at import; --device cpu keeps ALL
                # compute on CPU; no CUDA context is created)
