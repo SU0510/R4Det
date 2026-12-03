@@ -39,3 +39,4 @@ slides/gm_preview/
 # official radar2depth temporary dumps
 /lidar2img.npy
 /pts_hom.npy
+docs/evidence/basq_q_anatomy_ep16_20261201/
