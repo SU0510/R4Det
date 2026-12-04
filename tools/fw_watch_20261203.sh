@@ -106,7 +106,9 @@ n3_autopsy() {
 }
 
 g5_probe() {
-  [ -f "$EV/v2ac_g5_20261203/.done" ] && return 0
+  # per-epoch done flags (2026-12-04): early-epoch run is informational;
+  # prereg final gate needs the ep18 ckpt -- re-run per new epoch, skip
+  # epochs whose readings already exist
   local ckpt
   ckpt=$(latest_ckpt)
   # gate: need at least ep2 (first ckpt with a completed mechanism epoch)
@@ -114,6 +116,7 @@ g5_probe() {
   local ep
   ep=$(basename "$ckpt" | sed 's/epoch_\([0-9]*\)\.pth/\1/')
   [ "$ep" -ge 2 ] 2>/dev/null || return 0
+  [ -f "$EV/v2ac_g5_20261203/g5_readings_ep${ep}.json" ] && return 0
   gpu6_free || { log "g5-deferred: GPU6 busy (waiting for n3 to finish)"; return 0; }
   log "g5-start smoke epoch=$ep ckpt=$ckpt"
   (cd "$SNAP" && CUDA_VISIBLE_DEVICES="$GPU6_UUID" "$PY" \
@@ -135,8 +138,7 @@ g5_probe() {
     --checkpoint "$ckpt" --batches 20 --max-scan 400 \
     --out "$EV/v2ac_g5_20261203/g5_readings_ep${ep}.json") \
     >> "$WATCH_LOG" 2>&1 \
-    && touch "$EV/v2ac_g5_20261203/.done" \
-    && log "g5-full done epoch=$ep flag set" \
+    && log "g5-full done epoch=$ep (per-epoch flag = readings file)" \
     || log "g5-full FAILED (will retry next cycle)"
 }
 
