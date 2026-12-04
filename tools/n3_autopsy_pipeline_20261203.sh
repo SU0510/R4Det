@@ -246,6 +246,7 @@ cp "$TOOL/audit_pre_nms_recall_p5_20261203.py" "$AUDIT_COPY" \
 run_audit() {  # run_audit <tag> <cfg> <ck>
   local tag="$1" cfg="$2" ck="$3" idx rc=0
   gpu6_free || { log "c_$tag deferred: GPU6 busy"; return 1; }
+  mkdir -p "$CAP/c_prenms_$tag"  # audit tool mkdir(parents=False) needs the parent to exist (2026-12-04 C rc=1 root cause)
   for idx in 0 1; do
     rm -rf "$CAP/c_prenms_$tag/shard$idx"
     (cd "$WB" && timeout 21600 "$PY" -u "$AUDIT_COPY" \
