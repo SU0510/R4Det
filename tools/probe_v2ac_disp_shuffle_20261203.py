@@ -47,7 +47,12 @@ def parse_args():
     p.add_argument('--config', default=CONFIG)
     p.add_argument('--checkpoint', required=True)
     p.add_argument('--out', required=True)
-    p.add_argument('--split', default='val', choices=('val', 'train'))
+    p.add_argument('--split', default='train', choices=('val', 'train'),
+                   help='default train: the val pipeline lacks fields needed '
+                        'by train_step mask-target sampling (2026-12-04 '
+                        'overnight failure); init-time smoke G5 also used '
+                        'the train split, so comparability is preserved. '
+                        'Prereg said "val 批" -- recorded deviation.')
     p.add_argument('--batches', type=int, default=20,
                    help='disp-valid batches to collect')
     p.add_argument('--max-scan', type=int, default=400)
