@@ -27889,3 +27889,34 @@ ep1-2 ckpt 的 disp-shuffle 因果干预门、AP 门 + Ped/Cyc 保护门、失�
   或**放弃读取侧、收益定性为纯表征塑形**（v1 的 +0.87 与 P3-nl 信息重组
   证据已足够支撑该表述）。决策留给用户；GAIN 扫描与 isotonic 对照随本
   门失败一并作废。
+
+## 271. n3-v3-fix 修复臂：实现、8门smoke、发射与验收（GPU6，2026-12-04 16:28 UTC+8）
+
+- **预登记**：`docs/n3v3_prereg_20261204.md`（`712ee66`，发射前冻结）。性质=修复臂：
+  双边结构/w1:w2/协议继承 n3 原样，唯一变量=标签包（①存在性语义替换中位分裂
+  ②v2a 去噪负例 ③删除方向/残差回归）；改进假设（幅度桶/权重消融/读取侧）
+  全部隔离在 §9 排队项。
+- **实现**：主仓 `bb462ba`（n3 双边 + v1 存在性 builder + v2a 去噪合并；
+  删除中位分裂与 v2c 全部代码路径）；纯拷贝快照
+  `/data/lurui/source/r4det_n3v3_20261204/`（无 .git，sha256 对拍一致）。
+- **发射前验收（全过，证据 docs/evidence/n3v3_20261204/）**：单测 7/7；
+  CPU parity 共享 1323 张量逐位相等、仅多 write 头 6 键；ckpt 载入 shape
+  mismatch=0；协议审计唯一 diff=future_write 包；G2 管线 800 样本/2400 帧
+  对齐；**G4 抓到并修复继承缺陷**：`_snapshot_bn` 存 clone 不存原 buffer
+  对象（内容恢复但对象身份/版本计数丢失，违背 §253.4 原修复意图，
+  v2ac 血统即带，内容层面良性）——改存原引用后 4 BN 模块对象+内容+
+  版本计数全部恢复；G3 双边梯度各自非零 + decoder 零；G5 去噪后负例
+  稀（4 raw→3 滤→1 存/批，valid-step 8 首现，符合预期方向）。
+  发射经主线程独立核证据后批准（人工验收门生效）。
+- **发射**：2026-12-04 08:28 UTC / 16:28 UTC+8，transient unit
+  `n3v3-fix-18e`，MainPID 3179162，cgroup
+  `user@1001.service/app.slice/n3v3-fix-18e.service` ✓；GPU6
+  `GPU-31dee648-…` 实占 20.9GB ✓；**非分布式**（`Distributed training:
+  False`，与 v1/n3 同协议）+ `--deterministic --seed 0`（日志与 receipt
+  argv 双确认）✓；work_dir 全新，receipt running。
+- **首桶机制信号（上线即激活）**：loss=5.2040、grad_norm=23.33（与
+  v1/v2ac 首迭代同量级）、loss_rssm_future_write=0.0103（有限非零）、
+  **valid_edges=0.56（双边计数在线）**、neg=0.68 / neg_raw=0.88 /
+  **neg_filtered=0.20（去噪在线生效）**。
+- **判定路线（预登记冻结）**：中期机制门 ep6–8 存在性 AUC ≥0.65（约
+  12-05 此时可读）；AP 终态对照 gpu6base_det 45.9064，三向解读见预登记 §7。
