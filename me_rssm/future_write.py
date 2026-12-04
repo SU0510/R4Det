@@ -1,3 +1,25 @@
+"""n3-v3-fix future-write: bilateral edges + v1 existence labels + v2a denoise.
+
+Composition (docs/n3v3_prereg_20261204.md section 2, frozen):
+- Bilateral structure inherited from n3 unchanged: N=2 keeps the single
+  'recent' edge (weight 1); N=3 reopens TWO edges, old t-2->t-1 (weight 1) and
+  recent t-1->t (weight 2), combined with n3's normalized-weight rule.
+- Label package replaced by the v1 existence semantics (the objective whose
+  head reached AUC 0.854): candidates are ALL valid source GT (label != -1),
+  greedy same-class one-to-one matching within ``match_dist`` (2 m), label =
+  persisted; class-balanced BCE (pos_weight, clamped 0.1..10).
+- v2a negative denoise: negatives whose source GT is occluded >= 2 OR
+  truncated >= 0.8 OR within ``boundary_margin`` (3 m) of a BEV boundary are
+  dropped entirely; raw/filtered counts are returned as float stats.
+- The n3 median-split residual labels and the v2c displacement regression are
+  DELETED: no median split, no disp targets, no disp head, no disp loss.
+
+Loss contract (prereg section 3): each edge builds its target independently
+(no shared matching); joint loss = normalized w1*L_old + w2*L_recent with
+w1:w2 = 1:2; an edge without both classes contributes zero and logs counts;
+every stat key is a float tensor (fused-parse safe).
+"""
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -22,7 +44,7 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
                               device=None,
                               prev_occluded=None, prev_truncated=None,
                               neg_filter=False, boundary_margin=3.0):
-    """v2a/v2c extensions (backward compatible, defaults off):
+    """v1 existence target for one frame pair, with the v2a denoise.
 
     - ``prev_occluded``/``prev_truncated``: per-source-GT KITTI flags aligned
       with ``prev_boxes`` rows (BEFORE the ``valid_label`` filter). Purely
@@ -30,14 +52,10 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
     - ``neg_filter`` (v2a): negatives (label==0) whose source object is
       occluded>=2 OR truncated>=0.8 OR near a BEV boundary of
       ``point_cloud_range`` (within ``boundary_margin``) are dropped
-      entirely (not down-weighted). The dropped count is returned as
-      ``num_neg_filtered`` (float stat, fused-parse safe).
-    - v2c: displacement targets for positives (matched pairs):
-      ``disp_targets = disp - per-sample median(disp over matched pairs)``,
-      valid only for matched entries, and only when the sample has >= 2
-      matched pairs surviving the keep filter (otherwise the sample has no
-      displacement loss). Always computed; consumers gate on
-      ``disp_valid``.
+      entirely (not down-weighted).
+    - ``num_neg_raw`` counts negatives AFTER the range/radar keep but BEFORE
+      the denoise drop, so ``num_neg_raw == kept_neg + num_neg_filtered``.
+    - No displacement fields: the v2c regression paths are removed in n3-v3.
     """
     prev = _box_tensor(prev_boxes)
     cur = _box_tensor(cur_boxes)
@@ -49,11 +67,10 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
         labels=torch.zeros((0,), device=device),
         radar_counts=torch.zeros((0,), dtype=torch.long, device=device),
         valid=torch.zeros((0,), dtype=torch.bool, device=device),
-        disp_targets=torch.zeros((0, 2), device=device),
-        disp_valid=torch.zeros((0,), dtype=torch.bool, device=device),
         point_cloud_range=point_cloud_range,
         num_candidates=torch.zeros((), device=device),
         num_radar_zero=torch.zeros((), device=device),
+        num_neg_raw=torch.zeros((), device=device),
         num_neg_filtered=torch.zeros((), device=device),
     )
     if prev is None or prev.numel() == 0:
@@ -85,8 +102,6 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
         return empty
     matched = torch.zeros((prev.shape[0],), dtype=torch.bool,
                           device=prev.device)
-    disp_map = torch.zeros((prev.shape[0], 2), dtype=torch.float32,
-                           device=prev.device)
     if cur is not None and cur.numel() > 0:
         cur = cur.detach().float().cpu()
         cur_labels = cur_labels.detach().to(device=cur.device,
@@ -110,7 +125,6 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
                     used_prev.add(i)
                     used_cur.add(j)
                     matched[i] = True
-                    disp_map[i] = cur[j, :2] - prev_cpu[i, :2]
 
     points = _point_tensor(cur_points)
     if not radar_zero_only:
@@ -150,19 +164,8 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
     if radar_zero_only:
         keep = keep & (radar_counts == 0)
 
-    # v2c: displacement targets for matched pairs. The per-sample flow is the
-    # median displacement over the sample's matched pairs that survive the
-    # keep filter; samples with < 2 such pairs carry no displacement loss.
-    kept_matched = matched & keep
-    n_kept_matched = int(kept_matched.sum().item())
-    disp_targets = torch.zeros((prev.shape[0], 2), dtype=torch.float32,
-                               device=prev.device)
-    disp_valid = torch.zeros((prev.shape[0],), dtype=torch.bool,
-                             device=prev.device)
-    if n_kept_matched >= 2:
-        flow = torch.median(disp_map[kept_matched], dim=0).values
-        disp_targets[kept_matched] = disp_map[kept_matched] - flow
-        disp_valid[kept_matched] = True
+    # Negatives surviving the keep rule BEFORE the denoise drop.
+    num_neg_raw = (~matched[keep]).sum().float().to(device)
 
     # v2a: drop noisy negatives entirely (occluded / truncated / near
     # boundary). Positives are never dropped by this rule.
@@ -194,13 +197,12 @@ def build_future_write_target(prev_boxes, prev_labels, cur_boxes, cur_labels,
         labels=labels,
         radar_counts=radar_counts[keep].to(device),
         valid=keep[keep].to(device),
-        disp_targets=disp_targets[keep].to(device),
-        disp_valid=disp_valid[keep].to(device),
         point_cloud_range=point_cloud_range,
         num_candidates=prev.new_tensor(float(prev.shape[0])).to(device),
         num_radar_zero=((radar_counts == 0).sum().float().to(device)
                         if radar_zero_only else torch.tensor(
                             -1.0, device=device)),
+        num_neg_raw=num_neg_raw,
         num_neg_filtered=num_neg_filtered,
     )
 
@@ -209,8 +211,8 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
                                     cur_labels, cur_points, sample_valid,
                                     point_cloud_range, device, **kwargs):
     centers, labels, radar_counts, valid, sample_ids = [], [], [], [], []
-    disp_targets, disp_valid = [], []
-    num_candidates, num_radar_zero, num_neg_filtered = [], [], []
+    num_candidates, num_radar_zero = [], []
+    num_neg_raw, num_neg_filtered = [], []
     radar_zero_only = kwargs.get('radar_zero_only', True)
     # per-sample KITTI flag lists (batch level); sliced per sample below
     prev_occluded_seq = kwargs.pop('prev_occluded', None)
@@ -229,6 +231,7 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
         n = target['labels'].numel()
         num_candidates.append(target['num_candidates'])
         num_radar_zero.append(target['num_radar_zero'])
+        num_neg_raw.append(target['num_neg_raw'])
         num_neg_filtered.append(target['num_neg_filtered'])
         if n == 0:
             continue
@@ -236,8 +239,6 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
         labels.append(target['labels'])
         radar_counts.append(target['radar_counts'])
         valid.append(target['valid'])
-        disp_targets.append(target['disp_targets'])
-        disp_valid.append(target['disp_valid'])
         sample_ids.append(torch.full((n,), i, dtype=torch.long,
                                      device=device))
     if not centers:
@@ -246,8 +247,6 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
             labels=torch.zeros((0,), device=device),
             radar_counts=torch.zeros((0,), dtype=torch.long, device=device),
             valid=torch.zeros((0,), dtype=torch.bool, device=device),
-            disp_targets=torch.zeros((0, 2), device=device),
-            disp_valid=torch.zeros((0,), dtype=torch.bool, device=device),
             sample_ids=torch.zeros((0,), dtype=torch.long, device=device),
             point_cloud_range=point_cloud_range,
             num_candidates=(sum(num_candidates) if num_candidates else
@@ -256,7 +255,9 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
                             if num_radar_zero and radar_zero_only else
                             torch.tensor(-1.0 if not radar_zero_only else 0.0,
                                          device=device)),
-            num_neg_filtered=(sum(num_neg_filtered).float()
+            num_neg_raw=(sum(num_neg_raw) if num_neg_raw else
+                         torch.zeros((), device=device)),
+            num_neg_filtered=(sum(num_neg_filtered)
                               if num_neg_filtered else
                               torch.zeros((), device=device)),
         )
@@ -265,15 +266,90 @@ def build_batch_future_write_target(prev_boxes, prev_labels, cur_boxes,
         labels=torch.cat(labels, dim=0),
         radar_counts=torch.cat(radar_counts, dim=0),
         valid=torch.cat(valid, dim=0),
-        disp_targets=torch.cat(disp_targets, dim=0),
-        disp_valid=torch.cat(disp_valid, dim=0),
         sample_ids=torch.cat(sample_ids, dim=0),
         point_cloud_range=point_cloud_range,
         num_candidates=sum(num_candidates),
         num_radar_zero=(sum(num_radar_zero).float() if radar_zero_only else
                         torch.tensor(-1.0, device=device)),
-        num_neg_filtered=sum(num_neg_filtered).float(),
+        num_neg_raw=sum(num_neg_raw),
+        num_neg_filtered=sum(num_neg_filtered),
     )
+
+
+def build_consecutive_future_write_edges(
+        frame_boxes, frame_labels, frame_valid, frame_points,
+        point_cloud_range, device, match_dist=2.0, radar_zero_only=True,
+        z_tolerance=0.3, neg_filter=False, boundary_margin=3.0,
+        frame_occluded=None, frame_truncated=None):
+    """Build the N=2 single edge or N=3 old/recent double-edge targets.
+
+    Frames are ordered old -> new.  N=3 uses t-2->t-1 (weight 1) and
+    t-1->t (weight 2); the two-frame form preserves the single-edge
+    objective with weight 1 after normalization.  Each edge carries an
+    INDEPENDENT v1 existence target (no shared matching across edges).
+    """
+    num_frames = len(frame_boxes)
+    if not (len(frame_labels) == len(frame_valid) == num_frames):
+        raise ValueError('future-write frame lists must have equal length')
+    if num_frames == 2:
+        specs = (('recent', 0, 1, 1.0),)
+    elif num_frames == 3:
+        specs = (('old', 0, 1, 1.0), ('recent', 1, 2, 2.0))
+    else:
+        raise ValueError(
+            'future-write supports N=2 single-edge or N=3 double-edge, '
+            f'got N={num_frames}')
+
+    edges = []
+    for name, source_index, target_index, weight in specs:
+        source_valid = torch.as_tensor(
+            _tensor(frame_valid[source_index])).detach().bool()
+        target_valid = torch.as_tensor(
+            _tensor(frame_valid[target_index])).detach().bool()
+        edge_valid = source_valid & target_valid
+        kwargs = dict(
+            match_dist=match_dist, radar_zero_only=radar_zero_only,
+            z_tolerance=z_tolerance, neg_filter=neg_filter,
+            boundary_margin=boundary_margin)
+        if neg_filter:
+            if frame_occluded is None or frame_truncated is None:
+                raise RuntimeError(
+                    'future_write neg_filter requires gt_occluded and '
+                    'gt_truncated from the dataset pipeline')
+            kwargs.update(
+                prev_occluded=frame_occluded[source_index],
+                prev_truncated=frame_truncated[source_index])
+        target = build_batch_future_write_target(
+            frame_boxes[source_index], frame_labels[source_index],
+            frame_boxes[target_index], frame_labels[target_index],
+            frame_points[target_index], edge_valid, point_cloud_range,
+            device=device, **kwargs)
+        target = dict(target)
+        target['edge_name'] = name
+        target['edge_weight'] = float(weight)
+        target['source_index'] = int(source_index)
+        target['target_index'] = int(target_index)
+        edges.append(dict(
+            name=name,
+            source_index=source_index,
+            target_index=target_index,
+            weight=weight,
+            source_valid=source_valid,
+            target_valid=target_valid,
+            valid=edge_valid,
+            target=target))
+    return edges
+
+
+def _tensor(value):
+    if value is None:
+        return None
+    if hasattr(value, 'tensor'):
+        return value.tensor
+    data = getattr(value, 'data', None)
+    if torch.is_tensor(data):
+        return data
+    return value
 
 
 def sample_object_states(h, z, target, point_cloud_range,
@@ -311,7 +387,7 @@ def sample_object_states(h, z, target, point_cloud_range,
 
 
 class FutureWriteHead(nn.Module):
-    def __init__(self, in_channels, hidden_dim=128, with_disp=False):
+    def __init__(self, in_channels, hidden_dim=128):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(in_channels, hidden_dim),
@@ -319,49 +395,39 @@ class FutureWriteHead(nn.Module):
             nn.ReLU(inplace=True),
             nn.Linear(hidden_dim, 1),
         )
-        # v2c: 2-dim displacement regression sharing the trunk (hidden 128).
-        # Only created when disp_regression is enabled, so non-v2c configs
-        # keep the exact v1 parameter set and checkpoint compatibility.
-        self.with_disp = bool(with_disp)
-        self.disp_out = None
-        if self.with_disp:
-            self.disp_out = nn.Linear(hidden_dim, 2)
         self.reset_parameters()
 
     def reset_parameters(self):
+        # fork_rng keeps this opt-in head from shifting shared-model init.
+        # Seed inherited from the n3 bilateral arm (structure side).
         with torch.random.fork_rng(devices=[]):
-            torch.manual_seed(20261127)
+            torch.manual_seed(20261130)
             for module in self.net:
                 if isinstance(module, nn.Linear):
                     nn.init.xavier_uniform_(module.weight)
                     nn.init.zeros_(module.bias)
-            if self.disp_out is not None:
-                # Initialized after the v1 trunk sequence inside the same
-                # forked RNG, so the v1 parameter init is bit-unchanged.
-                nn.init.xavier_uniform_(self.disp_out.weight)
-                nn.init.zeros_(self.disp_out.bias)
 
     def forward(self, state_rows):
         return self.net(state_rows).squeeze(-1)
 
-    def forward_with_disp(self, state_rows):
-        """Return (existence logits, 2-dim displacement prediction)."""
-        hidden = self.net[:3](state_rows)
-        logits = self.net[3](hidden).squeeze(-1)
-        disp = self.disp_out(hidden)
-        return logits, disp
-
 
 def future_write_loss(logits, labels, valid, loss_weight=0.1):
+    """Class-balanced BCE for one edge; single-class/empty edges are zero.
+
+    Diagnostic keys intentionally use 'bce' (NOT 'loss'): mmdet's
+    _parse_losses_fused sums every key containing 'loss', so only the joint
+    'loss_rssm_future_write' key may carry that substring.
+    """
     if logits.numel() == 0:
         zero = logits.sum() * 0.0
         return zero, dict(
-            stat_future_write_loss=zero.detach(),
-            stat_future_write_pos=zero.detach(),
-            stat_future_write_neg=zero.detach(),
-            stat_future_write_valid=zero.detach(),
-            stat_future_write_pos_weight=zero.detach(),
-            stat_future_write_logit_std=zero.detach(),
+            bce=zero.detach(),
+            pos=zero.detach(),
+            neg=zero.detach(),
+            valid=zero.detach(),
+            available=zero.detach(),
+            pos_weight=zero.detach(),
+            logit_std=zero.detach(),
         )
     logits = logits[valid]
     labels = labels[valid]
@@ -379,43 +445,31 @@ def future_write_loss(logits, labels, valid, loss_weight=0.1):
     logit_std = (logits.std().detach() if logits.numel() > 1
                  else zero.detach())
     return loss, dict(
-        stat_future_write_loss=loss.detach(),
-        stat_future_write_pos=n_pos.float().detach(),
-        stat_future_write_neg=n_neg.float().detach(),
-        stat_future_write_valid=logits.new_tensor(float(logits.numel())),
-        stat_future_write_pos_weight=torch.where(
-            has_both, pos_weight, zero).detach(),
-        stat_future_write_logit_std=logit_std,
+        bce=loss.detach(),
+        pos=n_pos.float().detach(),
+        neg=n_neg.float().detach(),
+        valid=logits.new_tensor(float(logits.numel())),
+        available=torch.where(has_both, zero + 1.0, zero).detach(),
+        pos_weight=torch.where(has_both, pos_weight, zero).detach(),
+        logit_std=logit_std,
     )
 
 
-def future_disp_loss(disp_pred, disp_targets, disp_valid, loss_weight=0.1):
-    """v2c: SmoothL1 displacement regression on positive matched pairs.
-
-    ``disp_pred``/``disp_targets`` are (K, 2), ``disp_valid`` (K,) bool.
-    Entries without a valid target (negatives, or samples with < 2 matched
-    pairs) contribute nothing. The returned loss is already scaled by
-    ``loss_weight``; all stats are float tensors (fused-parse safe).
-    """
-    if loss_weight < 0:
-        raise ValueError('future-write disp loss_weight must be >= 0')
-    disp_pred = disp_pred.reshape(-1, 2).float()
-    disp_targets = disp_targets.reshape(-1, 2).float()
-    disp_valid = disp_valid.reshape(-1).bool()
-    if not (disp_pred.shape[0] == disp_targets.shape[0]
-            == disp_valid.shape[0]):
-        raise ValueError('future-write disp loss length mismatch')
-    zero = disp_pred.sum() * 0.0
-    n_valid = int(disp_valid.sum().item())
-    if n_valid == 0:
-        return zero, dict(
-            stat_future_write_disp=zero.detach(),
-            stat_future_write_disp_count=zero.detach(),
-        )
-    loss = loss_weight * F.smooth_l1_loss(
-        disp_pred[disp_valid], disp_targets[disp_valid], reduction='mean')
-    return loss, dict(
-        stat_future_write_disp=loss.detach(),
-        stat_future_write_disp_count=disp_pred.new_tensor(
-            float(n_valid)),
-    )
+def combine_future_write_edges(edge_losses, edge_weights, available=None):
+    """Normalize available edge weights and combine their losses (n3 rule)."""
+    if len(edge_losses) != len(edge_weights):
+        raise ValueError('future-write edge loss/weight length mismatch')
+    if available is None:
+        available = [loss is not None for loss in edge_losses]
+    if len(available) != len(edge_losses):
+        raise ValueError('future-write edge availability length mismatch')
+    active = [
+        (loss, float(weight))
+        for loss, weight, is_available in zip(
+            edge_losses, edge_weights, available)
+        if is_available and loss is not None and float(weight) > 0
+    ]
+    if not active:
+        return None
+    denom = sum(weight for _, weight in active)
+    return sum(loss * (weight / denom) for loss, weight in active)

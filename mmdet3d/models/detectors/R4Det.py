@@ -30,7 +30,7 @@ from mmdet.models import build_head
 from mmdet3d.models.roi_heads.standard_roi_head import StandardRoIHead
 from mmdet3d.models.dense_heads import Anchor3DHead
 from mmdet3d.models.dense_heads.centerpoint_head import CenterHeadkitti
-from me_rssm.future_write import build_batch_future_write_target
+from me_rssm.future_write import build_consecutive_future_write_edges
 from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
 
@@ -1606,12 +1606,11 @@ class R4Det(MVXFasterRCNN):
         rssm_future_write_loss = None
         rssm_future_write_stats = None
         if feat_or_dict == 1 and self.temporal_fusion is not None:
-            rssm_future_write_loss = getattr(
-                self.temporal_fusion, 'pending_future_write_loss', None)
-            rssm_future_write_stats = getattr(
-                self.temporal_fusion, 'pending_future_write_stats', None)
-            self.temporal_fusion.pending_future_write_loss = None
-            self.temporal_fusion.pending_future_write_stats = None
+            if getattr(self.temporal_fusion, 'accepts_future_write', False):
+                # n3-v3: combine the bilateral edge losses accumulated on the
+                # history frames (normalized weights, old 1 : recent 2).
+                rssm_future_write_loss, rssm_future_write_stats = (
+                    self.temporal_fusion.pop_pending_future_write())
             rssm_semantic_loss = getattr(
                 self.temporal_fusion, 'pending_semantic_loss', None)
             prepare = getattr(
@@ -2165,39 +2164,35 @@ class R4Det(MVXFasterRCNN):
             else:
                 grad_steps = min(int(self.rssm_bptt_steps), history_steps)
             burn_in = history_steps - grad_steps
+            # n3-v3 bilateral future-write: one INDEPENDENT existence target
+            # per history pair (old t-2->t-1 weight 1, recent t-1->t weight 2;
+            # N=2 keeps the single 'recent' edge).  Targets are built before
+            # the burn-in loop and consumed by source-frame index.
+            future_write_edge_by_source = None
+            if getattr(self.temporal_fusion, 'accepts_future_write', False):
+                if N not in (2, 3):
+                    raise RuntimeError(
+                        'future-write supports N=2 single-edge or N=3 '
+                        f'double-edge, got N={N}')
+                fw_cfg = self.temporal_fusion.future_write_cfg
+                future_write_edges = build_consecutive_future_write_edges(
+                    frame_gt3d, frame_gtl3d, frame_valid, frame_points,
+                    self.point_cloud_range, device=frame_img[0].device,
+                    match_dist=float(fw_cfg.get('match_dist', 2.0)),
+                    radar_zero_only=bool(fw_cfg.get('radar_zero_only', True)),
+                    z_tolerance=float(fw_cfg.get('z_tolerance', 0.3)),
+                    neg_filter=bool(fw_cfg.get('neg_filter', False)),
+                    boundary_margin=float(fw_cfg.get('boundary_margin', 3.0)),
+                    frame_occluded=frame_gtocc,
+                    frame_truncated=frame_gttrunc)
+                future_write_edge_by_source = {
+                    int(edge['source_index']): edge['target']
+                    for edge in future_write_edges}
             for t in range(burn_in):
                 valid_t = frame_valid[t]
                 future_write_target = None
-                if (t == burn_in - 1
-                        and getattr(self.temporal_fusion,
-                                    'accepts_future_write', False)):
-                    cfg = self.temporal_fusion.future_write_cfg
-                    pair_valid = valid_t & frame_valid[t + 1]
-                    target_kwargs = dict(
-                        match_dist=float(cfg.get('match_dist', 2.0)),
-                        radar_zero_only=bool(cfg.get('radar_zero_only', True)),
-                        z_tolerance=float(cfg.get('z_tolerance', 0.3)))
-                    # v2a: negative denoise needs the KITTI flags plumbed
-                    # from the dataset pipeline; missing metadata is an error
-                    # only when the switch is on.
-                    if bool(cfg.get('neg_filter', False)):
-                        if frame_gtocc is None or frame_gttrunc is None:
-                            raise RuntimeError(
-                                'future_write neg_filter requires '
-                                'gt_occluded/gt_truncated in the batch '
-                                '(dataset pipeline must provide them)')
-                        target_kwargs.update(
-                            prev_occluded=frame_gtocc[t],
-                            prev_truncated=frame_gttrunc[t],
-                            neg_filter=True,
-                            boundary_margin=float(
-                                cfg.get('boundary_margin', 3.0)))
-                    future_write_target = build_batch_future_write_target(
-                        frame_gt3d[t], frame_gtl3d[t],
-                        frame_gt3d[t + 1], frame_gtl3d[t + 1],
-                        frame_points[t + 1], pair_valid,
-                        self.point_cloud_range, device=frame_img[t].device,
-                        **target_kwargs)
+                if future_write_edge_by_source is not None:
+                    future_write_target = future_write_edge_by_source.get(t)
                 # LAST burn-in frame: let the fusion build a live graph for
                 # its cross-frame prediction buffer (BPTT0 §208.8 fix). The
                 # call still runs under no_grad for everything else; the

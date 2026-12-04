@@ -10,7 +10,7 @@ from mmcv.cnn import ConvModule, xavier_init
 from mmdet3d.models.builder import FUSION_LAYERS
 from me_rssm.future_write import (
     FutureWriteHead,
-    future_disp_loss,
+    combine_future_write_edges,
     future_write_loss,
     sample_object_states,
 )
@@ -30,12 +30,22 @@ def _restore_rng(state):
 
 
 def _snapshot_bn(module):
+    """Object-identity snapshot of every BN buffer under ``module``.
+
+    Stores the LIVE buffer tensors themselves (Python references keep them
+    alive), NOT clones: `_swap_bn_restore_objects` must reinstate the exact
+    original objects so that after a checkpoint reentry both the content AND
+    the version counter of the live buffers equal the forward-time state
+    (n3-v3 prereg gate G4, docs/n3v3_prereg_20261204.md section 4; the
+    previous clone-based snapshot silently replaced the live buffers with
+    backward-time clones -- content survived, object identity and the live
+    version counter did not).
+    """
     state = []
     for child in module.modules():
         if isinstance(child, nn.modules.batchnorm._BatchNorm):
-            state.append((child, child.running_mean.detach().clone(),
-                          child.running_var.detach().clone(),
-                          child.num_batches_tracked.detach().clone()))
+            state.append((child, child.running_mean,
+                          child.running_var, child.num_batches_tracked))
     return state
 
 
@@ -754,24 +764,22 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             self.future_write_head_hidden = int(cfg.get('head_hidden_dim', 128))
             self.future_write_loss_weight = float(cfg.get('loss_weight', 0.1))
             self.future_write_context_radius = int(cfg.get('context_radius', 1))
-            # v2a (neg denoise) / v2c (displacement regression) switches.
-            # Defaults off: every pre-v2ac config keeps v1 behaviour and the
-            # v1 parameter set bit-identical.
+            # v2a (neg denoise) switch; the v2c displacement regression is
+            # REMOVED in n3-v3 (prereg docs/n3v3_prereg_20261204.md section 2
+            # item 3: delete direction/residual regression code paths).
             self.future_write_neg_filter = bool(cfg.get('neg_filter', False))
             self.future_write_boundary_margin = float(
                 cfg.get('boundary_margin', 3.0))
-            self.future_write_disp = bool(cfg.get('disp_regression', False))
-            self.future_write_disp_loss_weight = float(
-                cfg.get('disp_loss_weight', 0.1))
             if self.future_write_head_hidden <= 0 or self.future_write_loss_weight < 0:
                 raise ValueError('future_write hidden dim/loss weight are invalid')
-            if self.future_write_disp_loss_weight < 0:
-                raise ValueError('future-write disp loss weight must be >= 0')
             with torch.random.fork_rng(devices=[]):
                 self.future_write_head = FutureWriteHead(
                     self.h_dim + self.latent_dim,
-                    hidden_dim=self.future_write_head_hidden,
-                    with_disp=self.future_write_disp)
+                    hidden_dim=self.future_write_head_hidden)
+        # n3-v3 bilateral accumulation: one (loss, weight, available, name,
+        # stats) record per history edge; combined by
+        # pop_pending_future_write() at the current frame.
+        self.pending_future_write_edges = []
 
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
@@ -811,6 +819,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         super().reset_state()
         self.pending_future_write_loss = None
         self.pending_future_write_stats = None
+        self.pending_future_write_edges = []
 
     def _deform_align(self, state, feat, offset_mask_conv, deform_conv):
         """Align a state tensor to the current frame via deformable convolution.
@@ -982,6 +991,11 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W,
                 device=feat.device, dtype=feat.dtype)
+        # n3-v3: the target is one EDGE (built independently per history
+        # pair) carrying its own name and n3-inherited weight (old 1 /
+        # recent 2).  Joint combination happens in pop_pending_future_write.
+        edge_name = str(target.get('edge_name', 'recent'))
+        edge_weight = float(target.get('edge_weight', 1.0))
 
         with torch.enable_grad():
             dummy = feat.new_zeros((), requires_grad=True)
@@ -992,26 +1006,21 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             state_rows, valid = sample_object_states(
                 h_t, z_t, target, target['point_cloud_range'],
                 context_radius=self.future_write_context_radius)
-            if self.future_write_disp:
-                logits, disp_pred = self.future_write_head.forward_with_disp(
-                    state_rows)
-            else:
-                logits = self.future_write_head(state_rows)
+            logits = self.future_write_head(state_rows)
             loss, stats = future_write_loss(
                 logits, target['labels'], valid,
                 loss_weight=self.future_write_loss_weight)
-            if self.future_write_disp:
-                disp_loss, disp_stats = future_disp_loss(
-                    disp_pred, target['disp_targets'], target['disp_valid'],
-                    loss_weight=self.future_write_disp_loss_weight)
-                loss = loss + disp_loss
-                stats.update(disp_stats)
-            stats['stat_future_write_candidates'] = target.get(
+            # unprefixed per-edge keys; pop_pending_future_write adds the
+            # stat_future_write_{edge}_ prefix and the joint aggregates.
+            stats['candidates'] = target.get(
                 'num_candidates', loss.new_zeros(()))
-            stats['stat_future_write_radar_zero'] = target.get(
+            stats['radar_zero'] = target.get(
                 'num_radar_zero', loss.new_zeros(()))
-            stats['stat_future_write_neg_filtered'] = target.get(
+            stats['neg_raw'] = target.get(
+                'num_neg_raw', loss.new_zeros(())).float()
+            stats['neg_filtered'] = target.get(
                 'num_neg_filtered', loss.new_zeros(())).float()
+            edge_available = bool(stats['available'].item() > 0.5)
 
         # Preserve the baseline decoder BN update without retaining its graph.
         with torch.no_grad():
@@ -1021,9 +1030,59 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self.z_state = z_t.detach()
         if self.publish_aligned_states:
             self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
+        self.pending_future_write_edges.append(dict(
+            loss=loss, weight=edge_weight, available=edge_available,
+            name=edge_name, stats=stats))
         self.pending_future_write_loss = loss
         self.pending_future_write_stats = stats
         return feat, None, None, h_t.detach(), z_t.detach(), stats
+
+    def pop_pending_future_write(self):
+        """Combine accumulated edge losses (n3 normalized weights 1:2).
+
+        An edge contributes zero when its batch holds no both-class labels
+        (v1 rule); joint stats aggregate the per-edge float counts.  The
+        joint diagnostic key is 'stat_future_write_bce' -- never a 'loss'
+        substring, which _parse_losses_fused would sum into the total.
+        """
+        edges = self.pending_future_write_edges
+        self.pending_future_write_edges = []
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+        if not edges:
+            return None, None
+        zero = sum(parameter.sum()
+                   for parameter in self.future_write_head.parameters()) * 0.0
+        joint = combine_future_write_edges(
+            [record['loss'] for record in edges],
+            [record['weight'] for record in edges],
+            [record['available'] for record in edges])
+        if joint is None:
+            joint = zero
+        valid_edges = float(sum(
+            1.0 for record in edges if record['available']))
+        stats = {
+            'stat_future_write_bce': joint.detach(),
+            'stat_future_write_valid_edges': joint.new_tensor(valid_edges),
+        }
+        for agg in ('pos', 'neg', 'neg_raw', 'neg_filtered'):
+            stats[f'stat_future_write_{agg}'] = sum(
+                (record['stats'][agg].detach() for record in edges), zero)
+        weights_avail = [
+            (record['weight'], record['stats']['pos_weight'].detach())
+            for record in edges if record['available']]
+        if weights_avail:
+            denom = sum(weight for weight, _ in weights_avail)
+            stats['stat_future_write_pos_weight'] = sum(
+                (weight / denom) * value
+                for weight, value in weights_avail)
+        else:
+            stats['stat_future_write_pos_weight'] = zero
+        for record in edges:
+            for key, value in record['stats'].items():
+                stats[f"stat_future_write_{record['name']}_{key}"] = \
+                    value.detach()
+        return joint, stats
 
 
 @FUSION_LAYERS.register_module()
