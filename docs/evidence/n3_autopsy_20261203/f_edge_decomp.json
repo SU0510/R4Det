@@ -1,6 +1,70 @@
 {
   "entries": [
     {
+      "capture": "/data/lurui/work_dirs/n3_autopsy_20261203/p1n3_ep18_val.pt",
+      "ckpt": "/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree/epoch_18.pth",
+      "edge_stats": {
+        "old": {
+          "auc": 0.5629836995646192,
+          "balanced_bce_unweighted": 0.7305530245550887,
+          "balanced_bce_weighted": 0.07305530245550888,
+          "logit_mean": 0.0438,
+          "logit_std": 0.9338,
+          "loss_share_of_combined": 0.3334,
+          "n": 7822,
+          "n_neg": 3833,
+          "n_pos": 3989,
+          "train_weight": 1.0
+        },
+        "recent": {
+          "auc": 0.5688837519521083,
+          "balanced_bce_unweighted": 0.7303703547103215,
+          "balanced_bce_weighted": 0.07303703547103216,
+          "logit_mean": 0.1041,
+          "logit_std": 0.9361,
+          "loss_share_of_combined": 0.6666,
+          "n": 7842,
+          "n_neg": 3842,
+          "n_pos": 4000,
+          "train_weight": 2.0
+        }
+      },
+      "epoch": 18,
+      "n_batches": 892
+    },
+    {
+      "capture": "/data/lurui/work_dirs/n3_autopsy_20261203/p1n3_ep16_val.pt",
+      "ckpt": "/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree/epoch_16.pth",
+      "edge_stats": {
+        "old": {
+          "auc": 0.5539495286967415,
+          "balanced_bce_unweighted": 0.7392580424486309,
+          "balanced_bce_weighted": 0.0739258042448631,
+          "logit_mean": 0.0821,
+          "logit_std": 0.9376,
+          "loss_share_of_combined": 0.3341,
+          "n": 7822,
+          "n_neg": 3833,
+          "n_pos": 3989,
+          "train_weight": 1.0
+        },
+        "recent": {
+          "auc": 0.5586426991150443,
+          "balanced_bce_unweighted": 0.7367228954267494,
+          "balanced_bce_weighted": 0.07367228954267495,
+          "logit_mean": 0.1483,
+          "logit_std": 0.9111,
+          "loss_share_of_combined": 0.6659,
+          "n": 7842,
+          "n_neg": 3842,
+          "n_pos": 4000,
+          "train_weight": 2.0
+        }
+      },
+      "epoch": 16,
+      "n_batches": 892
+    },
+    {
       "capture": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p1n3_capture.pt",
       "ckpt": "/data/lurui/work_dirs/future_write_n3_gpu6base_18e_seed0_20261201_wbtree/epoch_12.pth",
       "edge_stats": {
@@ -33,7 +97,7 @@
       "n_batches": 892
     }
   ],
-  "generated": "2026-12-03T15:08:52+0000",
+  "generated": "2026-12-04T03:35:10+0000",
   "loss_weight": 0.1,
   "note": "AUC/bce computed from captured head logits on the head's own median-split labels; per-edge identity rebuilt from label availability (counter-tag bug safe, same rule as assemble_n3_candidates)",
   "probe": "F_edge_decomp",

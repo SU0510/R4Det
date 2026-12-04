@@ -4,7 +4,7 @@
     "sec265_per_frame_ego_m": 0.86,
     "voxel_m": 0.32
   },
-  "generated": "2026-12-03T15:07:13+0000",
+  "generated": "2026-12-04T03:41:12+0000",
   "match_dist": 2.0,
   "n3_config": "/data/lurui/source/r4det_e271dbe_writeback_20261113/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3.py",
   "n_matched_pairs": 7917,

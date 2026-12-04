@@ -1,7 +1,7 @@
 {
   "builder": "laca me_rssm.future_write.build_future_write_target (existence semantics) on writeback-tree data pipeline",
-  "elapsed_sec": 3.2,
-  "generated": "2026-12-03T15:07:01+0000",
+  "elapsed_sec": 3.0,
+  "generated": "2026-12-04T03:41:02+0000",
   "match_dist": 2.0,
   "n3_config": "/data/lurui/source/r4det_e271dbe_writeback_20261113/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3.py",
   "n_ann_box_label_mismatch_skipped": 0,

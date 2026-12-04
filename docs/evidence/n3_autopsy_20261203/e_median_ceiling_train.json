@@ -14,7 +14,7 @@
     "p95": 1.4366,
     "p99": 1.818
   },
-  "elapsed_sec": 2.9,
+  "elapsed_sec": 2.5,
   "flow_norm_m": {
     "p10": 0.004,
     "p25": 0.1211,
@@ -32,7 +32,7 @@
     "mean_cos": 0.5377,
     "n_cos_pairs": 18570
   },
-  "generated": "2026-12-03T15:07:01+0000",
+  "generated": "2026-12-04T03:41:02+0000",
   "label_degeneracy": {
     "ambiguity_band": {
       "frac_within_pm0.05m_of_median": 0.1529,
