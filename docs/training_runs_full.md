@@ -41165,3 +41165,16 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **制度重申**:设计未经探针验证不得进预登记(2026-12-05);C3 的前提证据映射:
   §215.6(漏检 GT radar=0 Ped 77%)+ §214/probe4(BEV 中心 headroom 3.6-9.1×)+
   lit 07 十卡正证据——既有探针已覆盖其因果链前提,预登记须显式引用。
+
+## §279 C3 正式发射:GPU7 DKP-det 单变量臂,radar 局部区域层级早期编码(2026-12-05,UTC+8 18:13 发射)
+
+- **臂定义**:唯一变量 = `pts_voxel_encoder.type` HardVFE → `RadarPillarWithLocalRegion`(pillar 编码器出口零初始化加性 delta,局部区域膨胀卷积 [1,4,8] + 2 交互块,参数 14,840 ≤ 3M 预算)。对照尺 = DKP-det det(Peak-3 45.0699,ep15/16/14;Best 45.3342@ep15)。
+- **代码与快照**:主仓 d7bf37e(预登记)+ 882d0d7(实现 + 6 单测)+ d0cc54c/bad6f59/ac1b41e/bcf22cd/02bdea7(smoke 排障);快照 `/data/lurui/source/r4det_c3_20261205/`(规则 11 纯拷贝,= 主仓 4960044 时点);work-dir `/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/`。
+- **smoke 证据(7 轮排障,证据 json = docs/evidence/c3_design_20261205/cpu_smoke_20261205.json,commit 4960044)**:
+  1. 原设计 CPU 全前向不可行:上游 deformable attention 只有 CUDA 分支给 `depth_score` 赋值,CPU 路径连 raise 都没有(实锤:UnboundLocalError);改 GPU7 真跑。
+  2. S1 契约 PASS(18e/det/NaN-guard/load_from 绝对路径/NaNGuardCumulativeOptimizerHook cumulative_iters 6);S2 权重逐位 PASS(1439 共享张量 bit-identical,新增 22 键全在 `pts_voxel_encoder.local_region.*`);S3 实帧 delta 精确零(4 调用)+ 排序分数差 2.2e-7 ~ 3.6e-7 与同模型 run 间噪声(atomicAdd)同级——20m 级元素差系 top-300 重排假象(元素级比较混淆噪声与重排,arm-vs-arm 对照裁决);S4 非零路径活跃(delta 5.1e-2,输出改变)+ 梯度可达 head(2e5)。
+  3. GPU 前向位级非确定是家族性质(scatter/deformable CUDA kernel atomicAdd),后续任何"init 恒等"bit 契约必须带同模型 run 间噪声底对照。
+- **发射验收(5 项,全过)**:unit `c3-gpu7.service` active/running(MainPID 4144781,NRestarts 0);cgroup `user@1001.service/app.slice/c3-gpu7.service`;`CUDA_VISIBLE_DEVICES=GPU-a29849fe-add2-351c-878e-b6b103bb091e`(environ + nvidia-smi 双验证),TMPDIR=/tmp,OMP=8;receipt `running`(--deterministic --seed 0 已转发,config sha 19675d53);首迭代 Epoch[1][50/5706] loss 4.8421 / grad_norm 20.84 全有限,GPU7 23.9GB/64%。protocol = DKP-det 完全同款(torch.distributed.launch 1 卡,port 29743)。
+- **repeat-overhead 预算门**:iter 200-600 窗口 C3 2.264s/iter vs DKP-det 同窗口 2.247s(其 iter 200-1000)= **+0.77%**(门 ≤10% PASS);data_time 0.085 vs 0.081。显存 23.9GB 与 DKP-det 同级。
+- **判定计划**:Peak-3 Mean 唯一主判据(对照 45.0699);ep12-16 稳定性体检;逐类别拆解重点看 Ped/Cyc(radar=0 漏检主受害类)。
+- **同步 CPU 探针(训练发射后按用户指令启动)**:C11 ECE 校准探针 + C4 学习式 radar 采样 P0;C11 用 DKP-det ep18 checkpoint CPU 侧重前向(anchor_cls 语义已核 = 类别索引非分数,故需 score dump;DFA3D attention 已写纯 torch CPU shim,声明非位级仅用于统计)。探针结论决定 C11/C4 是否进预登记(制度:设计未经探针验证不得进预登记)。
