@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage-0 counterfactual battery: does temporal history actually help the RSSM?
+"""Counterfactual battery: does temporal history actually help the detector?
 
 Read-only. Loads one mature checkpoint, replays the FULL KITTI val split once
 per arm, and stores per-arm predictions + AP + per-sample feature statistics.
@@ -8,10 +8,13 @@ No training, no config/model/source rewriting, no queue changes.
 Arms (each is a counterfactual applied to the temporal fusion only):
   reference         deployed path, no patch at all
   identity          all probe plumbing installed, zero intervention (bit-exact gate)
-  current_only      history frames never enter the RSSM (state stays at h0=z0=0)
+  current_only      history frames never enter the temporal fusion
   zero_history      history frames enter with their BEV feature zeroed
   shuffle_history   history frames enter with the batch-rolled BEV feature (another
                     sample's history; never its own when B>1)
+  transplant_h      current-frame h_state replaced by a valid donor row's history
+  transplant_z      current-frame z_state replaced by a valid donor row's history
+  transplant_hz     both current-frame h_state and z_state replaced by a donor
   direct_only       current-frame temporal residual zeroed (output = raw current BEV)
   prior_only        current-frame latent comes from the prior p(z|h) instead of q
   zero_z            current-frame latent z_t = 0
@@ -71,6 +74,10 @@ ARMS = (
     'current_only',
     'zero_history',
     'shuffle_history',
+    'reverse_history',
+    'transplant_h',
+    'transplant_z',
+    'transplant_hz',
     'hist_last1',
     'hist_last2',
     'hist_drop_recent',
@@ -78,8 +85,9 @@ ARMS = (
     'prior_only',
     'zero_z',
     'shuffle_z',
-    'reverse_history',
 )
+TRANSPLANT_ARMS = ('transplant_h', 'transplant_z', 'transplant_hz')
+BATCH_DONOR_ARMS = ('shuffle_history', 'shuffle_z') + TRANSPLANT_ARMS
 PRIMARY = 'pts_bbox/KITTI/Overall_3D_moderate'
 PER_CLASS = {
     'Car': 'pts_bbox/KITTI/Car_3D_moderate_strict',
@@ -88,6 +96,28 @@ PER_CLASS = {
     'Cyclist': 'pts_bbox/KITTI/Cyclist_3D_moderate_loose',
 }
 BEV_PRIMARY = 'pts_bbox/KITTI/Overall_BEV_moderate'
+RSSM_FUSIONS = (
+    'MotionAlignedRSSMFusion', 'StrictPriorReadoutRSSMFusion')
+GRU_FUSIONS = ('TemporalDeformableFusionBaseline',)
+SUPPORTED_FUSIONS = RSSM_FUSIONS + GRU_FUSIONS
+RSSM_ONLY_ARMS = frozenset((
+    'transplant_h', 'transplant_z', 'transplant_hz', 'direct_only',
+    'prior_only', 'zero_z', 'shuffle_z',
+))
+
+
+def validate_fusion_arms(fusion_type, arms):
+    """Reject unsupported fusions and RSSM-specific arms on the GRU control."""
+    if fusion_type not in SUPPORTED_FUSIONS:
+        raise ValueError(
+            'history battery supports %s, got %s'
+            % (SUPPORTED_FUSIONS, fusion_type))
+    if fusion_type in GRU_FUSIONS:
+        incompatible = sorted(set(arms) & RSSM_ONLY_ARMS)
+        if incompatible:
+            raise ValueError(
+                'RSSM-specific arms cannot run on %s: %s'
+                % (fusion_type, ', '.join(incompatible)))
 
 
 def sha256_file(path):
@@ -169,13 +199,64 @@ def parse_args():
     parser.add_argument('--limit', type=int,
                         help='prefix wiring smoke; deliberately NO AP')
     parser.add_argument('--samples-per-gpu', type=int, default=None,
-                        help='val batch size (shuffle arms need >=2; default 4)')
+                        help='val batch size (shuffle/transplant arms need >=2; default 4)')
     parser.add_argument('--workers', type=int, default=2)
     parser.add_argument('--store-samples', type=int, default=32,
                         help='evenly spaced samples kept for paired feature/head L2')
+    parser.add_argument('--no-save-predictions', action='store_true',
+                        help='retain AP/summary receipts but omit per-arm prediction pickles')
     parser.add_argument('--resume', action='store_true',
                         help='skip arms whose ap.json/predictions already exist')
     return parser.parse_args()
+
+
+def donor_indices(valid_mask, batch_size):
+    """Return deterministic, non-self donor rows from valid history states.
+
+    A donor is only an RSSM state source. The recipient's current-frame BEV
+    feature is left untouched, so the intervention keeps F_t fixed.
+    """
+    if batch_size < 2:
+        raise ValueError('state transplant needs batch size >= 2')
+    if valid_mask is None:
+        valid = list(range(batch_size))
+    else:
+        values = valid_mask.detach().cpu().tolist() \
+            if torch.is_tensor(valid_mask) else list(valid_mask)
+        valid = [i for i, value in enumerate(values) if bool(value)]
+    donors = []
+    for recipient in range(batch_size):
+        eligible = [i for i in valid if i != recipient]
+        donors.append(None if not eligible
+                      else eligible[recipient % len(eligible)])
+    return donors
+
+
+def transplant_states(fusion, valid_mask, mode):
+    """Replace current-frame h/z states with donor history states in place."""
+    if mode not in TRANSPLANT_ARMS:
+        raise ValueError('unknown transplant mode: ' + mode)
+    if fusion.h_state is None or fusion.z_state is None:
+        raise RuntimeError('state transplant requires warm RSSM history')
+    batch_size = fusion.h_state.shape[0]
+    donors = donor_indices(valid_mask, batch_size)
+    # Null donors leave the recipient's own state in place. They are counted
+    # separately and cannot silently become a zero-state intervention.
+    donor_index = torch.tensor(
+        [batch_size - 1 if donor is None else donor for donor in donors],
+        device=fusion.h_state.device, dtype=torch.long)
+    keep = torch.tensor(
+        [donor is not None for donor in donors],
+        device=fusion.h_state.device)
+    if mode in ('transplant_h', 'transplant_hz'):
+        selected = fusion.h_state[donor_index].clone()
+        selected[~keep] = fusion.h_state[~keep]
+        fusion.h_state = selected
+    if mode in ('transplant_z', 'transplant_hz'):
+        selected = fusion.z_state[donor_index].clone()
+        selected[~keep] = fusion.z_state[~keep]
+        fusion.z_state = selected
+    return donors
 
 
 def stub_frame(feat):
@@ -209,6 +290,8 @@ class ArmState:
         }
         self.stored_features = {}
         self.stored_head_vectors = {}
+        self.transplant_donors = []
+        self.transplant_null_rows = 0
 
     def record_current(self, out, model):
         raw = self.current_input.detach().float()
@@ -278,6 +361,11 @@ class ArmState:
         add('raw_abs', raw)
         out['n_samples'] = int(raw.size)
         out['mask_fallback_fraction'] = float((~valid).mean()) if raw.size else None
+        out['transplant'] = dict(
+            attempted_rows=len(self.transplant_donors),
+            null_donor_rows=self.transplant_null_rows,
+            non_self_rows=(len(self.transplant_donors)
+                           - self.transplant_null_rows))
         return out
 
 
@@ -340,6 +428,12 @@ def install_arm(model, arm, store_indices):
                 if buffered_mask is not None and bool((~buffered_mask).any()):
                     fusion.reset_for_samples(~buffered_mask)
             state.history_buffer = []
+
+        if arm in TRANSPLANT_ARMS:
+            donors = transplant_states(fusion, state.mask, arm)
+            state.transplant_donors.extend(donors)
+            state.transplant_null_rows += sum(
+                donor is None for donor in donors)
 
         state.current_input = feat
         call_kwargs = dict(kwargs)
@@ -493,8 +587,10 @@ def main():
     if args.workers == 2:
         args.workers = raw_workers if raw_workers else 2
     if samples_per_gpu < 2 and any(
-            arm in arm_list for arm in ('shuffle_history', 'shuffle_z')):
-        raise SystemExit('shuffle arms need --samples-per-gpu >= 2')
+            arm in arm_list for arm in BATCH_DONOR_ARMS):
+        raise SystemExit(
+            'history-shuffle and state-transplant arms need '
+            '--samples-per-gpu >= 2')
 
     cfg.model.meta_info = dict(project_name=Path(args.config).stem,
                                figures_path=str(out_dir / 'figures'))
@@ -511,10 +607,7 @@ def main():
 
     fusion = model.temporal_fusion
     head = model.pts_bbox_head
-    if type(fusion).__name__ != 'MotionAlignedRSSMFusion':
-        raise ValueError(
-            'this battery is frozen to the standard mainline '
-            'MotionAlignedRSSMFusion, got ' + type(fusion).__name__)
+    validate_fusion_arms(type(fusion).__name__, arm_list)
     if getattr(fusion, 'cls_residual_enabled', False):
         raise ValueError('semantic-readout arms are out of scope for stage 0')
     if model.ped_center_head is not None or not head.use_sigmoid_cls or \
@@ -531,15 +624,19 @@ def main():
                inspect.getfile(type(head.bbox_coder)),
                ROOT / 'mmdet3d/models/detectors/R4Det.py',
                ROOT / 'mmdet3d/models/fusion_layers/rssm_fusion.py',
+               ROOT / 'mmdet3d/models/fusion_layers/temporal_r4det_fusion.py',
+               ROOT / 'me_rssm/strict_prior_readout_rssm.py',
                ROOT / 'mmdet3d/models/dense_heads/anchor3d_head.py',
                ROOT / 'mmdet3d/core/evaluation/kitti_utils/eval.py',
                ROOT / 'me_rssm/sanity/eval_dump_c.py', __file__]
     report = dict(
-        status='running', scope='stage-0 history necessity',
+        status='running', scope='paired temporal-history necessity',
         config=str(Path(args.config).resolve()),
         checkpoint=str(Path(args.checkpoint).resolve()),
         checkpoint_epoch=epoch, cuda_visible_devices=visible,
+        fusion_type=type(fusion).__name__,
         samples_per_gpu=samples_per_gpu, workers=args.workers,
+        save_predictions=not args.no_save_predictions,
         full_val_count=full_count, evaluated_count=len(dataset),
         smoke=args.limit is not None, store_indices=store_indices,
         classes=list(dataset.CLASSES), state_sha=state_sha,
@@ -635,7 +732,8 @@ def main():
                 row['primary_3d_moderate'] = row['ap'].get(PRIMARY)
                 with open(arm_dir / 'ap.json', 'w') as handle:
                     json.dump(row['ap'], handle, indent=2, sort_keys=True)
-            mmcv.dump(outputs, str(arm_dir / 'predictions.pkl'))
+            if not args.no_save_predictions:
+                mmcv.dump(outputs, str(arm_dir / 'predictions.pkl'))
             with open(arm_dir / 'summary.json', 'w') as handle:
                 json.dump(row, handle, indent=2, sort_keys=True)
             if arm == 'reference':
@@ -669,9 +767,10 @@ def main():
             save_report()
             del outputs, stored
             torch.cuda.empty_cache()
-            torch.save(state.stored_features,
-                       str(arm_dir / 'stored_features.pt'))
-            if arm == 'reference':
+            if state.stored_features:
+                torch.save(state.stored_features,
+                           str(arm_dir / 'stored_features.pt'))
+            if arm == 'reference' and state.stored_head_vectors:
                 torch.save(state.stored_head_vectors,
                            str(arm_dir / 'stored_head_vectors.pt'))
         report['status'] = 'smoke_complete_no_ap' if args.limit is not None \

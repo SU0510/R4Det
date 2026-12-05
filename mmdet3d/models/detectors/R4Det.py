@@ -30,9 +30,9 @@ from mmdet.models import build_head
 from mmdet3d.models.roi_heads.standard_roi_head import StandardRoIHead
 from mmdet3d.models.dense_heads import Anchor3DHead
 from mmdet3d.models.dense_heads.centerpoint_head import CenterHeadkitti
-from me_rssm.future_write import build_consecutive_future_write_edges
 from mmcv.ops import box_iou_rotated
 from mmcv.runner import force_fp32
+from mmdet3d.models.utils.height_fold import fold_height
 
 
 def _rssm_forward_kwargs(points, is_valid_mask, fusion):
@@ -165,18 +165,6 @@ def _per_sample_minmax_or_identity(values):
     eps = torch.finfo(values.dtype).eps
     normalized = (values - minimum) / span.clamp_min(eps)
     return torch.where(span > eps, normalized, values)
-
-
-def _img_roi_bbox_results(results, with_mask):
-    """Extract 2D bbox results for mask-enabled and bbox-only RoI heads.
-
-    ``StandardRoIHead.simple_test`` returns ``(bbox, mask)`` pairs only when
-    the mask branch exists. Bbox-only heads return the bbox result list
-    directly, so callers must not unconditionally transpose it as pairs.
-    """
-    if with_mask:
-        return [item[0] for item in results]
-    return list(results)
 
 
 def _camera_to_augmented_lidar_matrix(lidar2cam,
@@ -414,6 +402,7 @@ class R4Det(MVXFasterRCNN):
                  rad_channels=384,
                  num_classes=3,
                  num_in_height=8,
+                 height_fold='mean',
                  use_depth_supervision=True,
                  use_props_supervision=True,
                  use_box3d_supervision=True,
@@ -425,8 +414,6 @@ class R4Det(MVXFasterRCNN):
                  freeze_images=True,
                  freeze_depths=False,
                  freeze_radars=False,
-                 freeze_roi_bbox=False,
-                 disable_2d_after_init=False,
                  camera_stream='LSS',
                  point_cloud_range=None,
                  grid_config=None,
@@ -450,10 +437,14 @@ class R4Det(MVXFasterRCNN):
                  test_cfg=None,
                  instance_feature_fusion_layer=None,
                  temporal_fusion=None,
+                 counterfactual_regression_from_pre_rssm=False,
+                 train_regression_from_pre_rssm=False,
                  ped_center_head=None,
                  seq_len=2,
                  rssm_bptt_steps=1,
                  dense_head_only=False,
+                 quality_head_only=False,
+                 quality_trainable_prefixes=None,
                  ped_stage1=False,
                  ped_stage2_dim=False,
                  ped_stage2_delta=False,
@@ -484,17 +475,6 @@ class R4Det(MVXFasterRCNN):
 
         self.roi_head = self.img_roi_head
         self.rpn_head = self.img_rpn_head if hasattr(self, 'img_rpn_head') else None
-        # Optional: freeze the 2D ROI bbox head (2026-11-10). The 50-iter
-        # grad-presence audit (docs/evidence/grad_presence_audit_20261110.json)
-        # showed img_roi_head.bbox_head's params never receive gradients in
-        # the temporal training regime (the bbox training block never runs;
-        # mask_head IS alive and must stay trainable). Registering them as
-        # trainable while they are dead trips find_unused_parameters=False;
-        # freezing them is a zero-semantics change (no forward-value change,
-        # AdamW never touched them) and unlocks the DDP speedup. Default
-        # False keeps every frozen prereg's behaviour untouched.
-        # Application happens next to freeze_img_model() below (after the
-        # freeze_* attributes are assigned).
         if self.pts_voxel_encoder:
             # self.pts_dim = self.pts_voxel_encoder.in_channels
             self.pts_dim = kwargs['pts_voxel_encoder']['in_channels']
@@ -508,11 +488,13 @@ class R4Det(MVXFasterRCNN):
         self.rad_channels = rad_channels
         self.num_classes = num_classes
         self.num_in_height = num_in_height
+        if height_fold not in ('mean', 'channel'):
+            raise ValueError(
+                f'height_fold must be "mean" or "channel", got {height_fold!r}')
+        self.height_fold = height_fold
         self.freeze_images = freeze_images
         self.freeze_depths = freeze_depths
         self.freeze_radars = freeze_radars
-        self.freeze_roi_bbox = freeze_roi_bbox
-        self.disable_2d_after_init = bool(disable_2d_after_init)
         self.lift_method = camera_stream
         if self.lift_method != 'LSS':
             raise NotImplementedError(
@@ -545,7 +527,27 @@ class R4Det(MVXFasterRCNN):
         # Number of history timesteps folded into the training graph. None or
         # negative means "all available history frames".
         self.rssm_bptt_steps = rssm_bptt_steps
+        if dense_head_only and quality_head_only:
+            raise ValueError('dense_head_only and quality_head_only are exclusive')
         self.dense_head_only = dense_head_only
+        self.quality_head_only = quality_head_only
+        explicit_quality_prefixes = quality_trainable_prefixes is not None
+        if quality_trainable_prefixes is None:
+            quality_trainable_prefixes = (
+                'pts_bbox_head.conv_iou',
+                'pts_bbox_head.rssm_quality_proj')
+        elif isinstance(quality_trainable_prefixes, str):
+            quality_trainable_prefixes = (quality_trainable_prefixes, )
+        quality_trainable_prefixes = tuple(quality_trainable_prefixes)
+        if (not quality_trainable_prefixes
+                or any(not isinstance(prefix, str) or not prefix
+                       for prefix in quality_trainable_prefixes)):
+            raise ValueError(
+                'quality_trainable_prefixes must be a non-empty sequence '
+                'of non-empty module prefixes')
+        self.quality_trainable_prefixes = quality_trainable_prefixes
+        self._quality_trainable_prefixes_explicit = (
+            explicit_quality_prefixes)
         self.ped_stage1 = ped_stage1
         self.ped_stage2_dim = ped_stage2_dim
         self.ped_stage2_delta = ped_stage2_delta
@@ -592,6 +594,16 @@ class R4Det(MVXFasterRCNN):
         self.temporal_fusion = None
         if temporal_fusion:
             self.temporal_fusion = builder.build_fusion_layer(temporal_fusion)
+        self.counterfactual_regression_from_pre_rssm = bool(
+            counterfactual_regression_from_pre_rssm)
+        self.train_regression_from_pre_rssm = bool(
+            train_regression_from_pre_rssm)
+        self._pre_rssm_regression_enabled = (
+            self.counterfactual_regression_from_pre_rssm
+            or self.train_regression_from_pre_rssm)
+        if self._pre_rssm_regression_enabled and self.temporal_fusion is None:
+            raise ValueError(
+                'pre-RSSM regression routing requires temporal_fusion')
         # Temporal sequence length (current frame + seq_len-1 history frames).
         # seq_len=2 reproduces the original prev/curr behaviour.
         assert seq_len >= 2, f'seq_len must be >= 2, got {seq_len}'
@@ -623,25 +635,12 @@ class R4Det(MVXFasterRCNN):
         # init weights and freeze if needed
         self.init_flexible_modules()
         self.init_weights()
-        if self.disable_2d_after_init:
-            self.img_rpn_head = None
-            self.img_roi_head = None
-            self.rpn_head = None
-            self.roi_head = None
         if self.freeze_images: self.freeze_img_model()
         if self.freeze_radars: self.freeze_pts_model()
-        # 2026-11-10: freeze the 2D ROI bbox head (grad-presence audit:
-        # docs/evidence/grad_presence_audit_20261110.json — its 8 params
-        # never receive gradients; the bbox training block never runs in
-        # this chain while mask_head IS alive). Zero semantics: requires_grad
-        # never affects forward, AdamW never touched them. Unlocks
-        # find_unused_parameters=False (the DDP-False smoke blocker).
-        if self.freeze_roi_bbox and self.img_roi_head is not None and \
-                hasattr(self.img_roi_head, 'bbox_head'):
-            for param in self.img_roi_head.bbox_head.parameters():
-                param.requires_grad = False
         self._frozen_eval_modules = []
-        if self.dense_head_only:
+        if self.quality_head_only:
+            self._freeze_for_quality_head_only()
+        elif self.dense_head_only:
             self._freeze_for_dense_head_only()
         elif self.ped_stage2_dim and self.ped_center_head is not None:
             self._freeze_for_ped_stage2_dim()
@@ -908,6 +907,51 @@ class R4Det(MVXFasterRCNN):
         for module in self._frozen_eval_modules:
             module.training = False
 
+    def _freeze_for_quality_head_only(self):
+        """Freeze every parameter except the quality readout subtree.
+
+        Quality screening must not alter boxes, labels, class scores, or any
+        producer feature. Trainable prefixes default to the local Q convolution
+        plus the optional detached-RSSM projection, and can be restricted by
+        ``quality_trainable_prefixes`` for a frozen-Q-only additive screen; all
+        other modules stay in eval mode.
+        """
+        trainable_prefixes = getattr(
+            self, 'quality_trainable_prefixes',
+            ('pts_bbox_head.conv_iou',
+             'pts_bbox_head.rssm_quality_proj'))
+        prefix_hits = set()
+        for name, param in self.named_parameters():
+            hits = [prefix for prefix in trainable_prefixes
+                    if name == prefix or name.startswith(prefix + '.')]
+            prefix_hits.update(hits)
+            param.requires_grad = bool(hits)
+        missing = set(trainable_prefixes) - prefix_hits
+        if missing and getattr(
+                self, '_quality_trainable_prefixes_explicit', False):
+            raise ValueError(
+                'quality trainable prefixes matched no parameters: '
+                f'{sorted(missing)}')
+
+        self._frozen_eval_modules = []
+        for name, module in self.named_modules():
+            if name in ('', 'pts_bbox_head'):
+                continue
+            if any(name == prefix or name.startswith(prefix + '.')
+                   for prefix in trainable_prefixes):
+                continue
+            self._frozen_eval_modules.append(module)
+        for module in self._frozen_eval_modules:
+            module.training = False
+        for prefix in trainable_prefixes:
+            quality_module = self
+            try:
+                for part in prefix.split('.'):
+                    quality_module = getattr(quality_module, part)
+            except AttributeError:
+                continue
+            quality_module.training = True
+
     def _freeze_for_ped_stage1(self):
         """Stage-1 isolation freeze.
 
@@ -1169,68 +1213,20 @@ class R4Det(MVXFasterRCNN):
             return
         fusion.cls_readout_anchor_slots = int(num_anchors)
 
-    def _cbm_observe_history_frame(self, frame_index, sample_valid):
-        """CBM (me_rssm/cbm) history-frame memory probe, per history frame.
-
-        The detection head only runs on the scoring frame, so without this
-        probe the candidate memory would be empty at consumption time and
-        the whole module would silently degrade to its identity (the
-        SS208.8 dead-code trap). The probe runs the parent head convs
-        under no_grad on the fused history feature (skipping refiner /
-        NLL / assignment / loss entirely), decodes the candidates and
-        feeds the top-K set to the memory. Cost: one head-conv pass per
-        probed frame (no backbone re-run, no graph).
-
-        ``cbm_probe_frames``: 'last' (frozen v1 default) probes only the
-        last history frame -- memory lifetime = one predict->correct step
-        into the scoring frame; 'all' probes every history frame (the
-        original per-frame evolution: slots carry age-2/age-1 generations,
-        ~+1 head-conv pass per extra history frame).
-
-        The probe consumes the data stashed by extract_feat
-        (feat_or_dict=0) for THIS frame; the stash is always cleared so a
-        skipped frame can never leak stale data into a later probe.
-        """
-        head = self.pts_bbox_head
-        if not getattr(head, 'use_cbm', False):
-            return
-        bev = getattr(self, '_cbm_frame_bev', None)
-        ctx = getattr(self, '_cbm_frame_ctx', None)
-        self._cbm_frame_bev = None
-        self._cbm_frame_ctx = None
-        probe = True
-        if str(getattr(head, 'cbm_probe_frames', 'last')) == 'last' \
-                and frame_index != self.seq_len - 2:
-            probe = False
-        if not probe:
-            return
-        if bev is None or ctx is None:
-            raise RuntimeError(
-                'CBM probe ran without a stashed history frame; '
-                '_cbm_observe_history_frame must be called right after '
-                'extract_feat(feat_or_dict=0) of the same frame.')
-        head.cbm_observe(bev, ctx, sample_valid=sample_valid)
-
     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
                      rssm_detach_state=True, rssm_deterministic=None,
                      rssm_history_losses=None, curr_frame_supervision=True,
-                     rssm_keep_pred_grad=False,
-                     rssm_future_write_target=None):
+                     rssm_future_write_observations=None,
+                     rssm_future_write_index=None):
         """Extract features from images and points.
 
         curr_frame_supervision=False is used for history frames during
         training. FRPN/MRF3Net/GT-BEV-mask preparation is only consumed by
         current-frame losses, so history frames skip it.
-
-        rssm_keep_pred_grad=True is set by the training loop on the LAST
-        burn-in frame for BufferedPredictiveRSSMFusion: the call still runs
-        under torch.no_grad() (backbone/LACA stay graph-free) but the fusion
-        re-enables grad for its own modules so the buffered cross-frame
-        prediction carries a live computation graph (§208.8 fix). No other
-        fusion type reads the flag.
         """
         self._highres_radar_scatter = None
         self._native_pts_levels = None
+        pre_fusion_feats = None
         # preparation of camera-geo-aware input
         if img.dim() == 3 and img.size(0) == 3: img = img.unsqueeze(0)
         B, C, H, W = img.shape
@@ -1266,7 +1262,7 @@ class R4Det(MVXFasterRCNN):
             context, depth = self.depth_net([align_feats] + geo_inputs, radar_depth, depth_comple, img_metas)
             end_time = time.time()
             img_bev_feats = self.img_view_transformer(context, depth, view_trans_inputs)
-            img_bev_feats = img_bev_feats.mean(-1)  # B, C, bev_h_, bev_w_
+            img_bev_feats = fold_height(img_bev_feats, self.height_fold)
             img_bev_feats = img_bev_feats.permute(0, 1, 3, 2).contiguous()
             cam_depth_range = self.grid_config['dbound']
             raw_depth = torch.arange(cam_depth_range[0], cam_depth_range[1], cam_depth_range[2]).to(depth.device)
@@ -1277,15 +1273,7 @@ class R4Det(MVXFasterRCNN):
         if self.lift_method == None: img_bev_feats = pts_bev_feats
         step2_time = end_time - start_time
         rangeview_logit_sigmoid = None
-        # SRP consumes the range-view foreground probability on every frame.
-        # History frames remain loss-free (and run under no_grad in the
-        # training loop), but must still execute MRF3Net so training and
-        # inference use the same SRP input contract.  Non-SRP arms preserve
-        # the historical current-frame-only behaviour exactly.
-        needs_rangeview_forward = (
-            curr_frame_supervision or self.use_sa_radarnet)
-        if (needs_rangeview_forward
-                and self.rangeview_foreground is not None
+        if (curr_frame_supervision and self.rangeview_foreground is not None
                 and self.use_msk2d_supervision and context is not None):
             start_time = time.time()
             rangeview_logit = self.rangeview_foreground(context.squeeze(1))
@@ -1411,36 +1399,23 @@ class R4Det(MVXFasterRCNN):
             if feat_or_dict == 0:
                 # Prev frame: run RSSM to update internal h/z state
                 bev_feats_cache = bev_feats
-                if rssm_keep_pred_grad:
-                    # Only BufferedPredictiveRSSMFusion understands the flag;
-                    # passing it to any other fusion is a config bug.
-                    if not getattr(self.temporal_fusion,
-                                   'accepts_keep_pred_grad', False):
+                if rssm_future_write_observations is not None:
+                    if rssm_future_write_index is None:
+                        raise ValueError(
+                            'future-write observation capture requires a frame '
+                            'index')
+                    if not getattr(
+                            self.temporal_fusion, 'accepts_future_write',
+                            False):
                         raise RuntimeError(
-                            'rssm_keep_pred_grad=True requires a fusion that '
-                            'declares accepts_keep_pred_grad '
-                            '(BufferedPredictiveRSSMFusion); got %s'
-                            % type(self.temporal_fusion).__name__)
-                # keep_pred_grad must be passed CONDITIONALLY: the mainline
-                # fusions' forward() has no such parameter, and an
-                # unconditional kwarg would TypeError every non-buffered
-                # config at the last burn-in frame.
-                history_fusion_kwargs = dict(rssm_fusion_kwargs)
-                if rssm_keep_pred_grad:
-                    history_fusion_kwargs['keep_pred_grad'] = True
-                if rssm_future_write_target is not None:
-                    if not getattr(self.temporal_fusion,
-                                   'accepts_future_write', False):
-                        raise RuntimeError(
-                            'rssm_future_write_target requires a fusion with '
-                            'future_write enabled')
-                    history_fusion_kwargs['future_write_target'] = \
-                        rssm_future_write_target
+                            'future-write observation capture requires an '
+                            'opt-in future-write fusion')
+                    rssm_future_write_observations[
+                        int(rssm_future_write_index)] = bev_feats.detach()
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
-                    detach_state=rssm_detach_state,
-                    **history_fusion_kwargs)
+                    detach_state=rssm_detach_state, **rssm_fusion_kwargs)
                 bev_feats, rssm_recon = fusion_out[0], fusion_out[1]
                 if uses_latent_loss:
                     rssm_latent_loss = fusion_out[2]
@@ -1486,6 +1461,8 @@ class R4Det(MVXFasterRCNN):
             else:
                 # Curr frame: full RSSM forward with gradients + losses
                 bev_feats_cache = bev_feats
+                if self._pre_rssm_regression_enabled:
+                    pre_fusion_feats = bev_feats_cache
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic, **rssm_fusion_kwargs)
@@ -1503,64 +1480,7 @@ class R4Det(MVXFasterRCNN):
                     bev_feats = torch.where(mask_expanded, bev_feats, bev_feats_cache)
 
         if feat_or_dict == 0:
-            # CBM (me_rssm/cbm) history-frame probe DATA stash: the memory
-            # probe itself runs at the history-loop call sites (which know
-            # the frame index and enforce cbm_probe_frames 'last'|'all'),
-            # but only this branch has the radar occupancy source and the
-            # fusion's freshly published aligned states in scope. Purely
-            # gated by use_cbm -- every other config returns exactly as
-            # before. The head input layout is the fusion output transposed
-            # (the non-LACA pts_feats path); for LACA configs that is the
-            # frozen v1 approximation documented in cbm_observe.
-            if getattr(self.pts_bbox_head, 'use_cbm', False):
-                _cbm_aligned = getattr(self.temporal_fusion,
-                                       '_sgcb_aligned', None)
-                if _cbm_aligned is None:
-                    raise RuntimeError(
-                        'pts_bbox_head cbm=True requires '
-                        'publish_aligned_states=True on the temporal '
-                        'fusion (the memory pools the published aligned '
-                        'h/z states); got %s'
-                        % type(self.temporal_fusion).__name__)
-                self._cbm_frame_bev = bev_feats.permute(0, 1, 3, 2)
-                self._cbm_frame_ctx = dict(
-                    h=_cbm_aligned[0].detach(),
-                    z=_cbm_aligned[1].detach(),
-                    radar_occ=pts_bev_feats.detach().abs().mean(
-                        dim=1, keepdim=True))
             return bev_feats
-        # SGCB context injection (me_rssm/sgcb): current frame only, after
-        # temporal fusion and before the box head runs. The aligned RSSM
-        # states published by MotionAlignedRSSMFusion plus a detached radar
-        # occupancy channel are handed to SGCBAnchor3DHead. The SGCB refiner
-        # keeps the detached aligned-history states; the optional
-        # class-agnostic existence head additionally receives the current
-        # posterior h_t/z_t (``h_cur``/``z_cur``) so its objectness loss can
-        # train the RSSM. use_sgcb=False (every other config) -> zero
-        # behaviour change.
-        if getattr(self.pts_bbox_head, 'use_sgcb',
-                   False) and self.temporal_fusion is not None:
-            _sgcb_aligned = getattr(self.temporal_fusion, '_sgcb_aligned',
-                                    None)
-            if _sgcb_aligned is not None:
-                _h_cur = _z_cur = None
-                if fusion_out is not None and len(fusion_out) > 4:
-                    _h_cur, _z_cur = fusion_out[3], fusion_out[4]
-                _sgcb_ctx = dict(
-                    h=_sgcb_aligned[0].detach(),
-                    z=_sgcb_aligned[1].detach(),
-                    h_cur=_h_cur,
-                    z_cur=_z_cur,
-                    radar_occ=pts_bev_feats.detach().abs().mean(
-                        dim=1, keepdim=True))
-                # CanvasDynamics hook: the fusion publishes h_c^post.detach()
-                # as ``_sgcb_canvas`` when its canvas branch is enabled; the
-                # key is simply absent for every other fusion/config.
-                _sgcb_canvas = getattr(self.temporal_fusion, '_sgcb_canvas',
-                                       None)
-                if _sgcb_canvas is not None:
-                    _sgcb_ctx['canvas_ctx'] = _sgcb_canvas.detach()
-                self.pts_bbox_head.set_sgcb_ctx(_sgcb_ctx)
         if self.backward_projection is not None and self.lift_method == 'LSS':
             bev_mask = torch.ones((B, 1, self.bev_h_, self.bev_w_), dtype=torch.bool).to(img.device)
             search_img_feats = img_feats[index]
@@ -1596,6 +1516,14 @@ class R4Det(MVXFasterRCNN):
         else:
             bev_mask_logit_latter = None
         bev_mask_logit = {'former': bev_mask_logit_former, 'latter': bev_mask_logit_latter}
+        counterfactual_pre_fusion_feats = None
+        if pre_fusion_feats is not None:
+            if self.backward_projection is not None:
+                raise RuntimeError(
+                    'pre-RSSM regression counterfactual does not define a '
+                    'feature alignment through backward_projection')
+            counterfactual_pre_fusion_feats = [
+                pre_fusion_feats.permute(0, 1, 3, 2).contiguous()]
         bev_feats_refined = bev_feats_refined.permute(0, 1, 3, 2).contiguous()
         # Candidate A hooks (docs/rssm_candidate_A_prereg_20261010.md §4). Both
         # stay None for every existing config: the fusion only answers
@@ -1603,14 +1531,7 @@ class R4Det(MVXFasterRCNN):
         # semantic supervision and the class-logit readout are switched on.
         rssm_cls_logit_residual = None
         rssm_semantic_loss = None
-        rssm_future_write_loss = None
-        rssm_future_write_stats = None
         if feat_or_dict == 1 and self.temporal_fusion is not None:
-            if getattr(self.temporal_fusion, 'accepts_future_write', False):
-                # n3-v3: combine the bilateral edge losses accumulated on the
-                # history frames (normalized weights, old 1 : recent 2).
-                rssm_future_write_loss, rssm_future_write_stats = (
-                    self.temporal_fusion.pop_pending_future_write())
             rssm_semantic_loss = getattr(
                 self.temporal_fusion, 'pending_semantic_loss', None)
             prepare = getattr(
@@ -1627,10 +1548,19 @@ class R4Det(MVXFasterRCNN):
         step_all_time = step1_time + step2_time + step3_time + step4_time + step5_time + step6_time
         self.recording_fps(step_all_time)
 
+        rssm_future_write_loss = None
+        rssm_future_write_stats = None
+        if (feat_or_dict == 1 and self.temporal_fusion is not None
+                and getattr(self.temporal_fusion, 'accepts_future_write',
+                            False)):
+            rssm_future_write_loss, rssm_future_write_stats = (
+                self.temporal_fusion.pop_pending_future_write())
+
         return dict(img_feats=img_feats,
                     # Explicit frozen-observer interface; no persistent hook/cache.
                     reader_lidar2img=final_lidar2img,
                     pts_feats=[bev_feats_refined],
+                    rssm_pre_fusion_feats=counterfactual_pre_fusion_feats,
                     aux_feats_point=[pts_bev_feats],
                     aux_feats_image=[img_bev_feats],
                     pd_depths=depth,
@@ -1647,10 +1577,10 @@ class R4Det(MVXFasterRCNN):
                     rssm_recon_loss=rssm_recon_loss,
                     rssm_latent_loss=rssm_latent_loss,
                     rssm_stats=rssm_stats,
-                    rssm_cls_logit_residual=rssm_cls_logit_residual,
-                    rssm_semantic_loss=rssm_semantic_loss,
                     rssm_future_write_loss=rssm_future_write_loss,
-                    rssm_future_write_stats=rssm_future_write_stats)
+                    rssm_future_write_stats=rssm_future_write_stats,
+                    rssm_cls_logit_residual=rssm_cls_logit_residual,
+                    rssm_semantic_loss=rssm_semantic_loss)
 
     def voxelpainting_depth_aware(self, context, pv_logits, depth_logits, points, lidar2img, temperature=1.0):
         B, _, H, W = pv_logits.shape
@@ -1885,10 +1815,6 @@ class R4Det(MVXFasterRCNN):
 
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
-        # CBM (me_rssm/cbm): reset the candidate memory at the sample
-        # boundary, same lifecycle as the RSSM state (eval path).
-        if getattr(self.pts_bbox_head, 'use_cbm', False):
-            self.pts_bbox_head.cbm_memory.reset()
         if self.temporal_fusion is not None:
             for t in range(N - 1):
                 valid_t = frame_valid[t]
@@ -1897,17 +1823,8 @@ class R4Det(MVXFasterRCNN):
                         self.extract_feat(frame_points[t], frame_img[t], frame_img_metas[t],
                                           is_valid_mask=valid_t, feat_or_dict=0,
                                           curr_frame_supervision=False)
-                    # CBM (me_rssm/cbm) history-frame memory probe (same
-                    # 'last' | 'all' semantics as the training path).
-                    self._cbm_observe_history_frame(t, valid_t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
-                    # CBM (me_rssm/cbm): samples with an invalid history
-                    # frame lose their memory (same semantics as the
-                    # fusion's per-sample state reset).
-                    if getattr(self.pts_bbox_head, 'use_cbm', False):
-                        self.pts_bbox_head.cbm_memory.reset_samples(
-                            ~valid_t)
 
         if gt_bboxes_3d is not None:
             for i in range(len(frame_img_metas[N - 1])):
@@ -1924,6 +1841,7 @@ class R4Det(MVXFasterRCNN):
                                            is_valid_mask=last_hist_valid, feat_or_dict=1)
         img_feats = feature_dict['img_feats']
         pts_feats = feature_dict['pts_feats']
+        pre_fusion_feats = feature_dict.get('rssm_pre_fusion_feats')
         # Candidate A: the class-logit readout must be applied at inference too
         # (the validation path uses the posterior mean, exactly like the
         # baseline). Set fresh on every step, so no stale residual can leak.
@@ -1936,9 +1854,7 @@ class R4Det(MVXFasterRCNN):
         det_labels_test = None
         sampling_results_test = None
 
-        if (self.with_rpn and self.with_roi_head
-                and self.img_roi_head.with_mask
-                and self.igdr_fusion is not None):
+        if self.with_rpn and self.with_roi_head and self.img_roi_head.with_mask:
 
             if hasattr(self.img_roi_head, 'simple_test_with_intermediate'):
 
@@ -2000,20 +1916,16 @@ class R4Det(MVXFasterRCNN):
         bbox_list = [dict() for i in range(len(img_metas))]
         bbox_pts = None
         if pts_feats and self.with_pts_bbox and self.use_box3d_supervision:  # pts means 3D detection
-            bbox_pts, outs_pts = self.simple_test_pts(pts_feats, frame_img_metas[N - 1], rescale=rescale)
+            bbox_pts, outs_pts = self.simple_test_pts(
+                pts_feats, frame_img_metas[N - 1], rescale=rescale,
+                reg_feats=pre_fusion_feats)
             for result_dict, pts_bbox in zip(bbox_list, bbox_pts):
                 result_dict['pts_bbox'] = pts_bbox
 
         if img_feats and self.with_rpn and self.with_roi_head:  # img means 2D detection
-            results = self.simple_test_img(
-                img_feats, frame_img_metas[self.seq_len - 1],
-                rescale=rescale)
-            # StandardRoIHead returns (bbox, mask) pairs only when the mask
-            # branch is enabled. The officialized bundle uses bbox-only 2D RoI
-            # supervision, so its result list contains bbox entries directly.
-            bbox_img = _img_roi_bbox_results(
-                results, self.img_roi_head.with_mask)
-            for result_dict, img_bbox in zip(bbox_list, bbox_img):
+            results = self.simple_test_img(img_feats, frame_img_metas[self.seq_len - 1], rescale=rescale)
+            bbox_img, mask_img = zip(*results)
+            for result_dict, img_bbox, img_mask in zip(bbox_list, bbox_img, mask_img):
                 result_dict['img_bbox'] = img_bbox
 
 
@@ -2069,7 +1981,7 @@ class R4Det(MVXFasterRCNN):
                 elif isinstance(result_dict[key], torch.Tensor) and result_dict[key].is_cuda:
                     result_dict[key] = result_dict[key].cpu()
 
-        # torch.cuda.empty_cache()  # bench-disabled
+        torch.cuda.empty_cache()
         return bbox_list
 
 
@@ -2084,8 +1996,6 @@ class R4Det(MVXFasterRCNN):
                       gt_masks=None,
                       img_depth=None,
                       proposals=None,
-                      gt_occluded=None,
-                      gt_truncated=None,
                       gt_bboxes_ignore=None,
                       bev_semantic_mask=None,
                       my_gt_depth=None,
@@ -2107,12 +2017,6 @@ class R4Det(MVXFasterRCNN):
         frame_gtl3d = [[gt[t] for gt in gt_labels_3d] for t in range(N)]
         frame_gtlabels = [[gt[t] for gt in gt_labels] for t in range(N)] if gt_labels is not None else None
         frame_gtbboxes = [[gt[t] for gt in gt_bboxes] for t in range(N)] if gt_bboxes is not None else None
-        # v2a/v2c: per-frame KITTI occluded/truncated flags aligned with
-        # gt_bboxes_3d rows (None for every non-v2ac config).
-        frame_gtocc = [[gt[t] for gt in gt_occluded] for t in range(N)] \
-            if gt_occluded is not None else None
-        frame_gttrunc = [[gt[t] for gt in gt_truncated] for t in range(N)] \
-            if gt_truncated is not None else None
 
         # Populate every frame's img_metas with its GT (preprocessing_information
         # requires gt_bboxes_3d/gt_labels_3d on all frames in training mode).
@@ -2142,19 +2046,21 @@ class R4Det(MVXFasterRCNN):
             proposals = proposals[N - 1]
 
         # Always reset RSSM state at the start of each training step
+        future_write_enabled = (
+            self.temporal_fusion is not None
+            and getattr(self.temporal_fusion, 'accepts_future_write', False))
+        future_write_observations = {} if future_write_enabled else None
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
-            if getattr(self.temporal_fusion, 'accepts_future_write', False):
-                if self.rssm_bptt_steps != 0:
-                    raise RuntimeError(
-                        'future_write requires rssm_bptt_steps=0')
-                if getattr(self.pts_bbox_head, 'use_cbm', False):
-                    raise RuntimeError(
-                        'future_write does not support the CBM head')
-        # CBM (me_rssm/cbm): the candidate memory lives within one sample
-        # sequence -- reset at the same boundary as the RSSM state.
-        if getattr(self.pts_bbox_head, 'use_cbm', False):
-            self.pts_bbox_head.cbm_memory.reset()
+        if future_write_enabled:
+            if self.rssm_bptt_steps != 0:
+                raise RuntimeError(
+                    'N=3 future-write requires rssm_bptt_steps=0; the branch '
+                    'recomputes its own detached-input local rollout')
+            if N not in (2, 3):
+                raise RuntimeError(
+                    'future-write supports N=2 single-edge or N=3 '
+                    f'double-edge, got N={N}')
 
         if self.temporal_fusion is not None:
             # Older frames serve as burn-in state without gradient.
@@ -2164,46 +2070,8 @@ class R4Det(MVXFasterRCNN):
             else:
                 grad_steps = min(int(self.rssm_bptt_steps), history_steps)
             burn_in = history_steps - grad_steps
-            # n3-v3 bilateral future-write: one INDEPENDENT existence target
-            # per history pair (old t-2->t-1 weight 1, recent t-1->t weight 2;
-            # N=2 keeps the single 'recent' edge).  Targets are built before
-            # the burn-in loop and consumed by source-frame index.
-            future_write_edge_by_source = None
-            if getattr(self.temporal_fusion, 'accepts_future_write', False):
-                if N not in (2, 3):
-                    raise RuntimeError(
-                        'future-write supports N=2 single-edge or N=3 '
-                        f'double-edge, got N={N}')
-                fw_cfg = self.temporal_fusion.future_write_cfg
-                future_write_edges = build_consecutive_future_write_edges(
-                    frame_gt3d, frame_gtl3d, frame_valid, frame_points,
-                    self.point_cloud_range, device=frame_img[0].device,
-                    match_dist=float(fw_cfg.get('match_dist', 2.0)),
-                    radar_zero_only=bool(fw_cfg.get('radar_zero_only', True)),
-                    z_tolerance=float(fw_cfg.get('z_tolerance', 0.3)),
-                    neg_filter=bool(fw_cfg.get('neg_filter', False)),
-                    boundary_margin=float(fw_cfg.get('boundary_margin', 3.0)),
-                    frame_occluded=frame_gtocc,
-                    frame_truncated=frame_gttrunc)
-                future_write_edge_by_source = {
-                    int(edge['source_index']): edge['target']
-                    for edge in future_write_edges}
             for t in range(burn_in):
                 valid_t = frame_valid[t]
-                future_write_target = None
-                if future_write_edge_by_source is not None:
-                    future_write_target = future_write_edge_by_source.get(t)
-                # LAST burn-in frame: let the fusion build a live graph for
-                # its cross-frame prediction buffer (BPTT0 §208.8 fix). The
-                # call still runs under no_grad for everything else; the
-                # fusion internally re-enables grad for its own modules and
-                # detaches the incoming feat (backbone stays graph-free).
-                # Only fusions that declare accepts_keep_pred_grad opt in —
-                # mainline configs are bit-identical to before.
-                keep_pred_grad = (
-                    t == burn_in - 1
-                    and getattr(self.temporal_fusion,
-                                'accepts_keep_pred_grad', False))
                 if valid_t.any():
                     with _batch_norm_eval_if_mixed(self, valid_t):
                         with torch.no_grad():
@@ -2211,19 +2079,11 @@ class R4Det(MVXFasterRCNN):
                                 frame_points[t], frame_img[t],
                                 frame_img_metas[t], is_valid_mask=valid_t,
                                 feat_or_dict=0,
-                                rssm_keep_pred_grad=keep_pred_grad,
-                                rssm_future_write_target=future_write_target)
-                    # CBM (me_rssm/cbm) history-frame memory probe (no_grad
-                    # head-conv pass; 'last' | 'all' per head config).
-                    self._cbm_observe_history_frame(t, valid_t)
+                                rssm_future_write_observations=(
+                                    future_write_observations),
+                                rssm_future_write_index=t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
-                    # CBM (me_rssm/cbm): samples with an invalid history
-                    # frame lose their memory (same semantics as the
-                    # fusion's per-sample state reset).
-                    if getattr(self.pts_bbox_head, 'use_cbm', False):
-                        self.pts_bbox_head.cbm_memory.reset_samples(
-                            ~valid_t)
 
             history_rssm_losses = []
             for t in range(burn_in, N - 1):
@@ -2249,18 +2109,25 @@ class R4Det(MVXFasterRCNN):
                                     self.temporal_fusion,
                                     'latent_loss_is_primary', False)
                                 else None),
-                            curr_frame_supervision=False)
-                    # CBM (me_rssm/cbm) history-frame memory probe (BPTT>0
-                    # folded window; 'last' probes only frame N-2 overall).
-                    self._cbm_observe_history_frame(t, valid_t)
+                            curr_frame_supervision=False,
+                            rssm_future_write_observations=(
+                                future_write_observations),
+                            rssm_future_write_index=t)
                 if (~valid_t).any():
                     self.temporal_fusion.reset_for_samples(~valid_t)
-                    # CBM (me_rssm/cbm): samples with an invalid history
-                    # frame lose their memory (same semantics as the
-                    # fusion's per-sample state reset).
-                    if getattr(self.pts_bbox_head, 'use_cbm', False):
-                        self.pts_bbox_head.cbm_memory.reset_samples(
-                            ~valid_t)
+
+        if future_write_enabled:
+            from me_rssm.future_write import (
+                build_consecutive_future_write_edges)
+            future_write_edges = build_consecutive_future_write_edges(
+                frame_gt3d, frame_gtl3d, frame_valid,
+                self.point_cloud_range, device=frame_img[0].device,
+                match_dist=self.temporal_fusion.future_write_match_dist)
+            # Training clips reset at the boundary, so the detached entry state
+            # is the zero state; future_write_step keeps it private.
+            self.temporal_fusion.future_write_step(
+                future_write_observations, future_write_edges,
+                entry_state=None)
 
         # Current frame: full RSSM forward with gradients. Pass the LAST
         # history frame's validity — if the most recent history frame was
@@ -2318,12 +2185,14 @@ class R4Det(MVXFasterRCNN):
         rssm_latent_loss = feature_dict.get('rssm_latent_loss')
         rssm_stats = feature_dict.get('rssm_stats')
         rssm_future_write_loss = feature_dict.get('rssm_future_write_loss')
-        rssm_future_write_stats = feature_dict.get('rssm_future_write_stats')
+        rssm_future_write_stats = feature_dict.get(
+            'rssm_future_write_stats')
         # Candidate A: additive z->class-logit evidence for the detection head
         # + the auxiliary z-semantic loss (both None on every legacy config).
         rssm_semantic_loss = feature_dict.get('rssm_semantic_loss')
         self._rssm_cls_logit_residual = feature_dict.get(
             'rssm_cls_logit_residual')
+        pre_rssm_reg_feats = feature_dict.get('rssm_pre_fusion_feats')
 
         # compute all losses
         losses = dict()
@@ -2445,11 +2314,8 @@ class R4Det(MVXFasterRCNN):
         rois_for_fusion = None
         sampling_results_for_fusion = [DummySamplingResult(0) for _ in range(len(img_metas))]
 
-        if (self.with_rpn and self.with_roi_head
-                and self.img_roi_head.with_mask
-                and self.igdr_fusion is not None
-                and hasattr(self.img_roi_head,
-                            'simple_test_with_intermediate')):
+        if self.with_rpn and self.with_roi_head and self.img_roi_head.with_mask and \
+                hasattr(self.img_roi_head, 'simple_test_with_intermediate'):
             # forward_train already decoded proposals with the same
             # img_rpn test/proposal cfg. Reuse them instead of rerunning RPN.
             proposal_list_inf = [p.detach() for p in proposal_list]
@@ -2497,7 +2363,8 @@ class R4Det(MVXFasterRCNN):
         if self.use_box3d_supervision and gt_bboxes_3d is not None:
             losses_pts, outs_pts = self.forward_pts_train(
                 pts_feats, gt_bboxes_3d, gt_labels_3d, cur_img_metas,
-                gt_bboxes_ignore, bev_semantic_mask)
+                gt_bboxes_ignore, bev_semantic_mask,
+                reg_feats=pre_rssm_reg_feats)
             losses.update(losses_pts)
         if self.use_depth_supervision and self.depth_net is not None:
 
@@ -2539,6 +2406,7 @@ class R4Det(MVXFasterRCNN):
                           img_metas,
                           gt_bboxes_ignore=None,
                           bev_semantic_mask=None,
+                          reg_feats=None,
                           ):
 
 
@@ -2546,7 +2414,8 @@ class R4Det(MVXFasterRCNN):
             outs = self.pts_bbox_head(
                 pts_feats,
                 cls_logit_residual=getattr(
-                    self, '_rssm_cls_logit_residual', None))
+                    self, '_rssm_cls_logit_residual', None),
+                reg_feats=reg_feats)
             loss_inputs = outs + (gt_bboxes_3d, gt_labels_3d, img_metas)
             losses = self.pts_bbox_head.loss(
                 *loss_inputs,
@@ -2554,6 +2423,10 @@ class R4Det(MVXFasterRCNN):
                 bev_semantic_mask=bev_semantic_mask
             )
         else:
+            if reg_feats is not None:
+                raise NotImplementedError(
+                    'pre-RSSM regression routing is not wired into the '
+                    'dual Anchor3DHead + PedCenterHead training path')
             # Stage-1 isolation: the Anchor3DHead is frozen, so run it (for
             # output bookkeeping) without gradient and skip its loss.
             with torch.no_grad():
@@ -2580,12 +2453,18 @@ class R4Det(MVXFasterRCNN):
         # losses = self.pts_bbox_head.loss(gt_bboxes_3d, gt_labels_3d, outs)
         return losses, outs
 
-    def simple_test_pts(self, x, img_metas, rescale=False):
-        """Test function of the point-cloud branch."""
+    def simple_test_pts(self, x, img_metas, rescale=False, reg_feats=None):
+        """Test function of the point-cloud branch.
+
+        ``reg_feats`` is the configured pre-RSSM geometry feature source. It
+        is consumed by bbox and direction branches only; classification and
+        candidate quality remain on ``x``.
+        """
         if self.ped_center_head is None:
             outs = self.pts_bbox_head(
                 x, cls_logit_residual=getattr(
-                    self, '_rssm_cls_logit_residual', None))
+                    self, '_rssm_cls_logit_residual', None),
+                reg_feats=reg_feats)
             bbox_list = self.pts_bbox_head.get_bboxes(
                 *outs, img_metas, rescale=rescale)
             bbox_results = [
@@ -2593,6 +2472,10 @@ class R4Det(MVXFasterRCNN):
                 for bboxes, scores, labels in bbox_list
             ]
             return bbox_results, outs
+        if reg_feats is not None:
+            raise NotImplementedError(
+                'pre-RSSM regression counterfactual is not wired into the '
+                'dual Anchor3DHead + PedCenterHead inference path')
         return self._simple_test_pts_dual(x, img_metas, rescale=rescale)
 
     def _simple_test_pts_dual(self, x, img_metas, rescale=False):
@@ -3209,12 +3092,20 @@ class R4Det(MVXFasterRCNN):
                 if gt_bboxes_3d is not None:
                     if len(gt_bboxes_3d) != 0:
                         gt_bboxes_3d_filtered = gt_bboxes_3d[i][gt_labels_3d[i] != -1]
-                        if len(gt_bboxes_3d_filtered) != 0:
-                            gt_bbox_corners = gt_bboxes_3d_filtered.corners[:, [0, 2, 4, 6], :2]
-                            gt_bbox_corners = gt_bbox_corners.cpu().detach().numpy()[:, (0, 1, 3, 2), :]  # clock_corners
-                            for bbox in gt_bbox_corners:
-                                polygon = patches.Polygon(bbox, closed=True, edgecolor='red', linewidth=1, fill=False)
-                                ax.add_patch(polygon)
+                        # A frame may be non-empty but have every box dropped by
+                        # the label!=-1 filter; LiDARInstance3DBoxes.corners
+                        # asserts on an empty tensor and would kill training
+                        # from a plotting-only path.
+                        if len(gt_bboxes_3d_filtered) == 0:
+                            gt_bboxes_3d_filtered = None
+                    else:
+                        gt_bboxes_3d_filtered = None
+                    if gt_bboxes_3d_filtered is not None:
+                        gt_bbox_corners = gt_bboxes_3d_filtered.corners[:, [0, 2, 4, 6], :2]
+                        gt_bbox_corners = gt_bbox_corners.cpu().detach().numpy()[:, (0, 1, 3, 2), :]  # clock_corners
+                        for bbox in gt_bbox_corners:
+                            polygon = patches.Polygon(bbox, closed=True, edgecolor='red', linewidth=1, fill=False)
+                            ax.add_patch(polygon)
 
                 ax.set_xlabel('X (m)')
                 ax.set_ylabel('Y (m)')

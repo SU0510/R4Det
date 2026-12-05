@@ -13,7 +13,8 @@ training_old_version.use_old_version()
 from mmcv import ConfigDict
 from mmdet3d.models.dense_heads.anchor3d_head import Anchor3DHead
 import mmdet3d.models.dense_heads.anchor3d_head as head_module
-from mmdet3d.models.dense_heads.iou3d_quality import aligned_bottom_iou3d, fuse_iou3d_scores
+from mmdet3d.models.dense_heads.iou3d_quality import (
+    aligned_bottom_iou3d, fuse_iou3d_scores, fuse_iou3d_scores_per_class)
 from mmdet3d.core.bbox import LiDARInstance3DBoxes
 
 
@@ -155,6 +156,16 @@ def test_true_target_sees_height_size_and_yaw():
     a.requires_grad_();assert not aligned_bottom_iou3d(a,b).requires_grad
 
 
+def test_max_quality_isolates_nonfinite_prediction_rows():
+    from mmdet3d.models.dense_heads.iou3d_quality import max_bottom_iou3d
+    target=torch.tensor([[0.,0.,0.,2.,4.,2.,0.]])
+    pred=target.repeat(3,1)
+    pred[1,0]=float('nan')
+    pred[2,3]=0.
+    quality=max_bottom_iou3d(pred,target,chunk_size=1)
+    assert quality.tolist()==pytest.approx([1.,0.,0.])
+
+
 def test_aligned_matches_verified_pairwise_iou():
     spec=importlib.util.spec_from_file_location('_quality_reader_ref',ROOT/'me_rssm/box_query/reader.py')
     reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
@@ -279,6 +290,36 @@ def test_stale_side_channel_rejected():
     head([torch.randn(1,4,1,2)])
     with pytest.raises(RuntimeError,match='side-channel'):
         head.get_bboxes(*first,[dict(box_type_3d=LiDARInstance3DBoxes)])
+
+
+def test_per_class_quality_shape_target_and_fusion():
+    head = make_head(
+        iou_target_type='aligned_iou3d', iou_per_class=True,
+        iou_negative_samples=0, iou_geometry_samples=0)
+    assert head.conv_iou.out_channels == head.num_anchors * head.num_classes
+
+    inputs = loss_inputs(
+        head,
+        quality=torch.full((1, 4, 1, 2), .5, requires_grad=True))
+    qloss = head.loss_single(**inputs)[3]
+    qloss.backward()
+    grad = inputs['iou_pred'].grad
+    # Only class 0 is assigned at the two positive anchors.
+    assert grad[0, 0, 0, 0] != 0 and grad[0, 2, 0, 1] != 0
+    assert grad[0, 1, 0, 0] == 0 and grad[0, 3, 0, 1] == 0
+
+    scores = torch.tensor([[.81, .04], [.25, .64]])
+    quality = torch.tensor([[1., .25], [.25, 1.]])
+    fused = fuse_iou3d_scores_per_class(scores, quality, [0])
+    assert torch.allclose(fused[:, 0], torch.tensor([.9, .25]))
+    assert torch.equal(fused[:, 1], scores[:, 1])
+
+
+def test_default_quality_extension_preserves_legacy_iou_shape():
+    head = make_head()
+    assert head.iou_per_class is False
+    assert head.iou_geometry_samples == 0
+    assert head.conv_iou.out_channels == head.num_anchors
 
 
 def test_real_background_quality_and_ignored_anchors():

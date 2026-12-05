@@ -2,133 +2,41 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import math
+from contextlib import contextmanager
 
 from mmcv.ops import ModulatedDeformConv2d
 from mmcv.runner import BaseModule, auto_fp16
 from mmcv.cnn import ConvModule, xavier_init
 
 from mmdet3d.models.builder import FUSION_LAYERS
-from me_rssm.future_write import (
-    FutureWriteHead,
-    combine_future_write_edges,
-    future_write_loss,
-    sample_object_states,
-)
 
 
-def _snapshot_rng():
-    state = [torch.get_rng_state()]
-    if torch.cuda.is_available():
-        state.extend(torch.cuda.get_rng_state_all())
-    return state
-
-
-def _restore_rng(state):
-    torch.set_rng_state(state[0])
-    if torch.cuda.is_available() and len(state) > 1:
-        torch.cuda.set_rng_state_all(state[1:])
-
-
-def _snapshot_bn(module):
-    """Object-identity snapshot of every BN buffer under ``module``.
-
-    Stores the LIVE buffer tensors themselves (Python references keep them
-    alive), NOT clones: `_swap_bn_restore_objects` must reinstate the exact
-    original objects so that after a checkpoint reentry both the content AND
-    the version counter of the live buffers equal the forward-time state
-    (n3-v3 prereg gate G4, docs/n3v3_prereg_20261204.md section 4; the
-    previous clone-based snapshot silently replaced the live buffers with
-    backward-time clones -- content survived, object identity and the live
-    version counter did not).
-    """
-    state = []
+@contextmanager
+def _frozen_batch_norm(module):
+    """Run a probe branch on cloned BN buffers without mutating live state."""
+    states = []
     for child in module.modules():
         if isinstance(child, nn.modules.batchnorm._BatchNorm):
-            state.append((child, child.running_mean,
-                          child.running_var, child.num_batches_tracked))
-    return state
-
-
-def _restore_bn(state):
-    for child, running_mean, running_var, num_batches_tracked in state:
-        child.running_mean.copy_(running_mean)
-        child.running_var.copy_(running_var)
-        child.num_batches_tracked.copy_(num_batches_tracked)
-
-
-def _swap_bn_to_clones(module):
-    """Replace live BN buffers with fresh clones (2026-11-29).
-
-    The recompute inside `_FutureStateCheckpoint.backward` runs BN forwards
-    whose in-place running-stat updates bump the version counter of the live
-    buffer tensors. If the surrounding graph (current-frame losses) saved
-    those same buffer tensors, autograd's version check then rejects the
-    backward. Recomputing against clones keeps every saved tensor untouched;
-    `_swap_bn_restore_objects` puts the original objects back afterwards, so
-    both content and version counter are exactly the forward-time state.
-    """
-    for child in module.modules():
-        if isinstance(child, nn.modules.batchnorm._BatchNorm):
-            child.running_mean = child.running_mean.detach().clone()
-            child.running_var = child.running_var.detach().clone()
-            child.num_batches_tracked = child.num_batches_tracked.detach().clone()
-
-
-def _swap_bn_restore_objects(module, state):
-    for child, running_mean, running_var, num_batches_tracked in state:
-        child.running_mean = running_mean
-        child.running_var = running_var
-        child.num_batches_tracked = num_batches_tracked
-
-
-class _FutureStateCheckpoint(torch.autograd.Function):
-    @staticmethod
-    def forward(ctx, fusion, feat, h_state, z_state, velocity,
-                use_posterior, deterministic, dummy):
-        ctx.fusion = fusion
-        ctx.save_for_backward(feat, h_state, z_state)
-        ctx.velocity = velocity
-        ctx.use_posterior = use_posterior
-        ctx.deterministic = deterministic
-        ctx.forward_rng = _snapshot_rng()
-        with torch.no_grad():
-            h_t, z_t, h_aligned, z_aligned = fusion._future_state_path(
-                feat, h_state, z_state, velocity,
-                use_posterior, deterministic)
-        ctx.mark_non_differentiable(h_aligned, z_aligned)
-        return h_t, z_t, h_aligned, z_aligned
-
-    @staticmethod
-    def backward(ctx, grad_h, grad_z, grad_h_aligned, grad_z_aligned):
-        feat, h_state, z_state = ctx.saved_tensors
-        # Content+object snapshot: `_swap_bn_to_clones` swaps in fresh buffer
-        # objects so the recompute's in-place running-stat updates bump only
-        # clones, and `_swap_bn_restore_objects` reinstates the original
-        # tensors -- content AND version counter identical to the moment the
-        # surrounding graph saved them (2026-11-29; `copy_`-based restore
-        # bumped versions and broke the joint backward, see §253.4).
-        bn_saved = _snapshot_bn(ctx.fusion)
-        rng_state = _snapshot_rng()
-        try:
-            _restore_rng(ctx.forward_rng)
-            _swap_bn_to_clones(ctx.fusion)
-            with torch.enable_grad():
-                h_t, z_t, _, _ = ctx.fusion._future_state_path(
-                    feat, h_state, z_state, ctx.velocity,
-                    ctx.use_posterior, ctx.deterministic)
-                outputs, gradients = [], []
-                if grad_h is not None:
-                    outputs.append(h_t)
-                    gradients.append(grad_h)
-                if grad_z is not None:
-                    outputs.append(z_t)
-                    gradients.append(grad_z)
-                if outputs:
-                    torch.autograd.backward(outputs, gradients)
-        finally:
-            _restore_rng(rng_state)
-            _swap_bn_restore_objects(ctx.fusion, bn_saved)
-        return (None, None, None, None, None, None, None, None)
+            states.append((
+                child, child.training, child.running_mean,
+                child.running_var, child.num_batches_tracked))
+            child.training = False
+            if child.running_mean is not None:
+                child.running_mean = child.running_mean.detach().clone()
+            if child.running_var is not None:
+                child.running_var = child.running_var.detach().clone()
+            if child.num_batches_tracked is not None:
+                child.num_batches_tracked = (
+                    child.num_batches_tracked.detach().clone())
+    try:
+        yield
+    finally:
+        for (child, was_training, running_mean, running_var,
+             num_batches_tracked) in states:
+            child.training = was_training
+            child.running_mean = running_mean
+            child.running_var = running_var
+            child.num_batches_tracked = num_batches_tracked
 
 
 class ConvGRUCell(nn.Module):
@@ -207,7 +115,6 @@ class BEVRSSMTemporalFusion(BaseModule):
         out_channels (int): Output BEV feature channels.
         kernel_size (int): Conv kernel size for GRU cell.
         latent_dim (int | None): Stochastic state dim (defaults to in_channels).
-        h_dim (int | None): Deterministic state dim (defaults to out_channels).
         hidden_dim (int): Encoder hidden dimension.
         action_dim (int): Action (velocity) dimension.
         kl_scale (float): KL loss weight.
@@ -233,8 +140,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         init_std=0.2,
         norm_cfg=dict(type='BN', requires_grad=True),
         act_cfg=dict(type='ReLU', inplace=True),
-        init_cfg=None,
-        h_dim=None
+        init_cfg=None
     ):
         super().__init__(init_cfg)
 
@@ -243,11 +149,8 @@ class BEVRSSMTemporalFusion(BaseModule):
 
         if latent_dim is None:
             latent_dim = in_channels
-        if h_dim is None:
-            h_dim = out_channels
 
         self.channels = out_channels
-        self.h_dim = h_dim
         self.latent_dim = latent_dim
         self.action_dim = action_dim
         self.kernel_size = kernel_size
@@ -291,7 +194,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         gru_input_dim = latent_dim + (action_dim if self.use_action else 0)
         self.transition = ConvGRUCell(
             input_dim=gru_input_dim,
-            hidden_dim=h_dim,
+            hidden_dim=out_channels,
             kernel_size=kernel_size
         )
 
@@ -299,13 +202,13 @@ class BEVRSSMTemporalFusion(BaseModule):
         # Prior: p(z | h)
         ################################################
         self.prior_mu = nn.Conv2d(
-            h_dim,
+            out_channels,
             latent_dim,
             3,
             padding=1
         )
         self.prior_logstd = nn.Conv2d(
-            h_dim,
+            out_channels,
             latent_dim,
             3,
             padding=1
@@ -315,13 +218,13 @@ class BEVRSSMTemporalFusion(BaseModule):
         # Posterior: q(z | h, e)
         ################################################
         self.posterior_mu = nn.Conv2d(
-            h_dim + latent_dim,
+            out_channels + latent_dim,
             latent_dim,
             3,
             padding=1
         )
         self.posterior_logstd = nn.Conv2d(
-            h_dim + latent_dim,
+            out_channels + latent_dim,
             latent_dim,
             3,
             padding=1
@@ -332,7 +235,7 @@ class BEVRSSMTemporalFusion(BaseModule):
         ################################################
         self.decoder = nn.Sequential(
             ConvModule(
-                h_dim + latent_dim,
+                out_channels + latent_dim,
                 hidden_dim,
                 3,
                 padding=1,
@@ -523,7 +426,7 @@ class BEVRSSMTemporalFusion(BaseModule):
             output: Fused BEV feature (B, out_channels, H, W).
             reconstruction: Reconstructed feat (B, in_channels, H, W).
             kl: KL divergence loss (scalar).
-            h_t: Deterministic state (B, h_dim, H, W).
+            h_t: Deterministic state (B, out_channels, H, W).
             z_t: Stochastic state (B, latent_dim, H, W).
             stats: dict of debug statistics (detached scalars).
         """
@@ -549,11 +452,11 @@ class BEVRSSMTemporalFusion(BaseModule):
         # h_0 = zeros — NOT derived from any observation!
         ################################################
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W,
+                B, self.channels, H, W,
                 device=feat.device, dtype=feat.dtype
             )
             self.z_state = torch.zeros(
@@ -658,7 +561,6 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_kernel_size (int): Kernel size for deformable alignment conv.
         align_deform_groups (int): Deformable groups.
         align_z_state (bool): Whether to also align z_state (default True).
-        h_dim (int | None): Deterministic state width (defaults to out_channels).
         (All other args inherited from BEVRSSMTemporalFusion.)
     """
 
@@ -679,27 +581,48 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         align_kernel_size=3,
         align_deform_groups=1,
         align_z_state=True,
-        publish_aligned_states=False,
-        init_cfg=None,
-        h_dim=None,
-        future_write=None
+        use_doppler_action=False,
+        doppler_channels=7,
+        publish_quality_context=False,
+        future_write_all_history_edges=False,
+        future_write_hidden_dim=128,
+        future_write_loss_weight=0.1,
+        future_write_match_dist=2.0,
+        future_write_context_radius=1,
+        init_cfg=None
     ):
-        self.future_write_cfg = dict(future_write) if future_write else None
-        self.accepts_future_write = self.future_write_cfg is not None
-        self.future_write_head = None
-        self.pending_future_write_loss = None
-        self.pending_future_write_stats = None
+        if use_doppler_action and action_dim <= 0:
+            raise ValueError(
+                'use_doppler_action=True requires action_dim > 0')
+
         # Set alignment attrs BEFORE super().__init__() because it calls
         # init_weights() → _init_alignment_weights() which reads these.
         self.align_kernel_size = align_kernel_size
         self.align_deform_groups = align_deform_groups
         self.align_z_state = align_z_state
-        # SGCB hook: when True, forward() stores detached copies of the
-        # deformable-aligned h/z states on ``self._sgcb_aligned`` for the
-        # detector's SGCBAnchor3DHead context injection. Default False keeps
-        # the module bit-identical to the pre-hook behaviour.
-        self.publish_aligned_states = publish_aligned_states
-        self._sgcb_aligned = None
+        self.use_doppler_action = use_doppler_action
+        self.doppler_channels = doppler_channels
+        self.publish_quality_context = bool(publish_quality_context)
+        self.future_write_all_history_edges = bool(
+            future_write_all_history_edges)
+        self.accepts_future_write = self.future_write_all_history_edges
+        self.future_write_loss_weight = float(future_write_loss_weight)
+        self.future_write_match_dist = float(future_write_match_dist)
+        self.future_write_context_radius = int(future_write_context_radius)
+        self.future_write_head_hidden = int(future_write_hidden_dim)
+        self.future_write_head = None
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+        if self.accepts_future_write:
+            if self.future_write_head_hidden <= 0:
+                raise ValueError('future-write hidden_dim must be positive')
+            if self.future_write_loss_weight < 0:
+                raise ValueError('future-write loss_weight must be >= 0')
+            if self.future_write_match_dist <= 0:
+                raise ValueError('future-write match_dist must be positive')
+            if self.future_write_context_radius < 0:
+                raise ValueError('future-write context_radius must be >= 0')
+        self.doppler_encoder = None  # Created after super().__init__()
 
         # Parent sets up: encoder, transition, prior, posterior, decoder,
         # output_proj, state attributes, and calls init_weights().
@@ -716,8 +639,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             init_std=init_std,
             norm_cfg=norm_cfg,
             act_cfg=act_cfg,
-            init_cfg=init_cfg,
-            h_dim=h_dim
+            init_cfg=init_cfg
         )
 
         k2 = align_kernel_size * align_kernel_size
@@ -725,14 +647,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         # Alignment for h_state: feat + h_state → offsets + mask → warp h_state
         self.align_h_offset_mask = nn.Conv2d(
-            in_channels + self.h_dim,
+            in_channels + out_channels,
             align_offset_channels,
             kernel_size=align_kernel_size,
             padding=align_kernel_size // 2,
         )
         self.align_h_deform_conv = ModulatedDeformConv2d(
-            in_channels=self.h_dim,
-            out_channels=self.h_dim,
+            in_channels=out_channels,
+            out_channels=out_channels,
             kernel_size=align_kernel_size,
             padding=align_kernel_size // 2,
             deform_groups=align_deform_groups,
@@ -756,30 +678,84 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 bias=False,
             )
 
+        # Doppler action encoder: velocity_bev (7ch) → action embedding (action_dim)
+        # Created AFTER super().__init__() to avoid AttributeError in init_weights()
+        if use_doppler_action and self.use_action:
+            self.doppler_encoder = nn.Sequential(
+                nn.Conv2d(doppler_channels, 16, kernel_size=3, padding=1),
+                nn.BatchNorm2d(16),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(16, action_dim, kernel_size=1)
+            )
+            # Initialize doppler_encoder
+            for m in self.doppler_encoder:
+                if isinstance(m, nn.Conv2d):
+                    xavier_init(m, distribution='uniform')
+            # Zero-init final layer so initial action injection is zero (identity)
+            nn.init.constant_(self.doppler_encoder[-1].weight, 0)
+            nn.init.constant_(self.doppler_encoder[-1].bias, 0)
+
         # Re-init: parent init_weights() already ran, overlay alignment zero-init
         self._init_alignment_weights()
-
-        if self.future_write_cfg is not None:
-            cfg = self.future_write_cfg
-            self.future_write_head_hidden = int(cfg.get('head_hidden_dim', 128))
-            self.future_write_loss_weight = float(cfg.get('loss_weight', 0.1))
-            self.future_write_context_radius = int(cfg.get('context_radius', 1))
-            # v2a (neg denoise) switch; the v2c displacement regression is
-            # REMOVED in n3-v3 (prereg docs/n3v3_prereg_20261204.md section 2
-            # item 3: delete direction/residual regression code paths).
-            self.future_write_neg_filter = bool(cfg.get('neg_filter', False))
-            self.future_write_boundary_margin = float(
-                cfg.get('boundary_margin', 3.0))
-            if self.future_write_head_hidden <= 0 or self.future_write_loss_weight < 0:
-                raise ValueError('future_write hidden dim/loss weight are invalid')
+        if self.accepts_future_write:
+            # Do not perturb initialization of any pre-existing module or the
+            # global RNG stream when this opt-in head is added.
             with torch.random.fork_rng(devices=[]):
+                from me_rssm.future_write import FutureWriteHead
                 self.future_write_head = FutureWriteHead(
-                    self.h_dim + self.latent_dim,
+                    self.channels + self.latent_dim,
                     hidden_dim=self.future_write_head_hidden)
-        # n3-v3 bilateral accumulation: one (loss, weight, available, name,
-        # stats) record per history edge; combined by
-        # pop_pending_future_write() at the current frame.
-        self.pending_future_write_edges = []
+
+    def _load_from_state_dict(self, state_dict, prefix, local_metadata,
+                              strict, missing_keys, unexpected_keys,
+                              error_msgs):
+        """Expand action-free ConvGRU kernels in place when loading.
+
+        Adding action channels changes the three ConvGRU input kernels from
+        ``latent_dim + hidden_dim`` to
+        ``latent_dim + action_dim + hidden_dim`` channels.  A plain
+        ``load_state_dict`` would classify those tensors as size-mismatched
+        and leave the whole transition randomly initialized.  Preserve the
+        pretrained z/h weights, zero-fill the new action span, and therefore
+        keep the checkpoint behavior bit-identical while the action encoder
+        is zero-initialized.
+        """
+        updates = {}
+        for name in ('reset_conv.weight', 'update_conv.weight',
+                     'candidate_conv.weight'):
+            key = prefix + 'transition.' + name
+            loaded = state_dict.get(key)
+            if loaded is None or loaded.dim() != 4:
+                continue
+            layer_name, param_name = name.split('.')
+            target = getattr(
+                getattr(self.transition, layer_name), param_name)
+            if (loaded.shape[0] != target.shape[0]
+                    or loaded.shape[2:] != target.shape[2:]):
+                continue
+            src_action = (loaded.shape[1] - self.latent_dim
+                          - self.channels)
+            dst_action = (target.shape[1] - self.latent_dim
+                          - self.channels)
+            if src_action < 0 or src_action > dst_action:
+                continue
+            expanded = loaded.new_zeros(target.shape)
+            expanded[:, :self.latent_dim].copy_(
+                loaded[:, :self.latent_dim])
+            if src_action:
+                expanded[:, self.latent_dim:self.latent_dim + src_action].copy_(
+                    loaded[:, self.latent_dim:self.latent_dim + src_action])
+            expanded[:, self.latent_dim + dst_action:].copy_(
+                loaded[:, self.latent_dim + src_action:])
+            updates[key] = expanded
+
+        if updates:
+            # PyTorch snapshots child state dicts from this same mapping
+            # after the parent hook returns, so the update must be in-place.
+            state_dict.update(updates)
+        super()._load_from_state_dict(
+            state_dict, prefix, local_metadata, strict,
+            missing_keys, unexpected_keys, error_msgs)
 
     def _init_alignment_weights(self):
         """Initialize alignment as an identity warp at the start of training.
@@ -808,6 +784,9 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                         deform_conv.out_channels)):
                     deform_conv.weight.data[channel, channel, centre, centre] = 2.0
 
+        # Doppler encoder is now initialized inline in __init__()
+        # (after super().__init__() to avoid AttributeError in init_weights)
+
     def init_weights(self):
         """Override: parent init + zero-init for alignment layers."""
         super().init_weights()
@@ -819,7 +798,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         super().reset_state()
         self.pending_future_write_loss = None
         self.pending_future_write_stats = None
-        self.pending_future_write_edges = []
+
+    def pop_pending_future_write(self):
+        """Consume the per-step future-write loss exactly once."""
+        loss = self.pending_future_write_loss
+        stats = self.pending_future_write_stats
+        self.pending_future_write_loss = None
+        self.pending_future_write_stats = None
+        return loss, stats
 
     def _deform_align(self, state, feat, offset_mask_conv, deform_conv):
         """Align a state tensor to the current frame via deformable convolution.
@@ -841,10 +827,275 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         mask = offset_and_mask[:, o1:, :, :].sigmoid()
         return deform_conv(state, offset, mask)
 
+    def _prepare_doppler_action(self, velocity_bev, feat):
+        """Map the raw scatter canvas onto the RSSM feature grid.
+
+        The producer emits ``(B, C, 2*W, 2*H)``: rows are world-y cells
+        and columns world-x cells.  The RSSM feature grid is ``(B, C, H,
+        W)`` with rows world-x and columns world-y.  The canonical mapping
+        is therefore avg-pool by two followed by a dim-2/dim-3 transpose.
+        A spatial mismatch is bilinearly resized before that mapping so the
+        channel semantics and x/y orientation remain pinned.
+        """
+        if velocity_bev is None or velocity_bev.dim() != 4:
+            return None
+        B, _, H, W = feat.shape
+        if (velocity_bev.shape[0] != B
+                or velocity_bev.shape[1] != self.doppler_channels):
+            return None
+
+        velocity_bev = velocity_bev.to(device=feat.device, dtype=feat.dtype)
+        velocity_bev = torch.nan_to_num(
+            velocity_bev, nan=0.0, posinf=0.0, neginf=0.0)
+        if velocity_bev.shape[-2:] == (H, W):
+            return velocity_bev
+
+        raw_size = (2 * W, 2 * H)
+        if velocity_bev.shape[-2:] != raw_size:
+            velocity_bev = F.interpolate(
+                velocity_bev.float(), size=raw_size, mode='bilinear',
+                align_corners=False)
+        else:
+            velocity_bev = velocity_bev.float()
+        velocity_bev = F.avg_pool2d(velocity_bev, kernel_size=2)
+        velocity_bev = velocity_bev.permute(0, 1, 3, 2).contiguous()
+        return velocity_bev.to(dtype=feat.dtype)
+
+    def _future_state_path(self, feat, h_state, z_state, velocity,
+                           use_posterior=True, deterministic=True):
+        """One RSSM write step that does not touch persistent model state."""
+        if self.use_action:
+            if velocity is None:
+                velocity = feat.new_zeros(
+                    feat.shape[0], self.action_dim)
+            velocity_map = velocity[:, :, None, None].expand(
+                feat.shape[0], self.action_dim, feat.shape[2], feat.shape[3])
+        else:
+            velocity_map = None
+        h_aligned = self._deform_align(
+            h_state, feat, self.align_h_offset_mask,
+            self.align_h_deform_conv)
+        if self.align_z_state:
+            z_aligned = self._deform_align(
+                z_state, feat, self.align_z_offset_mask,
+                self.align_z_deform_conv)
+        else:
+            z_aligned = z_state
+        x = (torch.cat((z_aligned, velocity_map), dim=1)
+             if self.use_action else z_aligned)
+        h_t = self.transition(x, h_aligned)
+        e_t = self.encoder(feat)
+        posterior_input = torch.cat((h_t, e_t), dim=1)
+        mu_q = self.posterior_mu(posterior_input)
+        if use_posterior:
+            if deterministic:
+                z_t = mu_q
+            else:
+                logstd_q = self.posterior_logstd(posterior_input)
+                z_t = self.sample(mu_q, logstd_q)
+        else:
+            mu_p = self.prior_mu(h_t)
+            if deterministic:
+                z_t = mu_p
+            else:
+                logstd_p = self.prior_logstd(h_t)
+                z_t = self.sample(mu_p, logstd_p)
+        return h_t, z_t
+
+    def _future_state_path_frozen(self, feat, h_state, z_state):
+        """Checkpoint-safe wrapper that keeps BN state private on recompute."""
+        with _frozen_batch_norm(self):
+            return self._future_state_path(
+                feat, h_state, z_state, None,
+                use_posterior=True, deterministic=True)
+
+    def _future_write_zero(self):
+        return sum(parameter.sum()
+                   for parameter in self.future_write_head.parameters()) * 0.0
+
+    def future_write_step(self, observations_by_frame, edges, entry_state=None):
+        """Run a detached-input, future-only N=3 local RSSM rollout.
+
+        The branch re-encodes source observations and rolls the RSSM from the
+        clip-entry state so BPTT is retained from t-2 to t-1.  It never reads
+        target-frame observations, updates persistent h/z, decoder or output
+        projections, or consumes RNG.
+        """
+        if not self.accepts_future_write:
+            raise RuntimeError('future_write_step requires opt-in future-write')
+        if not self.training:
+            raise RuntimeError('future_write_step is training-only')
+        if not edges:
+            raise ValueError('future_write_step requires at least one edge')
+
+        from me_rssm.future_write import (
+            combine_future_write_edges, future_write_loss,
+            sample_object_states)
+
+        edge_info = []
+        for index, edge in enumerate(edges):
+            labels = edge['target']['labels'].reshape(-1)
+            pos = labels > 0.5
+            neg = labels <= 0.5
+            n_pos, n_neg = pos.sum(), neg.sum()
+            available = bool(n_pos.item() > 0 and n_neg.item() > 0)
+            edge_info.append((
+                index, str(edge.get('name', index)), available,
+                n_pos.float(), n_neg.float(),
+                labels.new_tensor(float(labels.numel()))))
+
+        zero = self._future_write_zero()
+        # mmdet's _parse_losses sums every key containing 'loss'; keep these
+        # diagnostics named 'bce' so only loss_rssm_future_write is optimized.
+        if not any(info[2] for info in edge_info):
+            stats = {
+                'stat_future_write_bce': zero.detach(),
+                'stat_future_write_valid_edges': zero.detach(),
+            }
+            for _, name, _, n_pos, n_neg, n_valid in edge_info:
+                stats[f'stat_future_write_{name}_bce'] = zero.detach()
+                stats[f'stat_future_write_{name}_valid'] = n_valid.detach()
+                stats[f'stat_future_write_{name}_pos'] = n_pos.detach()
+                stats[f'stat_future_write_{name}_neg'] = n_neg.detach()
+                stats[f'stat_future_write_{name}_available'] = zero.detach()
+            self.pending_future_write_loss = zero
+            self.pending_future_write_stats = stats
+            return zero
+
+        max_source = max(int(edge['source_index']) for edge in edges)
+        reference = None
+        for frame_index in range(max_source + 1):
+            observation = observations_by_frame.get(frame_index)
+            if observation is not None:
+                reference = observation.detach()
+                break
+        if reference is None:
+            raise RuntimeError(
+                'future-write has supervised edges but no valid source BEV '
+                'observation to define the local rollout shape')
+
+        if entry_state is None:
+            h_state = reference.new_zeros(
+                reference.shape[0], self.channels,
+                reference.shape[2], reference.shape[3])
+            z_state = reference.new_zeros(
+                reference.shape[0], self.latent_dim,
+                reference.shape[2], reference.shape[3])
+        else:
+            h_state, z_state = entry_state
+            h_state = h_state.detach().to(reference)
+            z_state = z_state.detach().to(reference)
+            expected_h = (reference.shape[0], self.channels,
+                          reference.shape[2], reference.shape[3])
+            expected_z = (reference.shape[0], self.latent_dim,
+                          reference.shape[2], reference.shape[3])
+            if tuple(h_state.shape) != expected_h or \
+                    tuple(z_state.shape) != expected_z:
+                raise ValueError('future-write entry state shape mismatch')
+
+        local_states = {}
+        edge_by_source = {
+            int(edge['source_index']): edge for edge in edges}
+        with torch.enable_grad(), _frozen_batch_norm(self):
+            for frame_index in range(max_source + 1):
+                edge = edge_by_source[frame_index]
+                sample_valid = edge['source_valid'].detach().to(
+                    device=reference.device, dtype=torch.bool)
+                observation = observations_by_frame.get(frame_index)
+                if observation is None:
+                    if sample_valid.any():
+                        raise RuntimeError(
+                            'future-write source frame is valid but its BEV '
+                            f'observation is missing (frame {frame_index})')
+                    observation = torch.zeros_like(reference)
+                else:
+                    observation = observation.detach().to(
+                        device=reference.device, dtype=reference.dtype)
+                if observation.shape != reference.shape:
+                    raise ValueError(
+                        'future-write source observations must share shape, '
+                        f'got {tuple(observation.shape)} vs '
+                        f'{tuple(reference.shape)}')
+                if sample_valid.any():
+                    observation = torch.where(
+                        sample_valid[:, None, None, None], observation,
+                        torch.zeros_like(observation))
+                    if frame_index > 0 and torch.is_grad_enabled():
+                        # The current detector graph and the future graph would
+                        # otherwise coexist until the runner's single backward.
+                        # Recompute the later history step to cut peak memory.
+                        from torch.utils.checkpoint import checkpoint
+                        h_state, z_state = checkpoint(
+                            self._future_state_path_frozen,
+                            observation, h_state, z_state)
+                    else:
+                        h_state, z_state = self._future_state_path(
+                            observation, h_state, z_state, None,
+                            use_posterior=True, deterministic=True)
+                    h_state = torch.where(
+                        sample_valid[:, None, None, None], h_state,
+                        torch.zeros_like(h_state))
+                    z_state = torch.where(
+                        sample_valid[:, None, None, None], z_state,
+                        torch.zeros_like(z_state))
+                else:
+                    h_state = torch.zeros_like(h_state)
+                    z_state = torch.zeros_like(z_state)
+                local_states[frame_index] = (h_state, z_state)
+
+            edge_losses, edge_weights, availability = [], [], []
+            per_edge_stats = {}
+            for index, name, available, _, _, _ in edge_info:
+                edge = edges[index]
+                h_source, z_source = local_states[
+                    int(edge['source_index'])]
+                target = edge['target']
+                labels = target['labels'].reshape(-1)
+                if available:
+                    rows, _ = sample_object_states(
+                        h_source, z_source, target,
+                        target['point_cloud_range'],
+                        context_radius=self.future_write_context_radius)
+                    logits = self.future_write_head(rows)
+                    loss, stats = future_write_loss(
+                        logits, labels,
+                        loss_weight=self.future_write_loss_weight)
+                else:
+                    loss = None
+                    pos = labels > 0.5
+                    neg = labels <= 0.5
+                    stats = dict(
+                        bce=zero.detach(),
+                        pos=pos.sum().float().detach(),
+                        neg=neg.sum().float().detach(),
+                        valid=labels.new_tensor(float(labels.numel())),
+                        available=zero.detach(),
+                        logit_std=zero.detach())
+                per_edge_stats[name] = stats
+                edge_losses.append(loss)
+                edge_weights.append(float(edge['weight']))
+                availability.append(available)
+
+        combined = combine_future_write_edges(
+            edge_losses, edge_weights, availability)
+        if combined is None:
+            combined = zero
+
+        stats = {
+            'stat_future_write_bce': combined.detach(),
+            'stat_future_write_valid_edges': combined.new_tensor(
+                float(sum(availability))),
+        }
+        for name, edge_stats in per_edge_stats.items():
+            for key, value in edge_stats.items():
+                stats[f'stat_future_write_{name}_{key}'] = value.detach()
+        self.pending_future_write_loss = combined
+        self.pending_future_write_stats = stats
+        return combined
+
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
-                deterministic=True, detach_state=True,
-                future_write_target=None):
+                deterministic=True, detach_state=True):
         """Process ONE frame through the motion-aligned RSSM.
 
         Same interface as BEVRSSMTemporalFusion.forward().
@@ -854,27 +1105,56 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         Returns:
             output, reconstruction, kl, h_t, z_t, stats
         """
-        if future_write_target is not None:
-            return self._forward_future_write(
-                feat, velocity, use_posterior, deterministic,
-                detach_state, future_write_target)
         B, C, H, W = feat.shape
+        doppler_stats = {}
 
-        # ---- velocity (skipped when use_action is False) ---------------
+        # ---- velocity action injection -----------------------------------
         if self.use_action:
-            if velocity is None:
-                velocity = torch.zeros(B, self.action_dim, device=feat.device)
-            velocity_map = velocity[:, :, None, None].expand(B, self.action_dim, H, W)
+            # Priority 1: Doppler velocity_bev from ModalityContext.  The
+            # canvas is only consumed on the feature grid; missing or
+            # malformed input degrades to the exact zero-action path.
+            if self.use_doppler_action and self.doppler_encoder is not None:
+                from me_rssm.modality_bus import ModalityContext
+                velocity_bev = ModalityContext.get('velocity_bev')
+                velocity_bev = self._prepare_doppler_action(
+                    velocity_bev, feat)
+                available = velocity_bev is not None
+                doppler_stats['stat_doppler_available'] = feat.new_tensor(
+                    float(available))
+                if available:
+                    velocity_map = self.doppler_encoder(velocity_bev)
+                else:
+                    velocity_map = feat.new_zeros(
+                        B, self.action_dim, H, W)
+            # Priority 2: Legacy scalar velocity parameter (kept for compatibility)
+            elif velocity is not None:
+                velocity_map = velocity[:, :, None, None].expand(
+                    B, self.action_dim, H, W)
+            else:
+                velocity_map = feat.new_zeros(
+                    B, self.action_dim, H, W)
+
+            if 'stat_doppler_available' in doppler_stats:
+                doppler_stats['stat_doppler_action_abs_mean'] = (
+                    velocity_map.detach().abs().mean())
+                doppler_stats['stat_doppler_action_abs_max'] = (
+                    velocity_map.detach().abs().max())
+                if available and self.doppler_channels >= 7:
+                    measured = velocity_bev[:, 6] > 0
+                    doppler_stats['stat_doppler_measured_frac'] = (
+                        measured.float().mean())
+                    doppler_stats['stat_doppler_dynamic_frac'] = (
+                        (velocity_bev[:, 4] > 1e-6).float().mean())
         else:
             velocity_map = None
 
         # ---- state init -------------------------------------------------
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -888,10 +1168,6 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 self.align_z_offset_mask, self.align_z_deform_conv)
         else:
             z_aligned = self.z_state
-        # SGCB publish hook: detached aligned states for the detector's box
-        # head. Pure side channel; the RSSM computation below is unchanged.
-        if self.publish_aligned_states:
-            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
 
         # ---- 1. Deterministic transition (uses aligned states) ---------
         if self.use_action:
@@ -917,8 +1193,16 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         else:
             z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
 
+        if self.publish_quality_context:
+            from me_rssm.modality_bus import ModalityContext
+            ModalityContext.set(
+                'rssm_quality_context',
+                torch.cat([h_t.detach(), z_t.detach()], dim=1))
+
         # ---- 6. KL divergence -------------------------------------------
         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+        stats.update(doppler_stats)
+
 
         # ---- 7. Reconstruction ------------------------------------------
         reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
@@ -939,1138 +1223,6 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self._last_latent_loss_per_sample = (
             self._last_kl_per_sample * self.kl_scale)
         return (output, reconstruction, latent_loss, h_t, z_t, stats)
-
-    def _future_state_path(self, feat, h_state, z_state, velocity,
-                           use_posterior, deterministic):
-        B, C, H, W = feat.shape
-        if self.use_action:
-            if velocity is None:
-                velocity = torch.zeros(
-                    B, self.action_dim, device=feat.device)
-            velocity_map = velocity[:, :, None, None].expand(
-                B, self.action_dim, H, W)
-        else:
-            velocity_map = None
-        h_aligned = self._deform_align(
-            h_state, feat, self.align_h_offset_mask,
-            self.align_h_deform_conv)
-        if self.align_z_state:
-            z_aligned = self._deform_align(
-                z_state, feat, self.align_z_offset_mask,
-                self.align_z_deform_conv)
-        else:
-            z_aligned = z_state
-        x = (torch.cat((z_aligned, velocity_map), dim=1)
-             if self.use_action else z_aligned)
-        h_t = self.transition(x, h_aligned)
-        e_t = self.encoder(feat)
-        posterior_input = torch.cat((h_t, e_t), dim=1)
-        mu_q = self.posterior_mu(posterior_input)
-        logstd_q = self.posterior_logstd(posterior_input)
-        if use_posterior:
-            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
-        else:
-            mu_p = self.prior_mu(h_t)
-            logstd_p = self.prior_logstd(h_t)
-            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
-        return h_t, z_t, h_aligned, z_aligned
-
-    def _forward_future_write(self, feat, velocity, use_posterior,
-                              deterministic, detach_state, target):
-        if not self.training:
-            raise RuntimeError('future_write_target is training-only')
-        if self.future_write_head is None:
-            raise RuntimeError('future_write_target requires future_write config')
-        B, C, H, W = feat.shape
-        if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
-                or self.h_state.device != feat.device
-                or self.h_state.dtype != feat.dtype):
-            self.h_state = torch.zeros(
-                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
-            self.z_state = torch.zeros(
-                B, self.latent_dim, H, W,
-                device=feat.device, dtype=feat.dtype)
-        # n3-v3: the target is one EDGE (built independently per history
-        # pair) carrying its own name and n3-inherited weight (old 1 /
-        # recent 2).  Joint combination happens in pop_pending_future_write.
-        edge_name = str(target.get('edge_name', 'recent'))
-        edge_weight = float(target.get('edge_weight', 1.0))
-
-        with torch.enable_grad():
-            dummy = feat.new_zeros((), requires_grad=True)
-            h_t, z_t, h_aligned, z_aligned = _FutureStateCheckpoint.apply(
-                self, feat.detach(), self.h_state.detach(),
-                self.z_state.detach(), velocity, use_posterior,
-                deterministic, dummy)
-            state_rows, valid = sample_object_states(
-                h_t, z_t, target, target['point_cloud_range'],
-                context_radius=self.future_write_context_radius)
-            logits = self.future_write_head(state_rows)
-            loss, stats = future_write_loss(
-                logits, target['labels'], valid,
-                loss_weight=self.future_write_loss_weight)
-            # unprefixed per-edge keys; pop_pending_future_write adds the
-            # stat_future_write_{edge}_ prefix and the joint aggregates.
-            stats['candidates'] = target.get(
-                'num_candidates', loss.new_zeros(()))
-            stats['radar_zero'] = target.get(
-                'num_radar_zero', loss.new_zeros(()))
-            stats['neg_raw'] = target.get(
-                'num_neg_raw', loss.new_zeros(())).float()
-            stats['neg_filtered'] = target.get(
-                'num_neg_filtered', loss.new_zeros(())).float()
-            edge_available = bool(stats['available'].item() > 0.5)
-
-        # Preserve the baseline decoder BN update without retaining its graph.
-        with torch.no_grad():
-            self.decoder(torch.cat((h_t.detach(), z_t.detach()), dim=1))
-
-        self.h_state = h_t.detach()
-        self.z_state = z_t.detach()
-        if self.publish_aligned_states:
-            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
-        self.pending_future_write_edges.append(dict(
-            loss=loss, weight=edge_weight, available=edge_available,
-            name=edge_name, stats=stats))
-        self.pending_future_write_loss = loss
-        self.pending_future_write_stats = stats
-        return feat, None, None, h_t.detach(), z_t.detach(), stats
-
-    def pop_pending_future_write(self):
-        """Combine accumulated edge losses (n3 normalized weights 1:2).
-
-        An edge contributes zero when its batch holds no both-class labels
-        (v1 rule); joint stats aggregate the per-edge float counts.  The
-        joint diagnostic key is 'stat_future_write_bce' -- never a 'loss'
-        substring, which _parse_losses_fused would sum into the total.
-        """
-        edges = self.pending_future_write_edges
-        self.pending_future_write_edges = []
-        self.pending_future_write_loss = None
-        self.pending_future_write_stats = None
-        if not edges:
-            return None, None
-        zero = sum(parameter.sum()
-                   for parameter in self.future_write_head.parameters()) * 0.0
-        joint = combine_future_write_edges(
-            [record['loss'] for record in edges],
-            [record['weight'] for record in edges],
-            [record['available'] for record in edges])
-        if joint is None:
-            joint = zero
-        valid_edges = float(sum(
-            1.0 for record in edges if record['available']))
-        stats = {
-            'stat_future_write_bce': joint.detach(),
-            'stat_future_write_valid_edges': joint.new_tensor(valid_edges),
-        }
-        for agg in ('pos', 'neg', 'neg_raw', 'neg_filtered'):
-            stats[f'stat_future_write_{agg}'] = sum(
-                (record['stats'][agg].detach() for record in edges), zero)
-        weights_avail = [
-            (record['weight'], record['stats']['pos_weight'].detach())
-            for record in edges if record['available']]
-        if weights_avail:
-            denom = sum(weight for weight, _ in weights_avail)
-            stats['stat_future_write_pos_weight'] = sum(
-                (weight / denom) * value
-                for weight, value in weights_avail)
-        else:
-            stats['stat_future_write_pos_weight'] = zero
-        for record in edges:
-            for key, value in record['stats'].items():
-                stats[f"stat_future_write_{record['name']}_{key}"] = \
-                    value.detach()
-        return joint, stats
-
-
-@FUSION_LAYERS.register_module()
-class BufferedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
-    """Mainline RSSM + cross-frame residual-target prediction (v2 design).
-
-    Fixes all three confounds of the predictor's three prior failures
-    (docs/training_runs_full.md §208/§208.8, §180, inline-pred 2026-11-07):
-
-    1. Dead gradient under BPTT0 (§208.8): the cross-frame ``_pred_buffer``
-       mechanism only works if the buffered ``e_hat`` carries a computation
-       graph. The detector's burn-in loop wraps history frames in
-       ``torch.no_grad()``; this class therefore consumes a ``feat`` that may
-       be detached and re-enables grad internally for its own modules only
-       (``forward(..., keep_pred_grad=True)`` set by the detector on the LAST
-       burn-in frame). Backbone/LACA stay outside the graph: only the fusion
-       sub-modules' activations are retained (~0.8-1.4 GB at 256ch).
-    2. Causal leak (inline run, §8.2 of the inline prereg): with the target
-       on the SAME frame, the deform-align that computes h_t sees the target
-       frame's feat and a copy solution exists. Here the prediction made at
-       frame t is scored at frame t+1 — ``feat_{t+1}`` does not exist when
-       h_t is computed, so the copy shortcut is physically unavailable.
-    3. Common-mode shortcut (§180): e_{t+1} is ~82% sample-independent smooth
-       common map, so regressing it directly is trivially fittable. The
-       target is the RESIDUAL ``e_{t+1} - align_z(e_t)``: the current
-       encoding warped by the model's own alignment conv, so the common map
-       cancels and only the innovation must be predicted. The predictor
-       input stays ``cat([h_t, mu_p])`` (history-only), and the aligned
-       current encoding is additionally fed as a skip input so the head can
-       reconstruct the absolute map if useful — but the loss only scores
-       the residual.
-
-    KL is exactly the parent MotionAlignedRSSMFusion recipe (per-element
-    free_nats, no balancing). ``publish_aligned_states`` passes through for
-    the SGCB head. The prediction loss is NOT gated by kl_scale (active
-    from step 1, same convention as the balanced variant).
-    """
-
-    def __init__(
-        self,
-        in_channels,
-        out_channels,
-        kernel_size=3,
-        latent_dim=None,
-        hidden_dim=64,
-        action_dim=2,
-        kl_scale=1.0,
-        free_nats=1.0,
-        min_std=0.1,
-        init_std=0.2,
-        pred_weight=1.0,
-        norm_cfg=dict(type='BN', requires_grad=True),
-        act_cfg=dict(type='ReLU', inplace=True),
-        align_kernel_size=3,
-        align_deform_groups=1,
-        align_z_state=True,
-        publish_aligned_states=False,
-        init_cfg=None
-    ):
-        self.pred_weight = pred_weight
-        # Index 2 of forward() is ``kl_scale * KL + pred_weight * pred``.
-        self.rssm_index2_loss_key = 'loss_rssm_latent'
-        self.accepts_sample_valid = True
-        # Declares the keep_pred_grad contract to the detector (see
-        # R4Det.extract_feat): the fusion may be called under no_grad with
-        # keep_pred_grad=True on the last burn-in frame.
-        self.accepts_keep_pred_grad = True
-        # Cross-frame prediction buffer: holds e_hat_t WITH its graph when the
-        # detector flagged the source frame (keep_pred_grad=True), otherwise
-        # None/plain tensor (no loss is produced from a graph-less buffer).
-        self._pred_buffer = None
-        self._pred_buffer_valid = None
-
-        super().__init__(
-            in_channels=in_channels,
-            out_channels=out_channels,
-            kernel_size=kernel_size,
-            latent_dim=latent_dim,
-            hidden_dim=hidden_dim,
-            action_dim=action_dim,
-            kl_scale=kl_scale,
-            free_nats=free_nats,
-            min_std=min_std,
-            init_std=init_std,
-            norm_cfg=norm_cfg,
-            act_cfg=act_cfg,
-            align_kernel_size=align_kernel_size,
-            align_deform_groups=align_deform_groups,
-            align_z_state=align_z_state,
-            publish_aligned_states=publish_aligned_states,
-            init_cfg=init_cfg,
-        )
-
-        # Predictor: built AFTER super().__init__() to preserve the RNG
-        # stream (same convention as the balanced/inline variants).
-        # Input: h_t (channels) + mu_p (latent_dim) + align_z(e_t)
-        # (latent_dim, the skip). Output: the predicted residual on e.
-        pred_in = self.channels + 2 * self.latent_dim
-        self.next_frame_predictor = nn.Sequential(
-            ConvModule(
-                pred_in, hidden_dim, 3, padding=1,
-                norm_cfg=norm_cfg, act_cfg=act_cfg),
-            ConvModule(
-                hidden_dim, self.latent_dim, 3, padding=1,
-                act_cfg=None),
-        )
-        xavier_init(self.next_frame_predictor[-1], distribution='uniform')
-
-    # ------------------------------------------------------------------
-    # buffer lifecycle
-    # ------------------------------------------------------------------
-    def reset_state(self):
-        super().reset_state()
-        self._pred_buffer = None
-        self._pred_buffer_valid = None
-
-    def reset_for_samples(self, mask):
-        super().reset_for_samples(mask)
-        if self._pred_buffer_valid is not None:
-            mask = mask.to(
-                device=self._pred_buffer_valid.device, dtype=torch.bool)
-            self._pred_buffer_valid = self._pred_buffer_valid & ~mask
-
-    # ------------------------------------------------------------------
-    # forward
-    # ------------------------------------------------------------------
-    @auto_fp16(apply_to=['feat', 'velocity'])
-    def forward(self, feat, velocity=None, use_posterior=True,
-                deterministic=True, detach_state=True, sample_valid=None,
-                keep_pred_grad=False):
-        """Same interface as MotionAlignedRSSMFusion.forward() plus
-        ``keep_pred_grad`` (see class docstring, point 1).
-
-        With keep_pred_grad=True the whole frame forward runs strictly
-        under no_grad (zero activation retention); the prediction path is
-        then rebuilt inside ``_forward_impl`` under ``torch.enable_grad``
-        wrapped in ``torch.utils.checkpoint``, so only the detached state
-        inputs are retained between forward and backward (~0.5 GB at
-        256ch x 216x248 B=2) and the align/transition/prior/predictor
-        activations are recomputed at backward time.
-
-        Returns:
-            output, reconstruction, latent_loss, h_t, z_t, stats
-        """
-        if keep_pred_grad and self.training and self.pred_weight > 0:
-            with torch.no_grad():
-                return self._forward_impl(
-                    feat, velocity, use_posterior, deterministic,
-                    detach_state, sample_valid, True)
-        return self._forward_impl(
-            feat, velocity, use_posterior, deterministic, detach_state,
-            sample_valid, False)
-
-    def _prediction_path(self, h_s, z_s, f, e_al_d, velocity_map):
-        """Live-graph prediction sub-path, executed under checkpoint.
-
-        Recomputes h-alignment / z-alignment / transition / prior from the
-        detached state inputs and runs the predictor. The aligned current
-        encoding enters as a DETACHED value precomputed by the main pass
-        (`e_aligned_for_target` — identical convs on identical inputs), so
-        the encoder/alignment are not recomputed at backward time and the
-        encoder BN avoids a redundant update; only the temporal path
-        (align/transition/prior/predictor) carries gradient.
-        """
-        h_al = self._deform_align(
-            h_s, f, self.align_h_offset_mask, self.align_h_deform_conv)
-        if self.align_z_state:
-            z_al = self._deform_align(
-                z_s, f, self.align_z_offset_mask, self.align_z_deform_conv)
-        else:
-            z_al = z_s
-        if self.use_action:
-            x = torch.cat([z_al, velocity_map], dim=1)
-        else:
-            x = z_al
-        h_t2 = self.transition(x, h_al)
-        mu_p2 = self.prior_mu(h_t2)
-        return self.next_frame_predictor(
-            torch.cat([h_t2, mu_p2, e_al_d.detach()], dim=1))
-
-    def _forward_impl(self, feat, velocity=None, use_posterior=True,
-                      deterministic=True, detach_state=True,
-                      sample_valid=None, keep_pred_grad=False):
-        B, C, H, W = feat.shape
-        # Under a no_grad burn-in call with keep_pred_grad, the input feat
-        # arrives without a graph; detach is a no-op there but makes the
-        # boundary explicit (backbone never enters the fusion graph).
-        feat_in = feat.detach() if keep_pred_grad else feat
-
-        if self.use_action:
-            if velocity is None:
-                velocity = torch.zeros(
-                    B, self.action_dim, device=feat_in.device)
-            velocity_map = velocity[:, :, None, None].expand(
-                B, self.action_dim, H, W)
-        else:
-            velocity_map = None
-
-        # ---- state init (clear prediction buffer on new sequence) ------
-        if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
-                or self.h_state.device != feat_in.device
-                or self.h_state.dtype != feat_in.dtype):
-            self.h_state = torch.zeros(
-                B, self.channels, H, W,
-                device=feat_in.device, dtype=feat_in.dtype)
-            self.z_state = torch.zeros(
-                B, self.latent_dim, H, W,
-                device=feat_in.device, dtype=feat_in.dtype)
-            self._pred_buffer = None
-            self._pred_buffer_valid = None
-
-        if sample_valid is None:
-            sample_valid = feat_in.new_ones(B, dtype=torch.bool)
-        else:
-            if sample_valid.shape != (B,):
-                raise ValueError(
-                    'sample_valid must have one entry per batch sample: '
-                    f'{tuple(sample_valid.shape)} vs {(B,)}')
-            sample_valid = sample_valid.to(
-                device=feat_in.device, dtype=torch.bool)
-
-        # ---- motion-aware alignment of historical state ----------------
-        h_aligned = self._deform_align(
-            self.h_state, feat_in,
-            self.align_h_offset_mask, self.align_h_deform_conv)
-        if self.align_z_state:
-            z_aligned = self._deform_align(
-                self.z_state, feat_in,
-                self.align_z_offset_mask, self.align_z_deform_conv)
-        else:
-            z_aligned = self.z_state
-        if self.publish_aligned_states:
-            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
-
-        # ---- 1. Deterministic transition (uses aligned states) ---------
-        if self.use_action:
-            x = torch.cat([z_aligned, velocity_map], dim=1)
-        else:
-            x = z_aligned
-        h_t = self.transition(x, h_aligned)
-
-        # ---- 2. Prior ---------------------------------------------------
-        mu_p = self.prior_mu(h_t)
-        logstd_p = self.prior_logstd(h_t)
-
-        # ---- 3. Encode observation --------------------------------------
-        e_t = self.encoder(feat_in)
-
-        # ---- 4. Posterior -----------------------------------------------
-        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
-        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
-
-        # ---- 5. Select z_t ----------------------------------------------
-        if use_posterior:
-            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
-        else:
-            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
-
-        # ---- 6. KL (mainline per-element free-bits, inherited) ----------
-        kl_loss, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
-
-        # ---- 7. Cross-frame residual prediction (training only) --------
-        # Score the PREVIOUS frame's buffered prediction against this
-        # frame's residual target, then buffer this frame's prediction.
-        pred_loss = feat_in.new_zeros(())
-        pred_loss_per_sample = feat_in.new_zeros(B)
-        residual_target = None
-        if self.training and self.pred_weight > 0:
-            # Residual target: e_t warped by the model's own z-alignment
-            # (common map cancels; only innovation remains). Detached: the
-            # target must not back-prop into the encoder/alignment of the
-            # CURRENT frame — only the buffered prediction is trainable.
-            e_aligned_for_target = self._deform_align(
-                e_t, feat_in,
-                self.align_z_offset_mask, self.align_z_deform_conv)
-            residual_target = (e_t - e_aligned_for_target).detach()
-            if (self._pred_buffer is not None
-                    and self._pred_buffer.requires_grad):
-                # Only a graph-ful buffer (built on the keep_pred_grad
-                # frame) carries a trainable path; scoring a graph-less
-                # buffer would produce an unused constant.
-                paired_valid = sample_valid
-                if self._pred_buffer_valid is not None:
-                    paired_valid = paired_valid & self._pred_buffer_valid
-                pred_raw = F.smooth_l1_loss(
-                    self._pred_buffer, residual_target, reduction='none')
-                pred_raw = pred_raw.flatten(1).mean(dim=1)
-                pred_loss_per_sample = torch.where(
-                    paired_valid, pred_raw, torch.zeros_like(pred_raw))
-                if sample_valid.any():
-                    pred_loss = pred_loss_per_sample[sample_valid].mean()
-            # Buffer the new prediction. On the keep_pred_grad frame the
-            # live-graph path runs under activation checkpointing from the
-            # detached state inputs: between forward and backward only the
-            # state/feat/target-skip inputs are retained; the align/
-            # transition/prior/predictor activations are recomputed at
-            # backward time. The skip value reuses the main pass's
-            # e_aligned_for_target (identical convs, no recompute).
-            if keep_pred_grad:
-                with torch.enable_grad():
-                    e_hat = torch.utils.checkpoint.checkpoint(
-                        self._prediction_path,
-                        self.h_state.detach(), self.z_state.detach(),
-                        feat_in.detach(), e_aligned_for_target.detach(),
-                        velocity_map,
-                        use_reentrant=False)
-            else:
-                e_hat = self.next_frame_predictor(torch.cat(
-                    [h_t, mu_p, e_aligned_for_target.detach()], dim=1))
-            self._pred_buffer = e_hat
-            self._pred_buffer_valid = sample_valid.clone()
-        else:
-            self._pred_buffer = None
-            self._pred_buffer_valid = None
-
-        stats['stat_pred_loss'] = pred_loss.detach()
-        stats['stat_kl_scaled_mean'] = kl_loss.detach() * self.kl_scale
-        stats['stat_pred_weighted_mean'] = (
-            pred_loss.detach() * self.pred_weight)
-
-        # ---- 8. Reconstruction ------------------------------------------
-        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
-
-        # ---- 9. Output --------------------------------------------------
-        output = self.output_proj(z_t)
-        output = output + feat_in
-
-        # ---- 10. Store state --------------------------------------------
-        if detach_state:
-            self.h_state = h_t.detach()
-            self.z_state = z_t.detach()
-        else:
-            self.h_state = h_t
-            self.z_state = z_t
-
-        # kl_scale gates the KL (KLScaleSchedulerHook ramps 0->1 by ep8);
-        # the prediction loss is NOT gated — active from step 1.
-        latent_loss = kl_loss * self.kl_scale + self.pred_weight * pred_loss
-        self._last_latent_loss_per_sample = (
-            self._last_kl_per_sample * self.kl_scale
-            + self.pred_weight * pred_loss_per_sample)
-
-        return output, reconstruction, latent_loss, h_t, z_t, stats
-
-
-@FUSION_LAYERS.register_module()
-class CanvasDynamicsRSSMFusion(MotionAlignedRSSMFusion):
-    """Motion-aligned RSSM + additive low-resolution dynamics canvas.
-
-    Prereg (frozen): docs/canvas_dynamics_prereg_20261109.md. The dense
-    MotionAligned path (deformable alignment, transition, prior, posterior,
-    per-element-free-bits KL, decoder, output_proj + feat residual, state
-    carry, publish_aligned_states) is reproduced ONE-TO-ONE below; with
-    ``canvas_channels=0`` (the default) no canvas submodule exists and
-    forward() delegates to the parent, so the canvas-off behaviour is
-    bit-identical to ``MotionAlignedRSSMFusion``.
-
-    With the canvas enabled, a stride-``canvas_stride`` canvas of
-    ``canvas_channels`` channels (h_c, z_c) runs BESIDE the dense path:
-
-    1. obs_summary = ConvStride2(e_t.detach()) — the canvas consumes the
-       DETACHED encoding, so the encoder/backbone receive zero gradient
-       from the whole canvas branch (prereg §3.1).
-    2. obs-blind evolution: h_c^pre = CanvasCellH(align_canvas(z_c^{t-1}),
-       h_c^{t-1}); the canvas align offset conv sees ONLY the canvas state
-       (feat/e conditioning structurally excluded, prereg §3.2).
-    3. Assimilation: z_c^t ~ posterior_canvas(cat[h_c^pre, obs_summary])
-       with the mainline ``kl_loss`` reused on the canvas dims (per-element
-       free_nats, kl_scale, min_std/init_std); h_c^post =
-       CanvasCellA(obs_summary, h_c^pre).
-    4. Same-frame predictor (no cross-frame buffer): e_c =
-       predictor_canvas(cat[h_c^pre, mu_p_canvas(h_c^pre)]) is scored
-       against the detached canvas residual
-       r_c = obs_summary - align_canvas(obs_summary)
-       (smooth_l1, per-sample mean, masked by ``sample_valid``). On the
-       keep_pred_grad frame the whole forward runs under no_grad and the
-       prediction path is rebuilt in-graph under torch.utils.checkpoint
-       from the DETACHED canvas entry states (bufpred 9d818c6 pattern: the
-       detached target is the reused main-pass tensor; the canvas predictor
-       has no observation skip input by design). A live-graph frame scores
-       its own same-frame prediction in-graph (this is what keeps
-       ``stat_pred_loss`` non-zero at the current frame under BPTT0); a
-       graph-less burn-in frame still runs the predictor (BN statistics
-       parity) but scores nothing — pred_loss stays exactly 0.
-    5. Write-back: out = out_dense + g * up_bilinear(lowpass_fixed(z_c^post))
-       with a zero-initialised learnable gate g in R^canvas_channels and a
-       FIXED depthwise Gaussian low-pass (register_buffer, sigma =
-       kernel/3.6, normalised at build time). The add node does NOT detach
-       feat (the detection gradient through the residual is the mainline
-       path itself); z_c/g are not detached.
-    6. invalid frames (sample_valid): canvas states do not update for
-       invalid samples; an all-invalid sequence skips the write-back
-       entirely (output = the dense parent output — explicit skip, no
-       zero-content argument).
-    7. publish_canvas_ctx=True publishes h_c^post.detach() as
-       ``_sgcb_canvas`` for the detector's SGCB context injection
-       (``set_sgcb_ctx(canvas_ctx=...)`` channel).
-
-    Detector contract markers mirror BufferedPredictiveRSSMFusion: index 2
-    is ``kl_scale * KL + pred_weight * pred`` (``rssm_index2_loss_key``),
-    and ``accepts_sample_valid`` / ``accepts_keep_pred_grad`` are declared
-    only when the canvas is ON (canvas-off keeps the exact parent
-    contract).
-    """
-
-    def __init__(
-        self,
-        in_channels,
-        out_channels,
-        kernel_size=3,
-        latent_dim=None,
-        hidden_dim=64,
-        action_dim=2,
-        kl_scale=1.0,
-        free_nats=0.0,
-        min_std=0.1,
-        init_std=0.2,
-        canvas_channels=0,
-        canvas_stride=2,
-        pred_weight=1.0,
-        lowpass_kernel=9,
-        publish_canvas_ctx=True,
-        norm_cfg=dict(type='BN', requires_grad=True),
-        act_cfg=dict(type='ReLU', inplace=True),
-        align_kernel_size=3,
-        align_deform_groups=1,
-        align_z_state=True,
-        publish_aligned_states=False,
-        init_cfg=None
-    ):
-        # canvas_channels <= 0 disables the canvas entirely: no canvas
-        # submodule is built and forward() delegates to the parent
-        # (bit-identical to MotionAlignedRSSMFusion). The run config turns
-        # the canvas on explicitly (canvas_channels=128, stride 2).
-        self.canvas_channels = int(canvas_channels)
-        self.canvas_stride = int(canvas_stride)
-        self.pred_weight = pred_weight
-        self.lowpass_kernel = int(lowpass_kernel)
-        self.publish_canvas_ctx = publish_canvas_ctx
-        self._sgcb_canvas = None
-        self.h_c_state = None
-        self.z_c_state = None
-        # Detector contracts (same markers as BufferedPredictiveRSSMFusion):
-        # index 2 of forward() is kl_scale*KL + pred_weight*pred; the
-        # sample-validity / keep_pred_grad kwargs are accepted only when the
-        # canvas is ON so the canvas-off path keeps the parent signature.
-        self.rssm_index2_loss_key = 'loss_rssm_latent'
-        self.accepts_sample_valid = self.canvas_channels > 0
-        self.accepts_keep_pred_grad = self.canvas_channels > 0
-
-        # Parent builds the full dense path (encoder, transition, prior,
-        # posterior, decoder, output_proj, alignment) and calls
-        # init_weights(); canvas modules are built AFTER super().__init__()
-        # to preserve the RNG stream of the dense path (same convention as
-        # the balanced/inline/buffered predictor variants) — a same-seed
-        # MotionAlignedRSSMFusion carries identical dense weights.
-        super().__init__(
-            in_channels=in_channels,
-            out_channels=out_channels,
-            kernel_size=kernel_size,
-            latent_dim=latent_dim,
-            hidden_dim=hidden_dim,
-            action_dim=action_dim,
-            kl_scale=kl_scale,
-            free_nats=free_nats,
-            min_std=min_std,
-            init_std=init_std,
-            norm_cfg=norm_cfg,
-            act_cfg=act_cfg,
-            align_kernel_size=align_kernel_size,
-            align_deform_groups=align_deform_groups,
-            align_z_state=align_z_state,
-            publish_aligned_states=publish_aligned_states,
-            init_cfg=init_cfg,
-        )
-
-        if self.canvas_channels == 0:
-            return
-
-        # ------------------------------------------------------------------
-        # Canvas submodules. Fixed build order (RNG-stream documentation):
-        # obs_summary -> cell_history -> cell_assim -> canvas align ->
-        # canvas prior/posterior -> predictor (pred_weight>0 only) ->
-        # gate/lowpass.
-        # ------------------------------------------------------------------
-        # 1. observation summary: stride-2 conv on the DETACHED encoding.
-        #    norm/act follow the parent cfg.
-        self.canvas_obs_summary = ConvModule(
-            self.latent_dim,
-            self.canvas_channels,
-            3,
-            stride=self.canvas_stride,
-            padding=1,
-            norm_cfg=norm_cfg,
-            act_cfg=act_cfg,
-        )
-        # 2./3. two INDEPENDENT ConvGRU cells: state evolution (history) and
-        # assimilation (same-frame observation update).
-        self.canvas_cell_history = ConvGRUCell(
-            input_dim=self.canvas_channels,
-            hidden_dim=self.canvas_channels,
-            kernel_size=kernel_size,
-        )
-        self.canvas_cell_assim = ConvGRUCell(
-            input_dim=self.canvas_channels,
-            hidden_dim=self.canvas_channels,
-            kernel_size=kernel_size,
-        )
-        # align_canvas: the offset conv input is the canvas state ONLY
-        # (obs-blind — feat/e conditioning is structurally impossible here).
-        k2 = align_kernel_size * align_kernel_size
-        canvas_offset_channels = 3 * align_deform_groups * k2
-        self.canvas_align_offset_mask = nn.Conv2d(
-            self.canvas_channels,
-            canvas_offset_channels,
-            kernel_size=align_kernel_size,
-            padding=align_kernel_size // 2,
-        )
-        self.canvas_align_deform_conv = ModulatedDeformConv2d(
-            in_channels=self.canvas_channels,
-            out_channels=self.canvas_channels,
-            kernel_size=align_kernel_size,
-            padding=align_kernel_size // 2,
-            deform_groups=align_deform_groups,
-            bias=False,
-        )
-        # Canvas prior / posterior heads (mainline conv layout on the
-        # canvas dims; logstd bias override in _init_canvas_weights).
-        self.canvas_prior_mu = nn.Conv2d(
-            self.canvas_channels, self.canvas_channels, 3, padding=1)
-        self.canvas_prior_logstd = nn.Conv2d(
-            self.canvas_channels, self.canvas_channels, 3, padding=1)
-        self.canvas_posterior_mu = nn.Conv2d(
-            2 * self.canvas_channels, self.canvas_channels, 3, padding=1)
-        self.canvas_posterior_logstd = nn.Conv2d(
-            2 * self.canvas_channels, self.canvas_channels, 3, padding=1)
-        # Same-frame canvas-residual predictor, built only when used
-        # (pred_weight > 0), AFTER the canvas state modules — RNG order.
-        if self.pred_weight > 0:
-            pred_in = 2 * self.canvas_channels
-            self.canvas_predictor = nn.Sequential(
-                ConvModule(
-                    pred_in, hidden_dim, 3, padding=1,
-                    norm_cfg=norm_cfg, act_cfg=act_cfg),
-                ConvModule(
-                    hidden_dim, self.canvas_channels, 3, padding=1,
-                    act_cfg=None),
-            )
-            xavier_init(self.canvas_predictor[-1], distribution='uniform')
-        # Additive write-back: zero-initialised per-channel gate (identity
-        # at init — same precedent as the zero-init alignment warp) and the
-        # FIXED depthwise Gaussian low-pass (buffer, not trained).
-        self.canvas_gate = nn.Parameter(torch.zeros(self.canvas_channels))
-        self.register_buffer(
-            'canvas_lowpass_kernel',
-            self._make_lowpass_kernel(
-                self.lowpass_kernel, self.canvas_channels))
-        # Overlay canvas init on top of the already-run parent init
-        # (same pattern as MotionAlignedRSSMFusion._init_alignment_weights).
-        self._init_canvas_weights()
-
-    @staticmethod
-    def _make_lowpass_kernel(kernel_size, channels):
-        """Normalised 2D Gaussian depthwise kernel (C, 1, K, K), sigma = K/3.6."""
-        sigma = kernel_size / 3.6
-        ax = torch.arange(kernel_size, dtype=torch.float32)
-        ax = ax - (kernel_size - 1) / 2.0
-        g1d = torch.exp(-(ax ** 2) / (2.0 * sigma ** 2))
-        g2d = torch.outer(g1d, g1d)
-        g2d = g2d / g2d.sum()
-        return g2d.view(1, 1, kernel_size, kernel_size).repeat(channels, 1, 1, 1)
-
-    def _init_canvas_weights(self):
-        """Canvas-side init: xavier heads, identity align warp, logstd bias.
-
-        Mirrors the parent's dense init conventions (BEVRSSMTemporalFusion.
-        init_weights + MotionAlignedRSSMFusion._init_alignment_weights) on
-        the canvas modules. No-op when the canvas is disabled.
-        """
-        if getattr(self, 'canvas_prior_mu', None) is None:
-            return
-        for m in [self.canvas_prior_mu, self.canvas_prior_logstd,
-                  self.canvas_posterior_mu, self.canvas_posterior_logstd]:
-            if hasattr(m, 'weight'):
-                xavier_init(m, distribution='uniform')
-        for cell in [self.canvas_cell_history, self.canvas_cell_assim]:
-            for conv in [cell.reset_conv, cell.update_conv,
-                         cell.candidate_conv]:
-                if hasattr(conv, 'weight'):
-                    xavier_init(conv, distribution='uniform')
-                if hasattr(conv, 'bias') and conv.bias is not None:
-                    nn.init.uniform_(conv.bias, -0.1, 0.1)
-        # identity warp at init: zero offsets keep every sampling point at
-        # its input pixel; unsaturated mask (sigmoid(0)=.5) x centre tap 2
-        # reproduces the parent alignment's identity convention.
-        nn.init.constant_(self.canvas_align_offset_mask.weight, 0)
-        nn.init.constant_(self.canvas_align_offset_mask.bias, 0)
-        nn.init.constant_(self.canvas_align_deform_conv.weight, 0)
-        centre = self.align_kernel_size // 2
-        for channel in range(min(
-                self.canvas_align_deform_conv.in_channels,
-                self.canvas_align_deform_conv.out_channels)):
-            self.canvas_align_deform_conv.weight.data[
-                channel, channel, centre, centre] = 2.0
-        # Canvas logstd bias: initial std = init_std (mainline convention).
-        bias_val = self._logstd_bias_value()
-        nn.init.constant_(self.canvas_prior_logstd.bias, bias_val)
-        nn.init.constant_(self.canvas_posterior_logstd.bias, bias_val)
-
-    def init_weights(self):
-        """Parent init + canvas overlay (no-op while canvas modules are absent)."""
-        super().init_weights()
-        self._init_canvas_weights()
-
-    def reset_state(self):
-        """Reset recurrent state (dense via parent + canvas states)."""
-        super().reset_state()
-        self.h_c_state = None
-        self.z_c_state = None
-
-    def reset_for_samples(self, mask):
-        """Zero the canvas state of specific samples (parent convention)."""
-        super().reset_for_samples(mask)
-        if self.canvas_channels == 0:
-            return
-        if self.h_c_state is not None and mask.any():
-            keep = ~mask.to(
-                device=self.h_c_state.device, dtype=torch.bool)
-            keep = keep[:, None, None, None]
-            self.h_c_state = torch.where(
-                keep, self.h_c_state, torch.zeros_like(self.h_c_state))
-            self.z_c_state = torch.where(
-                keep, self.z_c_state, torch.zeros_like(self.z_c_state))
-
-    # ------------------------------------------------------------------
-    # canvas building blocks
-    # ------------------------------------------------------------------
-    def _canvas_align(self, state):
-        """Deformable alignment of a canvas state, obs-blind by construction.
-
-        Same warp template as the parent ``_deform_align`` except that the
-        offset/mask conv consumes ONLY the canvas state — feat/e cannot
-        condition the offsets (prereg §3.2 hard constraint).
-        """
-        offset_and_mask = self.canvas_align_offset_mask(state)
-        k2 = self.align_kernel_size * self.align_kernel_size
-        o1 = 2 * self.align_deform_groups * k2
-        offset = offset_and_mask[:, :o1, :, :]
-        mask = offset_and_mask[:, o1:, :, :].sigmoid()
-        return self.canvas_align_deform_conv(state, offset, mask)
-
-    def _canvas_prediction_path(self, h_c_prev, z_c_prev):
-        """In-graph obs-blind prediction sub-path, executed under checkpoint.
-
-        Recomputes canvas alignment / history cell / prior from the
-        DETACHED canvas entry states and runs the predictor. No observation
-        enters this path (input = cat[h_c^pre, mu_p(h_c^pre)]), so the
-        predictor is blind to the scored frame by construction.
-        """
-        z_c_al = self._canvas_align(z_c_prev)
-        h_c_pre = self.canvas_cell_history(z_c_al, h_c_prev)
-        mu_p_c = self.canvas_prior_mu(h_c_pre)
-        return self.canvas_predictor(torch.cat([h_c_pre, mu_p_c], dim=1))
-
-    # ------------------------------------------------------------------
-    # forward
-    # ------------------------------------------------------------------
-    @auto_fp16(apply_to=['feat', 'velocity'])
-    def forward(self, feat, velocity=None, use_posterior=True,
-                deterministic=True, detach_state=True, sample_valid=None,
-                keep_pred_grad=False):
-        """MotionAligned forward + additive canvas branch.
-
-        With ``keep_pred_grad=True`` (detector sets it on the LAST burn-in
-        frame) the whole frame runs under no_grad and the canvas prediction
-        path is rebuilt in-graph inside ``_forward_impl`` under
-        ``torch.utils.checkpoint`` (bufpred memory pattern).
-
-        Returns:
-            output, reconstruction, latent_loss, h_t, z_t, stats
-        """
-        if self.canvas_channels == 0:
-            # Canvas OFF: exact parent code path. The detector never passes
-            # sample_valid/keep_pred_grad here (accepts_* markers False),
-            # matching MotionAlignedRSSMFusion's signature.
-            return super().forward(
-                feat, velocity, use_posterior, deterministic, detach_state)
-        if keep_pred_grad and self.training and self.pred_weight > 0:
-            with torch.no_grad():
-                return self._forward_impl(
-                    feat, velocity, use_posterior, deterministic,
-                    detach_state, sample_valid, True)
-        return self._forward_impl(
-            feat, velocity, use_posterior, deterministic, detach_state,
-            sample_valid, False)
-
-    def _forward_impl(self, feat, velocity=None, use_posterior=True,
-                      deterministic=True, detach_state=True,
-                      sample_valid=None, keep_pred_grad=False):
-        # Steps 0-6 and 7-9 below are the parent MotionAlignedRSSMFusion
-        # forward verbatim (same ops, same order); the canvas branch only
-        # ADDS computations between step 6 and step 7 and an additive term
-        # at step 8, so the dense path stays bit-identical.
-        B, C, H, W = feat.shape
-        # Under a no_grad burn-in call with keep_pred_grad the input feat
-        # arrives without a graph; detach is a no-op there but makes the
-        # boundary explicit (bufpred convention).
-        feat_in = feat.detach() if keep_pred_grad else feat
-
-        if self.use_action:
-            if velocity is None:
-                velocity = torch.zeros(
-                    B, self.action_dim, device=feat_in.device)
-            velocity_map = velocity[:, :, None, None].expand(
-                B, self.action_dim, H, W)
-        else:
-            velocity_map = None
-
-        # ---- dense state init -------------------------------------------
-        if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.channels, H, W)
-                or self.h_state.device != feat_in.device
-                or self.h_state.dtype != feat_in.dtype):
-            self.h_state = torch.zeros(
-                B, self.channels, H, W,
-                device=feat_in.device, dtype=feat_in.dtype)
-            self.z_state = torch.zeros(
-                B, self.latent_dim, H, W,
-                device=feat_in.device, dtype=feat_in.dtype)
-
-        if sample_valid is None:
-            sample_valid = feat_in.new_ones(B, dtype=torch.bool)
-        else:
-            if sample_valid.shape != (B,):
-                raise ValueError(
-                    'sample_valid must have one entry per batch sample: '
-                    f'{tuple(sample_valid.shape)} vs {(B,)}')
-            sample_valid = sample_valid.to(
-                device=feat_in.device, dtype=torch.bool)
-
-        # ---- motion-aware alignment of historical state (parent) --------
-        h_aligned = self._deform_align(
-            self.h_state, feat_in,
-            self.align_h_offset_mask, self.align_h_deform_conv)
-        if self.align_z_state:
-            z_aligned = self._deform_align(
-                self.z_state, feat_in,
-                self.align_z_offset_mask, self.align_z_deform_conv)
-        else:
-            z_aligned = self.z_state
-        if self.publish_aligned_states:
-            self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
-
-        # ---- 1. dense transition -----------------------------------------
-        if self.use_action:
-            x = torch.cat([z_aligned, velocity_map], dim=1)
-        else:
-            x = z_aligned
-        h_t = self.transition(x, h_aligned)
-
-        # ---- 2. dense prior -----------------------------------------------
-        mu_p = self.prior_mu(h_t)
-        logstd_p = self.prior_logstd(h_t)
-
-        # ---- 3. encode observation ----------------------------------------
-        e_t = self.encoder(feat_in)
-
-        # ---- 4. dense posterior -------------------------------------------
-        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
-        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
-
-        # ---- 5. select z_t -------------------------------------------------
-        if use_posterior:
-            z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
-        else:
-            z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
-
-        # ---- 6. dense KL ----------------------------------------------------
-        kl_dense, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
-        # Capture the DENSE per-sample view BEFORE the canvas kl_loss call
-        # below overwrites self._last_kl_per_sample.
-        kl_dense_per_sample = self._last_kl_per_sample
-
-        # ==================================================================
-        # canvas branch (additive; consumes e_t.detach() / canvas states
-        # only — encoder gradient from the canvas is structurally zero)
-        # ==================================================================
-        obs_summary = self.canvas_obs_summary(e_t.detach())
-        B_c, C_c, Hc, Wc = obs_summary.shape
-
-        # ---- canvas state init --------------------------------------------
-        if (self.h_c_state is None
-                or tuple(self.h_c_state.shape) != (B_c, C_c, Hc, Wc)
-                or self.h_c_state.device != obs_summary.device
-                or self.h_c_state.dtype != obs_summary.dtype):
-            self.h_c_state = torch.zeros(
-                B_c, C_c, Hc, Wc,
-                device=obs_summary.device, dtype=obs_summary.dtype)
-            self.z_c_state = torch.zeros(
-                B_c, C_c, Hc, Wc,
-                device=obs_summary.device, dtype=obs_summary.dtype)
-
-        # ---- obs-blind state evolution (align offset from canvas only) ----
-        z_c_aligned = self._canvas_align(self.z_c_state)
-        h_c_pre = self.canvas_cell_history(z_c_aligned, self.h_c_state)
-
-        # ---- canvas prior ---------------------------------------------------
-        mu_p_c = self.canvas_prior_mu(h_c_pre)
-        logstd_p_c = self.canvas_prior_logstd(h_c_pre)
-
-        # ---- canvas posterior (assimilation) --------------------------------
-        mu_q_c = self.canvas_posterior_mu(
-            torch.cat([h_c_pre, obs_summary], dim=1))
-        logstd_q_c = self.canvas_posterior_logstd(
-            torch.cat([h_c_pre, obs_summary], dim=1))
-
-        # ---- select z_c (parent sample semantics; sample_valid masks the
-        #      STATE update below, matching the reset_for_samples convention)
-        if use_posterior:
-            z_c_post = (mu_q_c if deterministic
-                        else self.sample(mu_q_c, logstd_q_c))
-        else:
-            z_c_post = (mu_p_c if deterministic
-                        else self.sample(mu_p_c, logstd_p_c))
-
-        # ---- canvas KL: mainline kl_loss reused on the canvas dims ---------
-        kl_canvas, canvas_stats = self.kl_loss(
-            mu_q_c, logstd_q_c, mu_p_c, logstd_p_c)
-        for key, value in canvas_stats.items():
-            stats['stat_canvas_' + key[len('stat_'):]] = value
-
-        # ---- invalid frames: canvas state does not update -------------------
-        valid = sample_valid.view(-1, 1, 1, 1)
-        h_c_post = self.canvas_cell_assim(obs_summary, h_c_pre)
-        h_c_post = torch.where(valid, h_c_post, self.h_c_state)
-        z_c_post = torch.where(valid, z_c_post, self.z_c_state)
-
-        # ---- same-frame canvas-residual prediction (training only) ----------
-        pred_loss = obs_summary.new_zeros(())
-        pred_loss_per_sample = obs_summary.new_zeros(B_c)
-        if self.training and self.pred_weight > 0:
-            # Residual target: the current canvas summary warped by the
-            # model's own canvas alignment (common map cancels). Detached —
-            # the target never back-props into the current frame's
-            # obs_summary/alignment (bufpred target convention). This is
-            # also the reused main-pass tensor for the checkpointed path.
-            obs_summary_aligned = self._canvas_align(obs_summary)
-            residual_target = (obs_summary - obs_summary_aligned).detach()
-            if keep_pred_grad:
-                # Whole frame under no_grad: rebuild the obs-blind
-                # prediction path AND its same-frame score in-graph from
-                # the DETACHED canvas entry states (the smooth_l1 must sit
-                # inside enable_grad too, or the loss would be a
-                # graph-less constant). Between forward and backward only
-                # the state inputs are retained; align/cell/prior/predictor
-                # activations are recomputed at backward time. (The
-                # predictor BN re-updates its running stats on the
-                # recompute — accepted checkpoint+BN precedent, bufpred.)
-                with torch.enable_grad():
-                    e_c = torch.utils.checkpoint.checkpoint(
-                        self._canvas_prediction_path,
-                        self.h_c_state.detach(), self.z_c_state.detach(),
-                        use_reentrant=False)
-                    pred_raw = F.smooth_l1_loss(
-                        e_c, residual_target, reduction='none')
-                    pred_raw = pred_raw.flatten(1).mean(dim=1)
-                    pred_loss_per_sample = torch.where(
-                        sample_valid, pred_raw, torch.zeros_like(pred_raw))
-                    if sample_valid.any():
-                        pred_loss = pred_loss_per_sample[sample_valid].mean()
-            elif torch.is_grad_enabled():
-                # Live-graph frame (current frame / BPTT fold frame): the
-                # same-frame prediction is scored IN-GRAPH. h_c^pre derives
-                # from the detached canvas entry states only, so the
-                # gradient reaches exclusively canvas modules and
-                # stat_pred_loss stays non-zero at the current frame.
-                pred_raw = F.smooth_l1_loss(
-                    self.canvas_predictor(
-                        torch.cat([h_c_pre, mu_p_c], dim=1)),
-                    residual_target, reduction='none')
-                pred_raw = pred_raw.flatten(1).mean(dim=1)
-                pred_loss_per_sample = torch.where(
-                    sample_valid, pred_raw, torch.zeros_like(pred_raw))
-                if sample_valid.any():
-                    pred_loss = pred_loss_per_sample[sample_valid].mean()
-            else:
-                # Graph-less burn-in frame: the predictor still runs (BN
-                # statistics parity with the live frames) but nothing
-                # gradient-bearing is scored — pred_loss stays exactly 0
-                # (bufpred convention for graph-less buffers).
-                with torch.no_grad():
-                    self.canvas_predictor(
-                        torch.cat([h_c_pre, mu_p_c], dim=1))
-
-        stats['stat_pred_loss'] = pred_loss.detach()
-        stats['stat_kl_scaled_mean'] = (
-            (kl_dense + kl_canvas).detach() * self.kl_scale)
-        stats['stat_pred_weighted_mean'] = (
-            pred_loss.detach() * self.pred_weight)
-
-        # ---- write-back: fixed low-pass + bilinear upsample + zero-init gate
-        # Source = h_c^post (M3's explicit consumer statement: "供写回和
-        # SGCB 上下文消费"). z_c^post keeps the KL branch only. This also
-        # gives cell_assim its sole in-graph gradient consumer (BPTT0:
-        # state carry and ctx publish are detached), so every canvas param
-        # trains and find_unused_parameters=False stays viable.
-        canvas_writeback = None
-        if sample_valid.any():
-            lowpassed = F.conv2d(
-                h_c_post, self.canvas_lowpass_kernel,
-                padding=self.lowpass_kernel // 2, groups=self.canvas_channels)
-            gated = self.canvas_gate.view(1, -1, 1, 1) * F.interpolate(
-                lowpassed, size=(H, W), mode='bilinear',
-                align_corners=False)
-            if self.channels == self.canvas_channels:
-                canvas_writeback = gated
-            else:
-                # SPEC GAP (ruled by the coordinator, prereg addendum 1):
-                # the frozen canvas is 128ch while the dense output is
-                # 256ch, so the gated field cannot broadcast literally.
-                # No learnable layer is allowed ("可学习仅 g"), so the
-                # gated field is shared across the
-                # out_channels/canvas_channels channel groups (canvas
-                # channel k drives output channels k, k+128, ...). Every
-                # frozen quantity is preserved (128ch canvas, g in R^128
-                # zero-init, fixed low-pass, band-limited field, g=0
-                # identity).
-                assert self.channels % self.canvas_channels == 0, (
-                    'canvas write-back needs out_channels divisible by '
-                    'canvas_channels')
-                canvas_writeback = gated.repeat(
-                    1, self.channels // self.canvas_channels, 1, 1)
-
-        # ---- publish canvas ctx (SGCB channel, mirrors _sgcb_aligned) -------
-        if self.publish_canvas_ctx:
-            self._sgcb_canvas = h_c_post.detach()
-
-        # ---- store canvas state (carry semantics = parent detach_state) -----
-        if detach_state:
-            self.h_c_state = h_c_post.detach()
-            self.z_c_state = z_c_post.detach()
-        else:
-            self.h_c_state = h_c_post
-            self.z_c_state = z_c_post
-        # ==================================================================
-
-        # ---- 7. reconstruction (parent, verbatim) ---------------------------
-        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
-
-        # ---- 8. output: parent residual + additive canvas write-back --------
-        output = self.output_proj(z_t)
-        output = output + feat_in
-        if canvas_writeback is not None:
-            output = output + canvas_writeback
-
-        # ---- 9. store dense state (parent, verbatim) -------------------------
-        if detach_state:
-            self.h_state = h_t.detach()
-            self.z_state = z_t.detach()
-        else:
-            self.h_state = h_t
-            self.z_state = z_t
-
-        # kl_scale gates BOTH KLs (dense + canvas share the ramp);
-        # the prediction loss is NOT gated — active from step 1.
-        # On the keep_pred_grad frame the composition MUST run under
-        # enable_grad: the ambient no_grad would strip the graph from the
-        # freshly rebuilt prediction term (ops under no_grad never produce
-        # requires-grad results), killing the checkpointed gradient path.
-        if keep_pred_grad and self.training and self.pred_weight > 0:
-            with torch.enable_grad():
-                latent_loss = (
-                    (kl_dense + kl_canvas) * self.kl_scale
-                    + self.pred_weight * pred_loss)
-                self._last_latent_loss_per_sample = (
-                    (kl_dense_per_sample + self._last_kl_per_sample)
-                    * self.kl_scale
-                    + self.pred_weight * pred_loss_per_sample)
-        else:
-            latent_loss = (
-                (kl_dense + kl_canvas) * self.kl_scale
-                + self.pred_weight * pred_loss)
-            self._last_latent_loss_per_sample = (
-                (kl_dense_per_sample + self._last_kl_per_sample) * self.kl_scale
-                + self.pred_weight * pred_loss_per_sample)
-
-        return output, reconstruction, latent_loss, h_t, z_t, stats
 
 
 @FUSION_LAYERS.register_module()
@@ -2153,11 +1305,11 @@ class DeterministicMotionAlignedLatentFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -2312,11 +1464,11 @@ class PosteriorOnlyLearnableStdLatentFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -3324,11 +2476,11 @@ class MotionAlignedInnovationRSSMFusion(MotionAlignedRSSMFusion):
             velocity_map = None
 
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
+                B, self.channels, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
 
@@ -3612,11 +2764,11 @@ class BalancedPredictiveRSSMFusion(MotionAlignedRSSMFusion):
 
         # ---- state init (clear prediction buffer on new sequence) ------
         if (self.h_state is None
-                or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
+                or tuple(self.h_state.shape) != (B, self.channels, H, W)
                 or self.h_state.device != feat.device
                 or self.h_state.dtype != feat.dtype):
             self.h_state = torch.zeros(
-                B, self.h_dim, H, W,
+                B, self.channels, H, W,
                 device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W,

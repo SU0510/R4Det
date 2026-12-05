@@ -1,0 +1,158 @@
+{
+  "dataflow": {
+    "audited_base_commit": "a502959a6b1169b0428ec7c4a7e20e139d49bd5c",
+    "file_hashes": {
+      "mmdet3d/core/bbox/assigners/semantic_guided_assigner.py": "db8afe181d6bd0d541ea27f3e34c2ddbb13d459a5ae46fb713ff24bcbd563d2a",
+      "mmdet3d/datasets/TJ4D_dataset.py": "928431bcdd831084bcac475055d7a43b7e5c475354bbb3420f2bc77db857c794",
+      "mmdet3d/datasets/kitti_dataset.py": "a1b1b47fc2808c64605691d9c6ad558ea15453ab269a3d37b9f1f0574de71c3d",
+      "mmdet3d/datasets/pipelines/BEVAug3D.py": "1d4de7a17e1f587416e8b038499159da5ce9164245676c0f131f2e2202570d14",
+      "mmdet3d/datasets/pipelines/ImageAug3D2.py": "e0dddb95b1a60db6609f871f7b84350f2ed2cd42dcb9b6dcb15ee3c69bfb9901",
+      "mmdet3d/datasets/pipelines/gen2DMask.py": "34451a229bfe5159178da8f4acfd76fb36bb69742c2f27385d24f9f96c03b51e",
+      "mmdet3d/datasets/pipelines/lidar2depth.py": "de4cdeae84cb6367f411018d1833943c1f84e46aff0d4ae00c9454f869eab90c",
+      "mmdet3d/datasets/pipelines/loadSegmentation.py": "d9620800b6c3f19552159b68d6ec1da8084dd74b06b783a68b6abec34c56e2b4",
+      "mmdet3d/datasets/pipelines/loading.py": "5d11280544e0575032b526399edae8af4bbbb935b4863be60dc836751bf45b65",
+      "mmdet3d/datasets/pipelines/loading_custom.py": "407e197626b9a19b2953299cc43af56778ae6bd7bcd6ab7e626eaea9511c6077",
+      "mmdet3d/datasets/pipelines/radar2depth.py": "3934308b0a3a79f2f19b8de4c0a6c150e6adbcbf9732ad67f9a2722cb496db9c",
+      "mmdet3d/datasets/vod_dataset.py": "5ad21b611df45f7b19f317ed04e5c7466e2b1e6a0e3d674193dbf4c72a051d06",
+      "mmdet3d/models/dense_heads/anchor3d_head.py": "17b1495587c650a9bf3c1e50e21127358f97e0e22084410becf9d4da63dbeffa",
+      "mmdet3d/models/dense_heads/shape_aware_head.py": "2fe154d1592c3400282b01216a68e9974cf8e7fffe7bb18ea792f5edba64755d",
+      "mmdet3d/models/dense_heads/train_mixins.py": "7cf80c0e4ed69e70533c9db7401abdf287feaedf9257aeae9cf680139e63e6c7",
+      "mmdet3d/models/detectors/R4Det.py": "277b763c10cfb2f07b280440481dd63d34e0fe49fc2b27737718403906c22d7a",
+      "mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py": "474fb5c2a170dc2c433f6b5862edf965fd617bba8ad4b97a015b25550c7f18b9",
+      "mmdet3d/models/fusion_layers/rssm_fusion.py": "bfd02d529c7bd10f302e3bb6d579b95698c09626a655bd433c6d621b7bdf4a1f",
+      "mmdet3d/models/img2bev/forward_projection/BEV_FRPN.py": "5e3c202ec91a821f7fb2a5c39e186fa843b275397227dcc3bd1f886ec24af79a",
+      "mmdet3d/models/img2bev/forward_projection/GeometryDepth_Net.py": "c8a731121f8a839668ae1685b7648a0287d973178bd733c9072d0908ac4136d3",
+      "mmdet3d/models/img2bev/forward_projection/ViewTransformerLSS.py": "1285fa9de4f7b1059d2166d60a33cd51020efd253ee60067ea2b2ff33f3d234a",
+      "mmdet3d/models/losses/relative_depth_loss.py": "09896445e9e6c7deb6c4530feb23c32dd74d5e7e1bdfeb0852028870efe6446a",
+      "mmdet3d/models/necks/MRF3Net.py": "4581f21a2a85e1d93f9c9523644d7a2dd70b4cb06f7055527640731351c2bc60",
+      "mmdet3d/models/roi_heads/mask_heads/fcn_mask_head.py": "563b46c69f23ff2d5934040e6d99ba5e2d87c3b477374ed9dcfc9386dbdf6582"
+    },
+    "implementation_commit_used_for_probe": "790e49b931bb8dd0662c32b048b218f99d4b5d02",
+    "note": "The probe predates the clean-tree provenance field; formal export reruns the same contracts from a clean implementation commit.",
+    "tree_at_probe_source": "f93da376c7b8c034e2d6d009c2218c0b9b3f6305"
+  },
+  "date_utc": "2026-10-23",
+  "formal_budget_projection": {
+    "epochs": 4,
+    "estimated_training_seconds_for_both_arms": 1523.881801436618,
+    "full_cache_export_projected_seconds_at_pilot_rate": 11751.905195329338,
+    "note": "Projection only; actual runtimes are recorded from the formal run.",
+    "unique_train_frames_per_epoch": 5706
+  },
+  "fresh_training_smoke": {
+    "cache_manifest_sha256": "e3ff01293a8b6d2376752f732d15b2d80a3a0728f5cc7548ac548243aba8e15b",
+    "curve": {
+      "C0": {
+        "max_grad_norm": 42.221168518066406,
+        "mean_grad_norm": 13.959388599395751,
+        "mean_loss": 3.0462525057792664,
+        "mean_losses": {
+          "loss_bbox": 1.393791874051094,
+          "loss_cls": 1.2697568488121034,
+          "loss_dir": 0.0779826732352376,
+          "loss_iou": 0.3047210991382599
+        },
+        "samples": 100
+      },
+      "G": {
+        "max_grad_norm": 43.45655822753906,
+        "mean_grad_norm": 16.48182487487793,
+        "mean_loss": 3.676114706993103,
+        "mean_losses": {
+          "loss_bbox": 1.4051990777254104,
+          "loss_bbox3d": 0.6248527014255524,
+          "loss_cls": 1.2656021630764007,
+          "loss_dir": 0.077032400816679,
+          "loss_iou": 0.3034283682703972
+        },
+        "samples": 100
+      },
+      "epoch": 1
+    },
+    "gpu": {
+      "before_memory_mib": 7,
+      "before_utilization": 0,
+      "physical_gpu": 4
+    },
+    "implementation_commit": "790e49b931bb8dd0662c32b048b218f99d4b5d02",
+    "initial_equals_source": false,
+    "initial_head_digests": {
+      "C0": "36f32b6d2cce4493fc345f608b619614d10d77573afa57f41bf95c40819a664d",
+      "G": "36f32b6d2cce4493fc345f608b619614d10d77573afa57f41bf95c40819a664d"
+    },
+    "passed": true,
+    "peak_cuda_mib": 271.84228515625,
+    "producer_forward_in_training": false,
+    "seconds": 6.67666404414922,
+    "source_head_parameter_sha256": "c671715b493dad6b583d540bc2e679c21ce2dcf8daa85542d72bc1d71fbd9216",
+    "source_head_weights_loaded": false,
+    "steps": 100
+  },
+  "purpose": "Evidence for the restarted matched fresh-head C0/G experiment before formal cache export.",
+  "quantization_selection": {
+    "rejected_uint16_projection": {
+      "bytes_per_frame": 20800217.9765625,
+      "frames": 128,
+      "projected_full_cache_bytes": 118686043774.26562,
+      "reason": "above the available disk budget"
+    },
+    "rejected_uint8_minmax_2frame": {
+      "cls_top1_agreement_min": 0.8205645084381104,
+      "max_bev_abs_error": 0.1849568784236908
+    },
+    "selected_pilot": {
+      "bytes": 1332216989,
+      "bytes_per_frame": 10407945.2265625,
+      "frames": 128,
+      "head_replay_probe": {
+        "bbox_mean_abs_error": 0.0003182706316238182,
+        "cls_mean_abs_error": 0.005060024861450074,
+        "cls_top1_agreement_mean": 0.9964390769600868,
+        "cls_top1_agreement_min": 0.994511604309082,
+        "dir_top1_agreement_mean": 0.9980445019900799,
+        "dir_top1_agreement_min": 0.9973117709159851,
+        "frames": 16,
+        "output_max_abs_error": 0.045932769775390625,
+        "output_mean_abs_error": 0.002012872007981059
+      },
+      "projected_full_cache_bytes": 59387735462.765625,
+      "quantization": {
+        "bev_shape": [
+          256,
+          248,
+          216
+        ],
+        "bits": 8,
+        "max_abs_error": 0.019805312156677246,
+        "mean_abs_error": 0.00341843023011279,
+        "mean_outlier_count": 27322.8203125,
+        "mean_outlier_fraction": 0.00199241643804271,
+        "outlier_dtype": "float32",
+        "outlier_index_dtype": "int32",
+        "per_channel_scale_and_minimum": true,
+        "rmse": 0.004261697530641752,
+        "robust_lower_quantile": 0.001,
+        "robust_upper_quantile": 0.999,
+        "scheme": "per-channel-affine-uint8-robust-sparse-v1",
+        "source_dtype": "torch.float32",
+        "stored_dtype": "uint8"
+      },
+      "runtime_seconds": 263.6249325275421
+    },
+    "selected_scheme": "per-channel-affine-uint8-robust-sparse-v1"
+  },
+  "replaces_prior_design": {
+    "formal_design": "persistent frozen-producer BEV cache plus identical freshly initialised C0/G heads",
+    "online_producer_forward": false,
+    "source_head_continuation": false
+  },
+  "source": {
+    "checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+    "checkpoint_sha256": "45722f38fb19f6d49a39eafb7c384862ef1435b902c43219a007a9c4a1113fe1",
+    "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_dense_head_c0_control_20261020.py",
+    "config_sha256": "e2d2ba3bf0012ae88923a8377bfc73726e7f12675e6b9591dcf898dadaa0f588",
+    "dataset_ann_sha256": "0eb60b281141afc22879efe008d23e78c485837e69cd912a126af7b752cccb11",
+    "dataset_count": 5706,
+    "parameter_sha256": "cd3ba22fe56972f56ee01fdd1df51ee41df3d945f20c6b497a43b4a81ce04353"
+  }
+}

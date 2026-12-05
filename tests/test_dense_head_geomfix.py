@@ -377,3 +377,74 @@ def test_dense_head_only_freezes_every_other_subtree_in_eval_mode():
     assert dummy.backbone.training is False
     assert dummy.fusion.training is False
     assert dummy.pts_bbox_head.training is True
+
+
+def test_quality_head_only_can_train_only_the_rssm_residual():
+    class DummyHead(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv_iou = nn.Conv2d(2, 2, 1)
+            self.rssm_quality_proj = nn.Sequential(
+                nn.Conv2d(4, 3, 1, bias=False),
+                nn.ReLU(),
+                nn.Conv2d(3, 2, 1, bias=False))
+
+    class Dummy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.backbone = nn.Linear(2, 2)
+            self.pts_bbox_head = DummyHead()
+            self.quality_trainable_prefixes = (
+                'pts_bbox_head.rssm_quality_proj', )
+
+    dummy = Dummy()
+    R4Det._freeze_for_quality_head_only(dummy)
+    trainable = {name for name, param in dummy.named_parameters()
+                 if param.requires_grad}
+    assert trainable == {
+        'pts_bbox_head.rssm_quality_proj.0.weight',
+        'pts_bbox_head.rssm_quality_proj.2.weight',
+    }
+    assert dummy.backbone.training is False
+    assert dummy.pts_bbox_head.conv_iou.training is False
+    assert dummy.pts_bbox_head.rssm_quality_proj.training is True
+
+
+def test_quality_head_only_rejects_unmatched_trainable_prefix():
+    class Dummy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.pts_bbox_head = nn.Linear(2, 2)
+            self.quality_trainable_prefixes = (
+                'pts_bbox_head.missing', )
+            self._quality_trainable_prefixes_explicit = True
+
+    with pytest.raises(ValueError, match='matched no parameters'):
+        R4Det._freeze_for_quality_head_only(Dummy())
+
+
+def test_quality_head_only_freezes_every_parameter_but_conv_iou():
+    class DummyHead(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv_cls = nn.Conv2d(2, 2, 1)
+            self.conv_iou = nn.Conv2d(2, 2, 1)
+
+    class Dummy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.backbone = nn.Sequential(nn.Linear(2, 2), nn.BatchNorm1d(2))
+            self.fusion = nn.Linear(2, 2)
+            self.pts_bbox_head = DummyHead()
+
+    dummy = Dummy()
+    R4Det._freeze_for_quality_head_only(dummy)
+    trainable = {name for name, param in dummy.named_parameters()
+                 if param.requires_grad}
+    assert trainable == {'pts_bbox_head.conv_iou.weight',
+                         'pts_bbox_head.conv_iou.bias'}
+    assert dummy.backbone.training is False
+    assert dummy.fusion.training is False
+    assert dummy.pts_bbox_head.training is True
+    assert dummy.pts_bbox_head.conv_cls.training is False
+    assert dummy.pts_bbox_head.conv_iou.training is True

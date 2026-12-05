@@ -1,0 +1,340 @@
+{
+  "as_of_utc8": "2026-11-27 22:15:00",
+  "status": "ep14 val complete; ep15 training; interim, not final",
+  "current": {
+    "work_dir": "/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125",
+    "val_epochs": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "val_curve_overall_3d_moderate": {
+      "1": 25.0464,
+      "2": 30.4542,
+      "3": 38.5799,
+      "5": 40.5232,
+      "6": 41.2086,
+      "7": 43.9262,
+      "8": 42.7071,
+      "9": 43.7298,
+      "10": 42.8311,
+      "11": 42.4701,
+      "12": 44.0699,
+      "13": 43.2623,
+      "14": 43.7923
+    },
+    "peak3": {
+      "points": [
+        [
+          12,
+          44.0699
+        ],
+        [
+          7,
+          43.9262
+        ],
+        [
+          14,
+          43.7923
+        ]
+      ],
+      "mean": 43.92946666666666
+    },
+    "best": [
+      12,
+      44.0699
+    ],
+    "window_ep12_14": {
+      "epochs": [
+        12,
+        13,
+        14
+      ],
+      "n": 3,
+      "mean": 43.70816666666666,
+      "median": 43.7923
+    },
+    "class_window_ep12_14": {
+      "Car": 59.84536666666666,
+      "Truck": 32.218833333333336,
+      "Pedestrian": 27.212566666666667,
+      "Cyclist": 55.556
+    },
+    "training_epoch_medians": {
+      "1": {
+        "time_median_s": 1.75877,
+        "memory_median_MiB": 17822
+      },
+      "2": {
+        "time_median_s": 1.83676,
+        "memory_median_MiB": 17822
+      },
+      "3": {
+        "time_median_s": 1.84477,
+        "memory_median_MiB": 17822
+      },
+      "4": {
+        "time_median_s": 1.84491,
+        "memory_median_MiB": 17822
+      },
+      "5": {
+        "time_median_s": 1.72516,
+        "memory_median_MiB": 17818
+      },
+      "6": {
+        "time_median_s": 1.79475,
+        "memory_median_MiB": 17818
+      },
+      "7": {
+        "time_median_s": 1.80073,
+        "memory_median_MiB": 17818
+      },
+      "8": {
+        "time_median_s": 1.87252,
+        "memory_median_MiB": 17818
+      },
+      "9": {
+        "time_median_s": 1.8398,
+        "memory_median_MiB": 17818
+      },
+      "10": {
+        "time_median_s": 1.84997,
+        "memory_median_MiB": 17818
+      },
+      "11": {
+        "time_median_s": 1.75719,
+        "memory_median_MiB": 17818
+      },
+      "12": {
+        "time_median_s": 1.81648,
+        "memory_median_MiB": 17821
+      },
+      "13": {
+        "time_median_s": 1.84212,
+        "memory_median_MiB": 17821
+      },
+      "14": {
+        "time_median_s": 1.84313,
+        "memory_median_MiB": 17821
+      }
+    }
+  },
+  "controls": {
+    "sgcbv1_section207_same_seed": {
+      "peak3": {
+        "points": [
+          [
+            9,
+            47.5247
+          ],
+          [
+            14,
+            46.8774
+          ],
+          [
+            11,
+            46.5786
+          ]
+        ],
+        "mean": 46.993566666666666
+      },
+      "best": [
+        9,
+        47.5247
+      ],
+      "window_ep12_14": {
+        "epochs": [
+          12,
+          13,
+          14
+        ],
+        "n": 3,
+        "mean": 46.36626666666667,
+        "median": 46.1616
+      },
+      "class_window_ep12_14": {
+        "Car": 61.3752,
+        "Truck": 35.498333333333335,
+        "Pedestrian": 27.445266666666665,
+        "Cyclist": 61.14613333333333
+      },
+      "training_epoch_medians": {
+        "1": {
+          "time_median_s": 2.17078,
+          "memory_median_MiB": 20805
+        },
+        "2": {
+          "time_median_s": 2.13138,
+          "memory_median_MiB": 20805
+        },
+        "3": {
+          "time_median_s": 2.12462,
+          "memory_median_MiB": 20805
+        },
+        "4": {
+          "time_median_s": 2.17903,
+          "memory_median_MiB": 20805
+        },
+        "5": {
+          "time_median_s": 2.12348,
+          "memory_median_MiB": 20814
+        },
+        "6": {
+          "time_median_s": 2.12991,
+          "memory_median_MiB": 20814
+        },
+        "7": {
+          "time_median_s": 2.12659,
+          "memory_median_MiB": 20814
+        },
+        "8": {
+          "time_median_s": 2.12292,
+          "memory_median_MiB": 20814
+        },
+        "9": {
+          "time_median_s": 2.14061,
+          "memory_median_MiB": 20814
+        },
+        "10": {
+          "time_median_s": 2.14821,
+          "memory_median_MiB": 20814
+        },
+        "11": {
+          "time_median_s": 2.15164,
+          "memory_median_MiB": 20814
+        },
+        "12": {
+          "time_median_s": 2.16329,
+          "memory_median_MiB": 20814
+        },
+        "13": {
+          "time_median_s": 2.15032,
+          "memory_median_MiB": 20814
+        },
+        "14": {
+          "time_median_s": 2.11472,
+          "memory_median_MiB": 20814
+        }
+      }
+    },
+    "sgcbv1_section223_repro": {
+      "peak3": {
+        "points": [
+          [
+            13,
+            45.9422
+          ],
+          [
+            15,
+            45.867
+          ],
+          [
+            9,
+            45.4422
+          ]
+        ],
+        "mean": 45.75046666666667
+      },
+      "window_ep12_14": {
+        "epochs": [
+          12,
+          13,
+          14
+        ],
+        "n": 3,
+        "mean": 44.87396666666667,
+        "median": 44.8081
+      },
+      "class_window_ep12_14": {
+        "Car": 61.0426,
+        "Truck": 35.2999,
+        "Pedestrian": 26.081599999999998,
+        "Cyclist": 57.07176666666667
+      },
+      "training_epoch_medians": {
+        "1": {
+          "time_median_s": 2.20116,
+          "memory_median_MiB": 20805
+        },
+        "2": {
+          "time_median_s": 2.18136,
+          "memory_median_MiB": 20805
+        },
+        "3": {
+          "time_median_s": 2.15215,
+          "memory_median_MiB": 20805
+        },
+        "4": {
+          "time_median_s": 2.24315,
+          "memory_median_MiB": 20809
+        },
+        "5": {
+          "time_median_s": 2.22293,
+          "memory_median_MiB": 20821
+        },
+        "6": {
+          "time_median_s": 2.18731,
+          "memory_median_MiB": 20821
+        },
+        "7": {
+          "time_median_s": 2.21571,
+          "memory_median_MiB": 20821
+        },
+        "8": {
+          "time_median_s": 2.18489,
+          "memory_median_MiB": 20821
+        },
+        "9": {
+          "time_median_s": 2.22797,
+          "memory_median_MiB": 20821
+        },
+        "10": {
+          "time_median_s": 2.21789,
+          "memory_median_MiB": 20821
+        },
+        "11": {
+          "time_median_s": 2.21769,
+          "memory_median_MiB": 20821
+        },
+        "12": {
+          "time_median_s": 2.24008,
+          "memory_median_MiB": 20821
+        },
+        "13": {
+          "time_median_s": 2.21212,
+          "memory_median_MiB": 20821
+        },
+        "14": {
+          "time_median_s": 2.1961,
+          "memory_median_MiB": 20821
+        }
+      }
+    }
+  },
+  "deltas": {
+    "peak3_vs_section207": -3.0641000000000034,
+    "peak3_vs_section223": -1.821000000000005,
+    "window_ep12_14_vs_section207": -2.6581000000000046,
+    "window_ep12_14_vs_section223": -1.1658000000000044,
+    "class_ep12_14_vs_section207": {
+      "Car": -1.529833333333336,
+      "Truck": -3.2794999999999987,
+      "Pedestrian": -0.2326999999999977,
+      "Cyclist": -5.590133333333334
+    },
+    "speedup_pct_vs_section207": 13.938000791200356,
+    "memory_saving_MiB_vs_section207": 2994.5,
+    "memory_saving_GiB_vs_section207": 2.92431640625
+  },
+  "interpretation": "Memory target achieved; real-log speedup is moderate; AP cost is currently too high versus same-seed sgcbv1, led by Cyclist and Truck. Wait for ep15/16 before final Peak-3, but prepare h/z128 as the safer fallback."
+}

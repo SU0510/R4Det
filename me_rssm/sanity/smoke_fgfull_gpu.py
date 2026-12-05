@@ -73,6 +73,11 @@ def main():
 
     # ---- S1: real train steps -------------------------------------------
     ok = True
+    future_write_enabled = bool(
+        temporal_cfg.get('future_write_all_history_edges', False))
+    fw_nonzero_iters = 0
+    fw_both_edge_iters = 0
+    fw_grad_finite = True
     for i in range(n_iters):
         batch = next(it)
         t0 = time.time()
@@ -82,6 +87,14 @@ def main():
                    and k.startswith('loss'))
         optimizer.zero_grad()
         loss.backward()
+        if future_write_enabled:
+            inner = model.module if hasattr(model, 'module') else model
+            for param in inner.parameters():
+                if param.grad is not None and not torch.isfinite(
+                        param.grad).all():
+                    fw_grad_finite = False
+                    print('    !! non-finite future-write graph gradient')
+                    break
         optimizer.step()
         torch.cuda.synchronize()
         peak = torch.cuda.max_memory_allocated() / 2**30
@@ -91,10 +104,35 @@ def main():
             v = losses[k]
             if isinstance(v, torch.Tensor) and v.numel() == 1:
                 print(f'    {k}: {float(v):.4f}')
+        if future_write_enabled:
+            fw_loss = losses.get('loss_rssm_future_write')
+            fw_edges = losses.get('stat_future_write_valid_edges')
+            if fw_loss is not None and float(fw_loss) > 0.0:
+                fw_nonzero_iters += 1
+            if fw_edges is not None and float(fw_edges) >= 2.0:
+                fw_both_edge_iters += 1
         if float(loss) != float(loss):  # nan guard
             print('    !! NaN loss detected')
             ok = False
             break
+
+    if future_write_enabled:
+        # Hard supervision gate: the former persistence label left most
+        # iterations with loss exactly 0 and never covered both edges.  The
+        # relative-motion objective must keep a majority of real batches
+        # supervised and must exercise old+recent together at least once.
+        min_nonzero = (n_iters + 1) // 2
+        print(f'S1b future-write gate: nonzero {fw_nonzero_iters}/{n_iters}, '
+              f'both-edges {fw_both_edge_iters}/{n_iters}, '
+              f'grad_finite={fw_grad_finite}')
+        if fw_nonzero_iters < min_nonzero:
+            print('    !! future-write loss zero on too many iterations')
+            ok = False
+        if fw_both_edge_iters < 1:
+            print('    !! future-write never supervised old+recent together')
+            ok = False
+        if not fw_grad_finite:
+            ok = False
 
     # ---- S2: val forward (IGDR test path) -------------------------------
     model.eval()

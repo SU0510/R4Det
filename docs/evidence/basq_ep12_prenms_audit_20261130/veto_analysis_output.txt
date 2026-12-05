@@ -1,0 +1,19 @@
+classes: {0: 'Pedestrian', 1: 'Cyclist', 2: 'Car', 3: 'Truck'}
+=== pre_nms ===
+Pedestrian: AUC=0.3270 (el=454, nel=545) calib={'0.0-0.1': 0.7993, '0.1-0.2': 0.1836, '0.2-0.3': 0.2716, '0.3-0.4': 0.3345, '0.4-0.5': 0.3782, '0.5-0.7': 0.334, '0.7-1.0': 0.2379}
+Cyclist: AUC=0.3988 (el=1533, nel=620) calib={'0.0-0.1': 0.8521, '0.1-0.2': 0.1967, '0.2-0.3': 0.1863, '0.3-0.4': 0.1987, '0.4-0.5': 0.3046, '0.5-0.7': 0.3693, '0.7-1.0': 0.5848}
+Car: AUC=0.5388 (el=3425, nel=936) calib={'0.0-0.1': 0.7497, '0.1-0.2': 0.1864, '0.2-0.3': 0.1761, '0.3-0.4': 0.1737, '0.4-0.5': 0.1908, '0.5-0.7': 0.2886, '0.7-1.0': 0.4087}
+Truck: AUC=0.4204 (el=720, nel=684) calib={'0.0-0.1': 0.8178, '0.1-0.2': 0.159, '0.2-0.3': 0.2121, '0.3-0.4': 0.2179, '0.4-0.5': 0.2459, '0.5-0.7': 0.3409, '0.7-1.0': 0.4871}
+=== post_nms ===
+Pedestrian: AUC=0.4000 (el=377, nel=622) calib={'0.0-0.1': 0.7744, '0.1-0.2': 0.1945, '0.2-0.3': 0.3032, '0.3-0.4': 0.4274, '0.4-0.5': 0.3814, '0.5-0.7': 0.3502}
+Cyclist: AUC=0.4781 (el=1485, nel=668) calib={'0.0-0.1': 0.7524, '0.1-0.2': 0.127, '0.2-0.3': 0.2003, '0.3-0.4': 0.2694, '0.4-0.5': 0.3689, '0.5-0.7': 0.4198, '0.7-1.0': 0.7042}
+Car: AUC=0.5400 (el=3135, nel=1226) calib={'0.0-0.1': 0.6108, '0.1-0.2': 0.1452, '0.2-0.3': 0.1221, '0.3-0.4': 0.1508, '0.4-0.5': 0.1797, '0.5-0.7': 0.3387, '0.7-1.0': 0.4013}
+Truck: AUC=0.4394 (el=633, nel=771) calib={'0.0-0.1': 0.6631, '0.1-0.2': 0.1426, '0.2-0.3': 0.1154, '0.3-0.4': 0.1365, '0.4-0.5': 0.1172, '0.5-0.7': 0.3298, '0.7-1.0': 0.4374}
+candidate_counts mean: {'after_nms': 796.9, 'post_nms': 281.1, 'pre_nms': 1000.0, 'raw': 428544.0, 'score_eligible': 1000.0}
+numerics keys: {'score_eligible', 'pre_nms', 'post_nms', 'after_nms', 'raw'}
+
+=== ep12 vs ep2 (self-trajectory) and vs frozen SGCB-Q ep2 reference ===
+coverage pre_nms: Ped 37.94->45.45 (ref 55.96, still -10.5) | Cyc 53.32->71.20 (ref 71.39, caught up) | Car 76.91->78.54 (ref 75.83, +2.7) | Truck 44.02->51.28 (ref 47.44, +3.8)
+AUC pre_nms: Ped 0.366->0.327 | Cyc 0.403->0.399 | Car 0.442->0.539 (only class >0.5) | Truck 0.469->0.420
+calibration: 0.0-0.1 bin still highest in every class, both stages
+CONCLUSION: prereg ranking/calibration mechanism NOT repaired by ep12; AP gain (+2.61@ep12 vs SGCB-Q, Peak-3 +3.40 so far) NOT attributable to the hypothesized score-field mechanism, nor to "better than SGCB-Q" (SGCB-Q itself mechanism-negative -> weak comparator, SGCB-Q ep12 audit cancelled by user decision 2026-11-30). Clean attribution of Q-branch net effect requires same-card no-Q LACA+SGCB matched arm (~65h, deferred; GPU7 frees after BASQ ep18 ~12-01 22:00 UTC+8).

@@ -82,6 +82,16 @@ class PreNMSRecallTest(unittest.TestCase):
                 self.assertEqual(capture.calls,1)
         self.assertEqual(head.get_bboxes_single,original)
 
+    def test_q_fusion_uses_deployed_sqrt_rule(self):
+        import torch
+        from types import SimpleNamespace
+        from tools.audit_pre_nms_recall import _fuse_candidate_scores
+        head=SimpleNamespace(iou_score_fusion=True,num_anchors=1,num_classes=2,
+                             iou_per_class=False,iou_score_classes=None)
+        scores=torch.tensor([[.25,.36]])
+        fused=_fuse_candidate_scores(head,scores,torch.tensor([[[.25]]]))
+        torch.testing.assert_close(fused,torch.tensor([[.25,.30]]))
+
     def reports(self):
         reports=[]
         for i in range(3):

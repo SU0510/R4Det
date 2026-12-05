@@ -112,11 +112,43 @@ def pairwise_bottom_iou3d(prediction, target, chunk_size=8192):
     return torch.from_numpy(values).to(a.device)
 
 
-def _decode_candidate_sets(head, cls_scores, bbox_preds, dir_preds, anchors, cfg):
+def _fuse_candidate_scores(head, scores, quality_map):
+    """Mirror the deployed Q-only score fusion before nms_pre top-k."""
+    if not getattr(head, 'iou_score_fusion', False):
+        return scores
+    if quality_map is None:
+        raise ValueError('quality map required for fused candidate scores')
+    quality_channels = head.num_anchors * (
+        head.num_classes if head.iou_per_class else 1)
+    if quality_map.ndim != 3 or quality_map.shape[0] != quality_channels:
+        raise ValueError(
+            'quality map channel layout mismatch: '
+            f'quality={tuple(quality_map.shape)}, channels={quality_channels}')
+    from mmdet3d.models.dense_heads.iou3d_quality import (
+        fuse_iou3d_scores, fuse_iou3d_scores_per_class)
+    if head.iou_per_class:
+        quality = quality_map.permute(1, 2, 0).reshape(-1, head.num_classes)
+        return fuse_iou3d_scores_per_class(
+            scores, quality, head.iou_score_classes)
+    quality = quality_map.permute(1, 2, 0).reshape(-1)
+    return fuse_iou3d_scores(
+        scores, quality, head.num_classes, head.iou_score_classes)
+
+
+def _decode_candidate_sets(head, cls_scores, bbox_preds, dir_preds, anchors, cfg,
+                           iou_scores=None):
     import torch
     raw_boxes, raw_scores, pre_boxes, pre_scores, per_level = [], [], [], [], []
+    if getattr(head, 'iou_score_fusion', False) and (
+            iou_scores is None or len(iou_scores) != len(cls_scores)):
+        raise ValueError('quality map required for every feature level')
     for level, (cs, bp, anchor) in enumerate(zip(cls_scores, bbox_preds, anchors)):
         scores = cs.permute(1,2,0).reshape(-1,head.num_classes).sigmoid()
+        quality_map = None if iou_scores is None else iou_scores[level]
+        if (quality_map is not None and
+                tuple(quality_map.shape[1:]) != tuple(cs.shape[1:])):
+            raise ValueError('quality map spatial layout mismatch')
+        scores = _fuse_candidate_scores(head, scores, quality_map)
         boxes = head.bbox_coder.decode(anchor, bp.permute(1,2,0).reshape(-1,head.box_code_size))
         if not torch.isfinite(scores).all():
             raise ArithmeticError('nonfinite classification scores')
@@ -150,7 +182,8 @@ class Capture:
             result = self.original(cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,
                                    input_meta,cfg,rescale,iou_scores=iou_scores)
             unchanged = tensor_digest(result)
-            sets = _decode_candidate_sets(self.head,cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,actual_cfg)
+            sets = _decode_candidate_sets(self.head,cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,actual_cfg,
+                                          iou_scores=iou_scores)
             unlimited_cfg = copy.deepcopy(actual_cfg)
             unlimited_cfg['max_num'] = len(sets['pre_boxes'])*self.head.num_classes+1
             unlimited = self.original(cls_scores,bbox_preds,dir_cls_preds,mlvl_anchors,
@@ -330,7 +363,8 @@ def main():
     model.CLASSES=dataset.CLASSES
     model=MMDataParallel(model.cuda(args.gpu_id).eval(),device_ids=[args.gpu_id]).eval()
     head=model.module.pts_bbox_head
-    if head.iou_score_fusion or not head.use_sigmoid_cls: raise ValueError('original sigmoid/non-fused score path required')
+    if not head.use_sigmoid_cls:
+        raise ValueError('sigmoid score path required')
     before=tensor_digest(model.module.state_dict())
     # Never slice data_infos: temporal history indexing must see the full dataset.
     loader=build_dataloader(torch.utils.data.Subset(dataset,indices),samples_per_gpu=1,

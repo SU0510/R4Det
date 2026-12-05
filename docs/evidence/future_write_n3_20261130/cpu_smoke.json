@@ -1,0 +1,62 @@
+{
+  "checks": {
+    "alignment_grad": true,
+    "bn_buffers_unchanged": true,
+    "both_edges_supervised": true,
+    "cpu_only": true,
+    "decoder_no_grad": true,
+    "encoder_grad": true,
+    "head_grad": true,
+    "inputs_detached": true,
+    "loss_finite": true,
+    "old_weight": true,
+    "output_proj_no_grad": true,
+    "pending_consumed_once": true,
+    "posterior_grad": true,
+    "prior_no_grad": true,
+    "recent_weight": true,
+    "rng_unchanged": true,
+    "state_unchanged": true,
+    "transition_grad": true
+  },
+  "date": "2026-11-30",
+  "edges": [
+    {
+      "name": "old",
+      "source_index": 0,
+      "target_index": 1,
+      "weight": 1.0
+    },
+    {
+      "name": "recent",
+      "source_index": 1,
+      "target_index": 2,
+      "weight": 2.0
+    }
+  ],
+  "limitations": [
+    "matching uses LiDAR BEV centre distance plus class, not size/yaw IoU",
+    "CPU toy uses 8x8 features; full detector parity was not run here",
+    "AP effect is unknown until matched GPU6 base-vs-treatment training"
+  ],
+  "loss_rssm_future_write": 0.11402946710586548,
+  "n_frames": 3,
+  "passed": true,
+  "scope": "CPU toy N=3 fusion training step; no detector/GPU/AP",
+  "stats": {
+    "stat_future_write_loss": 0.11402946710586548,
+    "stat_future_write_old_available": 1.0,
+    "stat_future_write_old_logit_std": 0.27511754631996155,
+    "stat_future_write_old_loss": 0.08798997849225998,
+    "stat_future_write_old_neg": 2.0,
+    "stat_future_write_old_pos": 2.0,
+    "stat_future_write_old_valid": 4.0,
+    "stat_future_write_recent_available": 1.0,
+    "stat_future_write_recent_logit_std": 0.7378913164138794,
+    "stat_future_write_recent_loss": 0.12704920768737793,
+    "stat_future_write_recent_neg": 1.0,
+    "stat_future_write_recent_pos": 1.0,
+    "stat_future_write_recent_valid": 2.0,
+    "stat_future_write_valid_edges": 2.0
+  }
+}

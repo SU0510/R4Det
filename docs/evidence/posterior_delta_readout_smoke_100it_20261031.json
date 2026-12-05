@@ -1,0 +1,56 @@
+{
+  "experiment": "posterior-delta readout real-data S0 smoke",
+  "date": "2026-10-31",
+  "status": "pass",
+  "config": "me_rssm/sanity/posterior_delta_readout_smoke_100iter.py",
+  "work_dir": "/data/lurui/work_dirs/posterior_delta_readout_smoke_100it_seed0_20261031",
+  "gpu": 4,
+  "seed": 0,
+  "iterations": 100,
+  "runtime": {
+    "status": "completed",
+    "exit_code": 0,
+    "detect_anomaly_effective": false,
+    "elapsed_seconds_before_validation": 154.6,
+    "steady_iter_seconds": 1.316,
+    "gpu_memory_mib": 18448,
+    "runtime_receipt": "runtime_receipts/rank_0_pid_1934594.json"
+  },
+  "diagnostics": {
+    "iter_50": {
+      "loss": 8.5444,
+      "grad_norm": 22.5885,
+      "stat_delta_pred_loss": 0.0809,
+      "stat_delta_pred_rms": 0.0211,
+      "stat_delta_target_rms": 0.4211,
+      "stat_delta_readout_z_shift_rms": 0.0066,
+      "stat_delta_readout_feature_delta_rms": 0.0088,
+      "stat_delta_valid_transitions": 1.98
+    },
+    "iter_100": {
+      "loss": 4.9925,
+      "grad_norm": 16.7434,
+      "stat_delta_pred_loss": 0.0534,
+      "stat_delta_pred_rms": 0.0267,
+      "stat_delta_target_rms": 0.3412,
+      "stat_delta_readout_z_shift_rms": 0.0086,
+      "stat_delta_readout_feature_delta_rms": 0.0122,
+      "stat_delta_valid_transitions": 1.98
+    }
+  },
+  "predictor_checkpoint_weights": {
+    "posterior_delta_predictor.0.weight_abs_mean": 0.0161309614777565,
+    "posterior_delta_predictor.0.bias_abs_mean": 0.0009517782600596547,
+    "posterior_delta_predictor.2.weight_abs_mean": 0.0006249051657505333,
+    "posterior_delta_predictor.2.bias_abs_mean": 0.0005528825568035245,
+    "interpretation": "The zero-initialized final layer is non-zero after training, so the predictor received a real update."
+  },
+  "tests": {
+    "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest me_rssm/sanity/test_posterior_delta_readout_rssm.py tests/test_probe_oracle_future.py -q -p no:warnings",
+    "result": "10 passed"
+  },
+  "decision": {
+    "S0": "PASS",
+    "allowed_next_step": "launch one frozen 12e GPU4 posterior-delta-readout screen"
+  }
+}

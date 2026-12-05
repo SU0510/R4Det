@@ -1,0 +1,39 @@
+{
+  "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_wm2_compact_action_20261102.py",
+  "checkpoint": "/data/lurui/work_dirs/wm2_compact_action_12e_seed0_20261102/epoch_8.pth",
+  "num_samples_requested": 129,
+  "num_samples_processed": 129,
+  "num_usable_sequences": 128,
+  "calibration_sequences": 64,
+  "evaluation_sequences": 64,
+  "calibration_pairs": 192,
+  "evaluation_pairs": 192,
+  "horizon": 1,
+  "target": "mu_q(t+1)",
+  "prior": "one-step cached prior(h_hat(t+1))",
+  "rival": "persistence mu_q(t)",
+  "metrics": {
+    "specific_r2_prior": 0.4326613011568433,
+    "specific_r2_persist": -42.678287696668505,
+    "specific_r2_gap": 43.110948997825346,
+    "element_win_rate": 0.9280757904052734,
+    "raw_rmse_ratio": 0.13418512919621448,
+    "calibrated_specific_r2_prior": 0.9150924656273428,
+    "calibrated_specific_r2_persist": 0.7261213149300203,
+    "calibrated_specific_r2_gap": 0.1889711506973225,
+    "calibrated_rmse_ratio": 0.5567932962415117
+  },
+  "thresholds": {
+    "pass_gap": 0.02,
+    "pass_win": 0.55,
+    "partial_gap_abs": 0.02,
+    "partial_win": 0.5,
+    "partial_rmse_ratio": 1.1
+  },
+  "verdict": "PASS",
+  "state_sha_before": "fa7c3108bc021a306f07e8af097e6457c82d79f8aee5cce542a1572b476ef8c8",
+  "state_sha_after": "fa7c3108bc021a306f07e8af097e6457c82d79f8aee5cce542a1572b476ef8c8",
+  "state_sha_unchanged": true,
+  "elapsed_seconds": 35.89953660964966,
+  "progress": 129
+}

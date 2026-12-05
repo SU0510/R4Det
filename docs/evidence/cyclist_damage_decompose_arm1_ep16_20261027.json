@@ -1,0 +1,22 @@
+{
+  "created_at_utc": "2026-10-27T10:30:21Z",
+  "tool": "tools/cyclist_damage_decompose.py",
+  "tool_sha256": "447dfc97b970ceab81287d7e9599ee4b77f179aa25771b3d162885302d4c844a",
+  "inputs": {
+    "pred_base": {
+      "path": "/data/lurui/work_dirs/arm1_mechanism_audit_20261026/base_ep16_pts_bbox.pkl",
+      "sha256": "0adaadb54b8c7e9ac97291500149375218efe2c8413d5811dbef0b1e92377cbc"
+    },
+    "pred_arm": {
+      "path": "/data/lurui/work_dirs/arm1_mechanism_audit_20261026/arm_ep16_pts_bbox.pkl",
+      "sha256": "40bbb1227ed89e022c4661042b46349e49bad197c5d0a45fd44503dcf7cebc74"
+    },
+    "infos": "/data/TJ4D/TJ4D_infos_val.pkl"
+  },
+  "checkpoint_pair": {
+    "base": "fgfull_N3_..._matched24e_seed0_20261022/epoch_16.pth",
+    "arm": "fgfull_N3_..._iou3darm_seed0_20261025/epoch_16.pth"
+  },
+  "output_txt": "docs/evidence/cyclist_damage_decompose_arm1_ep16_20261027.txt",
+  "note": "CPU only, no GPU used; reuses the ep16 inference pickles from the \u00a7164.5 audit without rerunning inference"
+}

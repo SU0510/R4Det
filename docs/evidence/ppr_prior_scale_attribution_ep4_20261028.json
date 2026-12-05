@@ -1,0 +1,2274 @@
+{
+  "axis_note": "same_frame (h=0): prior(t) vs mu_q(t), rival persist_aligned -- shares h_t with the target, so a good score is also consistent with the posterior ignoring e_t. next_frame (h=1, PRIMARY): prior(t) vs mu_q(t+1), rival posterior_now(t)=mu_q(t) -- both contestants are computable at time t and neither sees frame t+1. two_step (h=2): same contestants, target mu_q(t+2); horizon robustness, since persistence is near-optimal at h=1.",
+  "frames": {
+    "next_frame": {
+      "0": {
+        "dim": 214272,
+        "frame": 0,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 128,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.5681845983783123,
+            "specific_mse": 0.08906233274575098,
+            "specific_r2": 0.0,
+            "total_mse": 0.08906233274575098,
+            "win_rate_vs_rival": 0.36788265907351403
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.6860566711507086,
+            "calibrated_specific_r2": 0.3425480607262207,
+            "predictor_rms": 0.3927181033162493,
+            "specific_mse": 0.06351629498448108,
+            "specific_r2": 0.2868332433442651,
+            "total_mse": 0.2562844489452456,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.10466072402944442,
+            "specific_mse": 0.08906233274575098,
+            "specific_r2": 0.0,
+            "total_mse": 0.385741045900625,
+            "win_rate_vs_rival": 0.36788265907351403
+          }
+        },
+        "rival": "posterior_now",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": null,
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.08906233274575098,
+              "calibrated_specific_rmse": 0.298433129437318,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.298433129437318,
+              "target_specific_rms": 0.298433129437318
+            },
+            "posterior_now": {
+              "affine_gain_abs_error_mean": 10.63234690243785,
+              "affine_gain_quantiles": [
+                -5614.695121951219,
+                0.0,
+                0.7632462531060757,
+                1.5015760869973365,
+                5739.911854103343
+              ],
+              "affine_negative_fraction": 0.08147588112305854,
+              "calibrated_specific_cosine": 0.58554645324422,
+              "calibrated_specific_mse": 0.0585542033799406,
+              "calibrated_specific_rmse": 0.24197975820291373,
+              "predictor_specific_rms": 0.19068357057129945,
+              "predictor_to_target_rms_ratio": 0.6389490702015042,
+              "specific_cosine": 0.5439315824001613,
+              "specific_rmse": 0.2520243936298252,
+              "target_specific_rms": 0.298433129437318
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.08906233274575098,
+              "calibrated_specific_rmse": 0.298433129437318,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.298433129437318,
+              "target_specific_rms": 0.298433129437318
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.336962550648032,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.2556512035753689,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.2367779113575714,
+              "rival_macro_channel_cosine": 0.5578309261522492,
+              "rival_macro_channel_r2": 0.336962550648032,
+              "rival_macro_normalized_rmse": 0.8085526033548999,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.45925630926507083,
+              "target_variance_participation_ratio": 211.4101427347402,
+              "target_variance_quantiles": [
+                0.03355026837874877,
+                0.05004771325291121,
+                0.08091861157076369,
+                0.14238458450462088,
+                0.3162132191584424
+              ],
+              "target_variance_top1_fraction": 0.013869026885516823,
+              "target_variance_top5_fraction": 0.05481941747614074,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.27711736128976466,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.212904019656607,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1883380004335569,
+              "rival_macro_channel_cosine": 0.5407875134936408,
+              "rival_macro_channel_r2": 0.27711736128976466,
+              "rival_macro_normalized_rmse": 0.8415114215275089,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.45925630926507083,
+              "target_variance_participation_ratio": 211.4101427347402,
+              "target_variance_quantiles": [
+                0.03355026837874877,
+                0.05004771325291121,
+                0.08091861157076369,
+                0.14238458450462088,
+                0.3162132191584424
+              ],
+              "target_variance_top1_fraction": 0.013869026885516823,
+              "target_variance_top5_fraction": 0.05481941747614074,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 0.7131667566557349,
+            "persistence_residual_variance": 0.06351629498448108,
+            "prior_calibrated_rmse_ratio_vs_rival": 1.233297907451684,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              1.2230552917825457,
+              1.233171634509627,
+              1.243552261694181
+            ],
+            "prior_calibrated_specific_cosine": null,
+            "prior_calibrated_win_rate_vs_rival": 0.3702296316623688,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.36752143984194846,
+              0.3702909250278026,
+              0.37296811694977805
+            ],
+            "prior_specific_cosine": null,
+            "prior_specific_rmse_ratio_vs_rival": 1.1841438248856901,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              1.1738927754785677,
+              1.1841236826286496,
+              1.1947092764135703
+            ],
+            "prior_win_rate_vs_rival": 0.3678826689720154,
+            "prior_win_rate_vs_rival_ci95": [
+              0.3654065603390336,
+              0.36788458935916424,
+              0.3703953798976727
+            ],
+            "rival_calibrated_specific_cosine": 0.58554645324422,
+            "rival_specific_cosine": 0.5439315824001613,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.27711736128976466,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.212904019656607,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1883380004335569,
+              "rival_macro_channel_cosine": 0.5407875134936408,
+              "rival_macro_channel_r2": 0.27711736128976466,
+              "rival_macro_normalized_rmse": 0.8415114215275089,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.45925630926507083,
+              "target_variance_participation_ratio": 211.4101427347402,
+              "target_variance_quantiles": [
+                0.03355026837874877,
+                0.05004771325291121,
+                0.08091861157076369,
+                0.14238458450462088,
+                0.3162132191584424
+              ],
+              "target_variance_top1_fraction": 0.013869026885516823,
+              "target_variance_top5_fraction": 0.05481941747614074,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.1841438248856901,
+            "shuffled_prior_specific_cosine": null,
+            "shuffled_prior_specific_mse": 0.08906233274575098,
+            "shuffled_prior_specific_rmse": 0.298433129437318
+          },
+          "target_common_mean_energy": 0.322833737834324,
+          "target_specific_fraction": 0.21622525463844344,
+          "target_specific_variance": 0.08906233274575098
+        },
+        "target_rms": 0.6452048660968939,
+        "target_specific_variance": 0.08906233274575098
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.5199710790463897,
+            "calibrated_specific_r2": 0.414031860887225,
+            "predictor_rms": 1.0912928240260058,
+            "specific_mse": 0.17130871245660578,
+            "specific_r2": -0.4305716138302269,
+            "total_mse": 0.46207145193342597,
+            "win_rate_vs_rival": 0.35729214794746866
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.7448035781849397,
+            "specific_mse": 0.11974843538097482,
+            "specific_r2": 0.0,
+            "total_mse": 0.11974843538097482,
+            "win_rate_vs_rival": 0.37417613477262546
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.9707389347622835,
+            "calibrated_specific_r2": 0.47448829603161247,
+            "predictor_rms": 0.6452048660968939,
+            "specific_mse": 0.0715776592779627,
+            "specific_r2": 0.40226643421067454,
+            "total_mse": 0.23623221124531796,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.12705431930347885,
+            "calibrated_specific_r2": 0.2828688541760306,
+            "predictor_rms": 0.5556066697189045,
+            "specific_mse": 0.10115224814571658,
+            "specific_r2": 0.15529378046648568,
+            "total_mse": 0.3433685793234772,
+            "win_rate_vs_rival": 0.41014735359729687
+          }
+        },
+        "rival": "posterior_now",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": {
+              "affine_gain_abs_error_mean": 1.1424016873321463,
+              "affine_gain_quantiles": [
+                -12405.036283709913,
+                0.09494746437165304,
+                0.4568215854487497,
+                1.1104772083200403,
+                6329.656578573458
+              ],
+              "affine_negative_fraction": 0.06754032258064516,
+              "calibrated_specific_cosine": 0.6438261171319923,
+              "calibrated_specific_mse": 0.0701687678418562,
+              "calibrated_specific_rmse": 0.26489388034051714,
+              "predictor_specific_rms": 0.5184563929079504,
+              "predictor_to_target_rms_ratio": 1.4982259332691295,
+              "specific_cosine": 0.6054191470746804,
+              "specific_rmse": 0.41389456683629683,
+              "target_specific_rms": 0.3460468687634304
+            },
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.11974843538097482,
+              "calibrated_specific_rmse": 0.3460468687634304,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.3460468687634304,
+              "target_specific_rms": 0.3460468687634304
+            },
+            "posterior_now": {
+              "affine_gain_abs_error_mean": 1.7025991308381232,
+              "affine_gain_quantiles": [
+                -24810.072567419826,
+                0.26082930220356576,
+                0.8323129715842053,
+                2.0648863321320157,
+                12659.313157146917
+              ],
+              "affine_negative_fraction": 0.06033919504181601,
+              "calibrated_specific_cosine": 0.6891269970026043,
+              "calibrated_specific_mse": 0.06292920432460443,
+              "calibrated_specific_rmse": 0.25085693995702896,
+              "predictor_specific_rms": 0.298433129437318,
+              "predictor_to_target_rms_ratio": 0.8624066748638526,
+              "specific_cosine": 0.6644265057673175,
+              "specific_rmse": 0.26754001434918606,
+              "target_specific_rms": 0.3460468687634304
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 2.654927983525688,
+              "affine_gain_quantiles": [
+                -101010.18210361067,
+                -0.2311147379651591,
+                0.6631923690983165,
+                2.2755962373642418,
+                5989.007143271929
+              ],
+              "affine_negative_fraction": 0.14775145609318996,
+              "calibrated_specific_cosine": 0.532752797600496,
+              "calibrated_specific_mse": 0.08587533267538604,
+              "calibrated_specific_rmse": 0.2930449328607919,
+              "predictor_specific_rms": 0.26451236897210734,
+              "predictor_to_target_rms_ratio": 0.764383073071345,
+              "specific_cosine": 0.48377265857864515,
+              "specific_rmse": 0.3180444122221244,
+              "target_specific_rms": 0.3460468687634304
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.440605712595519,
+              "prior_macro_channel_r2": 0.22587188622687052,
+              "prior_macro_channel_r2_gap": -0.21912304224562093,
+              "prior_macro_normalized_rmse": 0.8756041176097034,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.188390958128759,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1825753192612105,
+              "rival_macro_channel_cosine": 0.6584533383343901,
+              "rival_macro_channel_r2": 0.44499492847249145,
+              "rival_macro_normalized_rmse": 0.7404214373057599,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.41024217396358975,
+              "prior_macro_channel_r2": 0.050696357499338554,
+              "prior_macro_channel_r2_gap": -0.29744484640348406,
+              "prior_macro_normalized_rmse": 0.9631782845831165,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.2158301362280501,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.207448808038684,
+              "rival_macro_channel_cosine": 0.6452116304852888,
+              "rival_macro_channel_r2": 0.3481412039028226,
+              "rival_macro_normalized_rmse": 0.7976969940014702,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 0.5977335657893255,
+            "persistence_residual_variance": 0.0715776592779627,
+            "prior_calibrated_rmse_ratio_vs_rival": 1.1681755063702428,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              1.1583689117108074,
+              1.1679938243741412,
+              1.1787925700562503
+            ],
+            "prior_calibrated_specific_cosine": 0.532752797600496,
+            "prior_calibrated_win_rate_vs_rival": 0.4296529293060303,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.4274853674462065,
+              0.42969672568142414,
+              0.4320608180598356
+            ],
+            "prior_specific_cosine": 0.48377265857864515,
+            "prior_specific_rmse_ratio_vs_rival": 1.188773249473708,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              1.1792760892540735,
+              1.188571160021803,
+              1.2001048169178938
+            ],
+            "prior_win_rate_vs_rival": 0.4101473391056061,
+            "prior_win_rate_vs_rival_ci95": [
+              0.4078856618143618,
+              0.41014903085306287,
+              0.41212896413635464
+            ],
+            "rival_calibrated_specific_cosine": 0.6891269970026043,
+            "rival_specific_cosine": 0.6644265057673175,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": -0.0033232413322518257,
+              "prior_macro_channel_r2": -0.597618332683646,
+              "prior_macro_channel_r2_gap": -0.9457595365864685,
+              "prior_macro_normalized_rmse": 1.2606833165140412,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.6127098822912525,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.5804037447729402,
+              "rival_macro_channel_cosine": 0.6452116304852888,
+              "rival_macro_channel_r2": 0.3481412039028226,
+              "rival_macro_normalized_rmse": 0.7976969940014702,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.6249708953042805,
+            "shuffled_prior_specific_cosine": 0.003890604536398549,
+            "shuffled_prior_specific_mse": 0.18900298604202326,
+            "shuffled_prior_specific_rmse": 0.4347447366467169
+          },
+          "target_common_mean_energy": 0.5547323700770898,
+          "target_specific_fraction": 0.17754165042495063,
+          "target_specific_variance": 0.11974843538097482
+        },
+        "target_rms": 0.8265111617026968,
+        "target_specific_variance": 0.11974843538097482
+      },
+      "2": {
+        "dim": 214272,
+        "frame": 2,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.584989586496769,
+            "calibrated_specific_r2": 0.5358423463394295,
+            "predictor_rms": 1.1926510404011017,
+            "specific_mse": 0.14749992245209176,
+            "specific_r2": 0.26281783842087714,
+            "total_mse": 0.3113161404298899,
+            "win_rate_vs_rival": 0.372989412989098
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8613495754049314,
+            "specific_mse": 0.20008612543761392,
+            "specific_r2": 0.0,
+            "total_mse": 0.20008612543761392,
+            "win_rate_vs_rival": 0.3370647908966174
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.9255332784012966,
+            "calibrated_specific_r2": 0.5786859712444323,
+            "predictor_rms": 0.8265111617026968,
+            "specific_mse": 0.08840199171499509,
+            "specific_r2": 0.5581803009996389,
+            "total_mse": 0.1659991748634636,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.8006534828113615,
+            "calibrated_specific_r2": 0.4728390094181725,
+            "predictor_rms": 0.772528307895044,
+            "specific_mse": 0.11154576144907276,
+            "specific_r2": 0.44251126256201956,
+            "total_mse": 0.24723397864970822,
+            "win_rate_vs_rival": 0.398762291619997
+          }
+        },
+        "rival": "posterior_now",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": {
+              "affine_gain_abs_error_mean": 0.7687007192718918,
+              "affine_gain_quantiles": [
+                -5589.587543432674,
+                0.2440162729635,
+                0.5754876879201462,
+                1.0480916319547415,
+                3915.2263299937995
+              ],
+              "affine_negative_fraction": 0.040523260155316605,
+              "calibrated_specific_cosine": 0.7323526782977245,
+              "calibrated_specific_mse": 0.09287150651315745,
+              "calibrated_specific_rmse": 0.304748267448984,
+              "predictor_specific_rms": 0.5418393272666564,
+              "predictor_to_target_rms_ratio": 1.2113287811700906,
+              "specific_cosine": 0.7141476704783072,
+              "specific_rmse": 0.38405718643463993,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.20008612543761392,
+              "calibrated_specific_rmse": 0.4473098763023391,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.4473098763023391,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "posterior_now": {
+              "affine_gain_abs_error_mean": 0.9152089172855763,
+              "affine_gain_quantiles": [
+                -12246.176282051281,
+                0.4569958863982564,
+                0.9337264283573041,
+                1.685384047025384,
+                2250.7309908467178
+              ],
+              "affine_negative_fraction": 0.042184699820788533,
+              "calibrated_specific_cosine": 0.7608551969042261,
+              "calibrated_specific_mse": 0.084299091606213,
+              "calibrated_specific_rmse": 0.290343058477748,
+              "predictor_specific_rms": 0.3460468687634304,
+              "predictor_to_target_rms_ratio": 0.773617769462205,
+              "specific_cosine": 0.7475686313613206,
+              "specific_rmse": 0.29732472435873053,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 1.1300691629726074,
+              "affine_gain_quantiles": [
+                -11579.988589977216,
+                0.1141755503516851,
+                0.8390096920182677,
+                1.6893440484468518,
+                2183.2919201757227
+              ],
+              "affine_negative_fraction": 0.08256795101553166,
+              "calibrated_specific_cosine": 0.6881855774281485,
+              "calibrated_specific_mse": 0.10547760008737236,
+              "calibrated_specific_rmse": 0.3247731517342103,
+              "predictor_specific_rms": 0.33103458139909453,
+              "predictor_to_target_rms_ratio": 0.7400564998375903,
+              "specific_cosine": 0.6689995194496561,
+              "specific_rmse": 0.3339846724762571,
+              "target_specific_rms": 0.4473098763023391
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.6154297414809105,
+              "prior_macro_channel_r2": 0.420744059468807,
+              "prior_macro_channel_r2_gap": -0.14492289972478634,
+              "prior_macro_normalized_rmse": 0.7557846742744678,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.157683097207387,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.153557711899988,
+              "rival_macro_channel_cosine": 0.748123915957768,
+              "rival_macro_channel_r2": 0.5656669591935932,
+              "rival_macro_normalized_rmse": 0.6551771675381884,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.6043003269930189,
+              "prior_macro_channel_r2": 0.3849737579271819,
+              "prior_macro_channel_r2_gap": -0.15943782699261913,
+              "prior_macro_normalized_rmse": 0.7780213335216237,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.1652068113786074,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1604931796638842,
+              "rival_macro_channel_cosine": 0.7429551529421446,
+              "rival_macro_channel_r2": 0.5444115849198011,
+              "rival_macro_normalized_rmse": 0.6704230125221102,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 0.44181969900036117,
+            "persistence_residual_variance": 0.08840199171499509,
+            "prior_calibrated_rmse_ratio_vs_rival": 1.1185841791327036,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              1.1044837682062307,
+              1.1186104204870015,
+              1.1344223698795062
+            ],
+            "prior_calibrated_specific_cosine": 0.6881855774281485,
+            "prior_calibrated_win_rate_vs_rival": 0.4219576120376587,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.41973757670493794,
+              0.4219261147081852,
+              0.42413308448158205
+            ],
+            "prior_specific_cosine": 0.6689995194496561,
+            "prior_specific_rmse_ratio_vs_rival": 1.1232993596364873,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              1.108495304555148,
+              1.123613140260038,
+              1.141678725716226
+            ],
+            "prior_win_rate_vs_rival": 0.3987622857093811,
+            "prior_win_rate_vs_rival_ci95": [
+              0.3966473729698919,
+              0.3987418005708605,
+              0.40071086880052464
+            ],
+            "rival_calibrated_specific_cosine": 0.7608551969042261,
+            "rival_specific_cosine": 0.7475686313613206,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.002435432882536301,
+              "prior_macro_channel_r2": -0.5166434208378499,
+              "prior_macro_channel_r2_gap": -1.0610550057576509,
+              "prior_macro_normalized_rmse": 1.2297997621589305,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.8629648827672822,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.8343638854705517,
+              "rival_macro_channel_cosine": 0.7429551529421446,
+              "rival_macro_channel_r2": 0.5444115849198011,
+              "rival_macro_normalized_rmse": 0.6704230125221102,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.8531296617761297,
+            "shuffled_prior_specific_cosine": 0.020562764176360812,
+            "shuffled_prior_specific_mse": 0.3035803553601769,
+            "shuffled_prior_specific_rmse": 0.5509812658885753
+          },
+          "target_common_mean_energy": 0.7419230910502557,
+          "target_specific_fraction": 0.2124035751832694,
+          "target_specific_variance": 0.20008612543761392
+        },
+        "target_rms": 0.980247346594898,
+        "target_specific_variance": 0.20008612543761392
+      },
+      "3": {
+        "axis": "next_frame",
+        "frame": 3,
+        "horizon": 1,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      }
+    },
+    "same_frame": {
+      "0": {
+        "axis": "same_frame",
+        "frame": 0,
+        "horizon": 0,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.5739355546990038,
+            "specific_mse": 0.089048995221282,
+            "specific_r2": -2.220446049250313e-16,
+            "total_mse": 0.08904899522128198,
+            "win_rate_vs_rival": 0.527808258895236
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.21763749259038057,
+            "calibrated_specific_r2": 0.10774646158044632,
+            "predictor_rms": 0.421317455293024,
+            "specific_mse": 0.14398313427208353,
+            "specific_r2": -0.6168979101256915,
+            "total_mse": 0.6029365831726963,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.7171510656241662,
+            "calibrated_specific_r2": 0.3423059233300332,
+            "predictor_rms": 0.3927181033162493,
+            "specific_mse": 0.06350273263790947,
+            "specific_r2": 0.28687872917478097,
+            "total_mse": 0.2562844489452456,
+            "win_rate_vs_rival": 0.5846158008279196
+          },
+          "prior": {
+            "affine_gain_mean": 0.6692377786173686,
+            "calibrated_specific_r2": 0.502378502508396,
+            "predictor_rms": 0.5556066697189045,
+            "specific_mse": 0.05090075245129259,
+            "specific_r2": 0.4283961057077966,
+            "total_mse": 0.12713761122316217,
+            "win_rate_vs_rival": 0.5781949315589531
+          }
+        },
+        "rival": "persist_aligned",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": null,
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.08904899522128198,
+              "calibrated_specific_rmse": 0.29841078268266713,
+              "predictor_specific_rms": 1.1809213645370706e-16,
+              "predictor_to_target_rms_ratio": 3.9573682757733107e-16,
+              "specific_cosine": -0.0007437352137547085,
+              "specific_rmse": 0.29841078268266713,
+              "target_specific_rms": 0.29841078268266713
+            },
+            "persist_aligned": {
+              "affine_gain_abs_error_mean": 1.786180138480294,
+              "affine_gain_quantiles": [
+                -146.6764844585016,
+                -1.5264880442601434,
+                0.0,
+                2.16166301805886,
+                68.97146879680695
+              ],
+              "affine_negative_fraction": 0.3935465203106332,
+              "calibrated_specific_cosine": 0.3318859097890055,
+              "calibrated_specific_mse": 0.07945428107889478,
+              "calibrated_specific_rmse": 0.28187635778634357,
+              "predictor_specific_rms": 0.25556838702611334,
+              "predictor_to_target_rms_ratio": 0.8564314758622084,
+              "specific_cosine": 0.06805971406204199,
+              "specific_rmse": 0.3794510960217186,
+              "target_specific_rms": 0.29841078268266713
+            },
+            "persist_raw": {
+              "affine_gain_abs_error_mean": 0.7264076156129267,
+              "affine_gain_quantiles": [
+                -95.72614866079293,
+                0.0,
+                0.7565474685157514,
+                1.4363383878903075,
+                159.60394828563176
+              ],
+              "affine_negative_fraction": 0.07191326911589008,
+              "calibrated_specific_cosine": 0.585355734902171,
+              "calibrated_specific_mse": 0.05856699669044935,
+              "calibrated_specific_rmse": 0.24200619142999077,
+              "predictor_specific_rms": 0.19066418297583934,
+              "predictor_to_target_rms_ratio": 0.638931948979181,
+              "specific_cosine": 0.5439646316886289,
+              "specific_rmse": 0.2519974853801313,
+              "target_specific_rms": 0.29841078268266713
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 0.5120192538705428,
+              "affine_gain_quantiles": [
+                -11.477863515245845,
+                0.0,
+                0.7038095272926241,
+                1.2768526254803518,
+                16.786633817741823
+              ],
+              "affine_negative_fraction": 0.06847838261648745,
+              "calibrated_specific_cosine": 0.7090046796807304,
+              "calibrated_specific_mse": 0.044312694352137035,
+              "calibrated_specific_rmse": 0.21050580598201332,
+              "predictor_specific_rms": 0.2644770814215657,
+              "predictor_to_target_rms_ratio": 0.8862852710748496,
+              "specific_cosine": 0.6848233447227733,
+              "specific_rmse": 0.22561195103826523,
+              "target_specific_rms": 0.29841078268266713
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.6348050238237307,
+              "prior_macro_channel_r2": 0.4391668490274895,
+              "prior_macro_channel_r2_gap": 0.3441971415513732,
+              "prior_macro_normalized_rmse": 0.7379225207278308,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.7760345279409648,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.776545083788583,
+              "rival_macro_channel_cosine": 0.2873495461745918,
+              "rival_macro_channel_r2": 0.0949697074761162,
+              "rival_macro_normalized_rmse": 0.9502635920733389,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.4591920792456907,
+              "target_variance_participation_ratio": 211.4204424600185,
+              "target_variance_quantiles": [
+                0.03355313875113801,
+                0.05003028161180445,
+                0.0809558064664124,
+                0.14231129618300037,
+                0.3163195147168183
+              ],
+              "target_variance_top1_fraction": 0.013875766944838785,
+              "target_variance_top5_fraction": 0.054821107108290336,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.6229590897865601,
+              "prior_macro_channel_r2": 0.34222290761859525,
+              "prior_macro_channel_r2_gap": 1.0947063556697487,
+              "prior_macro_normalized_rmse": 0.7951942886024911,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.6235600497486755,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.611671571952467,
+              "rival_macro_channel_cosine": 0.06157390928654076,
+              "rival_macro_channel_r2": -0.7524834480511534,
+              "rival_macro_normalized_rmse": 1.3000347327965827,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.4591920792456907,
+              "target_variance_participation_ratio": 211.4204424600185,
+              "target_variance_quantiles": [
+                0.03355313875113801,
+                0.05003028161180445,
+                0.0809558064664124,
+                0.14231129618300037,
+                0.3163195147168183
+              ],
+              "target_variance_top1_fraction": 0.013875766944838785,
+              "target_variance_top5_fraction": 0.054821107108290336,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 1.6168979101256915,
+            "persistence_residual_variance": 0.14398313427208353,
+            "prior_calibrated_rmse_ratio_vs_rival": 0.7468019227833658,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              0.7397365980124413,
+              0.7471218501107149,
+              0.7542058937303313
+            ],
+            "prior_calibrated_specific_cosine": 0.7090046796807304,
+            "prior_calibrated_win_rate_vs_rival": 0.5475388765335083,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.545910679968074,
+              0.5474997563287616,
+              0.5490435893880203
+            ],
+            "prior_specific_cosine": 0.6848233447227733,
+            "prior_specific_rmse_ratio_vs_rival": 0.5945745140906166,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              0.5886465361347561,
+              0.5944874309249449,
+              0.6011372063574549
+            ],
+            "prior_win_rate_vs_rival": 0.5781949162483215,
+            "prior_win_rate_vs_rival_ci95": [
+              0.5762807072373107,
+              0.5781991612166166,
+              0.5801916809519753
+            ],
+            "rival_calibrated_specific_cosine": 0.3318859097890055,
+            "rival_specific_cosine": 0.06805971406204199,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": -0.005573411875019661,
+              "prior_macro_channel_r2": -0.7744406318499013,
+              "prior_macro_channel_r2_gap": -0.021957183798747996,
+              "prior_macro_normalized_rmse": 1.3285702582576637,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.0584675674392172,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.021949817755789,
+              "rival_macro_channel_cosine": 0.06157390928654076,
+              "rival_macro_channel_r2": -0.7524834480511534,
+              "rival_macro_normalized_rmse": 1.3000347327965827,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.4591920792456907,
+              "target_variance_participation_ratio": 211.4204424600185,
+              "target_variance_quantiles": [
+                0.03355313875113801,
+                0.05003028161180445,
+                0.0809558064664124,
+                0.14231129618300037,
+                0.3163195147168183
+              ],
+              "target_variance_top1_fraction": 0.013875766944838785,
+              "target_variance_top5_fraction": 0.054821107108290336,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.049519844176149,
+            "shuffled_prior_specific_cosine": 0.002539602864574627,
+            "shuffled_prior_specific_mse": 0.15859625661526852,
+            "shuffled_prior_specific_rmse": 0.39824145516918313
+          },
+          "target_common_mean_energy": 0.3294020209476532,
+          "target_specific_fraction": 0.2128062587505619,
+          "target_specific_variance": 0.08904899522128198
+        },
+        "target_rms": 0.6452048660968939,
+        "target_specific_variance": 0.08904899522128198
+      },
+      "2": {
+        "dim": 214272,
+        "frame": 2,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.4240798244674684,
+            "calibrated_specific_r2": 0.41374542170176365,
+            "predictor_rms": 1.0912928240260058,
+            "specific_mse": 0.17132597682166145,
+            "specific_r2": -0.4311288549024641,
+            "total_mse": 0.46207145193342597,
+            "win_rate_vs_rival": 0.5437353719804734
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.7542227168226969,
+            "specific_mse": 0.11971387218891472,
+            "specific_r2": 0.0,
+            "total_mse": 0.11971387218891472,
+            "win_rate_vs_rival": 0.5951672990404719
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.10937596711970361,
+            "calibrated_specific_r2": 0.1100126163560119,
+            "predictor_rms": 0.8040146008091255,
+            "specific_mse": 0.2881642400851759,
+            "specific_r2": -1.4071081723130443,
+            "total_mse": 1.361704990420427,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.7584101433843271,
+            "calibrated_specific_r2": 0.4744144991318219,
+            "predictor_rms": 0.6452048660968939,
+            "specific_mse": 0.07158576298039838,
+            "specific_r2": 0.4020261672980361,
+            "total_mse": 0.23623221124531796,
+            "win_rate_vs_rival": 0.640263528949186
+          },
+          "prior": {
+            "affine_gain_mean": 0.7320818941657897,
+            "calibrated_specific_r2": 0.6567109262615416,
+            "predictor_rms": 0.772528307895044,
+            "specific_mse": 0.045262707152129524,
+            "specific_r2": 0.6219092547545149,
+            "total_mse": 0.11113416884464997,
+            "win_rate_vs_rival": 0.6708385690850881
+          }
+        },
+        "rival": "persist_aligned",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": {
+              "affine_gain_abs_error_mean": 0.7251351380011588,
+              "affine_gain_quantiles": [
+                -47.74774881516587,
+                0.0,
+                0.38645929487625463,
+                0.887985086188056,
+                105.94588015951113
+              ],
+              "affine_negative_fraction": 0.07076519563918758,
+              "calibrated_specific_cosine": 0.6433694620570108,
+              "calibrated_specific_mse": 0.07018280565656117,
+              "calibrated_specific_rmse": 0.26492037606903923,
+              "predictor_specific_rms": 0.5184116366560819,
+              "predictor_to_target_rms_ratio": 1.4983128433411257,
+              "specific_cosine": 0.6052849809302303,
+              "specific_rmse": 0.4139154223046798,
+              "target_specific_rms": 0.34599692511482627
+            },
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.11971387218891472,
+              "calibrated_specific_rmse": 0.34599692511482627,
+              "predictor_specific_rms": 1.5723406351931227e-16,
+              "predictor_to_target_rms_ratio": 4.544377481595563e-16,
+              "specific_cosine": 0.0002993033244356394,
+              "specific_rmse": 0.34599692511482627,
+              "target_specific_rms": 0.34599692511482627
+            },
+            "persist_aligned": {
+              "affine_gain_abs_error_mean": 1.8324751563257298,
+              "affine_gain_quantiles": [
+                -163.05234561294108,
+                -1.4588312309035245,
+                0.0,
+                1.6267330960643556,
+                130.096463513492
+              ],
+              "affine_negative_fraction": 0.42646729390681004,
+              "calibrated_specific_cosine": 0.3346105283069319,
+              "calibrated_specific_mse": 0.106543835895303,
+              "calibrated_specific_rmse": 0.32641053275791054,
+              "predictor_specific_rms": 0.42624784828674744,
+              "predictor_to_target_rms_ratio": 1.231941145561592,
+              "specific_cosine": 0.044876662417244924,
+              "specific_rmse": 0.5368093144545611,
+              "target_specific_rms": 0.34599692511482627
+            },
+            "persist_raw": {
+              "affine_gain_abs_error_mean": 0.711847668951615,
+              "affine_gain_quantiles": [
+                -51.135932302212,
+                0.0,
+                0.7164751776233347,
+                1.4567389690428325,
+                68.64233460469814
+              ],
+              "affine_negative_fraction": 0.06482414874551971,
+              "calibrated_specific_cosine": 0.6888617527269001,
+              "calibrated_specific_mse": 0.0629198754752798,
+              "calibrated_specific_rmse": 0.25083834530485927,
+              "predictor_specific_rms": 0.29841078268266713,
+              "predictor_to_target_rms_ratio": 0.8624665741859796,
+              "specific_cosine": 0.6643009672390174,
+              "specific_rmse": 0.2675551587624473,
+              "target_specific_rms": 0.34599692511482627
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 0.35479204847818335,
+              "affine_gain_quantiles": [
+                -5.080076847612814,
+                0.12969713516685333,
+                0.7906101935691219,
+                1.144512334899976,
+                6.584734149883327
+              ],
+              "affine_negative_fraction": 0.038978494623655914,
+              "calibrated_specific_cosine": 0.8106033451483433,
+              "calibrated_specific_mse": 0.04109646429737672,
+              "calibrated_specific_rmse": 0.20272262897214194,
+              "predictor_specific_rms": 0.3309925439949584,
+              "predictor_to_target_rms_ratio": 0.9566343512593694,
+              "specific_cosine": 0.8033678357569304,
+              "specific_rmse": 0.21275033995772963,
+              "target_specific_rms": 0.34599692511482627
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.745301176511834,
+              "prior_macro_channel_r2": 0.5910995339057885,
+              "prior_macro_channel_r2_gap": 0.49937859055898165,
+              "prior_macro_normalized_rmse": 0.6271493681209916,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.658189715374458,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.658883054508815,
+              "rival_macro_channel_cosine": 0.28184993718644646,
+              "rival_macro_channel_r2": 0.09172094334680685,
+              "rival_macro_normalized_rmse": 0.9518371489892388,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5439643634350556,
+              "target_variance_participation_ratio": 197.54652941060635,
+              "target_variance_quantiles": [
+                0.03888459926813264,
+                0.06009706086394799,
+                0.10264469723375258,
+                0.20396577989965692,
+                0.4756538352820052
+              ],
+              "target_variance_top1_fraction": 0.015520530412200485,
+              "target_variance_top5_fraction": 0.06173416069554898,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.7422321860875886,
+              "prior_macro_channel_r2": 0.5474369199426772,
+              "prior_macro_channel_r2_gap": 2.276146712379422,
+              "prior_macro_normalized_rmse": 0.6593622788456097,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.43887627179708155,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.41690100668258073,
+              "rival_macro_channel_cosine": 0.05340360540752517,
+              "rival_macro_channel_r2": -1.7287097924367445,
+              "rival_macro_normalized_rmse": 1.5815799632924217,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5439643634350556,
+              "target_variance_participation_ratio": 197.54652941060635,
+              "target_variance_quantiles": [
+                0.03888459926813264,
+                0.06009706086394799,
+                0.10264469723375258,
+                0.20396577989965692,
+                0.4756538352820052
+              ],
+              "target_variance_top1_fraction": 0.015520530412200485,
+              "target_variance_top5_fraction": 0.06173416069554898,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 2.4071081723130443,
+            "persistence_residual_variance": 0.2881642400851759,
+            "prior_calibrated_rmse_ratio_vs_rival": 0.621066444330997,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              0.6105100301317267,
+              0.6211627837585678,
+              0.631972592125734
+            ],
+            "prior_calibrated_specific_cosine": 0.8106033451483433,
+            "prior_calibrated_win_rate_vs_rival": 0.615665078163147,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.6137374762445689,
+              0.6156836771406233,
+              0.6174218769418076
+            ],
+            "prior_specific_cosine": 0.8033678357569304,
+            "prior_specific_rmse_ratio_vs_rival": 0.39632386068766345,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              0.3909977205794275,
+              0.3963677783987075,
+              0.401072281177934
+            ],
+            "prior_win_rate_vs_rival": 0.6708385944366455,
+            "prior_win_rate_vs_rival_ci95": [
+              0.6691664629615843,
+              0.6708969748578966,
+              0.6725872296141461
+            ],
+            "rival_calibrated_specific_cosine": 0.3346105283069319,
+            "rival_specific_cosine": 0.044876662417244924,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.00041015969623578235,
+              "prior_macro_channel_r2": -0.8519036815284982,
+              "prior_macro_channel_r2_gap": 0.8768061109082463,
+              "prior_macro_normalized_rmse": 1.3582215495930214,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.9256153631699002,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.8587751369621373,
+              "rival_macro_channel_cosine": 0.05340360540752517,
+              "rival_macro_channel_r2": -1.7287097924367445,
+              "rival_macro_normalized_rmse": 1.5815799632924217,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5439643634350556,
+              "target_variance_participation_ratio": 197.54652941060635,
+              "target_variance_quantiles": [
+                0.03888459926813264,
+                0.06009706086394799,
+                0.10264469723375258,
+                0.20396577989965692,
+                0.4756538352820052
+              ],
+              "target_variance_top1_fraction": 0.015520530412200485,
+              "target_variance_top5_fraction": 0.06173416069554898,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 0.884937005168374,
+            "shuffled_prior_specific_cosine": 0.015737658160446793,
+            "shuffled_prior_specific_mse": 0.22566530752596903,
+            "shuffled_prior_specific_rmse": 0.4750424270799073
+          },
+          "target_common_mean_energy": 0.56885190657141,
+          "target_specific_fraction": 0.1738597471463719,
+          "target_specific_variance": 0.11971387218891472
+        },
+        "target_rms": 0.8265111617026968,
+        "target_specific_variance": 0.11971387218891472
+      },
+      "3": {
+        "dim": 214272,
+        "frame": 3,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.4975274509814443,
+            "calibrated_specific_r2": 0.5347105661111856,
+            "predictor_rms": 1.1926510404011017,
+            "specific_mse": 0.14754295207354626,
+            "specific_r2": 0.26205398816131054,
+            "total_mse": 0.3113161404298899,
+            "win_rate_vs_rival": 0.5880524374393294
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8727979345739055,
+            "specific_mse": 0.19993732563974917,
+            "specific_r2": 0.0,
+            "total_mse": 0.19993732563974917,
+            "win_rate_vs_rival": 0.6234062313321386
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.07737819892614403,
+            "calibrated_specific_r2": 0.09007127766120604,
+            "predictor_rms": 1.056362661869517,
+            "specific_mse": 0.39432318898957996,
+            "specific_r2": -0.9722339874650463,
+            "total_mse": 2.0946891608633607,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.8536675047858067,
+            "calibrated_specific_r2": 0.5777164768338682,
+            "predictor_rms": 0.8265111617026968,
+            "specific_mse": 0.08837772357516471,
+            "specific_r2": 0.5579728632841405,
+            "total_mse": 0.1659991748634636,
+            "win_rate_vs_rival": 0.6840612486699149
+          },
+          "prior": {
+            "affine_gain_mean": 0.7638661372372438,
+            "calibrated_specific_r2": 0.7694790580063479,
+            "predictor_rms": 0.9702020046836474,
+            "specific_mse": 0.050061623437108904,
+            "specific_r2": 0.74961341872047,
+            "total_mse": 0.12500913693614663,
+            "win_rate_vs_rival": 0.7082811216584528
+          }
+        },
+        "rival": "persist_aligned",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": {
+              "affine_gain_abs_error_mean": 0.5749437711656218,
+              "affine_gain_quantiles": [
+                -11.774110738390522,
+                0.0,
+                0.4982434698050713,
+                0.9117029109505013,
+                12.541613434189502
+              ],
+              "affine_negative_fraction": 0.06479147998805257,
+              "calibrated_specific_cosine": 0.7315178131108067,
+              "calibrated_specific_mse": 0.09302872506016242,
+              "calibrated_specific_rmse": 0.305006106594872,
+              "predictor_specific_rms": 0.5418028009513658,
+              "predictor_to_target_rms_ratio": 1.2116977641587134,
+              "specific_cosine": 0.7139839285871199,
+              "specific_rmse": 0.3841132021599183,
+              "target_specific_rms": 0.4471435179444617
+            },
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.19993732563974917,
+              "calibrated_specific_rmse": 0.4471435179444617,
+              "predictor_specific_rms": 1.8363144167073904e-16,
+              "predictor_to_target_rms_ratio": 4.106767386786703e-16,
+              "specific_cosine": -0.00010369656632788597,
+              "specific_rmse": 0.4471435179444617,
+              "target_specific_rms": 0.4471435179444617
+            },
+            "persist_aligned": {
+              "affine_gain_abs_error_mean": 1.3781212992328282,
+              "affine_gain_quantiles": [
+                -121.32397352924184,
+                -0.947743452387189,
+                0.023972055579800877,
+                1.0785558750040103,
+                201.12809634670072
+              ],
+              "affine_negative_fraction": 0.42217368578255676,
+              "calibrated_specific_cosine": 0.30941143098749674,
+              "calibrated_specific_mse": 0.18192871526721235,
+              "calibrated_specific_rmse": 0.4265310249761585,
+              "predictor_specific_rms": 0.4756592240314747,
+              "predictor_to_target_rms_ratio": 1.0637730503577485,
+              "specific_cosine": 0.07491217941119262,
+              "specific_rmse": 0.6279515817239255,
+              "target_specific_rms": 0.4471435179444617
+            },
+            "persist_raw": {
+              "affine_gain_abs_error_mean": 0.521475034383011,
+              "affine_gain_quantiles": [
+                -23.84617728625663,
+                0.0,
+                0.8506769596211105,
+                1.5164390807902433,
+                28.159092195420616
+              ],
+              "affine_negative_fraction": 0.06113724611708483,
+              "calibrated_specific_cosine": 0.7602383148923495,
+              "calibrated_specific_mse": 0.08443023828356747,
+              "calibrated_specific_rmse": 0.29056881849841953,
+              "predictor_specific_rms": 0.34599692511482627,
+              "predictor_to_target_rms_ratio": 0.7737938966562442,
+              "specific_cosine": 0.7474405411990922,
+              "specific_rmse": 0.2972839107236796,
+              "target_specific_rms": 0.4471435179444617
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 0.3211791534143336,
+              "affine_gain_quantiles": [
+                -6.250891348093628,
+                0.24869620283979643,
+                0.8265014568318967,
+                1.1366349787459944,
+                5.884907655822889
+              ],
+              "affine_negative_fraction": 0.04221736857825568,
+              "calibrated_specific_cosine": 0.8774272237486862,
+              "calibrated_specific_mse": 0.046089740646166555,
+              "calibrated_specific_rmse": 0.21468521291921006,
+              "predictor_specific_rms": 0.45380331770917715,
+              "predictor_to_target_rms_ratio": 1.0148940988685933,
+              "specific_cosine": 0.8767532753529127,
+              "specific_rmse": 0.22374454951374548,
+              "target_specific_rms": 0.4471435179444617
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.807813772963619,
+              "prior_macro_channel_r2": 0.7050174761469086,
+              "prior_macro_channel_r2_gap": 0.6250998280125484,
+              "prior_macro_normalized_rmse": 0.5270126524476455,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.5498517147946465,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.5500297305782644,
+              "rival_macro_channel_cosine": 0.2737594657520277,
+              "rival_macro_channel_r2": 0.07991764813436017,
+              "rival_macro_normalized_rmse": 0.9581530290982265,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5634889568701704,
+              "target_variance_participation_ratio": 194.3044796160077,
+              "target_variance_quantiles": [
+                0.051191875526674875,
+                0.08734784650543098,
+                0.16806648215853942,
+                0.3568533167904752,
+                0.6992003908923191
+              ],
+              "target_variance_top1_fraction": 0.013660538462159599,
+              "target_variance_top5_fraction": 0.05783684311911758,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.8067842908833825,
+              "prior_macro_channel_r2": 0.6793386372307615,
+              "prior_macro_channel_r2_gap": 1.9619752303060958,
+              "prior_macro_normalized_rmse": 0.5495865503146058,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 0.3920443074944876,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.37828805969239104,
+              "rival_macro_channel_cosine": 0.07350983201283584,
+              "rival_macro_channel_r2": -1.2826365930753343,
+              "rival_macro_normalized_rmse": 1.452825528676501,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5634889568701704,
+              "target_variance_participation_ratio": 194.3044796160077,
+              "target_variance_quantiles": [
+                0.051191875526674875,
+                0.08734784650543098,
+                0.16806648215853942,
+                0.3568533167904752,
+                0.6992003908923191
+              ],
+              "target_variance_top1_fraction": 0.013660538462159599,
+              "target_variance_top5_fraction": 0.05783684311911758,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 1.9722339874650463,
+            "persistence_residual_variance": 0.39432318898957996,
+            "prior_calibrated_rmse_ratio_vs_rival": 0.5033284810435774,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              0.48569009237560173,
+              0.5037743557155963,
+              0.5227578884809119
+            ],
+            "prior_calibrated_specific_cosine": 0.8774272237486862,
+            "prior_calibrated_win_rate_vs_rival": 0.6446546912193298,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.6423575735883787,
+              0.6445665108039975,
+              0.6468628453090787
+            ],
+            "prior_specific_cosine": 0.8767532753529127,
+            "prior_specific_rmse_ratio_vs_rival": 0.35630860089482697,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              0.3510002518041048,
+              0.356408113022324,
+              0.3615234729515566
+            ],
+            "prior_win_rate_vs_rival": 0.7082810997962952,
+            "prior_win_rate_vs_rival_ci95": [
+              0.7065693950513378,
+              0.7083168523386121,
+              0.7101141293998807
+            ],
+            "rival_calibrated_specific_cosine": 0.30941143098749674,
+            "rival_specific_cosine": 0.07491217941119262,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.010553334285810676,
+              "prior_macro_channel_r2": -0.9305472396283214,
+              "prior_macro_channel_r2_gap": 0.3520893534470127,
+              "prior_macro_normalized_rmse": 1.3881503987894726,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.0202734532480728,
+              "prior_to_rival_macro_normalized_rmse_ratio": 0.9554832093665463,
+              "rival_macro_channel_cosine": 0.07350983201283584,
+              "rival_macro_channel_r2": -1.2826365930753343,
+              "rival_macro_normalized_rmse": 1.452825528676501,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5634889568701704,
+              "target_variance_participation_ratio": 194.3044796160077,
+              "target_variance_quantiles": [
+                0.051191875526674875,
+                0.08734784650543098,
+                0.16806648215853942,
+                0.3568533167904752,
+                0.6992003908923191
+              ],
+              "target_variance_top1_fraction": 0.013660538462159599,
+              "target_variance_top5_fraction": 0.05783684311911758,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 0.997607364230636,
+            "shuffled_prior_specific_cosine": 0.033108099276811534,
+            "shuffled_prior_specific_mse": 0.39243850284054393,
+            "shuffled_prior_specific_rmse": 0.6264491223080642
+          },
+          "target_common_mean_energy": 0.7617762345964755,
+          "target_specific_fraction": 0.20789696007888125,
+          "target_specific_variance": 0.19993732563974917
+        },
+        "target_rms": 0.980247346594898,
+        "target_specific_variance": 0.19993732563974917
+      }
+    },
+    "two_step": {
+      "0": {
+        "dim": 214272,
+        "frame": 0,
+        "horizon": 2,
+        "n_calibration": 64,
+        "n_cold_rows": 128,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.7448035781849397,
+            "specific_mse": 0.11974843538097482,
+            "specific_r2": 0.0,
+            "total_mse": 0.11974843538097482,
+            "win_rate_vs_rival": 0.4018702717807273
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.914610377407236,
+            "calibrated_specific_r2": 0.2287554421480712,
+            "predictor_rms": 0.3927181033162493,
+            "specific_mse": 0.09887919603815316,
+            "specific_r2": 0.17427567447062686,
+            "total_mse": 0.5229618684107007,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.10466072402944442,
+            "specific_mse": 0.11974843538097482,
+            "specific_r2": 0.0,
+            "total_mse": 0.6569749992817261,
+            "win_rate_vs_rival": 0.4018702717807273
+          }
+        },
+        "rival": "posterior_now",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": null,
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.11974843538097482,
+              "calibrated_specific_rmse": 0.3460468687634304,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.3460468687634304,
+              "target_specific_rms": 0.3460468687634304
+            },
+            "posterior_now": {
+              "affine_gain_abs_error_mean": 17.98216003864071,
+              "affine_gain_quantiles": [
+                -10066.860422405876,
+                -0.24986722053701638,
+                0.648415456248904,
+                1.625045660941864,
+                9970.210567919195
+              ],
+              "affine_negative_fraction": 0.1357620221027479,
+              "calibrated_specific_cosine": 0.47919115757379627,
+              "calibrated_specific_mse": 0.0923553290988602,
+              "calibrated_specific_rmse": 0.3039001959506775,
+              "predictor_specific_rms": 0.19068357057129945,
+              "predictor_to_target_rms_ratio": 0.5510339430398294,
+              "specific_cosine": 0.43365212514513346,
+              "specific_rmse": 0.314450625755703,
+              "target_specific_rms": 0.3460468687634304
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.11974843538097482,
+              "calibrated_specific_rmse": 0.3460468687634304,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.3460468687634304,
+              "target_specific_rms": 0.3460468687634304
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.23129437753975943,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.1534266454575541,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1446763536999127,
+              "rival_macro_channel_cosine": 0.46349073911390626,
+              "rival_macro_channel_r2": 0.23129437753975943,
+              "rival_macro_normalized_rmse": 0.8736093803001359,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.172362571999351,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.1192325393900588,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1058668038836703,
+              "rival_macro_channel_cosine": 0.44572818326485686,
+              "rival_macro_channel_r2": 0.172362571999351,
+              "rival_macro_normalized_rmse": 0.9042680334450054,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 0.8257243255293731,
+            "persistence_residual_variance": 0.09887919603815316,
+            "prior_calibrated_rmse_ratio_vs_rival": 1.1386859020636932,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              1.1301873095573731,
+              1.1384423939072672,
+              1.1482039261197459
+            ],
+            "prior_calibrated_specific_cosine": null,
+            "prior_calibrated_win_rate_vs_rival": 0.3958073854446411,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.39220051767770203,
+              0.3958563031628728,
+              0.3993337393505499
+            ],
+            "prior_specific_cosine": null,
+            "prior_specific_rmse_ratio_vs_rival": 1.1004807763756035,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              1.0921136762846797,
+              1.1002373427034158,
+              1.1101911106445361
+            ],
+            "prior_win_rate_vs_rival": 0.4018702805042267,
+            "prior_win_rate_vs_rival_ci95": [
+              0.39902580542257055,
+              0.4018862748052925,
+              0.40488663034047934
+            ],
+            "rival_calibrated_specific_cosine": 0.47919115757379627,
+            "rival_specific_cosine": 0.43365212514513346,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.0,
+              "prior_macro_channel_r2": 0.0,
+              "prior_macro_channel_r2_gap": -0.172362571999351,
+              "prior_macro_normalized_rmse": 1.0,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.1192325393900588,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.1058668038836703,
+              "rival_macro_channel_cosine": 0.44572818326485686,
+              "rival_macro_channel_r2": 0.172362571999351,
+              "rival_macro_normalized_rmse": 0.9042680334450054,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5438629638919004,
+              "target_variance_participation_ratio": 197.56334576201422,
+              "target_variance_quantiles": [
+                0.038881537819105784,
+                0.06016450204687532,
+                0.1026837841708508,
+                0.20404423556281184,
+                0.47605190713027523
+              ],
+              "target_variance_top1_fraction": 0.01552903598540946,
+              "target_variance_top5_fraction": 0.06171207100368453,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.1004807763756035,
+            "shuffled_prior_specific_cosine": null,
+            "shuffled_prior_specific_mse": 0.11974843538097482,
+            "shuffled_prior_specific_rmse": 0.3460468687634304
+          },
+          "target_common_mean_energy": 0.5547323700770898,
+          "target_specific_fraction": 0.17754165042495063,
+          "target_specific_variance": 0.11974843538097482
+        },
+        "target_rms": 0.8265111617026968,
+        "target_specific_variance": 0.11974843538097482
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 2,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.3693222145857716,
+            "calibrated_specific_r2": 0.17322790022213774,
+            "predictor_rms": 1.5742044447686967,
+            "specific_mse": 0.5305769599814513,
+            "specific_r2": -1.6517428873242044,
+            "total_mse": 1.404874153861743,
+            "win_rate_vs_rival": 0.2980344492047491
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8613495754049314,
+            "specific_mse": 0.20008612543761392,
+            "specific_r2": 0.0,
+            "total_mse": 0.20008612543761392,
+            "win_rate_vs_rival": 0.4522042223202285
+          },
+          "posterior_now": {
+            "affine_gain_mean": 1.0650987437313855,
+            "calibrated_specific_r2": 0.22151254298122214,
+            "predictor_rms": 0.6452048660968939,
+            "specific_mse": 0.1724593795151419,
+            "specific_r2": 0.13807427107726133,
+            "total_mse": 0.49314663177943485,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.013531457463972643,
+            "calibrated_specific_r2": 0.1566456336570874,
+            "predictor_rms": 0.5556066697189045,
+            "specific_mse": 0.1887164619878348,
+            "specific_r2": 0.05682384735529378,
+            "total_mse": 0.5888345490547433,
+            "win_rate_vs_rival": 0.4541929329310409
+          }
+        },
+        "rival": "posterior_now",
+        "scale_attribution": {
+          "audit_version": "prior-scale-attribution-v1",
+          "metric_note": "Diagnostic only; does not modify the preregistered verdict. Channel-macro metrics normalize each latent channel by its own target variance. Calibrated metrics use the original probe's calibration-half per-element affine fit. CIs bootstrap over independent evaluation sequences.",
+          "predictor_audit": {
+            "linear": {
+              "affine_gain_abs_error_mean": 1.4906429803832213,
+              "affine_gain_quantiles": [
+                -20152.744412050535,
+                -0.09360615828357767,
+                0.23022811564457685,
+                0.9588652932037689,
+                7900.623188405797
+              ],
+              "affine_negative_fraction": 0.1577107601553166,
+              "calibrated_specific_cosine": 0.419140410779664,
+              "calibrated_specific_mse": 0.1654256260644728,
+              "calibrated_specific_rmse": 0.40672549227270327,
+              "predictor_specific_rms": 0.7586595547221647,
+              "predictor_to_target_rms_ratio": 1.6960491929969879,
+              "specific_cosine": 0.3610862181353324,
+              "specific_rmse": 0.7284071388869354,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "mean": {
+              "affine_gain_abs_error_mean": 1.0,
+              "affine_gain_quantiles": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "affine_negative_fraction": 0.0,
+              "calibrated_specific_cosine": null,
+              "calibrated_specific_mse": 0.20008612543761392,
+              "calibrated_specific_rmse": 0.4473098763023391,
+              "predictor_specific_rms": 0.0,
+              "predictor_to_target_rms_ratio": 0.0,
+              "specific_cosine": null,
+              "specific_rmse": 0.4473098763023391,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "posterior_now": {
+              "affine_gain_abs_error_mean": 3.0917516666210254,
+              "affine_gain_quantiles": [
+                -60458.2332361516,
+                -0.14299082405251246,
+                0.6731914438219592,
+                2.6486614269966466,
+                23701.869565217392
+              ],
+              "affine_negative_fraction": 0.12453797043010753,
+              "calibrated_specific_cosine": 0.4724738604002012,
+              "calibrated_specific_mse": 0.15576453897666825,
+              "calibrated_specific_rmse": 0.3946701647916501,
+              "predictor_specific_rms": 0.298433129437318,
+              "predictor_to_target_rms_ratio": 0.6671731281774906,
+              "specific_cosine": 0.4370636566497402,
+              "specific_rmse": 0.4152822889495071,
+              "target_specific_rms": 0.4473098763023391
+            },
+            "prior": {
+              "affine_gain_abs_error_mean": 3.863553818053443,
+              "affine_gain_quantiles": [
+                -130995.85497495702,
+                -0.6582266282715383,
+                0.5503394711064875,
+                2.785475912575561,
+                8971.921188891634
+              ],
+              "affine_negative_fraction": 0.21475507765830346,
+              "calibrated_specific_cosine": 0.39930070886649816,
+              "calibrated_specific_mse": 0.1687435075324474,
+              "calibrated_specific_rmse": 0.4107840156730145,
+              "predictor_specific_rms": 0.26451236897210734,
+              "predictor_to_target_rms_ratio": 0.5913403280041195,
+              "specific_cosine": 0.3437168172271869,
+              "specific_rmse": 0.43441508029514214,
+              "target_specific_rms": 0.4473098763023391
+            }
+          },
+          "rival_comparison": {
+            "channel_metrics_calibrated": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.3306977821769446,
+              "prior_macro_channel_r2": 0.12844154331334495,
+              "prior_macro_channel_r2_gap": -0.08513742402816149,
+              "prior_macro_normalized_rmse": 0.9320381919807545,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.0552430664578853,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.0533220249308215,
+              "rival_macro_channel_cosine": 0.45541128614799375,
+              "rival_macro_channel_r2": 0.21357896734150644,
+              "rival_macro_normalized_rmse": 0.8848558844499311,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "channel_metrics_raw": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": 0.2912292175213884,
+              "prior_macro_channel_r2": -0.007237680480890825,
+              "prior_macro_channel_r2_gap": -0.11107820359935106,
+              "prior_macro_normalized_rmse": 0.9987460302067268,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.0633132232072984,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.0601595419768555,
+              "rival_macro_channel_cosine": 0.43411390382158155,
+              "rival_macro_channel_r2": 0.10384052311846023,
+              "rival_macro_normalized_rmse": 0.9420714436474228,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "persistence_residual_fraction_of_target_variance": 0.8619257289227387,
+            "persistence_residual_variance": 0.1724593795151419,
+            "prior_calibrated_rmse_ratio_vs_rival": 1.0408286521730645,
+            "prior_calibrated_rmse_ratio_vs_rival_ci95": [
+              1.035596148925897,
+              1.0407107295717082,
+              1.0467275414290922
+            ],
+            "prior_calibrated_specific_cosine": 0.39930070886649816,
+            "prior_calibrated_win_rate_vs_rival": 0.46444347500801086,
+            "prior_calibrated_win_rate_vs_rival_ci95": [
+              0.46256727138534187,
+              0.4644013741053641,
+              0.46641355954343455
+            ],
+            "prior_specific_cosine": 0.3437168172271869,
+            "prior_specific_rmse_ratio_vs_rival": 1.046071772995745,
+            "prior_specific_rmse_ratio_vs_rival_ci95": [
+              1.0403931984721264,
+              1.0461794142737482,
+              1.0530154301138888
+            ],
+            "prior_win_rate_vs_rival": 0.4541929364204407,
+            "prior_win_rate_vs_rival_ci95": [
+              0.4523230135790072,
+              0.4541721879504621,
+              0.4559509290731512
+            ],
+            "rival_calibrated_specific_cosine": 0.4724738604002012,
+            "rival_specific_cosine": 0.4370636566497402,
+            "shuffled_prior_channel_metrics": {
+              "available": true,
+              "channels": 256,
+              "prior_macro_channel_cosine": -0.001191457365250755,
+              "prior_macro_channel_r2": -0.36731253340023756,
+              "prior_macro_channel_r2_gap": -0.4711530565186978,
+              "prior_macro_normalized_rmse": 1.1672270621343626,
+              "prior_to_rival_channelwise_normalized_rmse_ratio_mean": 1.2503720663324747,
+              "prior_to_rival_macro_normalized_rmse_ratio": 1.239000576872603,
+              "rival_macro_channel_cosine": 0.43411390382158155,
+              "rival_macro_channel_r2": 0.10384052311846023,
+              "rival_macro_normalized_rmse": 0.9420714436474228,
+              "spatial_elements": 837,
+              "target_variance_cv": 0.5638251349474431,
+              "target_variance_participation_ratio": 194.24860493185582,
+              "target_variance_quantiles": [
+                0.05120174539087587,
+                0.08751749267677386,
+                0.16828261761025257,
+                0.35752633579657,
+                0.700570422897728
+              ],
+              "target_variance_top1_fraction": 0.013677126329768986,
+              "target_variance_top5_fraction": 0.057893587914903434,
+              "valid_channels": 256
+            },
+            "shuffled_prior_rmse_ratio_vs_rival": 1.2464059562472702,
+            "shuffled_prior_specific_cosine": 0.009011558071165979,
+            "shuffled_prior_specific_mse": 0.26792044178730384,
+            "shuffled_prior_specific_rmse": 0.5176103184706655
+          },
+          "target_common_mean_energy": 0.7419230910502557,
+          "target_specific_fraction": 0.2124035751832694,
+          "target_specific_variance": 0.20008612543761392
+        },
+        "target_rms": 0.980247346594898,
+        "target_specific_variance": 0.20008612543761392
+      },
+      "2": {
+        "axis": "two_step",
+        "frame": 2,
+        "horizon": 2,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      },
+      "3": {
+        "axis": "two_step",
+        "frame": 3,
+        "horizon": 2,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      }
+    }
+  },
+  "meta": {
+    "calibration_disjoint": true,
+    "calibration_indices": [
+      0,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180,
+      210,
+      240,
+      270,
+      300,
+      330,
+      360,
+      390,
+      420,
+      450,
+      480,
+      510,
+      540,
+      570,
+      600,
+      630,
+      660,
+      690,
+      720,
+      750,
+      780,
+      810,
+      840,
+      870,
+      900,
+      930,
+      960,
+      990,
+      1020,
+      1050,
+      1080,
+      1110,
+      1140,
+      1170,
+      1200,
+      1230,
+      1260,
+      1290,
+      1320,
+      1350,
+      1380,
+      1410,
+      1440,
+      1470,
+      1500,
+      1530,
+      1560,
+      1590,
+      1620,
+      1650,
+      1680,
+      1710,
+      1740,
+      1770,
+      1800,
+      1830,
+      1860,
+      1890
+    ],
+    "checkpoint": "/data/lurui/work_dirs/prior_readout_12e_screen_seed0_20261027/epoch_4.pth",
+    "cold_rows_total": 131,
+    "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_prior_readout.py",
+    "cuda_visible_devices": "5",
+    "evaluation_indices": [
+      15,
+      45,
+      75,
+      105,
+      135,
+      165,
+      195,
+      225,
+      255,
+      285,
+      315,
+      345,
+      375,
+      405,
+      435,
+      465,
+      495,
+      525,
+      555,
+      585,
+      615,
+      645,
+      675,
+      705,
+      735,
+      765,
+      795,
+      825,
+      855,
+      885,
+      915,
+      945,
+      975,
+      1005,
+      1035,
+      1065,
+      1095,
+      1125,
+      1155,
+      1185,
+      1215,
+      1245,
+      1275,
+      1305,
+      1335,
+      1365,
+      1395,
+      1425,
+      1455,
+      1485,
+      1515,
+      1545,
+      1575,
+      1605,
+      1635,
+      1665,
+      1695,
+      1725,
+      1755,
+      1785,
+      1815,
+      1845,
+      1875,
+      1905
+    ],
+    "fusion_type": "PredictivePriorReadoutRSSMFusion",
+    "horizon_unit": "one window frame = one consecutive sequence frame (TJ4D_dataset.py:364-365, j = idx - seq_len + 1 + t); the TJ4D infos carry no timestamp, so the wall-clock gap is one capture interval and cannot be resolved from this repo",
+    "legacy_evaluator_pinned": true,
+    "num_samples_requested": 128,
+    "num_sequences_usable": 128,
+    "probe": "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_prediction.py",
+    "scale_attribution": {
+      "audit_probe": "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_scale_attribution.py",
+      "bootstrap_draws": 1000,
+      "channels": 256,
+      "seconds": 89.34509634971619,
+      "version": "prior-scale-attribution-v1"
+    },
+    "seconds": 86.5681312084198,
+    "sources": {
+      "/data/lurui/work_dirs/prior_readout_12e_screen_seed0_20261027/epoch_4.pth": "2a86582d91e675b2653d8599a1bee9fc1cf707789b116617a7540dea6914aab1",
+      "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_prior_readout.py": "1e67a5e001843f965de2e7c97f2297f71e0d8f685b76b9005f90e25a2935a3a7",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_prediction.py": "6a31c16251fd7a3ed3da44eedb6f52443b3c6d0f967ae6e0d3cdca4c2adc4faf",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_scale_attribution.py": "2fe62bd1ce52151889a6a2517727b186fdf548b2d56a1571c7ee8f39c60b0569",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/detectors/R4Det.py": "028eff76f84f175b4e0391cfc5bc904f687b4a9c8b308259e07fc0f2356d9383",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/fusion_layers/rssm_fusion.py": "bfd02d529c7bd10f302e3bb6d579b95698c09626a655bd433c6d621b7bdf4a1f"
+    },
+    "spatial_stride": 8,
+    "state_sha": "2d39fe1d5992a740f965d0066b76ded82f8ed92fe9b3f4db7764b84724aa73ee",
+    "state_sha_unchanged": true,
+    "torch": "2.0.1+cu118"
+  },
+  "metric_note": "specific_* remove each predictor's own calibration mean map and the target's calibration mean map; specific_r2 = 1 - specific_mse / target_specific_variance. calibrated_specific_r2 additionally fits a per-element least-squares affine on the calibration half. The `mean` predictor scores r2 = 0 on both by construction (sanity check).",
+  "primary_frames": {
+    "next_frame": 2,
+    "same_frame": 3,
+    "two_step": 1
+  },
+  "scale_attribution_note": "Added by probe_prior_scale_attribution.py; original verdict fields remain those produced by probe_prior_prediction.py.",
+  "verdict": {
+    "calibrated_r2_gap": -0.10584696182625986,
+    "calibrated_r2_prior": 0.4728390094181725,
+    "calibrated_r2_rival": 0.5786859712444323,
+    "r2_gap": -0.11566903843761933,
+    "r2_others": {
+      "linear": 0.26281783842087714,
+      "mean": 0.0
+    },
+    "r2_prior": 0.44251126256201956,
+    "r2_rival": 0.5581803009996389,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.398762291619997
+  },
+  "verdict_next_frame": {
+    "calibrated_r2_gap": -0.10584696182625986,
+    "calibrated_r2_prior": 0.4728390094181725,
+    "calibrated_r2_rival": 0.5786859712444323,
+    "r2_gap": -0.11566903843761933,
+    "r2_others": {
+      "linear": 0.26281783842087714,
+      "mean": 0.0
+    },
+    "r2_prior": 0.44251126256201956,
+    "r2_rival": 0.5581803009996389,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.398762291619997
+  },
+  "verdict_same_frame": {
+    "calibrated_r2_gap": 0.6794077803451418,
+    "calibrated_r2_prior": 0.7694790580063479,
+    "calibrated_r2_rival": 0.09007127766120604,
+    "r2_gap": 1.7218474061855162,
+    "r2_others": {
+      "linear": 0.26205398816131054,
+      "mean": 0.0,
+      "persist_raw": 0.5579728632841405
+    },
+    "r2_prior": 0.74961341872047,
+    "r2_rival": -0.9722339874650463,
+    "rival": "persist_aligned",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BEATS_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.7082811216584528
+  },
+  "verdict_two_step": {
+    "calibrated_r2_gap": -0.06486690932413475,
+    "calibrated_r2_prior": 0.1566456336570874,
+    "calibrated_r2_rival": 0.22151254298122214,
+    "r2_gap": -0.08125042372196756,
+    "r2_others": {
+      "linear": -1.6517428873242044,
+      "mean": 0.0
+    },
+    "r2_prior": 0.05682384735529378,
+    "r2_rival": 0.13807427107726133,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.4541929329310409
+  }
+}

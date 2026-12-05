@@ -1,0 +1,105 @@
+{
+  "config": "/home/lurui/workspace/R4Det/me_rssm/sanity/wm2_compact_action_smoke_100iter.py",
+  "config_sha256": "16ef147512e4c67c3151232a182bce02630f5bbfa63452aa222da3708327688c",
+  "work_dir": "/data/lurui/work_dirs/wm2_compact_action_smoke_gpu4_20261102",
+  "runtime": {
+    "status": "completed",
+    "exit_code": 0,
+    "detect_anomaly_effective": false,
+    "main_started_at": "2026-11-02T10:13:48.586765+00:00",
+    "finished_at": "2026-11-02T10:15:39.136694+00:00"
+  },
+  "iterations": 100,
+  "log_rows": 2,
+  "last_train_metrics": {
+    "loss": 3.89422,
+    "grad_norm": 12.03127,
+    "loss_rssm_latent": 0.20976,
+    "stat_wm2_action_solved": 0.985,
+    "stat_wm2_recon": 0.56767,
+    "stat_wm2_future": 0.1033,
+    "stat_wm2_future_pred_rms": 0.25117,
+    "stat_wm2_future_target_rms": 0.57319,
+    "stat_wm2_kl": 1.3233
+  },
+  "curve": {
+    "loss": [
+      4.47035,
+      3.89422
+    ],
+    "grad_norm": [
+      15.33013,
+      12.03127
+    ],
+    "loss_rssm_latent": [
+      0.29076,
+      0.20976
+    ],
+    "stat_wm2_action_solved": [
+      1.0,
+      0.985
+    ],
+    "stat_wm2_recon": [
+      0.85641,
+      0.56767
+    ],
+    "stat_wm2_future": [
+      0.12436,
+      0.1033
+    ],
+    "stat_wm2_future_pred_rms": [
+      0.11302,
+      0.25117
+    ],
+    "stat_wm2_future_target_rms": [
+      0.56123,
+      0.57319
+    ],
+    "stat_wm2_kl": [
+      1.80247,
+      1.3233
+    ]
+  },
+  "checkpoint_weight_checks": {
+    "temporal_fusion.action_encoder.2.weight": {
+      "shape": [
+        16,
+        16,
+        1,
+        1
+      ],
+      "abs_mean": 0.008603936061263084,
+      "abs_max": 0.04679112136363983
+    },
+    "temporal_fusion.prior_mu.weight": {
+      "shape": [
+        32,
+        64,
+        3,
+        3
+      ],
+      "abs_mean": 0.033395636826753616,
+      "abs_max": 0.1625634729862213
+    },
+    "temporal_fusion.observation_encoder.0.weight": {
+      "shape": [
+        64,
+        256,
+        1,
+        1
+      ],
+      "abs_mean": 0.07105813175439835,
+      "abs_max": 0.3486122488975525
+    }
+  },
+  "unit_tests": "4 passed (test_compact_action_rssm.py)",
+  "gate": {
+    "runtime_completed_exit0_anomaly_off": true,
+    "finite_loss_and_grad": true,
+    "action_solve_rate_ge_095": true,
+    "nonzero_recon_future_target_pred": true,
+    "detection_output_bitwise_identity_unit_test": true,
+    "world_loss_reaches_prior_and_action_encoder_unit_test": true
+  },
+  "gate_pass": true
+}

@@ -1,0 +1,3 @@
+A bs=2 ec=on rc=0 wall=266.6s
+B bs=2 ec=off rc=0 wall=261.6s
+C bs=4 ec=off rc=0 wall=251.6s

@@ -38,7 +38,8 @@ def adapter():
         feats=self.frozen_backbone(img)
         return dict(img_feats=[feats],pts_feats=[feats],rssm_cls_logit_residual=None,
                     reader_lidar2img=torch.eye(4).repeat(len(points),1,1))
-    def predict(self,features,metas,rescale=False):
+    def predict(self,features,metas,rescale=False,reg_feats=None):
+        assert reg_feats is None
         boxes=torch.tensor([[3.,2.,4.,2.,4.,2.,.3],[4.,3.,3.,3.,6.,3.,-.7],
                             [2.,3.,2.,1.,1.,1.,0.],[5.,2.,3.,1.,1.,1.,0.]])
         result=[dict(boxes_3d=LiDARInstance3DBoxes(boxes.clone()),scores_3d=torch.tensor([.8,.6,.9,.7]),labels_3d=torch.tensor([2,3,0,1])) for _ in metas]

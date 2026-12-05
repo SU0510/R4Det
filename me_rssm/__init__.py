@@ -21,6 +21,16 @@ from .radar_motion_chain import (MOTION_STAT_CHANNELS,
 from .stash_fusion import ConcatConvFusionStash
 from .motion_evidence_rssm import MotionEvidenceRSSMFusion
 from .mci_rssm import MeasurementConditionedInnovationRSSMFusion
+from .drop_pred_rssm import ObsDropPredictiveRSSMFusion
+from .missing_obs_rssm import MissingObsPredictiveRSSMFusion
+from .prior_readout_rssm import PredictivePriorReadoutRSSMFusion
+from .balanced_prior_readout_rssm import (
+    KLBalancedPriorReadoutRSSMFusion)
+from .balanced_predictive_prior_readout_rssm import (
+    BalancedPredictivePriorReadoutRSSMFusion)
+from .strict_prior_readout_rssm import StrictPriorReadoutRSSMFusion
+from .compact_action_rssm import CompactActionConditionedRSSMFusion
+from .posterior_delta_readout_rssm import PosteriorDeltaReadoutRSSMFusion
 from .evidence_field_rssm import EvidenceFieldInnovationRSSMFusion
 from .ego_warp_rssm import EgoWarpEvidenceFieldRSSMFusion
 from .semantic_readout_rssm import SemanticReadoutRSSMFusion
@@ -37,6 +47,14 @@ __all__ = [
     'ConcatConvFusionStash',
     'MotionEvidenceRSSMFusion',
     'MeasurementConditionedInnovationRSSMFusion',
+    'ObsDropPredictiveRSSMFusion',
+    'MissingObsPredictiveRSSMFusion',
+    'PredictivePriorReadoutRSSMFusion',
+    'KLBalancedPriorReadoutRSSMFusion',
+    'BalancedPredictivePriorReadoutRSSMFusion',
+    'StrictPriorReadoutRSSMFusion',
+    'CompactActionConditionedRSSMFusion',
+    'PosteriorDeltaReadoutRSSMFusion',
     'EvidenceFieldInnovationRSSMFusion',
     'EgoWarpEvidenceFieldRSSMFusion',
     'SemanticReadoutRSSMFusion',

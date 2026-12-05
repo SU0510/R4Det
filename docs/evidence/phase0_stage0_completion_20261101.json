@@ -1,0 +1,1758 @@
+{
+  "schema_version": 1,
+  "experiment": "Phase-0 completion: corrected N3 candidate-selection audit and history counterfactual battery",
+  "created_at_utc": "2026-11-01T18:00:50.069660+00:00",
+  "runtime_boundary": {
+    "gpus": [
+      5,
+      6,
+      7
+    ],
+    "training": false,
+    "network_or_config_mutation": false,
+    "read_only_model_export": true,
+    "source_commit": "68faa61eda528a97f6ed14a9b560be3755eedbf9",
+    "audit_tool_worktree_patch": "Q-only pre-NMS score fusion mirrors deployed sqrt fusion before nms_pre; unit tests 12 passed"
+  },
+  "static_dataflow_audit": {
+    "eval_latent": "posterior mean mu_q; deterministic=True when not training",
+    "prior_detection_use": "prior only KL regularizer for production MotionAlignedRSSMFusion; not detection input unless explicit probe arm",
+    "BPTT0": "history frames are burn-in with no gradient; recurrent h/z still carry forward to current frame",
+    "evidence": [
+      "mmdet3d/models/fusion_layers/rssm_fusion.py:465-472",
+      "mmdet3d/models/detectors/R4Det.py:1376-1384",
+      "mmdet3d/models/detectors/R4Det.py:1997-2025"
+    ],
+    "active_model_files_unchanged_from_24be19b_to_HEAD": true
+  },
+  "qonly_candidate_selection": {
+    "schema_version": 1,
+    "scope": "Stage-0 Q-only pre-NMS and deployed-final replay, CPU+read-only GPU 5/6/7",
+    "created_at_utc": "2026-11-01T17:17:13.238301Z",
+    "per_producer": {
+      "0": {
+        "qoff_report": "/data/lurui/work_dirs/phase0_pre_nms_n3_seed0_20261101/report.json",
+        "qon_report": "/data/lurui/work_dirs/phase0_pre_nms_qon_seed0_20261101/report.json",
+        "runtime": {
+          "qoff_status": "complete",
+          "qon_status": "complete",
+          "n_frames": 2040,
+          "qoff_parity": 21,
+          "qon_parity": 21,
+          "qoff_state_unchanged": true,
+          "qon_state_unchanged": true,
+          "qoff_seconds": 1954.0738146221265,
+          "qon_seconds": 1494.0238576456904
+        },
+        "candidate_identity": {
+          "raw_geometry_max_abs_diff": 0.0,
+          "raw_geometry_changed_gt": 0,
+          "n_gt": 8917,
+          "pre_nms_geometry_max_abs_diff": 0.7834714651107788,
+          "pre_nms_geometry_mean_abs_diff": 0.024939996454333382,
+          "frame0_counts_qoff": {
+            "after_nms": 315,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          },
+          "frame0_counts_qon": {
+            "after_nms": 343,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          }
+        },
+        "exclusive_geometry_losses": {
+          "qoff": {
+            "ALL": {
+              "after_nms->post_nms": 77,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 1820,
+              "score_eligible->after_nms": 333
+            },
+            "Car": {
+              "after_nms->post_nms": 57,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 605,
+              "score_eligible->after_nms": 259
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 11,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 609,
+              "score_eligible->after_nms": 10
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 6,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 447,
+              "score_eligible->after_nms": 9
+            },
+            "Truck": {
+              "after_nms->post_nms": 3,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 159,
+              "score_eligible->after_nms": 55
+            }
+          },
+          "qon": {
+            "ALL": {
+              "after_nms->post_nms": 27,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 1963,
+              "score_eligible->after_nms": 280
+            },
+            "Car": {
+              "after_nms->post_nms": 18,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 522,
+              "score_eligible->after_nms": 207
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 3,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 783,
+              "score_eligible->after_nms": 13
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 3,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 510,
+              "score_eligible->after_nms": 6
+            },
+            "Truck": {
+              "after_nms->post_nms": 3,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 148,
+              "score_eligible->after_nms": 54
+            }
+          },
+          "qon_minus_qoff": {
+            "ALL": {
+              "after_nms->post_nms": -50,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 143,
+              "score_eligible->after_nms": -53
+            },
+            "Car": {
+              "after_nms->post_nms": -39,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -83,
+              "score_eligible->after_nms": -52
+            },
+            "Cyclist": {
+              "after_nms->post_nms": -8,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 174,
+              "score_eligible->after_nms": 3
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": -3,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 63,
+              "score_eligible->after_nms": -3
+            },
+            "Truck": {
+              "after_nms->post_nms": 0,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -11,
+              "score_eligible->after_nms": -1
+            }
+          }
+        },
+        "retained_post": {
+          "qoff": {
+            "ALL": 6687,
+            "Car": 3440,
+            "Cyclist": 1523,
+            "Pedestrian": 537,
+            "Truck": 1187
+          },
+          "qon": {
+            "ALL": 6647,
+            "Car": 3614,
+            "Cyclist": 1354,
+            "Pedestrian": 480,
+            "Truck": 1199
+          }
+        },
+        "deployed_final_ap": {
+          "qoff": 37.7956,
+          "qon": 38.3889,
+          "delta": 0.5932999999999993
+        },
+        "candidate_budget": {
+          "qoff_frame_cap": 1864,
+          "qon_frame_cap": 1599,
+          "mean_class_count_delta_qon_minus_qoff": {
+            "Car": 44.3132,
+            "Cyclist": -65.7431,
+            "Pedestrian": -22.5118,
+            "Truck": 29.1196
+          }
+        }
+      },
+      "1": {
+        "qoff_report": "/data/lurui/work_dirs/phase0_pre_nms_qoff_seed1_20261101/report.json",
+        "qon_report": "/data/lurui/work_dirs/phase0_pre_nms_qon_seed1_20261101/report.json",
+        "runtime": {
+          "qoff_status": "complete",
+          "qon_status": "complete",
+          "n_frames": 2040,
+          "qoff_parity": 21,
+          "qon_parity": 21,
+          "qoff_state_unchanged": true,
+          "qon_state_unchanged": true,
+          "qoff_seconds": 1457.2507945122197,
+          "qon_seconds": 1488.673261928372
+        },
+        "candidate_identity": {
+          "raw_geometry_max_abs_diff": 0.0,
+          "raw_geometry_changed_gt": 0,
+          "n_gt": 8917,
+          "pre_nms_geometry_max_abs_diff": 0.8077824711799622,
+          "pre_nms_geometry_mean_abs_diff": 0.026159924867359234,
+          "frame0_counts_qoff": {
+            "after_nms": 467,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          },
+          "frame0_counts_qon": {
+            "after_nms": 518,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          }
+        },
+        "exclusive_geometry_losses": {
+          "qoff": {
+            "ALL": {
+              "after_nms->post_nms": 48,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 2010,
+              "score_eligible->after_nms": 491
+            },
+            "Car": {
+              "after_nms->post_nms": 39,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 637,
+              "score_eligible->after_nms": 372
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 4,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 722,
+              "score_eligible->after_nms": 17
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 5,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 469,
+              "score_eligible->after_nms": 6
+            },
+            "Truck": {
+              "after_nms->post_nms": 0,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 182,
+              "score_eligible->after_nms": 96
+            }
+          },
+          "qon": {
+            "ALL": {
+              "after_nms->post_nms": 24,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 2054,
+              "score_eligible->after_nms": 339
+            },
+            "Car": {
+              "after_nms->post_nms": 21,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 533,
+              "score_eligible->after_nms": 238
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 2,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 843,
+              "score_eligible->after_nms": 12
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 0,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 517,
+              "score_eligible->after_nms": 5
+            },
+            "Truck": {
+              "after_nms->post_nms": 1,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 161,
+              "score_eligible->after_nms": 84
+            }
+          },
+          "qon_minus_qoff": {
+            "ALL": {
+              "after_nms->post_nms": -24,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 44,
+              "score_eligible->after_nms": -152
+            },
+            "Car": {
+              "after_nms->post_nms": -18,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -104,
+              "score_eligible->after_nms": -134
+            },
+            "Cyclist": {
+              "after_nms->post_nms": -2,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 121,
+              "score_eligible->after_nms": -5
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": -5,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 48,
+              "score_eligible->after_nms": -1
+            },
+            "Truck": {
+              "after_nms->post_nms": 1,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -21,
+              "score_eligible->after_nms": -12
+            }
+          }
+        },
+        "retained_post": {
+          "qoff": {
+            "ALL": 6368,
+            "Car": 3313,
+            "Cyclist": 1410,
+            "Pedestrian": 519,
+            "Truck": 1126
+          },
+          "qon": {
+            "ALL": 6500,
+            "Car": 3569,
+            "Cyclist": 1296,
+            "Pedestrian": 477,
+            "Truck": 1158
+          }
+        },
+        "deployed_final_ap": {
+          "qoff": 34.8116,
+          "qon": 35.2814,
+          "delta": 0.46979999999999933
+        },
+        "candidate_budget": {
+          "qoff_frame_cap": 1022,
+          "qon_frame_cap": 1529,
+          "mean_class_count_delta_qon_minus_qoff": {
+            "Car": 35.226,
+            "Cyclist": -31.276,
+            "Pedestrian": -21.623,
+            "Truck": 33.9392
+          }
+        }
+      },
+      "2": {
+        "qoff_report": "/data/lurui/work_dirs/phase0_pre_nms_qoff_seed2_20261101/report.json",
+        "qon_report": "/data/lurui/work_dirs/phase0_pre_nms_qon_seed2_20261101/report.json",
+        "runtime": {
+          "qoff_status": "complete",
+          "qon_status": "complete",
+          "n_frames": 2040,
+          "qoff_parity": 21,
+          "qon_parity": 21,
+          "qoff_state_unchanged": true,
+          "qon_state_unchanged": true,
+          "qoff_seconds": 1433.907451160252,
+          "qon_seconds": 1493.6641991585493
+        },
+        "candidate_identity": {
+          "raw_geometry_max_abs_diff": 0.0,
+          "raw_geometry_changed_gt": 0,
+          "n_gt": 8917,
+          "pre_nms_geometry_max_abs_diff": 0.8123923540115356,
+          "pre_nms_geometry_mean_abs_diff": 0.02772505217413618,
+          "frame0_counts_qoff": {
+            "after_nms": 461,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          },
+          "frame0_counts_qon": {
+            "after_nms": 521,
+            "post_nms": 300,
+            "pre_nms": 1000,
+            "raw": 642816,
+            "score_eligible": 1000
+          }
+        },
+        "exclusive_geometry_losses": {
+          "qoff": {
+            "ALL": {
+              "after_nms->post_nms": 112,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 1780,
+              "score_eligible->after_nms": 422
+            },
+            "Car": {
+              "after_nms->post_nms": 84,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 604,
+              "score_eligible->after_nms": 315
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 16,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 560,
+              "score_eligible->after_nms": 20
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 8,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 473,
+              "score_eligible->after_nms": 7
+            },
+            "Truck": {
+              "after_nms->post_nms": 4,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 143,
+              "score_eligible->after_nms": 80
+            }
+          },
+          "qon": {
+            "ALL": {
+              "after_nms->post_nms": 44,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 1919,
+              "score_eligible->after_nms": 311
+            },
+            "Car": {
+              "after_nms->post_nms": 28,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 518,
+              "score_eligible->after_nms": 194
+            },
+            "Cyclist": {
+              "after_nms->post_nms": 8,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 755,
+              "score_eligible->after_nms": 25
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": 6,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 524,
+              "score_eligible->after_nms": 6
+            },
+            "Truck": {
+              "after_nms->post_nms": 2,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 122,
+              "score_eligible->after_nms": 86
+            }
+          },
+          "qon_minus_qoff": {
+            "ALL": {
+              "after_nms->post_nms": -68,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 139,
+              "score_eligible->after_nms": -111
+            },
+            "Car": {
+              "after_nms->post_nms": -56,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -86,
+              "score_eligible->after_nms": -121
+            },
+            "Cyclist": {
+              "after_nms->post_nms": -8,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 195,
+              "score_eligible->after_nms": 5
+            },
+            "Pedestrian": {
+              "after_nms->post_nms": -2,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": 51,
+              "score_eligible->after_nms": -1
+            },
+            "Truck": {
+              "after_nms->post_nms": -2,
+              "pre_nms->score_eligible": 0,
+              "raw->pre_nms": -21,
+              "score_eligible->after_nms": 6
+            }
+          }
+        },
+        "retained_post": {
+          "qoff": {
+            "ALL": 6603,
+            "Car": 3358,
+            "Cyclist": 1557,
+            "Pedestrian": 511,
+            "Truck": 1177
+          },
+          "qon": {
+            "ALL": 6643,
+            "Car": 3621,
+            "Cyclist": 1365,
+            "Pedestrian": 463,
+            "Truck": 1194
+          }
+        },
+        "deployed_final_ap": {
+          "qoff": 34.2083,
+          "qon": 35.1341,
+          "delta": 0.9257999999999953
+        },
+        "candidate_budget": {
+          "qoff_frame_cap": 1796,
+          "qon_frame_cap": 1556,
+          "mean_class_count_delta_qon_minus_qoff": {
+            "Car": 39.8196,
+            "Cyclist": -75.4985,
+            "Pedestrian": -16.7466,
+            "Truck": 37.6025
+          }
+        }
+      }
+    },
+    "three_producer_summary": {
+      "raw_geometry_max_abs_diff": 0.0,
+      "raw_geometry_changed_gt_total": 0,
+      "exclusive_loss_delta_per_producer": {
+        "ALL": {
+          "after_nms->post_nms": [
+            -50,
+            -24,
+            -68
+          ],
+          "pre_nms->score_eligible": [
+            0,
+            0,
+            0
+          ],
+          "raw->pre_nms": [
+            143,
+            44,
+            139
+          ],
+          "score_eligible->after_nms": [
+            -53,
+            -152,
+            -111
+          ]
+        },
+        "Car": {
+          "after_nms->post_nms": [
+            -39,
+            -18,
+            -56
+          ],
+          "pre_nms->score_eligible": [
+            0,
+            0,
+            0
+          ],
+          "raw->pre_nms": [
+            -83,
+            -104,
+            -86
+          ],
+          "score_eligible->after_nms": [
+            -52,
+            -134,
+            -121
+          ]
+        },
+        "Cyclist": {
+          "after_nms->post_nms": [
+            -8,
+            -2,
+            -8
+          ],
+          "pre_nms->score_eligible": [
+            0,
+            0,
+            0
+          ],
+          "raw->pre_nms": [
+            174,
+            121,
+            195
+          ],
+          "score_eligible->after_nms": [
+            3,
+            -5,
+            5
+          ]
+        },
+        "Pedestrian": {
+          "after_nms->post_nms": [
+            -3,
+            -5,
+            -2
+          ],
+          "pre_nms->score_eligible": [
+            0,
+            0,
+            0
+          ],
+          "raw->pre_nms": [
+            63,
+            48,
+            51
+          ],
+          "score_eligible->after_nms": [
+            -3,
+            -1,
+            -1
+          ]
+        },
+        "Truck": {
+          "after_nms->post_nms": [
+            0,
+            1,
+            -2
+          ],
+          "pre_nms->score_eligible": [
+            0,
+            0,
+            0
+          ],
+          "raw->pre_nms": [
+            -11,
+            -21,
+            -21
+          ],
+          "score_eligible->after_nms": [
+            -1,
+            -12,
+            6
+          ]
+        }
+      },
+      "exclusive_loss_delta_mean": {
+        "ALL": {
+          "after_nms->post_nms": -47.333333333333336,
+          "pre_nms->score_eligible": 0,
+          "raw->pre_nms": 108.66666666666667,
+          "score_eligible->after_nms": -105.33333333333333
+        },
+        "Car": {
+          "after_nms->post_nms": -37.666666666666664,
+          "pre_nms->score_eligible": 0,
+          "raw->pre_nms": -91,
+          "score_eligible->after_nms": -102.33333333333333
+        },
+        "Cyclist": {
+          "after_nms->post_nms": -6,
+          "pre_nms->score_eligible": 0,
+          "raw->pre_nms": 163.33333333333334,
+          "score_eligible->after_nms": 1
+        },
+        "Pedestrian": {
+          "after_nms->post_nms": -3.3333333333333335,
+          "pre_nms->score_eligible": 0,
+          "raw->pre_nms": 54,
+          "score_eligible->after_nms": -1.6666666666666667
+        },
+        "Truck": {
+          "after_nms->post_nms": -0.3333333333333333,
+          "pre_nms->score_eligible": 0,
+          "raw->pre_nms": -17.666666666666668,
+          "score_eligible->after_nms": -2.3333333333333335
+        }
+      },
+      "deployed_ap_delta": [
+        0.5932999999999993,
+        0.46979999999999933,
+        0.9257999999999953
+      ],
+      "deployed_ap_delta_mean": 0.6629666666666646,
+      "retained_post_delta": {
+        "ALL": [
+          -40,
+          132,
+          40
+        ],
+        "Car": [
+          174,
+          256,
+          263
+        ],
+        "Cyclist": [
+          -169,
+          -114,
+          -192
+        ],
+        "Pedestrian": [
+          -57,
+          -42,
+          -48
+        ],
+        "Truck": [
+          12,
+          32,
+          17
+        ]
+      },
+      "retained_post_delta_mean": {
+        "ALL": 44,
+        "Car": 231,
+        "Cyclist": -158.33333333333334,
+        "Pedestrian": -49,
+        "Truck": 20.333333333333332
+      }
+    },
+    "verdict": "Q_FUSION_SELECTION_ONLY; NO_RAW_GEOMETRY_CHANGE; AP_TRADEOFF_NOT_COVERAGE_CONSERVATION"
+  },
+  "history_counterfactual": {
+    "schema_version": 1,
+    "scope": "Stage-0 history counterfactual battery on corrected N3/BPTT0 ep24 checkpoints",
+    "created_at_utc": "2026-11-01T17:59:25.552225+00:00",
+    "per_seed": {
+      "0": {
+        "report": "/data/lurui/work_dirs/phase0_history_n3_seed0_20261101/report.json",
+        "status": "full_val_complete",
+        "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+        "checkpoint_epoch": 24,
+        "evaluated_count": 2040,
+        "samples_per_gpu": 4,
+        "state_sha": "9b6eff57bcde5855e394c2b47a4f83e8de56bf6de9b199860750c6e0d6efd904",
+        "identity_bit_exact": true,
+        "identity_sha": "0e33a25cffab0f5ac5bd326e33a51b4fc9d682c29dd5e8fce006456c3014e6f5",
+        "arms": {
+          "current_only": {
+            "ap": {
+              "overall_3d": 26.2751,
+              "overall_bev": 31.1975,
+              "overall_2d": 30.7888,
+              "car": 45.0789,
+              "truck": 16.6182,
+              "pedestrian": 15.379,
+              "cyclist": 28.0242
+            },
+            "delta": {
+              "overall_3d": -11.520500000000002,
+              "overall_bev": -12.593299999999996,
+              "overall_2d": -15.783100000000001,
+              "car": -5.0035000000000025,
+              "truck": -14.2059,
+              "pedestrian": -9.7541,
+              "cyclist": -17.1188
+            },
+            "seconds": 299.84871649742126,
+            "prediction_sha": "fd82ffe5dfaa45c6b340d8d6b58977cec47f5fc999d3ac92b953d09251878ac2"
+          },
+          "direct_only": {
+            "ap": {
+              "overall_3d": 10.1815,
+              "overall_bev": 17.0601,
+              "overall_2d": 15.1602,
+              "car": 8.0574,
+              "truck": 5.0302,
+              "pedestrian": 8.318,
+              "cyclist": 19.3203
+            },
+            "delta": {
+              "overall_3d": -27.6141,
+              "overall_bev": -26.7307,
+              "overall_2d": -31.4117,
+              "car": -42.025,
+              "truck": -25.7939,
+              "pedestrian": -16.8151,
+              "cyclist": -25.8227
+            },
+            "seconds": 398.6484577655792,
+            "prediction_sha": "0e46d3d19048568e57c5af717ef23345f1b4af6fc83053d5f7b8aa46d376ef34"
+          },
+          "hist_last1": {
+            "ap": {
+              "overall_3d": 38.1262,
+              "overall_bev": 44.5741,
+              "overall_2d": 46.3742,
+              "car": 50.7244,
+              "truck": 27.776,
+              "pedestrian": 26.1681,
+              "cyclist": 47.8361
+            },
+            "delta": {
+              "overall_3d": 0.3305999999999969,
+              "overall_bev": 0.7833000000000041,
+              "overall_2d": -0.19769999999999754,
+              "car": 0.642000000000003,
+              "truck": -3.0481000000000016,
+              "pedestrian": 1.0350000000000001,
+              "cyclist": 2.693100000000001
+            },
+            "seconds": 325.1992738246918,
+            "prediction_sha": "0dfe332ab07b136a9fb9e73799350af9b4936c13db6e14a996fdf16d0e905bfe"
+          },
+          "identity": {
+            "ap": {
+              "overall_3d": 37.7956,
+              "overall_bev": 43.7908,
+              "overall_2d": 46.5719,
+              "car": 50.0824,
+              "truck": 30.8241,
+              "pedestrian": 25.1331,
+              "cyclist": 45.143
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 411.238970041275,
+            "prediction_sha": "0e33a25cffab0f5ac5bd326e33a51b4fc9d682c29dd5e8fce006456c3014e6f5"
+          },
+          "prior_only": {
+            "ap": {
+              "overall_3d": 33.1868,
+              "overall_bev": 40.4591,
+              "overall_2d": 44.2368,
+              "car": 43.2154,
+              "truck": 28.9596,
+              "pedestrian": 19.24,
+              "cyclist": 41.3322
+            },
+            "delta": {
+              "overall_3d": -4.608800000000002,
+              "overall_bev": -3.331699999999998,
+              "overall_2d": -2.335099999999997,
+              "car": -6.866999999999997,
+              "truck": -1.8645000000000032,
+              "pedestrian": -5.8931000000000004,
+              "cyclist": -3.8108000000000004
+            },
+            "seconds": 456.396112203598,
+            "prediction_sha": "a7280be5c8d146078f0f72ce1f6be4964c3fadac0125c99ec9da5241ae481158"
+          },
+          "reference": {
+            "ap": {
+              "overall_3d": 37.7956,
+              "overall_bev": 43.7908,
+              "overall_2d": 46.5719,
+              "car": 50.0824,
+              "truck": 30.8241,
+              "pedestrian": 25.1331,
+              "cyclist": 45.143
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 402.7733471393585,
+            "prediction_sha": "0e33a25cffab0f5ac5bd326e33a51b4fc9d682c29dd5e8fce006456c3014e6f5"
+          },
+          "reverse_history": {
+            "ap": {
+              "overall_3d": 36.1106,
+              "overall_bev": 42.1143,
+              "overall_2d": 46.067,
+              "car": 46.3046,
+              "truck": 30.0529,
+              "pedestrian": 23.5485,
+              "cyclist": 44.5366
+            },
+            "delta": {
+              "overall_3d": -1.6850000000000023,
+              "overall_bev": -1.6764999999999972,
+              "overall_2d": -0.5048999999999992,
+              "car": -3.777799999999999,
+              "truck": -0.7712000000000003,
+              "pedestrian": -1.5845999999999982,
+              "cyclist": -0.6064000000000007
+            },
+            "seconds": 398.0808734893799,
+            "prediction_sha": "0d76e11465bcb20e6fe1fa23f797ec342b1b80eebfb9d7c69325cde95a131690"
+          },
+          "shuffle_history": {
+            "ap": {
+              "overall_3d": 33.8996,
+              "overall_bev": 40.0053,
+              "overall_2d": 45.3805,
+              "car": 43.769,
+              "truck": 24.4629,
+              "pedestrian": 23.2312,
+              "cyclist": 44.1351
+            },
+            "delta": {
+              "overall_3d": -3.896000000000001,
+              "overall_bev": -3.785499999999999,
+              "overall_2d": -1.1914000000000016,
+              "car": -6.3134000000000015,
+              "truck": -6.3612,
+              "pedestrian": -1.9018999999999977,
+              "cyclist": -1.0078999999999994
+            },
+            "seconds": 398.6621398925781,
+            "prediction_sha": "7a31f029f4cdd717357f0f7d75e6882cfe6e39935de7a6479885d382ab1910ed"
+          },
+          "zero_z": {
+            "ap": {
+              "overall_3d": 9.9442,
+              "overall_bev": 16.8984,
+              "overall_2d": 14.9269,
+              "car": 7.9031,
+              "truck": 5.026,
+              "pedestrian": 7.8323,
+              "cyclist": 19.0154
+            },
+            "delta": {
+              "overall_3d": -27.851399999999998,
+              "overall_bev": -26.8924,
+              "overall_2d": -31.645,
+              "car": -42.1793,
+              "truck": -25.7981,
+              "pedestrian": -17.3008,
+              "cyclist": -26.1276
+            },
+            "seconds": 401.3343336582184,
+            "prediction_sha": "e60c519636e7df0cec01eac05b7c95bd6626a0496e2bb2215af258ee90b17229"
+          }
+        },
+        "feature_level": {
+          "current_only": {
+            "feature_l2_ratio": {
+              "max": 0.8681417806103726,
+              "mean": 0.656286982961592,
+              "median": 0.6666360500636881,
+              "n": 32,
+              "p90": 0.7726312478371038
+            },
+            "head_l2_ratio": {
+              "max": 0.5114075686275524,
+              "mean": 0.34303917504179204,
+              "median": 0.34577967126107534,
+              "n": 32,
+              "p90": 0.4222997591238925
+            }
+          },
+          "direct_only": {
+            "feature_l2_ratio": {
+              "max": 0.9740581255876607,
+              "mean": 0.7341176175452302,
+              "median": 0.7501973331467053,
+              "n": 32,
+              "p90": 0.8716899247043468
+            },
+            "head_l2_ratio": {
+              "max": 0.607199870212095,
+              "mean": 0.4051514616178108,
+              "median": 0.4101886212376899,
+              "n": 32,
+              "p90": 0.5032976118441199
+            }
+          },
+          "hist_last1": {
+            "feature_l2_ratio": {
+              "max": 0.5251712303122648,
+              "mean": 0.3982460679482574,
+              "median": 0.40141269496162646,
+              "n": 32,
+              "p90": 0.46791782013352007
+            },
+            "head_l2_ratio": {
+              "max": 0.19249154012649267,
+              "mean": 0.13329027379955705,
+              "median": 0.13458668851111277,
+              "n": 32,
+              "p90": 0.16344111900891245
+            }
+          },
+          "identity": {
+            "feature_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            },
+            "head_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            }
+          },
+          "prior_only": {
+            "feature_l2_ratio": {
+              "max": 0.11900407995854007,
+              "mean": 0.09079545249296564,
+              "median": 0.09170565898200311,
+              "n": 32,
+              "p90": 0.10471374046094928
+            },
+            "head_l2_ratio": {
+              "max": 0.03283704448935142,
+              "mean": 0.023068373925697588,
+              "median": 0.023448573395678952,
+              "n": 32,
+              "p90": 0.0275893321950012
+            }
+          },
+          "reverse_history": {
+            "feature_l2_ratio": {
+              "max": 0.10335037329281574,
+              "mean": 0.06415054497705099,
+              "median": 0.06409242279217223,
+              "n": 32,
+              "p90": 0.09821612150417204
+            },
+            "head_l2_ratio": {
+              "max": 0.02894613429965899,
+              "mean": 0.016432800586626026,
+              "median": 0.016086118142227476,
+              "n": 32,
+              "p90": 0.025044188081024255
+            }
+          },
+          "shuffle_history": {
+            "feature_l2_ratio": {
+              "max": 0.18385773436988198,
+              "mean": 0.08895296825585575,
+              "median": 0.08708444383329667,
+              "n": 32,
+              "p90": 0.1489698805190579
+            },
+            "head_l2_ratio": {
+              "max": 0.043470030559089774,
+              "mean": 0.02176076519885496,
+              "median": 0.020698840514360682,
+              "n": 32,
+              "p90": 0.03688217277105211
+            }
+          },
+          "zero_z": {
+            "feature_l2_ratio": {
+              "max": 0.9739106281506771,
+              "mean": 0.7339379102286199,
+              "median": 0.7499629641870261,
+              "n": 32,
+              "p90": 0.8716208022535913
+            },
+            "head_l2_ratio": {
+              "max": 0.5902382041726839,
+              "mean": 0.39347639519975375,
+              "median": 0.3988977687633578,
+              "n": 32,
+              "p90": 0.48922699746764864
+            }
+          }
+        },
+        "residual_over_raw_mean": 1.5022934915857376,
+        "mask_fallback_fraction": 0.0058823529411764705
+      },
+      "1": {
+        "report": "/data/lurui/work_dirs/phase0_history_n3_seed1_20261101/report.json",
+        "status": "full_val_complete",
+        "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/epoch_24.pth",
+        "checkpoint_epoch": 24,
+        "evaluated_count": 2040,
+        "samples_per_gpu": 4,
+        "state_sha": "7549ee44b753738c7f3b784df39fa628748413474cb4ae129456eb4c08f62bd4",
+        "identity_bit_exact": true,
+        "identity_sha": "3871055f3e1ebfc6004a5adc8e38ca4b37259a2fca6957a1ae7dcc3261c8120a",
+        "arms": {
+          "current_only": {
+            "ap": {
+              "overall_3d": 23.5073,
+              "overall_bev": 29.1724,
+              "overall_2d": 29.7026,
+              "car": 40.3639,
+              "truck": 15.238,
+              "pedestrian": 17.4969,
+              "cyclist": 20.9305
+            },
+            "delta": {
+              "overall_3d": -11.304299999999998,
+              "overall_bev": -13.3672,
+              "overall_2d": -16.6168,
+              "car": -8.930999999999997,
+              "truck": -7.319600000000001,
+              "pedestrian": -9.6983,
+              "cyclist": -19.2681
+            },
+            "seconds": 304.92875838279724,
+            "prediction_sha": "020580e726d5503f950a3527e3df746a96f4e3f7ce2b1e03a300c981c8b0d626"
+          },
+          "identity": {
+            "ap": {
+              "overall_3d": 34.8116,
+              "overall_bev": 42.5396,
+              "overall_2d": 46.3194,
+              "car": 49.2949,
+              "truck": 22.5576,
+              "pedestrian": 27.1952,
+              "cyclist": 40.1986
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 406.9691638946533,
+            "prediction_sha": "3871055f3e1ebfc6004a5adc8e38ca4b37259a2fca6957a1ae7dcc3261c8120a"
+          },
+          "reference": {
+            "ap": {
+              "overall_3d": 34.8116,
+              "overall_bev": 42.5396,
+              "overall_2d": 46.3194,
+              "car": 49.2949,
+              "truck": 22.5576,
+              "pedestrian": 27.1952,
+              "cyclist": 40.1986
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 398.9268710613251,
+            "prediction_sha": "3871055f3e1ebfc6004a5adc8e38ca4b37259a2fca6957a1ae7dcc3261c8120a"
+          },
+          "reverse_history": {
+            "ap": {
+              "overall_3d": 33.318,
+              "overall_bev": 40.9352,
+              "overall_2d": 45.4917,
+              "car": 45.6742,
+              "truck": 20.9225,
+              "pedestrian": 26.7971,
+              "cyclist": 39.8782
+            },
+            "delta": {
+              "overall_3d": -1.4936000000000007,
+              "overall_bev": -1.6043999999999983,
+              "overall_2d": -0.8277000000000001,
+              "car": -3.6206999999999994,
+              "truck": -1.6351000000000013,
+              "pedestrian": -0.39809999999999945,
+              "cyclist": -0.32039999999999935
+            },
+            "seconds": 406.3478617668152,
+            "prediction_sha": "b93177dc4d97cb90e26c2a0a77694242fe22794de9939cdbcdb283edfb185cd7"
+          },
+          "shuffle_history": {
+            "ap": {
+              "overall_3d": 31.6474,
+              "overall_bev": 38.6483,
+              "overall_2d": 45.0827,
+              "car": 42.0878,
+              "truck": 19.3238,
+              "pedestrian": 26.6712,
+              "cyclist": 38.5068
+            },
+            "delta": {
+              "overall_3d": -3.1641999999999975,
+              "overall_bev": -3.891300000000001,
+              "overall_2d": -1.236699999999999,
+              "car": -7.207099999999997,
+              "truck": -3.2338000000000022,
+              "pedestrian": -0.5240000000000009,
+              "cyclist": -1.6918000000000006
+            },
+            "seconds": 409.7640314102173,
+            "prediction_sha": "5dd77a0e7dce4d1efcd2b2fe8667186f4c9831bdc7caf36b498ab13742176e30"
+          }
+        },
+        "feature_level": {
+          "current_only": {
+            "feature_l2_ratio": {
+              "max": 0.9145460593231584,
+              "mean": 0.6510322472326915,
+              "median": 0.6506716011631444,
+              "n": 32,
+              "p90": 0.8011583181972772
+            },
+            "head_l2_ratio": {
+              "max": 0.5268857247477108,
+              "mean": 0.3606972206995466,
+              "median": 0.35632550812545116,
+              "n": 32,
+              "p90": 0.4714019454946869
+            }
+          },
+          "identity": {
+            "feature_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            },
+            "head_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            }
+          },
+          "reverse_history": {
+            "feature_l2_ratio": {
+              "max": 0.13105893328120777,
+              "mean": 0.06223298370229187,
+              "median": 0.05718853326037901,
+              "n": 32,
+              "p90": 0.0968757605135053
+            },
+            "head_l2_ratio": {
+              "max": 0.03451170617347047,
+              "mean": 0.015316023158665407,
+              "median": 0.014560259728006564,
+              "n": 32,
+              "p90": 0.025239470086325363
+            }
+          },
+          "shuffle_history": {
+            "feature_l2_ratio": {
+              "max": 0.21499813700265286,
+              "mean": 0.09245045472471908,
+              "median": 0.08477105294059441,
+              "n": 32,
+              "p90": 0.14410043023915806
+            },
+            "head_l2_ratio": {
+              "max": 0.04894426636616587,
+              "mean": 0.022282166744384678,
+              "median": 0.020569177027530854,
+              "n": 32,
+              "p90": 0.039172000514110634
+            }
+          }
+        },
+        "residual_over_raw_mean": 1.6963037425339436,
+        "mask_fallback_fraction": 0.0058823529411764705
+      },
+      "2": {
+        "report": "/data/lurui/work_dirs/phase0_history_n3_seed2_20261101/report.json",
+        "status": "full_val_complete",
+        "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/epoch_24.pth",
+        "checkpoint_epoch": 24,
+        "evaluated_count": 2040,
+        "samples_per_gpu": 4,
+        "state_sha": "c9e791827d2e79eb1ca401cf4ddde2396e77fc5cc22c6ca8a11d307c105d545b",
+        "identity_bit_exact": true,
+        "identity_sha": "96c99d77f0f3670002bfb4a7d4ca2b2e8c8960f48e72754b72bed84deab694fb",
+        "arms": {
+          "current_only": {
+            "ap": {
+              "overall_3d": 26.3184,
+              "overall_bev": 31.6525,
+              "overall_2d": 32.4902,
+              "car": 45.0061,
+              "truck": 14.1435,
+              "pedestrian": 19.5863,
+              "cyclist": 26.5377
+            },
+            "delta": {
+              "overall_3d": -7.889900000000001,
+              "overall_bev": -9.330699999999997,
+              "overall_2d": -12.4495,
+              "car": -5.858599999999996,
+              "truck": -10.0012,
+              "pedestrian": -4.9665,
+              "cyclist": -10.7333
+            },
+            "seconds": 295.007470369339,
+            "prediction_sha": "45a025cff4d0163451884e44a3425e0505951ccf7e0e088ec0327640f1ab9094"
+          },
+          "identity": {
+            "ap": {
+              "overall_3d": 34.2083,
+              "overall_bev": 40.9832,
+              "overall_2d": 44.9397,
+              "car": 50.8647,
+              "truck": 24.1447,
+              "pedestrian": 24.5528,
+              "cyclist": 37.271
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 401.80961441993713,
+            "prediction_sha": "96c99d77f0f3670002bfb4a7d4ca2b2e8c8960f48e72754b72bed84deab694fb"
+          },
+          "reference": {
+            "ap": {
+              "overall_3d": 34.2083,
+              "overall_bev": 40.9832,
+              "overall_2d": 44.9397,
+              "car": 50.8647,
+              "truck": 24.1447,
+              "pedestrian": 24.5528,
+              "cyclist": 37.271
+            },
+            "delta": {
+              "overall_3d": 0.0,
+              "overall_bev": 0.0,
+              "overall_2d": 0.0,
+              "car": 0.0,
+              "truck": 0.0,
+              "pedestrian": 0.0,
+              "cyclist": 0.0
+            },
+            "seconds": 398.2085990905762,
+            "prediction_sha": "96c99d77f0f3670002bfb4a7d4ca2b2e8c8960f48e72754b72bed84deab694fb"
+          },
+          "reverse_history": {
+            "ap": {
+              "overall_3d": 33.1061,
+              "overall_bev": 39.8726,
+              "overall_2d": 44.1082,
+              "car": 46.9207,
+              "truck": 24.307,
+              "pedestrian": 23.8316,
+              "cyclist": 37.3652
+            },
+            "delta": {
+              "overall_3d": -1.1022000000000034,
+              "overall_bev": -1.110599999999998,
+              "overall_2d": -0.8315000000000055,
+              "car": -3.9440000000000026,
+              "truck": 0.16229999999999833,
+              "pedestrian": -0.7211999999999996,
+              "cyclist": 0.09420000000000073
+            },
+            "seconds": 399.64181566238403,
+            "prediction_sha": "f8a7a4947bc7ae9571103c6886e11c0be7c73fca3691821c555ae597e61b3e9a"
+          },
+          "shuffle_history": {
+            "ap": {
+              "overall_3d": 31.0484,
+              "overall_bev": 37.0584,
+              "overall_2d": 43.5621,
+              "car": 45.4594,
+              "truck": 19.8226,
+              "pedestrian": 22.7934,
+              "cyclist": 36.1181
+            },
+            "delta": {
+              "overall_3d": -3.1599000000000004,
+              "overall_bev": -3.9247999999999976,
+              "overall_2d": -1.377600000000001,
+              "car": -5.405299999999997,
+              "truck": -4.322099999999999,
+              "pedestrian": -1.759400000000003,
+              "cyclist": -1.1529000000000025
+            },
+            "seconds": 401.14668798446655,
+            "prediction_sha": "fa5c9b8a3fe363a3e2b03e9790fe18bae19f1073838e5aa3f295d01c3a26566a"
+          }
+        },
+        "feature_level": {
+          "current_only": {
+            "feature_l2_ratio": {
+              "max": 0.839139126293259,
+              "mean": 0.668336241654688,
+              "median": 0.6813895379286694,
+              "n": 32,
+              "p90": 0.7529948891197319
+            },
+            "head_l2_ratio": {
+              "max": 0.49422887432264767,
+              "mean": 0.3909810352591616,
+              "median": 0.40172187714359797,
+              "n": 32,
+              "p90": 0.43875955910010433
+            }
+          },
+          "identity": {
+            "feature_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            },
+            "head_l2_ratio": {
+              "max": 0.0,
+              "mean": 0.0,
+              "median": 0.0,
+              "n": 32,
+              "p90": 0.0
+            }
+          },
+          "reverse_history": {
+            "feature_l2_ratio": {
+              "max": 0.11568095267318249,
+              "mean": 0.06709883006273898,
+              "median": 0.0664444710429362,
+              "n": 32,
+              "p90": 0.09696662353520914
+            },
+            "head_l2_ratio": {
+              "max": 0.04029939434894045,
+              "mean": 0.019563636282614892,
+              "median": 0.019108085444400374,
+              "n": 32,
+              "p90": 0.030462418322360973
+            }
+          },
+          "shuffle_history": {
+            "feature_l2_ratio": {
+              "max": 0.2118816485630188,
+              "mean": 0.0972275124797947,
+              "median": 0.09922284062860029,
+              "n": 32,
+              "p90": 0.15051744645960946
+            },
+            "head_l2_ratio": {
+              "max": 0.05335091624264933,
+              "mean": 0.02495503773517818,
+              "median": 0.024947749255014466,
+              "n": 32,
+              "p90": 0.039781540519114145
+            }
+          }
+        },
+        "residual_over_raw_mean": 1.5667320548431636,
+        "mask_fallback_fraction": 0.0058823529411764705
+      }
+    },
+    "summary": {
+      "arms": {
+        "current_only": {
+          "overall_3d": {
+            "delta": [
+              -11.520500000000002,
+              -11.304299999999998,
+              -7.889900000000001
+            ],
+            "mean": -10.238233333333334,
+            "sample_std": 2.0365872663191555
+          },
+          "overall_bev": {
+            "delta": [
+              -12.593299999999996,
+              -13.3672,
+              -9.330699999999997
+            ],
+            "mean": -11.763733333333331,
+            "sample_std": 2.1423045309510362
+          },
+          "overall_2d": {
+            "delta": [
+              -15.783100000000001,
+              -16.6168,
+              -12.4495
+            ],
+            "mean": -14.949800000000002,
+            "sample_std": 2.2050825358702566
+          },
+          "car": {
+            "delta": [
+              -5.0035000000000025,
+              -8.930999999999997,
+              -5.858599999999996
+            ],
+            "mean": -6.597699999999999,
+            "sample_std": 2.065433530762971
+          },
+          "truck": {
+            "delta": [
+              -14.2059,
+              -7.319600000000001,
+              -10.0012
+            ],
+            "mean": -10.5089,
+            "sample_std": 3.4711095329879744
+          },
+          "pedestrian": {
+            "delta": [
+              -9.7541,
+              -9.6983,
+              -4.9665
+            ],
+            "mean": -8.139633333333332,
+            "sample_std": 2.748155703982824
+          },
+          "cyclist": {
+            "delta": [
+              -17.1188,
+              -19.2681,
+              -10.7333
+            ],
+            "mean": -15.706733333333334,
+            "sample_std": 4.439161177895362
+          },
+          "feature_l2_ratio_mean": [
+            0.656286982961592,
+            0.6510322472326915,
+            0.668336241654688
+          ]
+        },
+        "shuffle_history": {
+          "overall_3d": {
+            "delta": [
+              -3.896000000000001,
+              -3.1641999999999975,
+              -3.1599000000000004
+            ],
+            "mean": -3.4066999999999994,
+            "sample_std": 0.4237516843624352
+          },
+          "overall_bev": {
+            "delta": [
+              -3.785499999999999,
+              -3.891300000000001,
+              -3.9247999999999976
+            ],
+            "mean": -3.867199999999999,
+            "sample_std": 0.07270990303940704
+          },
+          "overall_2d": {
+            "delta": [
+              -1.1914000000000016,
+              -1.236699999999999,
+              -1.377600000000001
+            ],
+            "mean": -1.2685666666666673,
+            "sample_std": 0.09710418803189365
+          },
+          "car": {
+            "delta": [
+              -6.3134000000000015,
+              -7.207099999999997,
+              -5.405299999999997
+            ],
+            "mean": -6.308599999999998,
+            "sample_std": 0.9009095903585443
+          },
+          "truck": {
+            "delta": [
+              -6.3612,
+              -3.2338000000000022,
+              -4.322099999999999
+            ],
+            "mean": -4.639033333333334,
+            "sample_std": 1.5876059786147603
+          },
+          "pedestrian": {
+            "delta": [
+              -1.9018999999999977,
+              -0.5240000000000009,
+              -1.759400000000003
+            ],
+            "mean": -1.3951000000000005,
+            "sample_std": 0.7577519185063137
+          },
+          "cyclist": {
+            "delta": [
+              -1.0078999999999994,
+              -1.6918000000000006,
+              -1.1529000000000025
+            ],
+            "mean": -1.284200000000001,
+            "sample_std": 0.3603603335551793
+          },
+          "feature_l2_ratio_mean": [
+            0.08895296825585575,
+            0.09245045472471908,
+            0.0972275124797947
+          ]
+        },
+        "reverse_history": {
+          "overall_3d": {
+            "delta": [
+              -1.6850000000000023,
+              -1.4936000000000007,
+              -1.1022000000000034
+            ],
+            "mean": -1.4269333333333354,
+            "sample_std": 0.2970644598960516
+          },
+          "overall_bev": {
+            "delta": [
+              -1.6764999999999972,
+              -1.6043999999999983,
+              -1.110599999999998
+            ],
+            "mean": -1.463833333333331,
+            "sample_std": 0.3080258809472561
+          },
+          "overall_2d": {
+            "delta": [
+              -0.5048999999999992,
+              -0.8277000000000001,
+              -0.8315000000000055
+            ],
+            "mean": -0.7213666666666683,
+            "sample_std": 0.1874752605901219
+          },
+          "car": {
+            "delta": [
+              -3.777799999999999,
+              -3.6206999999999994,
+              -3.9440000000000026
+            ],
+            "mean": -3.7808333333333337,
+            "sample_std": 0.1616713435749634
+          },
+          "truck": {
+            "delta": [
+              -0.7712000000000003,
+              -1.6351000000000013,
+              0.16229999999999833
+            ],
+            "mean": -0.7480000000000011,
+            "sample_std": 0.8989245630196117
+          },
+          "pedestrian": {
+            "delta": [
+              -1.5845999999999982,
+              -0.39809999999999945,
+              -0.7211999999999996
+            ],
+            "mean": -0.9012999999999991,
+            "sample_std": 0.6134106047338921
+          },
+          "cyclist": {
+            "delta": [
+              -0.6064000000000007,
+              -0.32039999999999935,
+              0.09420000000000073
+            ],
+            "mean": -0.27753333333333313,
+            "sample_std": 0.3522616262571525
+          },
+          "feature_l2_ratio_mean": [
+            0.06415054497705099,
+            0.06223298370229187,
+            0.06709883006273898
+          ]
+        }
+      },
+      "extended_seed0": {
+        "prior_only": {
+          "overall_3d": -4.608800000000002,
+          "overall_bev": -3.331699999999998,
+          "overall_2d": -2.335099999999997,
+          "car": -6.866999999999997,
+          "truck": -1.8645000000000032,
+          "pedestrian": -5.8931000000000004,
+          "cyclist": -3.8108000000000004
+        },
+        "zero_z": {
+          "overall_3d": -27.851399999999998,
+          "overall_bev": -26.8924,
+          "overall_2d": -31.645,
+          "car": -42.1793,
+          "truck": -25.7981,
+          "pedestrian": -17.3008,
+          "cyclist": -26.1276
+        },
+        "direct_only": {
+          "overall_3d": -27.6141,
+          "overall_bev": -26.7307,
+          "overall_2d": -31.4117,
+          "car": -42.025,
+          "truck": -25.7939,
+          "pedestrian": -16.8151,
+          "cyclist": -25.8227
+        },
+        "hist_last1": {
+          "overall_3d": 0.3305999999999969,
+          "overall_bev": 0.7833000000000041,
+          "overall_2d": -0.19769999999999754,
+          "car": 0.642000000000003,
+          "truck": -3.0481000000000016,
+          "pedestrian": 1.0350000000000001,
+          "cyclist": 2.693100000000001
+        }
+      },
+      "identity_all_bit_exact": true,
+      "reference_overall_3d": [
+        37.7956,
+        34.8116,
+        34.2083
+      ],
+      "residual_over_raw_mean": [
+        1.5022934915857376,
+        1.6963037425339436,
+        1.5667320548431636
+      ],
+      "verdict": "HISTORY_USED_ON_3SEED; RSSM_SPECIFICITY_UNRESOLVED_WITHOUT_MATCHED_GRU"
+    }
+  },
+  "headline": {
+    "qonly_raw_geometry_max_abs_diff": 0.0,
+    "qonly_raw_geometry_changed_gt_total": 0,
+    "qonly_ap_delta_per_producer": [
+      0.5932999999999993,
+      0.46979999999999933,
+      0.9257999999999953
+    ],
+    "qonly_ap_delta_mean": 0.6629666666666646,
+    "history_current_only_overall_3d_delta": {
+      "delta": [
+        -11.520500000000002,
+        -11.304299999999998,
+        -7.889900000000001
+      ],
+      "mean": -10.238233333333334,
+      "sample_std": 2.0365872663191555
+    },
+    "history_shuffle_history_overall_3d_delta": {
+      "delta": [
+        -3.896000000000001,
+        -3.1641999999999975,
+        -3.1599000000000004
+      ],
+      "mean": -3.4066999999999994,
+      "sample_std": 0.4237516843624352
+    },
+    "history_reverse_history_overall_3d_delta": {
+      "delta": [
+        -1.6850000000000023,
+        -1.4936000000000007,
+        -1.1022000000000034
+      ],
+      "mean": -1.4269333333333354,
+      "sample_std": 0.2970644598960516
+    },
+    "history_identity_all_bit_exact": true
+  },
+  "questions": {
+    "rssm_unique_mechanism_still_exists": "UNRESOLVED. Recurrent history is causally used in all 3 corrected N3 seeds; this is necessary but not sufficient for RSSM-specific value. No corrected matched GRU/deterministic-latent control exists.",
+    "ap_bottleneck_moved": "PARTIAL_YES. Q-only positive AP acts entirely through score-driven candidate retention/NMS/max_num with bit-identical raw geometry. Remaining class ceiling still includes geometry, especially Cyclist/Pedestrian final retained GT loss."
+  },
+  "decision": "STAGE0_CLOSED. Do not add a new network module. Next required comparison is corrected matched GRU/deterministic latent; Q-only remains a separate selection signal."
+}

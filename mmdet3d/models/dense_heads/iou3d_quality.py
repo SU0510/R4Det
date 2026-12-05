@@ -6,6 +6,15 @@ supervision target; this module does not introduce a differentiable IoU loss.
 import torch
 
 
+def finite_bottom_box_mask(boxes):
+    """Rows that can participate in a physical bottom-centre IoU."""
+    if boxes.ndim != 2 or boxes.shape[1] < 7:
+        raise ValueError('expected bottom-centre [N,7+] boxes')
+    geometry = boxes[:, :7]
+    return (torch.isfinite(geometry).all(dim=1) &
+            (geometry[:, 3:6] > 0).all(dim=1))
+
+
 @torch.no_grad()
 def aligned_bottom_iou3d(prediction, target):
     """Exact aligned rotated IoU without materializing an NxN overlap matrix."""
@@ -13,10 +22,8 @@ def aligned_bottom_iou3d(prediction, target):
     if prediction.shape != target.shape or prediction.ndim != 2 or prediction.shape[1] < 7:
         raise ValueError('aligned boxes must have matching [N,7+] shape')
     a, b = prediction[:, :7].float(), target[:, :7].float()
-    if not torch.isfinite(a).all() or not torch.isfinite(b).all():
-        raise ValueError('nonfinite decoded quality boxes')
-    if (a[:, 3:6] <= 0).any() or (b[:, 3:6] <= 0).any():
-        raise ValueError('quality boxes must have positive dimensions')
+    if not finite_bottom_box_mask(a).all() or not finite_bottom_box_mask(b).all():
+        raise ValueError('nonfinite or degenerate decoded quality boxes')
     if len(a) == 0:
         return a.new_empty(0)
     # Same physical yaw convention as this repository's verified box-query IoU.
@@ -49,6 +56,22 @@ def fuse_iou3d_scores(scores, quality, foreground_classes, selected_classes=None
     return result
 
 
+def fuse_iou3d_scores_per_class(scores, quality, selected_classes=None):
+    """Apply each anchor's class-specific quality to matching class scores."""
+    if scores.ndim != 2 or quality.shape != scores.shape:
+        raise ValueError('per-class quality must match the score matrix')
+    if not torch.isfinite(quality).all() or ((quality < 0) | (quality > 1)).any():
+        raise ValueError('quality must be finite probabilities')
+    indices = list(range(scores.shape[1])) if selected_classes is None else list(selected_classes)
+    if (not indices or len(set(indices)) != len(indices) or
+            any(not isinstance(c, int) or not 0 <= c < scores.shape[1]
+                for c in indices)):
+        raise ValueError('invalid quality-fusion class IDs')
+    result = scores.clone()
+    result[:, indices] = (scores[:, indices] * quality[:, indices]).sqrt()
+    return result
+
+
 @torch.no_grad()
 def max_bottom_iou3d(prediction, target, chunk_size=128):
     """Max geometric overlap to valid annotated GT, including recovered negatives.
@@ -60,6 +83,13 @@ def max_bottom_iou3d(prediction, target, chunk_size=128):
         raise ValueError('expected bottom-centre [N,7+] boxes')
     if chunk_size <= 0:
         raise ValueError('positive overlap chunk size required')
+    valid = finite_bottom_box_mask(prediction)
+    if not valid.all():
+        result = prediction.new_zeros(len(prediction), dtype=torch.float32)
+        if valid.any():
+            result[valid] = max_bottom_iou3d(
+                prediction[valid], target, chunk_size=chunk_size)
+        return result
     if not len(target):
         return prediction.new_zeros(len(prediction), dtype=torch.float32)
     values = []

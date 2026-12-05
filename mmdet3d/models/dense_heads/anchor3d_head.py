@@ -84,6 +84,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  ped_refine_dims=(0, 1, 2, 3, 4, 5, 6),
                  ped_refine_detach=False,
                  shared_stem=False,
+                 allow_train_reg_feats=False,
                  shared_stem_channels=256,
                  shared_stem_kernel_size=3,
                  shared_stem_residual_scale=0.1,
@@ -98,9 +99,17 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                  ocgr_detach_features=True,
                  norm_cfg=dict(type='GN', num_groups=32),
                  iou_target_type='legacy_centerness',
+                 iou_per_class=False,
                  iou_negative_samples=0,
+                 iou_geometry_samples=0,
                  iou_score_fusion=False,
                  iou_score_classes=None,
+                 rssm_quality=False,
+                 rssm_quality_channels=512,
+                 rssm_quality_hidden_channels=64,
+                 rssm_quality_context_mode='real',
+                 rssm_quality_residual_bias=True,
+                 rssm_quality_use_local_context=False,
                  **kwargs):
         super().__init__(init_cfg=init_cfg)
         self.in_channels = in_channels
@@ -116,6 +125,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             raise ValueError('unknown iou_target_type')
         if iou_target_type != 'legacy_centerness' and not self.use_iou_branch:
             raise ValueError('aligned_iou3d requires use_iou_branch=True')
+        if not isinstance(iou_per_class, bool):
+            raise ValueError('iou_per_class must be boolean')
+        if iou_per_class and not self.use_iou_branch:
+            raise ValueError('per-class quality requires use_iou_branch=True')
         if iou_score_fusion and (not self.use_iou_branch or
                                  iou_target_type != 'aligned_iou3d'):
             raise ValueError('quality scoring requires aligned_iou3d supervision')
@@ -128,10 +141,49 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if (not isinstance(iou_negative_samples, int) or iou_negative_samples < 0
                 or (iou_negative_samples and iou_target_type != 'aligned_iou3d')):
             raise ValueError('iou_negative_samples requires aligned_iou3d and a nonnegative count')
+        if (not isinstance(iou_geometry_samples, int)
+                or iou_geometry_samples < 0
+                or (iou_geometry_samples and (iou_target_type != 'aligned_iou3d'
+                                              or not iou_per_class))):
+            raise ValueError('iou_geometry_samples requires per-class aligned_iou3d '
+                             'and a nonnegative count')
         self.iou_target_type = iou_target_type
+        self.iou_per_class = iou_per_class
         self.iou_negative_samples = iou_negative_samples
+        self.iou_geometry_samples = iou_geometry_samples
         self.iou_score_fusion = iou_score_fusion
         self.iou_score_classes = iou_score_classes
+        self.rssm_quality = bool(rssm_quality)
+        self.rssm_quality_channels = int(rssm_quality_channels)
+        self.rssm_quality_hidden_channels = int(
+            rssm_quality_hidden_channels)
+        self.rssm_quality_context_mode = rssm_quality_context_mode
+        if not isinstance(rssm_quality_residual_bias, bool):
+            raise ValueError('rssm_quality_residual_bias must be boolean')
+        self.rssm_quality_residual_bias = rssm_quality_residual_bias
+        if not isinstance(rssm_quality_use_local_context, bool):
+            raise ValueError(
+                'rssm_quality_use_local_context must be boolean')
+        self.rssm_quality_use_local_context = (
+            rssm_quality_use_local_context)
+        if self.rssm_quality:
+            if (not self.use_iou_branch
+                    or iou_target_type != 'aligned_iou3d'
+                    or not iou_per_class):
+                raise ValueError(
+                    'rssm_quality requires per-class aligned_iou3d quality')
+            if self.rssm_quality_channels <= 0:
+                raise ValueError('rssm_quality_channels must be positive')
+            if self.rssm_quality_hidden_channels <= 0:
+                raise ValueError(
+                    'rssm_quality_hidden_channels must be positive')
+            if self.rssm_quality_context_mode not in (
+                    'real', 'zero', 'shift'):
+                raise ValueError(
+                    'rssm_quality_context_mode must be real, zero, or shift')
+        elif self.rssm_quality_use_local_context:
+            raise ValueError(
+                'rssm_quality_use_local_context requires rssm_quality=True')
         if iou_target_type == 'aligned_iou3d':
             # New-mode checkpoints record actual exposure to the new target.
             # This counts supervised batches, NOT successful optimizer steps.
@@ -153,6 +205,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         self.ped_refine_dims = tuple(ped_refine_dims)
         self.ped_refine_detach = ped_refine_detach
         self.shared_stem = shared_stem
+        self.allow_train_reg_feats = bool(allow_train_reg_feats)
         self.shared_stem_channels = shared_stem_channels
         self.shared_stem_kernel_size = shared_stem_kernel_size
         self.shared_stem_residual_scale = shared_stem_residual_scale
@@ -397,8 +450,32 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if self.use_direction_classifier:
             self.conv_dir_cls = nn.Conv2d(self.feat_channels,
                                           self.num_anchors * 2, 1)
+        self.quality_channels = None
         if self.use_iou_branch:
-            self.conv_iou = nn.Conv2d(self.feat_channels, self.num_anchors, 1)
+            self.quality_channels = self.num_anchors * (
+                self.num_classes if self.iou_per_class else 1)
+            self.conv_iou = nn.Conv2d(
+                self.feat_channels, self.quality_channels, 1)
+            if self.rssm_quality:
+                residual_in_channels = self.rssm_quality_channels
+                if self.rssm_quality_use_local_context:
+                    residual_in_channels += self.feat_channels
+                self.rssm_quality_proj = nn.Sequential(
+                    nn.Conv2d(
+                        residual_in_channels,
+                        self.rssm_quality_hidden_channels,
+                        1,
+                        bias=False),
+                    nn.ReLU(inplace=True),
+                    nn.Conv2d(
+                        self.rssm_quality_hidden_channels,
+                        self.quality_channels,
+                        1,
+                        bias=self.rssm_quality_residual_bias),
+                )
+                nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
+                if self.rssm_quality_proj[-1].bias is not None:
+                    nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
         # --- Truck-specific regression branches ---
         # Both branches only touch Truck anchor channels in the bbox output.
@@ -534,33 +611,50 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         if self.ocgr_refine:
             nn.init.constant_(self.ocgr_conv[-1].weight, 0.0)
             nn.init.constant_(self.ocgr_conv[-1].bias, 0.0)
+        if self.rssm_quality:
+            nn.init.constant_(self.rssm_quality_proj[-1].weight, 0.0)
+            if self.rssm_quality_proj[-1].bias is not None:
+                nn.init.constant_(self.rssm_quality_proj[-1].bias, 0.0)
 
-    def forward_single(self, x, cls_logit_residual=None):
+    def forward_single(self, x, cls_logit_residual=None, reg_x=None):
         """Forward function on a single-scale feature map.
 
         Args:
-            x (torch.Tensor): Input features.
+            x (torch.Tensor): Input features for classification.
             cls_logit_residual (torch.Tensor, optional):
                 ``(B, num_classes | cls_out_channels, H, W)`` additive
                 class-logit evidence produced outside the head (candidate A's
                 z->classification readout). ``None`` (the default, and the
                 only behaviour of every existing config) leaves the head
                 bit-identical.
+            reg_x (torch.Tensor, optional): Alternate source for bbox,
+                direction, and geometry-refinement branches. Eval use is always
+                allowed; training requires the head-level
+                ``allow_train_reg_feats`` contract. The classification and
+                quality branches always read ``x``.
 
         Returns:
             tuple[torch.Tensor]: Contain score of each class, bbox
                 regression and direction classification predictions.
         """
 
+        cls_x = x
+        if reg_x is None:
+            reg_x = x
         if self.shared_stem:
-            stem = self.shared_stem_layer(x)
-            x = x + self.shared_stem_residual_scale * stem
+            cls_stem = self.shared_stem_layer(cls_x)
+            cls_x = cls_x + self.shared_stem_residual_scale * cls_stem
+            if reg_x is x:
+                reg_x = cls_x
+            else:
+                reg_stem = self.shared_stem_layer(reg_x)
+                reg_x = reg_x + self.shared_stem_residual_scale * reg_stem
 
-        cls_score = self.conv_cls(x)
-        bbox_pred = self.conv_reg(x)
+        cls_score = self.conv_cls(cls_x)
+        bbox_pred = self.conv_reg(reg_x)
 
         if self.ocgr_refine:
-            ocgr_x = x.detach() if self.ocgr_detach_features else x
+            ocgr_x = reg_x.detach() if self.ocgr_detach_features else reg_x
             ocgr_bbox = (bbox_pred.detach()
                          if self.ocgr_detach_condition else bbox_pred)
             ocgr_input = torch.cat([ocgr_x, ocgr_bbox], dim=1)
@@ -578,7 +672,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 (ocgr_residual.detach().abs() > 1e-6).float().mean())
 
         if self.cyc_cls_branch:
-            cyc_res = self.cyc_cls_branch_conv(x)  # [B, num_anchors, H, W]
+            cyc_res = self.cyc_cls_branch_conv(cls_x)  # [B, num_anchors, H, W]
             inds = torch.tensor(self._cyc_cls_branch_inds, device=x.device,
                                 dtype=torch.long)
             cls_score = cls_score.clone()
@@ -594,14 +688,14 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 cls_logit_residual, cls_score)
 
         if self.truck_tower:
-            tower = self.truck_tower_conv(x)  # [B, n_out, H, W]
+            tower = self.truck_tower_conv(reg_x)  # [B, n_out, H, W]
             inds = torch.tensor(self._truck_tower_inds, device=x.device,
                                 dtype=torch.long)
             bbox_pred = bbox_pred.clone()
             bbox_pred.index_copy_(1, inds, tower)
 
         if self.truck_refine:
-            refine_input = x.detach() if self.truck_refine_detach else x
+            refine_input = reg_x.detach() if self.truck_refine_detach else reg_x
             refine = self.truck_refine_conv(refine_input)  # [B, n_out, H, W]
             inds = torch.tensor(self._truck_refine_inds, device=x.device,
                                 dtype=torch.long)
@@ -609,7 +703,7 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             bbox_pred.index_add_(1, inds, refine)
 
         if self.ped_refine:
-            refine_input = x.detach() if self.ped_refine_detach else x
+            refine_input = reg_x.detach() if self.ped_refine_detach else reg_x
             refine = self.ped_refine_conv(refine_input)  # [B, n_out, H, W]
             inds = torch.tensor(self._ped_refine_inds, device=x.device,
                                 dtype=torch.long)
@@ -618,11 +712,61 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         dir_cls_preds = None
         if self.use_direction_classifier:
-            dir_cls_preds = self.conv_dir_cls(x)
+            dir_cls_preds = self.conv_dir_cls(reg_x)
 
         return cls_score, bbox_pred, dir_cls_preds
 
-    def forward(self, feats, cls_logit_residual=None):
+    def _quality_score_logits(self, feat):
+        """Combine local BEV quality with an optional detached RSSM context.
+
+        The residual branch is zero-initialized, so ``rssm_quality=True``
+        starts from the exact Q-only function. RSSM h/z never receive gradient
+        through this readout; only the projection and ``conv_iou`` train.  With
+        ``rssm_quality_use_local_context`` the candidate-local detector feature
+        is detached and concatenated before the zero-initialized residual; this
+        keeps the residual a candidate consumer rather than a global re-readout.
+        """
+        logits = self.conv_iou(feat)
+        if not self.rssm_quality:
+            return logits
+        from me_rssm.modality_bus import ModalityContext
+        context = ModalityContext.get('rssm_quality_context')
+        if context is None:
+            raise RuntimeError(
+                'rssm_quality=True requires rssm_quality_context from the '
+                'temporal fusion forward')
+        if context.dim() != 4 or context.shape[0] != feat.shape[0]:
+            raise ValueError(
+                'rssm_quality_context batch/layout mismatch: '
+                f'context={tuple(context.shape)}, feat={tuple(feat.shape)}')
+        if context.shape[1] != self.rssm_quality_channels:
+            raise ValueError(
+                'rssm_quality_context channel mismatch: '
+                f'{context.shape[1]} != {self.rssm_quality_channels}')
+        if context.shape[-2:] != feat.shape[-2:]:
+            # The detector transposes BEV from the fusion convention
+            # (H=216, W=248) to the anchor-head convention (H=248, W=216)
+            # after the RSSM forward. Accept only that exact canonical
+            # transpose; any other spatial mismatch still fails closed.
+            if (context.shape[-2] == feat.shape[-1]
+                    and context.shape[-1] == feat.shape[-2]):
+                context = context.transpose(-2, -1).contiguous()
+            else:
+                raise ValueError(
+                    'rssm_quality_context spatial mismatch: '
+                    f'{tuple(context.shape[-2:])} != '
+                    f'{tuple(feat.shape[-2:])}')
+        context = context.detach().to(device=feat.device, dtype=feat.dtype)
+        if self.rssm_quality_context_mode == 'zero':
+            context = torch.zeros_like(context)
+        elif self.rssm_quality_context_mode == 'shift':
+            shifts = (context.shape[-2] // 2, context.shape[-1] // 2)
+            context = torch.roll(context, shifts=shifts, dims=(-2, -1))
+        if self.rssm_quality_use_local_context:
+            context = torch.cat((feat.detach(), context), dim=1)
+        return logits + self.rssm_quality_proj(context)
+
+    def forward(self, feats, cls_logit_residual=None, reg_feats=None):
         """Forward pass.
 
         Args:
@@ -633,6 +777,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 ``(B, C, H, W)`` map (single-level heads — the mainline) or one
                 map per level. ``None`` keeps the behaviour of every existing
                 config bit-identical.
+            reg_feats (list[torch.Tensor] | None): Alternate features for
+                bbox/direction branches. Classification and IoU quality remain
+                on ``feats``. Training use is fail-closed unless
+                ``allow_train_reg_feats=True``. ``None`` keeps the original path
+                bit-identical.
 
         Returns:
             tuple[list[torch.Tensor]]: Multi-level class score, bbox
@@ -641,9 +790,27 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
 
         if feats is not None and len(feats) > 0:
             first_feat = feats[0]
+        if reg_feats is not None:
+            if self.training and not self.allow_train_reg_feats:
+                raise ValueError(
+                    'reg_feats in training requires '
+                    'allow_train_reg_feats=True')
+            if isinstance(reg_feats, torch.Tensor):
+                reg_feats = [reg_feats]
+            if len(reg_feats) != len(feats):
+                raise ValueError(
+                    'reg_feats level count mismatch: features '
+                    f'{len(feats)}, regression features {len(reg_feats)}')
+            for index, (feat, reg_feat) in enumerate(zip(feats, reg_feats)):
+                if tuple(feat.shape) != tuple(reg_feat.shape):
+                    raise ValueError(
+                        'reg_feats shape mismatch at level '
+                        f'{index}: {tuple(feat.shape)} != '
+                        f'{tuple(reg_feat.shape)}')
 
         if self.use_iou_branch:
-            self._iou_preds = [self.conv_iou(f).sigmoid() for f in feats]
+            self._iou_preds = [
+                self._quality_score_logits(f).sigmoid() for f in feats]
 
         if cls_logit_residual is None:
             residuals = [None] * len(feats)
@@ -660,7 +827,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     f'level, got {len(feats)}')
             residuals = [cls_logit_residual]
 
-        outputs = multi_apply(self.forward_single, feats, residuals)
+        if reg_feats is None:
+            reg_feats = [None] * len(feats)
+        outputs = multi_apply(
+            self.forward_single, feats, residuals, reg_feats)
         if self.use_iou_branch:
             # The IoU loss is reconstructed from a side channel because the
             # public forward return signature is kept stable for callers.  Pin
@@ -811,11 +981,15 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 with torch.no_grad():
                     decoded_target = self.bbox_coder.decode(
                         pos_anchors, raw_pos_bbox_targets)
+                bbox3d_kwargs = {}
+                if getattr(self.loss_bbox3d, 'needs_labels', False):
+                    bbox3d_kwargs['labels'] = labels[pos_inds]
                 loss_bbox3d = self.loss_bbox3d(
                     decoded_pos[:, :7],
                     decoded_target[:, :7].detach(),
                     pos_bbox_weights,
-                    avg_factor=num_total_samples)
+                    avg_factor=num_total_samples,
+                    **bbox3d_kwargs)
 
             # direction classification loss
             loss_dir = None
@@ -845,11 +1019,23 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 # anchors is per-image; pos_inds are batch-level. All images share same anchor layout, so use modulo.
                 num_anchors_per_img = anchors.size(0)
                 pos_anchors = anchors[pos_inds % num_anchors_per_img]
+                valid_pos_quality = None
                 if self.iou_target_type == 'aligned_iou3d':
-                    from .iou3d_quality import aligned_bottom_iou3d
-                    pos_pred_boxes = self.bbox_coder.decode(pos_anchors, quality_bbox_pred)
-                    pos_gt_boxes = self.bbox_coder.decode(pos_anchors, quality_bbox_targets)
-                    iou_target = aligned_bottom_iou3d(pos_pred_boxes, pos_gt_boxes)
+                    from .iou3d_quality import (
+                        aligned_bottom_iou3d, finite_bottom_box_mask)
+                    pos_pred_boxes = self.bbox_coder.decode(
+                        pos_anchors, quality_bbox_pred)
+                    pos_gt_boxes = self.bbox_coder.decode(
+                        pos_anchors, quality_bbox_targets)
+                    valid_pos_quality = (
+                        finite_bottom_box_mask(pos_pred_boxes) &
+                        finite_bottom_box_mask(pos_gt_boxes))
+                    if valid_pos_quality.any():
+                        iou_target = aligned_bottom_iou3d(
+                            pos_pred_boxes[valid_pos_quality],
+                            pos_gt_boxes[valid_pos_quality])
+                    else:
+                        iou_target = pos_pred_boxes.new_zeros(0)
                 else:
                     # Historical target preserved for exact legacy replay.
                     pos_pred_boxes = self.bbox_coder.decode(pos_anchors, pos_bbox_pred)
@@ -860,17 +1046,27 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                     diag = torch.sqrt(gt_dims[:, 0]**2 + gt_dims[:, 1]**2 + 1e-6)
                     dist = torch.sqrt(((pred_xy - gt_xy)**2).sum(dim=1))
                     iou_target = torch.exp(-dist / diag).clamp(0, 1)
-            iou_pred_flat = iou_pred.permute(0, 2, 3, 1).reshape(-1)
-            pos_iou_pred = iou_pred_flat[pos_inds]
-            loss_iou = F.l1_loss(pos_iou_pred, iou_target, reduction='none')
-            loss_iou = loss_iou.mean()
+            iou_pred_flat = iou_pred.permute(0, 2, 3, 1)
+            if self.iou_per_class:
+                iou_pred_flat = iou_pred_flat.reshape(-1, self.num_classes)
+                pos_iou_pred = iou_pred_flat[pos_inds, labels[pos_inds]]
+            else:
+                iou_pred_flat = iou_pred_flat.reshape(-1)
+                pos_iou_pred = iou_pred_flat[pos_inds]
+            if valid_pos_quality is not None:
+                pos_iou_pred = pos_iou_pred[valid_pos_quality]
+            if iou_target.numel():
+                loss_iou = F.l1_loss(
+                    pos_iou_pred, iou_target, reduction='none').mean()
+            else:
+                loss_iou = iou_pred.sum() * 0
         elif iou_pred is not None:
             # Empty/no-positive batches stay differentiable.  Keep this level's
             # IoU loss present so DDP sees the same loss keys on every rank.
             loss_iou = iou_pred.sum() * 0
         if iou_pred is not None and self.iou_target_type == 'aligned_iou3d':
             supervised = num_pos > 0
-            if self.iou_negative_samples:
+            if self.iou_negative_samples or self.iou_geometry_samples:
                 negative_loss = self._iou3d_negative_loss(
                     iou_pred, bbox_pred, cls_score, labels, label_weights, anchors,
                     quality_gt_bboxes, quality_gt_labels)
@@ -892,6 +1088,10 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         continues handling class/background identity under the old assignment.
         Ignored anchors (zero label weight) never enter quality supervision.
         """
+        if self.iou_per_class:
+            return self._iou3d_per_class_negative_loss(
+                iou_pred, bbox_pred, cls_score, labels, label_weights,
+                anchors, gt_boxes, gt_labels)
         from .iou3d_quality import max_bottom_iou3d
         batch = iou_pred.shape[0]
         if gt_boxes is None or gt_labels is None or len(gt_boxes) != batch or len(gt_labels) != batch:
@@ -920,6 +1120,97 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
             return None
         predicted = iou_pred.permute(0,2,3,1).reshape(-1)[torch.cat(indices)]
         return F.l1_loss(predicted, torch.cat(targets), reduction='mean')
+
+    def _iou3d_per_class_negative_loss(
+            self, iou_pred, bbox_pred, cls_score, labels, label_weights,
+            anchors, gt_boxes, gt_labels):
+        """Stratified background quality with same-class IoU targets.
+
+        ``iou_negative_samples`` selects the highest-scoring assigned-background
+        anchors per class. ``iou_geometry_samples`` deterministically samples a
+        wider background pool, computes each anchor's best same-class IoU, and
+        keeps the best geometry regardless of classification score. The two
+        groups are averaged separately so high-confidence false positives do
+        not dominate recovered low-score geometry.
+        """
+        from .iou3d_quality import max_bottom_iou3d
+        batch = iou_pred.shape[0]
+        if gt_boxes is None or gt_labels is None or len(gt_boxes) != batch or len(gt_labels) != batch:
+            raise ValueError('stratified quality needs per-image GT boxes/labels')
+        count = anchors.shape[0]
+        if len(labels) != batch * count:
+            raise ValueError('per-class quality anchor/batch layout mismatch')
+
+        quality = iou_pred.permute(0, 2, 3, 1).reshape(-1, self.num_classes)
+        high_losses, geometry_losses = [], []
+        with torch.no_grad():
+            for image in range(batch):
+                offset = image * count
+                local = ((labels[offset:offset+count] == self.num_classes) &
+                         (label_weights[offset:offset+count] > 0)).nonzero(
+                             as_tuple=False).flatten()
+                if not len(local):
+                    continue
+                gt = gt_boxes[image]
+                gt = gt.tensor if hasattr(gt, 'tensor') else gt
+                image_labels = gt_labels[image]
+                valid = ((image_labels >= 0) &
+                         (image_labels < self.num_classes))
+
+                geometry_local = None
+                geometry_targets = None
+                if self.iou_geometry_samples and len(local):
+                    pool_size = min(self.iou_geometry_samples, len(local))
+                    positions = torch.linspace(
+                        0, len(local) - 1, pool_size, device=local.device).round().long()
+                    geometry_local = local[positions.unique()]
+                    decoded = self.bbox_coder.decode(
+                        anchors[geometry_local],
+                        bbox_pred[offset + geometry_local].detach())
+                    geometry_targets = {}
+                    for class_id in range(self.num_classes):
+                        same_class = valid & (image_labels == class_id)
+                        same_gt = gt[same_class].to(decoded.device)
+                        geometry_targets[class_id] = max_bottom_iou3d(decoded, same_gt)
+
+                confidence = cls_score[offset + local].detach().sigmoid()
+                for class_id in range(self.num_classes):
+                    same_class = valid & (image_labels == class_id)
+                    same_gt = gt[same_class].to(anchors.device)
+
+                    if self.iou_negative_samples:
+                        take = min(self.iou_negative_samples, len(local))
+                        high_local = local[confidence[:, class_id].topk(take).indices]
+                        decoded = self.bbox_coder.decode(
+                            anchors[high_local],
+                            bbox_pred[offset + high_local].detach())
+                        target = max_bottom_iou3d(decoded, same_gt)
+                        high_losses.append((offset + high_local, class_id, target))
+
+                    if geometry_local is not None and len(geometry_local):
+                        target = geometry_targets[class_id]
+                        take = min(self.iou_negative_samples or len(target), len(target))
+                        selected = target.topk(take).indices
+                        geometry_losses.append((
+                            offset + geometry_local[selected], class_id,
+                            target[selected]))
+
+        def grouped_loss(groups):
+            if not groups:
+                return None
+            values = []
+            for indices, class_id, target in groups:
+                values.append(F.l1_loss(
+                    quality[indices, class_id], target, reduction='mean'))
+            return torch.stack(values).mean()
+
+        high_loss = grouped_loss(high_losses)
+        geometry_loss = grouped_loss(geometry_losses)
+        if high_loss is None:
+            return geometry_loss
+        if geometry_loss is None:
+            return high_loss
+        return (high_loss + geometry_loss) * .5
 
     @staticmethod
     def add_sin_difference(boxes1, boxes2):
@@ -1031,8 +1322,11 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
         # without the auxiliary branch preserve the historical no-IoU path.
         if not self.use_iou_branch and iou_preds is None:
             iou_preds = [None] * len(cls_scores)
-        quality_kwargs = (dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
-                          if self.iou_target_type == 'aligned_iou3d' and self.iou_negative_samples else {})
+        quality_kwargs = (
+            dict(quality_gt_bboxes=gt_bboxes, quality_gt_labels=gt_labels)
+            if (self.iou_target_type == 'aligned_iou3d'
+                and (self.iou_negative_samples or self.iou_geometry_samples))
+            else {})
         dir_cls_inputs = (
             dir_cls_preds if dir_cls_preds is not None
             else [None] * len(cls_scores))
@@ -1190,14 +1484,24 @@ class Anchor3DHead(BaseModule, AnchorTrainMixin):
                 dir_cls_score = bbox_pred.new_zeros(
                     bbox_pred.shape[0], dtype=torch.long)
             if self.iou_score_fusion:
-                from .iou3d_quality import fuse_iou3d_scores
                 quality_map = iou_scores[level]
-                if (quality_map.ndim != 3 or quality_map.shape[0] != self.num_anchors
+                quality_channels = self.num_anchors * (
+                    self.num_classes if self.iou_per_class else 1)
+                if (quality_map.ndim != 3 or quality_map.shape[0] != quality_channels
                         or quality_map.shape[1:] != cls_scores[level].shape[1:]):
                     raise ValueError('quality map anchor/spatial layout mismatch')
-                quality = quality_map.permute(1, 2, 0).reshape(-1)
-                scores = fuse_iou3d_scores(scores, quality, self.num_classes,
-                                          self.iou_score_classes)
+                if self.iou_per_class:
+                    from .iou3d_quality import fuse_iou3d_scores_per_class
+                    quality = quality_map.permute(1, 2, 0).reshape(
+                        -1, self.num_classes)
+                    scores = fuse_iou3d_scores_per_class(
+                        scores, quality, self.iou_score_classes)
+                else:
+                    from .iou3d_quality import fuse_iou3d_scores
+                    quality = quality_map.permute(1, 2, 0).reshape(-1)
+                    scores = fuse_iou3d_scores(
+                        scores, quality, self.num_classes,
+                        self.iou_score_classes)
 
 
 

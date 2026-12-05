@@ -1,0 +1,63 @@
+{
+  "ann_file": "data/TJ4D/TJ4D_infos_train.pkl",
+  "elapsed_sec": 0.0,
+  "flag_overlap_per_class": {
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "n_candidates": 702,
+  "n_neg": 10,
+  "n_pairs": 50,
+  "neg_mode_x_class": {
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "true_disappear": {
+      "Car": 1,
+      "Cyclist": 9,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "note": "pure CPU dataset census; GT pairs = consecutive image_idx frames of the full train infos; matching reuses the training builder (me_rssm.future_write.build_future_write_target) with radar_zero_only=False and match_dist from the v1 config",
+  "pos_per_class": {
+    "Car": 121,
+    "Cyclist": 571,
+    "Pedestrian": 0,
+    "Truck": 0
+  },
+  "precedence": "near_range_edge > occluded_ge2 > truncated_ge08 > true_disappear",
+  "probe": "P4_trainset_negative_census",
+  "schema": "fw_v1_autopsy_p4_v1"
+}
