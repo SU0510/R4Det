@@ -2438,3 +2438,6 @@
 - [ ] C11 ECE 校准探针(CPU,DKP-det ep18 重前向 + DFA3D CPU shim;主线程接管中,代理死于 key 12h 预算)→ 结论决定预登记。
 - [ ] C4 学习式 radar 采样 P0 探针(CPU,固定 pillarization 信息余量)→ C11 后。
 - [ ] fw 线议题包待发:horizon GO(§277)/白区 C1-C12/GPU5 归属(horizon 臂对照链在 fw 线)。
+- [x] C4 P0 完成(§280):NO-GO——亚柱偏移均匀/池化方差损失可忽略/29.7% GT 零回波(传感器级 recall 天花板);C4 从白区清单划去。
+- [x] C11 ECE 完成(§280):纯校准臂 NO-GO(欠置信单调,重校准保排序 → AP 零增益);**机制重定位**:score→IoU 排序不足(IoU@100 oracle gap +0.186 两臂一致,0/157 帧 score 更优)→ 新入口 "IoU/quality 重排线",先决探针 = IoU 可预测性 R²(现成 scd dump,零成本)。
+- [ ] 探针 dump 语义教训入账:scd dump 的 anchor_cls 是类别索引非分数;后续"现成 dump"探针先核字段语义。
