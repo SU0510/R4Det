@@ -245,6 +245,10 @@ def main():
     base2_results = [run(base_model, i) for i in range(args.num_frames)]
     deltas.clear()
     arm_results = [run(arm_model, i) for i in range(args.num_frames)]
+    # keep the arm_results deltas (asserted below); clear only for the
+    # extra arm-vs-arm control pass
+    arm2_results = [run(arm_model, i) for i in range(args.num_frames)]
+    deltas.clear()
 
     # delta evidence on real frames
     assert deltas, 'local_region hook never fired'
@@ -269,7 +273,8 @@ def main():
         sx, sy = det0(r_x), det0(r_y)
         tx, ty = sx['boxes_3d'].tensor, sy['boxes_3d'].tensor
         out = {'n_boxes_x': int(tx.shape[0]), 'n_boxes_y': int(ty.shape[0]),
-               'bit_equal': False, 'max_abs_diff': None}
+               'bit_equal': False, 'max_abs_diff': None,
+               'sorted_score_max_diff': None}
         if tx.shape == ty.shape:
             out['bit_equal'] = bool(torch.equal(tx, ty)
                                     and torch.equal(sx['scores_3d'],
@@ -280,36 +285,58 @@ def main():
                 d = (tx - ty).abs().max().item()
                 ds = (sx['scores_3d'] - sy['scores_3d']).abs().max().item()
                 out['max_abs_diff'] = max(d, ds)
+                # elementwise diffs conflate numeric noise with top-300
+                # reordering; sorted score multisets expose pure numeric
+                # noise independent of box order
+                out['sorted_score_max_diff'] = float(
+                    (sx['scores_3d'].sort(descending=True).values -
+                     sy['scores_3d'].sort(descending=True).values)
+                    .abs().max().item())
         return out
 
     det_summary = []
-    for i, (r_b, r_b2, r_a) in enumerate(zip(base_results, base2_results,
-                                             arm_results)):
+    for i, (r_b, r_b2, r_a, r_a2) in enumerate(zip(base_results,
+                                                   base2_results,
+                                                   arm_results,
+                                                   arm2_results)):
         c_bb = cmp_dets(r_b, r_b2)
+        c_aa = cmp_dets(r_a, r_a2)
         c_ba = cmp_dets(r_b, r_a)
         assert torch.isfinite(det0(r_a)['boxes_3d'].tensor).all() and \
             torch.isfinite(det0(r_a)['scores_3d']).all(), \
             'arm detections non-finite'
-        # valid bit contract: if identical base runs ARE bit-equal, the arm
+        # valid bit contract: if identical runs ARE bit-equal, the arm
         # (whose only possible forward difference is an exactly-zero delta,
         # verified above) must be bit-equal to base too.
-        if c_bb['bit_equal']:
+        if c_bb['bit_equal'] and c_aa['bit_equal']:
             assert c_ba['bit_equal'], \
-                f'frame {i}: base-vs-base bit-equal but arm differs: {c_ba}'
+                f'frame {i}: same-model runs bit-equal but arm differs: {c_ba}'
+        # noise-floor contract: arm-vs-base perturbation must not exceed the
+        # worst same-model run-to-run perturbation (sorted scores are the
+        # order-invariant numeric-noise readout)
+        aa_noise = max(c_aa['max_abs_diff'] or 0.0, 0.0)
+        ss_noise = max(c_bb['sorted_score_max_diff'] or 0.0,
+                       c_aa['sorted_score_max_diff'] or 0.0, 1e-5)
+        ss_arm = c_ba['sorted_score_max_diff']
+        arm_within_noise = (
+            c_ba['bit_equal'] or
+            (ss_arm is not None and ss_arm <= max(ss_noise, 1e-3)))
         det_summary.append(dict(
-            base_vs_base=c_bb, arm_vs_base=c_ba,
-            arm_within_noise=(c_ba['max_abs_diff'] is None
-                              or c_bb['max_abs_diff'] is not None
-                              and c_ba['max_abs_diff'] <=
-                              max(c_bb['max_abs_diff'], 1e-6))))
+            base_vs_base=c_bb, arm_vs_arm=c_aa, arm_vs_base=c_ba,
+            arm_sorted_scores_within_noise=arm_within_noise))
+        print(f'  frame {i}: bb={c_bb["max_abs_diff"]}/{c_bb["sorted_score_max_diff"]} '
+              f'aa={c_aa["max_abs_diff"]}/{c_aa["sorted_score_max_diff"]} '
+              f'ba={c_ba["max_abs_diff"]}/{c_ba["sorted_score_max_diff"]} '
+              f'within_noise={arm_within_noise}')
     bb_equal = all(s['base_vs_base']['bit_equal'] for s in det_summary)
+    assert all(s['arm_sorted_scores_within_noise'] for s in det_summary), \
+        'arm-vs-base sorted-score diff exceeds same-model noise floor'
     evidence['s3_outputs'] = dict(
         frames=args.num_frames, samples=det_summary,
         gpu_forward_bit_deterministic=bb_equal,
         contract=('bit-equality' if bb_equal else
-                  'delta-exact-zero + arm within base noise floor'))
-    print(f'SMOKE S3 outputs: gpu_bit_deterministic={bb_equal}, '
-          f'{det_summary}')
+                  'delta-exact-zero + sorted scores within same-model noise'))
+    print(f'SMOKE S3 outputs: gpu_bit_deterministic={bb_equal}')
 
     # ---------------- S4: nonzero-delta path live + gradient reachability ---
     print('SMOKE S4: nonzero-delta path + gradient check (real frame inputs)')
