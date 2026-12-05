@@ -252,9 +252,10 @@ def main():
     print(f'SMOKE S3 delta: {len(deltas)} calls, all exact zero, '
           f'shapes={[list(d.shape) for d in deltas]}')
 
-    # output bit-equality; model return = [dict(pts_bbox=[per-sample dict])]
+    # output bit-equality; simple_test returns bbox_list = [per-sample
+    # dict], each {'pts_bbox': bbox3d2result dict with boxes/scores/labels}
     def det0(res):
-        return res[0]['pts_bbox'][0]
+        return res[0]['pts_bbox']
 
     det_summary = []
     for r_b, r_a in zip(base_results, arm_results):
