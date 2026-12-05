@@ -245,10 +245,6 @@ def main():
     base2_results = [run(base_model, i) for i in range(args.num_frames)]
     deltas.clear()
     arm_results = [run(arm_model, i) for i in range(args.num_frames)]
-    # keep the arm_results deltas (asserted below); clear only for the
-    # extra arm-vs-arm control pass
-    arm2_results = [run(arm_model, i) for i in range(args.num_frames)]
-    deltas.clear()
 
     # delta evidence on real frames
     assert deltas, 'local_region hook never fired'
@@ -263,6 +259,12 @@ def main():
                       f"{[float(d.abs().max()) for d in deltas]}")
     print(f'SMOKE S3 delta: {len(deltas)} calls, all exact zero, '
           f'shapes={[list(d.shape) for d in deltas]}')
+
+    # arm-vs-arm control pass (after the delta assert: the hook refires but
+    # the second pass's deltas must not pollute the exact-zero evidence)
+    deltas.clear()
+    arm2_results = [run(arm_model, i) for i in range(args.num_frames)]
+    deltas.clear()
 
     # output equality vs the base-vs-base noise floor; simple_test returns
     # bbox_list = [per-sample dict], each {'pts_bbox': bbox3d2result dict}
