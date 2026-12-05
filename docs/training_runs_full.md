@@ -27975,3 +27975,27 @@ ep1-2 ckpt 的 disp-shuffle 因果干预门、AP 门 + Ped/Cyc 保护门、失�
 - 证据:docs/evidence/scd_probe_20261205/(REPORT.md、p1_p2_results.json、
   p1_p2_results_followup.json、P3_publish_structure.md、p5/);dump
   /data/lurui/work_dirs/scd_probe_dump_20261205/(9.4G,保留);脚本 4 个 tools/scd_probe_*_20261205.py。
+
+## 273. h_cur/z_cur 补测:假设树关账——当前帧状态同样对 BEV 冗余(+0.018~0.026),"状态读出"方向正式关闭(2026-12-05,主线程执行,全 CPU 2.5 分钟)
+
+- **执行**:mini-dump(DKP-det ep18,val 2040/2040 帧,7.8G,只补 h_cur/z_cur 全粒度,
+  与主 dump 同帧同锚框可按 id 合并;代理死限额后由主线程 detached 完成 dumping +
+  主线程运行分析,分析方法学/行集与 §272 逐位对齐);P0 自检通过(0.604/−0.001)。
+- **P1 原始可读性**:hcur_a3 0.304 / zcur_a3 0.376——**当前帧状态比发布态(h/z 0.17-0.20)
+  可读性接近翻倍**(最新鲜、无陈旧);d9 全零(9kp 报废再次确认)。
+- **P1b 增量判决**:over BEV 增量 zcur_a3 +0.0181 / hcur_a3 +0.0151——**与发布态(+0.0176)
+  同在冗余带**;全部四态合并 bev+h+z+hcur+zcur 仅 +0.0259。**当前帧状态虽然"更能读",
+  但内容仍被当前帧 BEV 特征包含**——RSSM 状态(在 recon/KL 目标下训练)是当前帧信息的
+  有损摘要,不额外携带几何信息。
+- **P6 分类侧**:objectness AUC 状态 0.968-0.974 vs BEV 0.987,合并 bev+states 0.9873 ≈
+  BEV 单独(+0.0008)——**cls 侧同样无增量**。
+- **最终结论(假设树 100% 探针覆盖,全 NO-GO)**:**在 recon/KL 训练目标下,RSSM 状态的
+  价值不在"推理时读出什么"(当前帧特征已含其全部信息),而在"训练时塑造了什么"**
+  (future_write +0.87 是唯一被干净证明的状态利用机制)。这本身是论文 Analysis 章的
+  完整命题:四种读出(旁路门控/直连条件化/9kp/1pt)× 两代状态(发布/当前)× 两侧
+  (几何/分类)全矩阵证伪。
+- 配套数据:zcur/hcur 幅度比 5.9×(发布态 21.6×,收敛);P2 逐类因脚本索引 bug 空缺
+  (不阻塞结论,补测价值低)。GPU7 已释放。
+- 证据:docs/evidence/scd_probe_20261205/(p_hcur_results.json、analyze_hcur.log);
+  dump /data/lurui/work_dirs/scd_probe_dump_hcur_20261205/(7.8G);脚本
+  tools/scd_probe_dump_hcur_20261205.py、tools/scd_probe_analyze_hcur_20261205.py。
