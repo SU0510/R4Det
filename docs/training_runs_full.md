@@ -41178,3 +41178,13 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **repeat-overhead 预算门**:iter 200-600 窗口 C3 2.264s/iter vs DKP-det 同窗口 2.247s(其 iter 200-1000)= **+0.77%**(门 ≤10% PASS);data_time 0.085 vs 0.081。显存 23.9GB 与 DKP-det 同级。
 - **判定计划**:Peak-3 Mean 唯一主判据(对照 45.0699);ep12-16 稳定性体检;逐类别拆解重点看 Ped/Cyc(radar=0 漏检主受害类)。
 - **同步 CPU 探针(训练发射后按用户指令启动)**:C11 ECE 校准探针 + C4 学习式 radar 采样 P0;C11 用 DKP-det ep18 checkpoint CPU 侧重前向(anchor_cls 语义已核 = 类别索引非分数,故需 score dump;DFA3D attention 已写纯 torch CPU shim,声明非位级仅用于统计)。探针结论决定 C11/C4 是否进预登记(制度:设计未经探针验证不得进预登记)。
+
+## §280 C11 ECE 校准探针 + C4 学习式 radar 采样 P0:双双 NO-GO;ranking 桶机制重新定位到 score→IoU 排序不足(2026-12-05,CPU 侧,训练发射后按 §278 指令执行)
+
+- **C11 关键 dump 语义发现**:两个 2026-12-05 scd dump 的 `anchor_cls` 是 anchor 整数类别索引(mode_ids//2),不是分数——现有 dump 不含分类 logits,ECE 必须 CPU 侧重前向。为此把快照 DFA3D 的两个 CUDA kernel(ms_depth_score_sample + wms_deform_attn)逐行复原为纯 torch 参考实现并运行期注入(工具 tools/c11_cpu_dfa3d_ref_20261205.py,kernel 数学对拍过暴力参考);保真:anchors/GT 匹配 IoU 与 GPU dump 全等(Δ=0.0),decoded 漂移 p99≤0.06m(数值二阶,校准统计可用)。**教训:后续任何"现成 dump 直接算"的探针预算须先核字段语义。**
+- **C11 读数**(157 帧/臂,stride 13,DKP-det ep18 vs fwv1 ep14 同协议):top-100 部署口径 ECE 24.8%/27.6%(>>5% 门),系统性**欠置信**(conf 0.53 vs 正率 0.78-0.80,全 15 bin acc>conf);Cyc 最重 0.36/0.42,Truck 最轻 0.11/0.16;全候选(428k 锚)ECE ~0.001(背景区完美校准)。
+- **C11 判定 NO-GO(纯校准臂)**:失准逐 bin 单调 → 温度缩放/isotonic 可清零 ECE 但不改变类内排序 → AP 增益恒为零。两臂一致,家族级性质。
+- **ranking 桶机制重定位(本节最有价值产出)**:score→IoU 排序信息不足——IoU@100 oracle gap **+0.186/+0.178**(IoU 排序 0.68 vs score 排序 0.49),spearman(top1k) 0.56,**0/157 帧 score 排序更优**。若兑现该 gap 需 quality/IoU 重排线(非单调、需特征信息);REPORT 建议:立项前先做零成本"IoU 可预测性"探针(现成 scd dump 特征回归 iou 看 R² 上限)。
+- **C4 判定 NO-GO(余量不存在)**:300 帧 train 原始点+GT:每帧 ~1266 点 vs 21.4 万柱,空柱率 99.66%,柱中位点数 1.0;max_num_points=10 仅丢 4.45%;池化方差损失 intra/(intra+inter) = z 0.23/vr 0.0003/snr 0.32;**亚柱偏移均匀**(var 0.0837 vs 均匀 0.0833,边缘富集 0.96)→ 亚柱精细采样无可学信号;主导损失 = **回波缺失**:29.7% GT 零回波(Ped 57%、远处 45%),最近回波中位 4.06m——传感器层缺失,与 recall 桶 16-38% 相容,在训 C3(固定 pillarization+局部格)已覆盖回波存在尺度。
+- **白区账本更新**:C4 关闭(白区清单从 C1-C12 划去);C11 关闭但留下新入口"score→IoU 重排/quality 线"(先决探针:IoU 可预测性 R²)。
+- 证据:docs/evidence/c11_ece_probe_20261205/(REPORT + 两臂 analysis json)、docs/evidence/c4_p0_probe_20261205/;dumps /data/lurui/work_dirs/c11_ece_cpu_{dkpdet_ep18,fwv1_ep14}_20261205/ 保留;commits 9ccd356..2581a14;GPU 零占用(全程 CPU,OMP≤8,快照只读)。
