@@ -257,11 +257,18 @@ def main():
         code_size = bbox_coder.code_size
         anchor_cls = (mode_ids // 2).long()
 
-        # cls logits: head output level 0; channels = anchor*nc + class
+        # cls logits: head output level 0. Inference layout
+        # (anchor3d_head.get_bboxes_single): cls_score.permute(1,2,0)
+        # .reshape(-1, num_classes) has rows = (cell, a_local) with
+        # a_local = class*2 + rot, exactly the _anchor_context n_loc
+        # ordering (h, w, class, rot). One reshape recovers (n_loc, n_cls)
+        # aligned with anchors/mode_ids.
         cls_logit = cap.cls_scores[0]          # (1, A*nc, H, W)
-        n_cls = cls_logit.shape[1] // n_loc
+        n_per_cell = n_loc // (H * W)          # = 8 (4 classes x 2 rots)
+        n_cls = cls_logit.shape[1] // n_per_cell
+        assert n_cls == head.num_classes, (n_cls, head.num_classes)
         probs = cls_logit.permute(0, 2, 3, 1).reshape(
-            n_loc, n_cls).sigmoid()            # (n_loc, 4)
+            n_loc, n_cls).sigmoid()            # (n_loc, 4), n_loc order
 
         # refined (test-faithful) and pre-refine decoded boxes
         flat_ref = cap.bbox_preds[0].permute(0, 2, 3, 1).reshape(
