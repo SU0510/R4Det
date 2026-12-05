@@ -197,7 +197,11 @@ def main():
         if base.endswith('_per_frame'):
             continue
         cal = results['calibration'][base]
-        summ = {k: (round(v['ece'], 4) if v else None)
+        if not isinstance(cal, dict) or 'ece' in cal:
+            v = cal.get('ece') if isinstance(cal, dict) else None
+            print(base, '-> ece', None if v is None else round(v, 4))
+            continue
+        summ = {k: (round(v['ece'], 4) if isinstance(v, dict) and v else None)
                 for k, v in cal.items()}
         print(base, '->', summ)
 
