@@ -27931,3 +27931,47 @@ ep1-2 ckpt 的 disp-shuffle 因果干预门、AP 门 + Ped/Cyc 保护门、失�
 - **曲线形态**：ep5-8 主爬坡 +5.3 → ep9-11 回落带 42.2-42.8 → ep12-15 二次爬坡至 45.33 → ep16-18 高位收尾 44.8-45.0。双峰爬升结构，后程稳。
 - **家族标尺意义**：dkp 系今后所有 det=True 新臂以本臂 Peak-3 45.0067 / Best 45.3342 为同卡 det 锚点；DKP 原臂的旧判负/存疑结论（窗口口径时代）按 §265-§267 同款流程标注 supersede 待审。
 - **下一步**：GPU7 空出；排队窗口中 GPU7 顺位候选 = existence ep17-18 续跑（其 `epoch_16.pth` 在盘）或新机制臂。
+
+### 269.1 §269 勘误与补注（主线程验收，2026-12-05）
+
+- **Peak-3 更正**：§269 正文 45.0067（ep15/14/8）漏选了 ep16=45.0193（>ep8=44.8297）。
+  正确 Peak-3 = **45.0699（ep15/16/14）**；Best 45.3342@ep15、窗口 mean/median 不变。
+- **对照①"同卡"更正**：v1-repro（sgcbv1repro.service，11-16 13:26 UTC，det）**不在 GPU7**——
+  间接铁证：50 分钟后 gpu1sgcb 以 `CUDA_VISIBLE_DEVICES=7` 启动并平稳运行数小时（同卡双训必 OOM）；
+  v1-repro 在 GPU5（与目录名、§253.7 声明一致；receipt/launch.log 均不记 CVD，此为唯一可得证据）。
+  故"DKP-det vs v1-repro −0.7438"是**跨卡混杂参照**，不构成 decodedkp<v1 的同卡归因；
+  同时反证 fwv1(+0.87) 的同卡前提（GPU5 vs GPU5）成立。
+- **补注：DKP 原臂协议混合（12-02 主线程勘误，squash 重构中原文散佚）**：receipt+日志时间线核实
+  原臂 ep1-5 非 det、ep6 起 det 进程（watch_gpu1sgcb 同期脚本族、DKP receipt argv 带 --deterministic
+  的 restart）、ep17/18 非 det resume；Peak-3 成员 ep14/15 为 det 进程 val。原臂逐 epoch 曲线
+  内部 kernel 口径不一致，跨协议对照不可单变量归因。另：**GPU7 历史单卡 v1**（gpu1sgcb，
+  `CUDA_VISIBLE_DEVICES=7` 铁证，watchdog 12 receipt、roi_layer bug 8 连炸）截断于 ep17 训练中
+  （val 只到 ep16，Peak-3 43.6424 残缺，从未入档）——GPU7"同卡 v1 vs DKP"的干净对照至今不存在，
+  det 尺上补 v1-det 是唯一补法。
+- **本节由主线程（DPx/DKP-det 线）验收追加**；§269 正文数字以本节更正为准。
+
+## 272. SCD 设计探针验证包:几何条件化前提被否(NO-GO),两臂立项撤销;一个真实发现(9kp 读取丢弃状态最可读部分)+ 七条覆盖缺口(2026-12-05,全 CPU,一次 dump)
+
+- **执行面**:锚框级 dump(DKP-det ep18,val 2040/2040 帧,fp16,9.4G,4.9MB/帧,15G 预算内);
+  分析经一次效率返工(真瓶颈 = P4 旋转 IoU 8192² 全对 3.5e9 对,改对角 batch 后 100× 削减,
+  全量 166 秒);P0 自检通过(阳性 0.365/阴性 −0.001)后方出结论。
+- **逐假设判定**:
+  - P1 状态→锚框→GT 偏移 R² 封顶 0.20(h/z),vs 当前 BEV 特征 0.60——信号真实但弱;
+  - **P1b 关键否决:over BEV 的增量 R² 仅 +0.008~+0.017——状态里的几何信息对当前帧特征冗余,
+    "条件化提升几何"前提不成立(NO-GO)**;
+  - P2 速度分层未测出干净速度梯度(排序跟类频率而非速度;Ped 样本欠功率);
+  - P2b 意外发现:锚框 1pt 读取(0.175)>>解码坐标(0.03),**9kp 把 h_a1 稀释到 0.090——
+    refiner 的 9kp 读取恰在丢弃状态最可读部分**(方法教训);
+  - P4 冻结读出:bev+h+z=0.528 不升反降(先验,不作门);
+  - P5 无振幅漂移(h_rms 0.147→0.153),但 **z/h 幅度比 21.6×**——任何 concat 设计必须逐样本幅度对齐;
+  - 附带定位并修补一个 dump 端 3×3 转置 bug(4 配置无效,refiner 本体 9kp 不受影响,留痕)。
+- **处置**:**两臂(臂A detach 条件化 / 臂B h 梯度贯通)立项撤销**——四路探针一致显示头端
+  没有可供条件化/梯度放大的现成几何信号,臂B 拆三道 detach 的代价确定而无正先验。
+  制度产出(本轮教训,用户裁定):**设计未经探针验证不得进预登记**。
+- **覆盖缺口与廉价后续**(未执行):① h_cur/z_cur(当前帧转移后状态)完全未 probe——ctx 里
+  现成但无人消费,假设树最近一环;② 非线性 MLP 读出(train R² 上界 0.05-0.22,不高);
+  ③ 状态对 cls/existence 的价值;④ 9kp→1pt 读取变更(真实发现,但 refiner 惰性,单独无效果,
+  只能作为 un-gate 线的配套);⑤ radar_occ 未入探针。
+- 证据:docs/evidence/scd_probe_20261205/(REPORT.md、p1_p2_results.json、
+  p1_p2_results_followup.json、P3_publish_structure.md、p5/);dump
+  /data/lurui/work_dirs/scd_probe_dump_20261205/(9.4G,保留);脚本 4 个 tools/scd_probe_*_20261205.py。
