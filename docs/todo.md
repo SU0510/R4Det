@@ -2428,3 +2428,13 @@
 - [x] GO-2 探针判死(§276):四门全败,f_cur 饱和(AUC 0.95,shaped 增量 +0.003);"当前帧语义塌缩"第三次复现;ranking 桶经状态塑造捕获路径大概率不存在。
 - [ ] GO-2 残值:margin/soft 重设需先过"f_cur 不可导出性"第一道门(先验低,不主动排);ranking 变体未测但归因大概率迁移。
 - [ ] **状态塑造主线收敛到 GO-1(future-existence 家族,唯一不可由当前帧导出的目标族)**——与 fw 线对齐议题包待发(GO-1②③编排/GO-3 替补/成果互认)。
+
+### C3 radar 局部区域早期编码(GPU7,2026-12-05 立项发射,§278 决议/§279 登记)
+
+- [x] 预登记 d7bf37e + 实现 882d0d7(6 单测)+ 规则 11 快照 r4det_c3_20261205。
+- [x] smoke 7 轮排障全过(证据 4960044):CPU 全前向不可行(上游 DFA3D 无 CPU 分支)→ GPU7 真跑;GPU atomicAdd 位非确定 → "init 恒等"契约改同模型噪声底对照(排序分数差 2.2e-7 级);delta 实帧精确零、梯度可达、非零路径活跃。
+- [x] 保护性发射 §279:c3-gpu7.service 五项验收全过,--deterministic --seed 0,18e,overhead +0.77%(门 ≤10% PASS),ETA ~3.5 天,Peak-3 主判据对照 DKP-det 45.0699。
+- [ ] C3 训练期:ep12-16 稳定性体检、逐类别拆解(Ped/Cyc 重点);完成后按 §279 判定计划结算。
+- [ ] C11 ECE 校准探针(CPU,DKP-det ep18 重前向 + DFA3D CPU shim;主线程接管中,代理死于 key 12h 预算)→ 结论决定预登记。
+- [ ] C4 学习式 radar 采样 P0 探针(CPU,固定 pillarization 信息余量)→ C11 后。
+- [ ] fw 线议题包待发:horizon GO(§277)/白区 C1-C12/GPU5 归属(horizon 臂对照链在 fw 线)。
