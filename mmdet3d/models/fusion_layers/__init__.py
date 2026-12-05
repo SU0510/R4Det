@@ -15,8 +15,9 @@ from .rssm_fusion import (
     PosteriorOnlyLearnableStdLatentFusion,
     LowDimFutureConsistentLatentFusion,
     BalancedPredictiveRSSMFusion,
-    BufferedPredictiveRSSMFusion,
-    CanvasDynamicsRSSMFusion,
+    # BufferedPredictiveRSSMFusion / CanvasDynamicsRSSMFusion were removed
+    # with their classes (85cc0ba merge); the stale imports here broke every
+    # `import mmdet3d.models`.
 )
 from .concat_conv_fusion import ConcatConvFusion
 from .geometry_multiscale_fusion import GeometryPairedMultiScaleFusion
@@ -30,7 +31,5 @@ __all__ = [
     'PosteriorOnlyLearnableStdLatentFusion',
     'LowDimFutureConsistentLatentFusion',
     'BalancedPredictiveRSSMFusion',
-    'BufferedPredictiveRSSMFusion',
-    'CanvasDynamicsRSSMFusion',
     'ConcatConvFusion', 'GeometryPairedMultiScaleFusion', 'PedHighresBranch'
 ]
