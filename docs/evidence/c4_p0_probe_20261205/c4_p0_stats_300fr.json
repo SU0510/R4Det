@@ -1,0 +1,236 @@
+{
+  "meta": {
+    "ann_file": "/data/TJ4D/TJ4D_infos_train.pkl",
+    "frames_used": 300,
+    "stride": 19,
+    "pc_range": [
+      0.0,
+      -39.68,
+      -4.0,
+      69.12,
+      39.68,
+      2.0
+    ],
+    "voxel_size": 0.16,
+    "grid_nx_ny": [
+      432,
+      496
+    ],
+    "max_num_points": 10,
+    "max_voxels_train": 16000,
+    "note_channels": "bin 8-dim; used cols [0,1,2,3,5] = x,y,z,vr,snr (matches LoadPointsFromFile use_dim and radar_local_region raw[:,2]=z,[:,3]=vr,[:,4]=snr)"
+  },
+  "R1_occupancy": {
+    "pts_per_frame": {
+      "mean": 1265.5066666666667,
+      "pct50": 1089.0,
+      "pct95": 3118.3500000000004
+    },
+    "occupied_pillars_per_frame": {
+      "mean": 733.1433333333333,
+      "pct95": 1558.0000000000005,
+      "grid_total": 214272,
+      "empty_frac": 0.9965784454649542,
+      "vs_max_voxels_train_frac": 0.045821458333333336
+    },
+    "points_per_occupied_pillar": {
+      "mean": 1.7261381357897274,
+      "pct50": 1.0,
+      "pct95": 5.0,
+      "pct99": 11.0,
+      "max": 49,
+      "frac_pillars_at_cap": 0.013503498633736923
+    },
+    "points_dropped_by_cap_frac": 0.0444486002971142
+  },
+  "R2_pooling": {
+    "z": {
+      "n_pillars_ge2pts": 57784,
+      "intra_pillar_var_mean": 0.16095659136772156,
+      "inter_pillar_var_of_means": 0.5430765151977539,
+      "intra_frac": 0.22862077062387762
+    },
+    "vr": {
+      "n_pillars_ge2pts": 47296,
+      "intra_pillar_var_mean": 0.0016448781825602055,
+      "inter_pillar_var_of_means": 5.771237373352051,
+      "intra_frac": 0.0002849318782005204
+    },
+    "snr": {
+      "n_pillars_ge2pts": 58543,
+      "intra_pillar_var_mean": 4.074666500091553,
+      "inter_pillar_var_of_means": 8.825929641723633,
+      "intra_frac": 0.31585102388285635
+    }
+  },
+  "R3_subpillar": {
+    "fractional_offset": {
+      "n_points": 33445,
+      "mean_fx": 0.5040014386177063,
+      "mean_fy": 0.4938829243183136,
+      "var_fx": 0.08372816443443298,
+      "var_fy": 0.08409237861633301,
+      "uniform_ref_var": 0.08333333333333333,
+      "hist_fx": [
+        3313,
+        3282,
+        3290,
+        3364,
+        3182,
+        3434,
+        3245,
+        3531,
+        3379,
+        3425
+      ],
+      "hist_fy": [
+        3424,
+        3472,
+        3529,
+        3392,
+        3283,
+        3111,
+        3349,
+        3361,
+        3193,
+        3331
+      ]
+    },
+    "edge_distance": {
+      "n_points": 33445,
+      "mean_dist_to_edge_m": 0.5326992253301336,
+      "pct25": 0.22648227214813232,
+      "pct50": 0.4402056932449341,
+      "pct75": 0.7780771255493164,
+      "frac_within_0p08_of_edge": 0.08013155927642399,
+      "uniform_expected_rim_frac_0p08": 0.08359601722738101,
+      "edge_enrichment_ratio": 0.9585571410473575,
+      "note": "edge_enrichment_ratio > 1 means echoes concentrate at the box rim relative to a uniform in-box distribution"
+    }
+  },
+  "R4_gt_coverage": {
+    "n_gt": 1274,
+    "frac_gt_with_echo": 0.7025117739403454,
+    "mean_echo_per_gt_with_echo": 37.4145251396648,
+    "by_class": {
+      "Pedestrian": {
+        "n_gt": 168,
+        "frac_with_echo": 0.42857142857142855,
+        "median_echo_when_present": 4.0
+      },
+      "Cyclist": {
+        "n_gt": 281,
+        "frac_with_echo": 0.6014234875444839,
+        "median_echo_when_present": 5.0
+      },
+      "Car": {
+        "n_gt": 612,
+        "frac_with_echo": 0.7696078431372549,
+        "median_echo_when_present": 7.0
+      },
+      "Truck": {
+        "n_gt": 207,
+        "frac_with_echo": 0.8599033816425121,
+        "median_echo_when_present": 24.0
+      }
+    },
+    "by_range": {
+      "0-15": {
+        "n_gt": 181,
+        "frac_with_echo": 0.8895027624309392,
+        "mean_echo_per_gt": 52.44198895027624
+      },
+      "15-30": {
+        "n_gt": 312,
+        "frac_with_echo": 0.8269230769230769,
+        "mean_echo_per_gt": 38.91346153846154
+      },
+      "30-45": {
+        "n_gt": 317,
+        "frac_with_echo": 0.7444794952681388,
+        "mean_echo_per_gt": 19.59621451104101
+      },
+      "45-69.12": {
+        "n_gt": 416,
+        "frac_with_echo": 0.5528846153846154,
+        "mean_echo_per_gt": 12.23076923076923
+      }
+    }
+  },
+  "R4b_zero_echo_gt": {
+    "n_zero_echo_gt": 379,
+    "median_nearest_echo_dist_m": 4.064241886138916,
+    "pct25": 1.4623088836669922,
+    "pct75": 7.2418341636657715,
+    "frac_within_1m": 0.1503957783641161,
+    "frac_within_2m": 0.316622691292876
+  },
+  "R5_point_range_profile": {
+    "bin_edges_x_m": [
+      0.0,
+      5.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0,
+      45.0,
+      50.0,
+      55.0,
+      60.0,
+      65.0,
+      70.0
+    ],
+    "points_total_per_bin": [
+      10868,
+      37431,
+      42585,
+      42694,
+      42523,
+      35603,
+      34565,
+      34292,
+      29085,
+      17559,
+      14931,
+      13474,
+      13974,
+      10068
+    ],
+    "occupied_pillar_frames_per_bin": [
+      4475,
+      17365,
+      22686,
+      22353,
+      22721,
+      20157,
+      20548,
+      18817,
+      15587,
+      12574,
+      12063,
+      11314,
+      10709,
+      8574
+    ],
+    "points_per_occupied_pillar_by_bin": [
+      2.429,
+      2.156,
+      1.877,
+      1.91,
+      1.872,
+      1.766,
+      1.682,
+      1.822,
+      1.866,
+      1.396,
+      1.238,
+      1.191,
+      1.305,
+      1.174
+    ],
+    "note": "pillar frames = sum over frames of occupied pillars in bin; points/pillar uses that sum"
+  }
+}
