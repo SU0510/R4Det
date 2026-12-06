@@ -41353,3 +41353,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 
 - **fwv1 同泄漏**：用同一审计探针（GPU6 UUID，fwv1 快照 r4det_laca_sgcb_20261105 + ep18 ckpt，6 批）实测——同 12 buffer 清单（temporal_fusion.encoder/decoder BN），6/6 写调用 W1 非零、W2 干净，verdict=LEAK_FOUND。证据 `docs/evidence/n3v4_bnclosure_20261206/audit_fwv1_ep18.json`。
 - **含义**：①泄漏是 write 机制 reentry 前向的家族级属性（fwv1/n3/n3v3/h2 全部带）；②**fwv1 的 +0.87 是带污染赢的**——污染不妨碍 LACA+SGCB 基座上的收益兑现；③**在跑的 h2（带污染）vs fwv1（带污染）当前已是包级单变量对照**，中途换修复版反而引入第二变量。
+
+### 288.2 v3 修订落地：全新 18e 发射准备完成（2026-12-06 UTC+8 23:10，只备不发）
+
+- **修订**：预注册 §10（52d4bfe）——用户决策废弃 v2 ep8 续跑（续跑会带入 ep1–8 已污染 BN 统计与污染期 optimizer 状态，增变量），回到**全新 18e**；ep12 读数降为纯监测（无停跑门）；三向解读不变（对照 = n3v3 43.8264 / det 45.9064）；h2 维持选项 B（带缺陷跑完，§288.1 包级单变量对照成立）。
+- **快照**：`/data/lurui/source/r4det_n3v4_20261206/` = 主仓 **8d00793** 代码拷贝（8d00793 之后仅 docs 提交，不影响代码），`cp -a` 排除 `.git`（仅余 `.gitignore` 文件，无 `.git` 目录/指针），4.2 GB；sha256 抽验 6 个关键文件全匹配（rssm_fusion.py / future_write.py / R4Det.py / n3v3 配置 / 审计探针 / 新增单测）；修复代码在位断言（`_forward_future_write_impl` 存在）通过。
+- **快照自洽 smoke**：审计探针（快照根 PYTHONPATH 钉定 + ep8 ckpt，2 批 4 写调用）：**W1=0、W2=0 零漂移**——快照代码即修复版且管线自洽（`n3v4_snapshot_selfcheck_ep8.json`）。
+- **保护性启动脚本**：`tools/launch_n3v4_gpu6_20261206.sh`（主仓 + 已同步快照盘，两份 bash -n 通过）——systemd transient `n3v4-18e`、GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`、config=n3v3 配置原文（快照内）、work_dir `/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206` 全新断言（存在即拒绝）、快照无 `.git` 断言、修复代码在位断言、`--deterministic --seed 0` 非分布式（run_arm_systemd_nondist.sh，断点自动 resume latest.pth）、TMPDIR=/data/lurui/tmp、OMP_NUM_THREADS=8、Restart=on-failure/30s + StartLimit 600s/3。**只写未执行**，发射由主线程执行（脚本内含发射后四项验收提示：unit 状态/MainPID cgroup/GPU UUID/日志首迭代）。
+- **状态**：**待主线程发射确认**。发射前重核脚本头部前置清单（linger / GPU6 空闲 / work_dir 不存在）。
