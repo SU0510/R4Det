@@ -305,6 +305,120 @@ class CaptureState:
         self.enabled = True
 
 
+def _install_hooks_n3v3(M, module, state, fusion, arm='n3'):
+    """Hooks for the n3v3 fusion API (snapshot commit bb462ba).
+
+    Hook-point choice: n3v3 removed ``fusion.future_write_step``; each
+    history frame's edge target now flows through
+    ``fusion.forward(future_write_target=edge['target'])`` into
+    ``_forward_future_write``, which resolves the module-level names
+    ``sample_object_states`` / ``future_write_loss`` imported into the
+    ``rssm_fusion`` namespace, and the detector joins the per-edge losses
+    in ``fusion.pop_pending_future_write()`` (called exactly once per
+    pass, extract_feat feat_or_dict==1).  Therefore:
+      * patch ``rssm_fusion.sample_object_states`` -- rows/valid per edge;
+        the ``target`` argument already carries ``edge_name`` /
+        ``source_index`` / centers / labels / sample_ids, so the edge meta
+        is recorded here and NO fusion.forward wrap is needed;
+      * patch ``rssm_fusion.future_write_loss`` -- logits/labels per edge
+        (it runs for EVERY edge: single-class edges give a zeroed loss,
+        not a skip, unlike the old step);
+      * patch the R4Det module binding of
+        ``build_consecutive_future_write_edges`` -- R4Det.py imports it
+        with a direct ``from``, so patching ``me_rssm.future_write`` would
+        NOT intercept; this wrapper records the per-frame GT
+        (fw_frames/fw_labels/fw_valid) for the source join;
+      * wrap ``fusion.pop_pending_future_write`` -- end-of-pass marker
+        that finalizes ``edge_meta``/``edge_order`` for the attempt.
+    Payload keys are identical to the old n3 captures, so
+    assemble_n3_candidates / analyze_p1n3 / analyze_p2n3 / analyze_p3n3
+    work unchanged: they prefer the both-class availability
+    reconstruction and fall back to the recorded per-call edge tags,
+    which are now always the target's own ``edge_name``.
+    """
+    rf = M['rf']
+    r4det = sys.modules['mmdet3d.models.detectors.R4Det']  # never bind direct
+    orig_sample = rf.sample_object_states
+    orig_loss = rf.future_write_loss
+    orig_consec = r4det.build_consecutive_future_write_edges
+    orig_pop = fusion.pop_pending_future_write
+    # sample runs before loss within one edge and edges run sequentially,
+    # so a single name holder threads the edge identity to the loss hook.
+    holder = dict(edge=None)
+
+    def consec_wrapper(frame_boxes, frame_labels, frame_valid, frame_points,
+                       point_cloud_range, device=None, **kw):
+        edges = orig_consec(frame_boxes, frame_labels, frame_valid,
+                            frame_points, point_cloud_range, device=device,
+                            **kw)
+        rec = state.cur
+        if rec is not None and state.enabled:
+            np_ = M['np']
+            rec.setdefault('fw_frames', []).append([
+                [(b.tensor.detach().cpu().numpy() if hasattr(b, 'tensor')
+                  else np_.asarray(b.detach().cpu())) for b in fr]
+                for fr in frame_boxes])
+            rec.setdefault('fw_labels', []).append([
+                [np_.asarray(l.detach().cpu()) for l in fl]
+                for fl in frame_labels])
+            rec.setdefault('fw_valid', []).append([
+                [bool(v) for v in fv] for fv in frame_valid])
+        return edges
+
+    def sample_wrapper(h, z, target, point_cloud_range, context_radius=1):
+        rows, valid = orig_sample(h, z, target, point_cloud_range,
+                                  context_radius)
+        rec = state.cur
+        if rec is not None and state.enabled:
+            name = str(target.get('edge_name', 'recent'))
+            holder['edge'] = name
+            rec.setdefault('rows', []).append(
+                rows.detach().float().cpu().numpy())
+            rec.setdefault('rows_edge', []).append(name)
+            rec.setdefault('centers_hook', []).append(
+                target['centers'].detach().float().cpu().numpy())
+            rec.setdefault('_edge_meta_acc', []).append(dict(
+                name=name,
+                source_index=int(target.get('source_index', 0)),
+                centers=target['centers'].detach().float().cpu().numpy(),
+                labels=target['labels'].reshape(-1).detach().float()
+                .cpu().numpy(),
+                sample_ids=target['sample_ids'].detach().cpu().numpy()))
+        return rows, valid
+
+    def loss_wrapper(logits, labels, valid=None, loss_weight=0.1):
+        rec = state.cur
+        if rec is not None and state.enabled:
+            rec.setdefault('logits', []).append(
+                logits.detach().float().cpu().numpy())
+            rec.setdefault('logits_edge', []).append(holder.get('edge'))
+            rec.setdefault('loss_labels', []).append(
+                labels.reshape(-1).detach().float().cpu().numpy())
+        return orig_loss(logits, labels, valid, loss_weight)
+
+    def pop_wrapper():
+        rec = state.cur
+        if rec is not None and state.enabled:
+            acc = rec.pop('_edge_meta_acc', None)
+            if acc:
+                rec.setdefault('edge_meta', []).append(acc)
+                rec['edge_order'] = [m['name'] for m in acc]
+        return orig_pop()
+
+    r4det.build_consecutive_future_write_edges = consec_wrapper
+    rf.sample_object_states = sample_wrapper
+    rf.future_write_loss = loss_wrapper
+    fusion.pop_pending_future_write = pop_wrapper
+
+    def undo():
+        r4det.build_consecutive_future_write_edges = orig_consec
+        rf.sample_object_states = orig_sample
+        rf.future_write_loss = orig_loss
+        fusion.pop_pending_future_write = orig_pop
+
+    return undo
+
+
 def install_hooks_n3(M, module, state, arm='n3'):
     if arm == 'n3ctrl':
         # control (gpu6base_det, no write head): inject a fresh RANDOM head
@@ -322,13 +436,26 @@ def install_hooks_n3(M, module, state, arm='n3'):
             getattr(fusion, 'future_write_match_dist', 2.0) or 2.0)
         fusion.future_write_loss_weight = float(
             getattr(fusion, 'future_write_loss_weight', 0.1) or 0.1)
+        if getattr(fusion, 'future_write_cfg', None) is None:
+            # n3v3 detector reads future_write_cfg.get(...) whenever
+            # accepts_future_write; a None cfg would crash there.  Only
+            # fills a missing cfg -- never overrides a configured one.
+            fusion.future_write_cfg = dict(
+                match_dist=float(getattr(
+                    fusion, 'future_write_match_dist', 2.0) or 2.0),
+                radar_zero_only=False, z_tolerance=0.3, neg_filter=False,
+                boundary_margin=3.0)
         print('[probe] n3ctrl: in-memory FutureWriteHead injected '
               '(random init; head logits discarded, features only)',
               flush=True)
-    """Hooks for the n3 dual-edge head on the writeback tree.
+    """Hooks for the n3 dual-edge head on the writeback tree (old API).
 
-    The detector builds edges via me_rssm.future_write.
-    build_consecutive_future_write_edges and calls
+    n3v3 snapshot (commit bb462ba) removed ``future_write_step``; fusions
+    with the new ``pop_pending_future_write`` API are dispatched to
+    ``_install_hooks_n3v3`` above and never reach this body.
+
+    Old n3 writeback tree: the detector builds edges via
+    me_rssm.future_write.build_consecutive_future_write_edges and calls
     fusion.future_write_step(observations, edges, entry_state); the step
     re-imports sample_object_states / future_write_loss from
     me_rssm.future_write at call time, so patching the module attributes is
@@ -338,6 +465,11 @@ def install_hooks_n3(M, module, state, arm='n3'):
     """
     fw = M['fw']
     fusion = module.temporal_fusion
+    if not hasattr(fusion, 'future_write_step') and \
+            hasattr(fusion, 'pop_pending_future_write'):
+        # n3v3 API: per-edge targets through fusion.forward +
+        # pop_pending_future_write; same payload keys as the old captures.
+        return _install_hooks_n3v3(M, module, state, fusion, arm=arm)
     orig_step = fusion.future_write_step
     orig_sample = fw.sample_object_states
     orig_loss = fw.future_write_loss
@@ -1914,11 +2046,16 @@ def main():
             or args.p4n3:
         # writeback tree: only the n3 treatment config exists there; never
         # load laca-tree configs (would mix trees / crash on missing file)
+        n3_cfg_name = ('TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_'
+                       'gpu6base_det_future_write_n3.py')
+        if args.arm_config is None and not os.path.exists(os.path.join(
+                args.snapshot_root, 'configs/r4det', n3_cfg_name)):
+            # n3v3 snapshot renamed the treatment config (commit bb462ba)
+            n3_cfg_name = ('TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_'
+                           'gpu6base_det_future_write_n3v3.py')
         cfg_arm = M['compat_cfg'](M['Config'].fromfile(
             args.arm_config or os.path.join(
-                args.snapshot_root, 'configs/r4det/',
-                'TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_'
-                'det_future_write_n3.py')))
+                args.snapshot_root, 'configs/r4det/', n3_cfg_name)))
         cfg_base = None
         args.arm_config = args.arm_config
     else:
