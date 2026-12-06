@@ -1,0 +1,84 @@
+{
+  "schema": "n3v3_autopsy_bev_state_readout_v1",
+  "probe": "bev_state_quality_readout",
+  "generated": "2026-12-06T13:23:10+0000",
+  "snapshot_root": "/data/lurui/source/r4det_n3v3_20261204",
+  "config": "/data/lurui/source/r4det_n3v3_20261204/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "checkpoint": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_18.pth",
+  "n_frames": 6,
+  "n_train_frames": 4,
+  "n_val_frames": 2,
+  "ridge_alpha": 10.0,
+  "split_seed": 0,
+  "frames_used": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "n_gt_hist": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "readout_r2": {
+    "t_dx": {
+      "bev": 0.2478340943441134,
+      "h": -0.3959529926853509,
+      "z": 0.0552593952647763,
+      "all": -0.2541499619127583
+    },
+    "t_dy": {
+      "bev": 0.2817847606271229,
+      "h": -3.3959678572827947,
+      "z": -1.6648111244135495,
+      "all": 0.09757266030820078
+    },
+    "t_prox_Car": {
+      "bev": 0.6838381358840476,
+      "h": -0.04514370078220087,
+      "z": 0.28945193416169135,
+      "all": 0.5536511040110751
+    },
+    "t_prox_Cyclist": {
+      "bev": 0.7265701900579995,
+      "h": -0.025793159126248355,
+      "z": 0.2470972949254685,
+      "all": 0.26804858536374965
+    },
+    "t_prox_Pedestrian": {
+      "bev": 1.0,
+      "h": 1.0,
+      "z": 1.0,
+      "all": 1.0
+    },
+    "t_prox_Truck": {
+      "bev": 1.0,
+      "h": 1.0,
+      "z": 1.0,
+      "all": 1.0
+    },
+    "t_prox_all": {
+      "bev": 0.4787529893968758,
+      "h": -0.16282460718968506,
+      "z": 0.2833323575333798,
+      "all": 0.2073498899324695,
+      "perm_control": -3.871806840902452
+    }
+  },
+  "h_chan_rms_mean": 0.09075927734375,
+  "h_chan_rms_max": 0.8828125,
+  "h_amp_total": 0.1370849609375,
+  "z_chan_rms_mean": 0.2484130859375,
+  "z_chan_rms_max": 1.4833984375,
+  "z_amp_total": 0.322265625,
+  "mean_bev_rms": 0.6453013122081757,
+  "smoke": true,
+  "note": "ridge readout of dense GT-geometry targets from bev/h/z cell features (3x3 avg), 70/30 frame split; R^2 comparable across arms on the same protocol; h/z amplitude = per-frame per-channel RMS aggregates",
+  "elapsed_sec": 13.4
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "fw_triage_pipeline_summary_v1",
+  "generated": "2026-12-06T07:25:30+0000",
+  "pipeline": "tools/fw_triage_pipeline_20261206.sh",
+  "steps": {
+    "F1_g5_ep18": "failed",
+    "F2_p1_analyze": "skipped",
+    "F2_p1_capture": "skipped",
+    "F3_label_annotation": "skipped",
+    "F3_p1n3_analyze": "skipped",
+    "F3_p1n3_capture": "skipped",
+    "S1_g5_smoke": "ok",
+    "S2_p1_smoke": "failed",
+    "S3_p1n3_smoke": "failed",
+    "gate_ep18_ckpt": "ok",
+    "gate_gpu5_free": "ok",
+    "gate_v2ac_inactive": "ok"
+  },
+  "artifacts": {
+    "g5_ep18_full": "docs/evidence/v2ac_g5_20261203/g5_readings_ep18.json",
+    "p1_v2ac_ep18_readings": "docs/evidence/fw_triage_20261206/p1_v2ac_ep18_readings.json",
+    "p1n3_n3v3_ep8_readings": "docs/evidence/fw_triage_20261206/p1n3_n3v3_ep8_readings.json",
+    "pipeline_log": "docs/evidence/fw_triage_20261206/pipeline.log"
+  },
+  "n_failed": 3,
+  "n_skipped": 5
+}

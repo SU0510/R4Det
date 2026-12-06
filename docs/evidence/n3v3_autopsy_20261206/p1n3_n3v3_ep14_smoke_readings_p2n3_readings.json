@@ -1,0 +1,53 @@
+{
+  "alignment_bad": 0,
+  "ckpt": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_14.pth",
+  "n_neg": 0,
+  "neg_mode_x_class": {
+    "flags_unknown": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "true_disappear": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "note": "n3 negatives are MATCHED near-flow objects (median-split residual), so true_disappear is structurally ~0 -- the interesting readout is which flag domains (near edge / occlusion / truncation) the wb-tree negatives concentrate in, vs the v1 tree where negatives are unmatched vanishers.",
+  "pos_per_class": {
+    "Car": 4,
+    "Cyclist": 8,
+    "Pedestrian": 0,
+    "Truck": 0
+  },
+  "precedence": "near_range_edge > occluded_ge2 > truncated_ge08 > true_disappear",
+  "probe": "P2-n3 negative autopsy",
+  "schema": "fw_v1_autopsy_p2n3_v1",
+  "vanished_source_gt_per_class": {
+    "Car": 0,
+    "Cyclist": 0,
+    "Pedestrian": 0,
+    "Truck": 0
+  }
+}

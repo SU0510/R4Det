@@ -1,0 +1,22 @@
+{
+  "schema": "v2ac_g5_disp_shuffle_v1",
+  "probe": "disp_shuffle_causal_gate",
+  "generated": "2026-12-04T02:07:03+0000",
+  "checkpoint": "/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_4.pth",
+  "split": "train",
+  "batches_requested": 1,
+  "batches_scanned": 2,
+  "n_disp_valid_batches": 1,
+  "mean_aligned": 0.006978531368076801,
+  "mean_shuffled": 0.008810775354504585,
+  "ratio": 1.26255438140027,
+  "per_batch": [
+    {
+      "aligned": 0.006978531368076801,
+      "shuffled": 0.008810775354504585,
+      "n_valid": 30
+    }
+  ],
+  "gate_note": "prereg \u00a74.5: shuffled must be significantly greater than aligned; compare against init-time smoke G5 (aligned\u2248shuffled). Mechanistic pass = aligned below init level while shuffled stays at init level.",
+  "elapsed_sec": 6.4
+}

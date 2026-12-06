@@ -882,13 +882,25 @@ def auc_score(y, s):
 
 
 def assemble_candidates(payload):
-    """Flatten capture records into per-candidate arrays with P2 metadata."""
+    """Flatten capture records into per-candidate arrays with P2 metadata.
+
+    2026-12-06 tool-debt hardening (task item 0): structural alignment
+    failures inside one batch (logit/candidate count mismatch, loss-label
+    disagreement, ambiguous build-call count) no longer hard-raise the whole
+    analyze pass -- the batch is dropped and the failure is recorded in
+    dropped_batches notes (same degrade-to-note policy as the occ/trunc flag
+    mismatch in analyze_p2). AUC fields from the remaining batches stay
+    valid; a payload where every batch is dropped yields n_candidates=0 and
+    auc_overall=None (pipeline auc_ok gate treats that as failure without a
+    traceback).
+    """
     np_ = __import__('numpy')
     flags_map = payload.get('flags_map') or {}
     rows = []
     align_mismatch = 0
     align_checked = 0
     missing_flag_frames = set()
+    dropped_batches = []
     for bi, rec in enumerate(payload['records']):
         centers_all = rec['centers']
         plabels_all = rec['plabels']
@@ -905,14 +917,22 @@ def assemble_candidates(payload):
         feats = (np_.concatenate(rec['rows'], 0)
                  if rec.get('rows') else None)
         n = len(centers)
+        drop_reason = None
         if logits is not None and len(logits) != n:
-            raise AssertionError(
-                f'logit/candidate count mismatch batch {bi}: '
-                f'{len(logits)} vs {n}')
-        if loss_labels is not None and \
+            drop_reason = (f'logit/candidate count mismatch: '
+                           f'{len(logits)} vs {n}')
+        elif loss_labels is not None and \
                 not np_.allclose(loss_labels, plabels):
-            raise AssertionError(
-                f'loss labels disagree with builder target batch {bi}')
+            drop_reason = 'loss labels disagree with builder target'
+        elif len(rec['prev_boxes']) != 1 or len(rec['prev_labels']) != 1:
+            # expected exactly one build call per batch (rec is reset between
+            # BN-fallback retries); more/fewer makes the per-sample join
+            # ambiguous -> drop instead of raise
+            drop_reason = (f'expected one build call, got '
+                           f'{len(rec["prev_boxes"])}')
+        if drop_reason is not None:
+            dropped_batches.append(dict(batch=bi, reason=drop_reason))
+            continue
         # candidate class + flags via per-sample alignment with prev GT
         cand_cls = np_.full(n, -1, dtype=int)
         cand_occ = np_.full(n, np_.nan)
@@ -968,19 +988,34 @@ def assemble_candidates(payload):
             cand_cls=cand_cls, cand_occ=cand_occ, cand_trunc=cand_trunc,
             cand_imgidx=cand_imgidx,
             image_idxs=rec['image_idxs'], frame_valid=rec['frame_valid']))
-    return rows, align_checked, align_mismatch, missing_flag_frames
+    return rows, align_checked, align_mismatch, missing_flag_frames, \
+        dropped_batches
 
 
 def analyze_p1(payload, out_path, torch_np=None):
     np_ = __import__('numpy')
-    rows, n_checked, n_mismatch, missing = assemble_candidates(payload)
+    rows, n_checked, n_mismatch, missing, dropped = assemble_candidates(
+        payload)
     # 2026-12-06: occ/trunc flag-length mismatches (raw-anno vs pipeline GT
     # count, e.g. 'Other'/DontCare rows) are diagnostics-only — degrade to a
     # data-quality note instead of raising; the AUC fields (logits/plabels/
     # centers/cls) are unaffected (same class as the v1-era lenmismatch fix).
     occ_trunc_note = f'occ/trunc flag mismatch on {n_mismatch} samples (NaN-filled, excluded from pollution breakdown)' if n_mismatch else '' 
-    logits = np_.concatenate([r['logits'] for r in rows if r['logits']
-                              is not None], 0)
+    logits_list = [r['logits'] for r in rows if r['logits'] is not None]
+    if not logits_list:
+        reading = dict(
+            schema='fw_v1_autopsy_p1_v1', probe='P1_head_auc',
+            ckpt=payload.get('ckpt'), n_candidates=0,
+            auc_overall=None, auc_per_class={}, reliability_10bin=[],
+            alignment_checked=n_checked, alignment_mismatch=n_mismatch,
+            dropped_batches=dropped,
+            note='no candidate logits survived assembly (all batches '
+                 'dropped or empty); see dropped_batches')
+        with open(out_path, 'w') as fh:
+            json.dump(reading, fh, indent=2, sort_keys=True)
+        print('[P1] empty payload after assembly', flush=True)
+        return reading, rows
+    logits = np_.concatenate(logits_list, 0)
     plabels = np_.concatenate([r['plabels'] for r in rows], 0)
     cls = np_.concatenate([r['cand_cls'] for r in rows], 0)
     from sklearn.metrics import roc_auc_score
@@ -1008,7 +1043,8 @@ def analyze_p1(payload, out_path, torch_np=None):
         n_pos=int(plabels.sum()), n_neg=int((1 - plabels).sum()),
         auc_overall=overall, auc_per_class=per_class,
         reliability_10bin=bins,
-        alignment_checked=n_checked, alignment_mismatch=0,
+        alignment_checked=n_checked, alignment_mismatch=n_mismatch,
+        dropped_batches=dropped,
         missing_flag_frames=sorted(missing),
         note='scale-invariant readings only; logit source = '
              'rssm_fusion.future_write_loss hook (pre-valid-mask rows; '
@@ -1023,7 +1059,8 @@ def analyze_p1(payload, out_path, torch_np=None):
 
 def analyze_p1ext(train_payload, val_reading, out_path):
     np_ = __import__('numpy')
-    trows, n_checked, n_mismatch, _ = assemble_candidates(train_payload)
+    trows, n_checked, n_mismatch, _, dropped = assemble_candidates(
+        train_payload)
     if n_mismatch:
         raise AssertionError('P1-ext train alignment failed')
     logits = np_.concatenate([r['logits'] for r in trows if r['logits']
@@ -1068,7 +1105,8 @@ def analyze_p1ext(train_payload, val_reading, out_path):
 
 def analyze_p2(payload, out_path):
     np_ = __import__('numpy')
-    rows, n_checked, n_mismatch, missing = assemble_candidates(payload)
+    rows, n_checked, n_mismatch, missing, dropped = assemble_candidates(
+        payload)
     # 2026-12-06: flag-length mismatches degrade to note (see analyze_p1);
     # hard_missing (structurally absent flag frames) still raises.
     p2_lenmismatch_note = (f'{n_mismatch} samples with occ/trunc flag-length '
@@ -1300,9 +1338,26 @@ def analyze_p1n3(payload, out_path):
     # edge_meta -> assemble returns None entries (observed: the first
     # sequence of the n3v3 val split); skip them.
     logits = np_.concatenate([r['logits'] for r in rows
-                              if r is not None and r['logits'] is not None], 0)
+                              if r is not None and r['logits'] is not None],
+                             0) \
+        if any(r is not None and r['logits'] is not None for r in rows) \
+        else None
     labels = np_.concatenate([r['labels'] for r in rows
-                              if r is not None and r['labels'] is not None], 0)
+                              if r is not None and r['labels'] is not None],
+                             0) \
+        if any(r is not None and r['labels'] is not None for r in rows) \
+        else None
+    if logits is None or labels is None or len(logits) == 0:
+        pooled = dict(
+            schema='fw_v1_autopsy_p1n3_v1', probe='P1-n3 dual-edge head AUC',
+            ckpt=payload.get('ckpt'), n_candidates=0, n_pos=0, n_neg=0,
+            auc_overall=None, auc_per_edge={}, alignment_bad=0,
+            note='no candidate logits/labels survived assembly (all '
+                 'records empty or dropped)')
+        with open(out_path, 'w') as fh:
+            json.dump(pooled, fh, indent=2, sort_keys=True)
+        print('[P1-n3] empty payload after assembly', flush=True)
+        return pooled
     # expand per-call edge tags to per-candidate tags
     edges = []
     for r in rows:
@@ -1323,9 +1378,9 @@ def analyze_p1n3(payload, out_path):
         n_pos=int(labels.sum()), n_neg=int((1 - labels).sum()),
         auc_overall=auc_score(labels, logits), auc_per_edge=per_edge,
         alignment_bad=align_bad,
-        note='n3 labels = median-split ego-removed relative-motion '
-             'residual on MATCHED pairs (not persistence); negatives are '
-             'near-flow matched objects. Cross-card diagnostic: n3/control '
+        note='n3-family captures: label semantics follow the ARM under test '
+             '(n3 = median-split residual; n3v3 = v1 existence + v2a '
+             'denoising). Negatives are denoised-kept matched objects. '
              'train on GPU6, capture on GPU5.',
     )
     with open(out_path, 'w') as fh:
@@ -1386,8 +1441,9 @@ def analyze_p2n3(payload, out_path):
         alignment_bad=int(total_align_bad),
         precedence='near_range_edge > occluded_ge2 > truncated_ge08 > '
                    'true_disappear',
-        note='n3 negatives are MATCHED near-flow objects (median-split '
-             'residual), so true_disappear is structurally ~0 -- the '
+        note='negatives are denoised-kept matched objects for n3v3 '
+             '(existence labels); for n3 they were median-split residual, '
+             'where true_disappear is structurally ~0 -- the '
              'interesting readout is which flag domains (near edge / '
              'occlusion / truncation) the wb-tree negatives concentrate '
              'in, vs the v1 tree where negatives are unmatched vanishers.',
@@ -1465,8 +1521,9 @@ def analyze_p3n3(spec, out_path, seed=0):
         probe="P3-n3 frozen-feature linear persistence probe (n3 tree)",
         entries=entries,
         note='features pooled across old/recent edges of the same capture; '
-             'labels = median-split residual classes; cross-card '
-             'diagnostic (n3/control train on GPU6, capture on GPU5)',
+             'labels follow the ARM under test (n3v3 = v1 existence + denoising; '
+             'n3 = median-split residual); capture card/unit recorded in '
+             'the run record, not assumed here.',
     )
     with open(out_path, 'w') as fh:
         json.dump(reading, fh, indent=2, sort_keys=True)
@@ -1623,7 +1680,8 @@ def analyze_p4n3(snapshot_root, out_path, max_pairs=0):
         neg_mode_x_class=matrix,
         precedence='near_range_edge > occluded_ge2 > truncated_ge08',
         elapsed_sec=round(time.time() - t0, 1),
-        note='labels = median-split residual on matched pairs; vanished '
+        note='labels follow the ARM under test (n3v3 = v1 existence + '
+             'denoising; n3 = median-split residual); vanished '
              '= kept source GT unmatched within match_dist',
     )
     with open(out_path, 'w') as fh:
@@ -1971,10 +2029,11 @@ def run_smoke(args, M, cfg_arm, cfg_base, torch, np_):
         # AUC comes from the full-val GPU capture in the watcher).
         np_ = __import__('numpy')
         payload_sm = torch.load(p1_pt, map_location='cpu')
-        rows_sm, _, _, _ = assemble_candidates(payload_sm)
+        rows_sm, _, _, _, _ = assemble_candidates(payload_sm)
         logits_sm = np_.concatenate([r['logits'] for r in rows_sm
-                                     if r['logits'] is not None], 0)
-        n_sm = len(logits_sm)
+                                     if r['logits'] is not None], 0) \
+            if any(r['logits'] is not None for r in rows_sm) else None
+        n_sm = len(logits_sm) if logits_sm is not None else 0
         if n_sm == 0:
             report['checks']['p1_auc_computed'] = False
         else:
