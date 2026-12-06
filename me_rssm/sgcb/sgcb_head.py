@@ -865,9 +865,13 @@ class SGCBAnchor3DHead(Anchor3DHead):
         self._existence_logits = []
         return super().forward(feats, cls_logit_residual)
 
-    def forward_single(self, x, cls_logit_residual=None):
+    def forward_single(self, x, cls_logit_residual=None, reg_x=None):
+        # reg_x: pass-through compatibility with the parent head's extended
+        # signature (matched pre-rssm geometry arm).  The SGCB head never
+        # supplies external reg evidence, so the parent behaviour with
+        # reg_x=None is identical to the pre-extension contract.
         cls_score, bbox_pred, dir_cls_preds = super().forward_single(
-            x, cls_logit_residual)
+            x, cls_logit_residual, reg_x)
         if self.use_existence:
             ex = self.existence(x, self.sgcb_ctx)
             self._existence_logits.append(ex)

@@ -1,0 +1,55 @@
+{
+  "base_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+  "fwv1_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write.py",
+  "arm_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "protocol_audit_vs_base": {
+    "entries": 1,
+    "paths": [
+      "model.temporal_fusion.future_write"
+    ],
+    "ok": true
+  },
+  "protocol_audit_vs_fwv1": {
+    "entries": 6,
+    "paths": [
+      "model.temporal_fusion.future_write.boundary_margin",
+      "model.temporal_fusion.future_write.e1_weight",
+      "model.temporal_fusion.future_write.e2_neg_class_balance",
+      "model.temporal_fusion.future_write.e2_weight",
+      "model.temporal_fusion.future_write.edge_layout",
+      "model.temporal_fusion.future_write.neg_filter"
+    ],
+    "ok": true
+  },
+  "parity": {
+    "shared": 1439,
+    "arm_only": [
+      "temporal_fusion.future_write_head.net.0.bias",
+      "temporal_fusion.future_write_head.net.0.weight",
+      "temporal_fusion.future_write_head.net.1.bias",
+      "temporal_fusion.future_write_head.net.1.weight",
+      "temporal_fusion.future_write_head.net.3.bias",
+      "temporal_fusion.future_write_head.net.3.weight"
+    ],
+    "base_only": [],
+    "mismatched": [],
+    "ok": true
+  },
+  "ckpt": {
+    "load_from": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+    "base_missing": 56,
+    "base_unexpected": 38,
+    "arm_missing": 62,
+    "arm_unexpected": 38,
+    "extra_missing": [
+      "temporal_fusion.future_write_head.net.0.bias",
+      "temporal_fusion.future_write_head.net.0.weight",
+      "temporal_fusion.future_write_head.net.1.bias",
+      "temporal_fusion.future_write_head.net.1.weight",
+      "temporal_fusion.future_write_head.net.3.bias",
+      "temporal_fusion.future_write_head.net.3.weight"
+    ],
+    "shape_mismatch": [],
+    "ok": true
+  }
+}
