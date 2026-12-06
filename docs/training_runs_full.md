@@ -41361,3 +41361,9 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **快照自洽 smoke**：审计探针（快照根 PYTHONPATH 钉定 + ep8 ckpt，2 批 4 写调用）：**W1=0、W2=0 零漂移**——快照代码即修复版且管线自洽（`n3v4_snapshot_selfcheck_ep8.json`）。
 - **保护性启动脚本**：`tools/launch_n3v4_gpu6_20261206.sh`（主仓 + 已同步快照盘，两份 bash -n 通过）——systemd transient `n3v4-18e`、GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`、config=n3v3 配置原文（快照内）、work_dir `/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206` 全新断言（存在即拒绝）、快照无 `.git` 断言、修复代码在位断言、`--deterministic --seed 0` 非分布式（run_arm_systemd_nondist.sh，断点自动 resume latest.pth）、TMPDIR=/data/lurui/tmp、OMP_NUM_THREADS=8、Restart=on-failure/30s + StartLimit 600s/3。**只写未执行**，发射由主线程执行（脚本内含发射后四项验收提示：unit 状态/MainPID cgroup/GPU UUID/日志首迭代）。
 - **状态**：**待主线程发射确认**。发射前重核脚本头部前置清单（linger / GPU6 空闲 / work_dir 不存在）。
+
+### 288.3 n3v4 发射记录（GPU6，2026-12-06）
+
+- **发射事实**：2026-12-07 00:1x UTC+8（用户决策 v3 全新 18e 后）保护性启动，systemd transient `n3v4-18e`，MainPID 1024005，cgroup `user@1001.service/app.slice/n3v4-18e.service` ✓；GPU6 UUID `31dee648` 驻留 20.8 GB ✓；receipt `running`，argv 含 `--seed 0 --deterministic`，非分布式。
+- **口径**：快照 = `/data/lurui/source/r4det_n3v4_20261206/`（主仓 8d00793 代码拷贝，无 .git，修复代码在位断言 + 快照自洽 smoke W1=W2=0）；config = n3v3 配置原文（唯一变量 = BN 闭合代码）；work_dir `n3v4_bnclosure_18e_seed0_20261206`（全新）；launcher `tools/launch_n3v4_gpu6_20261206.sh`（657fe36，内置无 .git/修复在位/全新断言）。
+- **对照与判定**：同卡同协议 n3v3（Peak-3 43.8264）/ det 基线（45.9064）；三向解读按预注册 §6/v3 冻结执行；ep12 中期读数为纯监测（不停跑）；h 振幅漂移探针 ep14/ep18 复测（预期 ≈0 vs n3v3 的 −6.6%）。
