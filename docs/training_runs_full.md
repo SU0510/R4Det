@@ -41197,3 +41197,17 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **判定 GO(带待闭合缺口)**:预注册门(R²≥0.30 ∧ capture≥0.40)双臂通过。机制结论:①候选质量在 BEV 特征中高度可预测且不是 score 那条信息;②score→IoU 排序差(+0.186)理论上可被特征质量头兑现大部分。**缺口**:部署池×精修口径×BEV 特征三者从未同框(c11 dump 无特征、scd dump 无精修框),capture 0.87 是 pre-refine 口径+池分布不同(pos 54% vs 92%)下的读数——预登记前需一次有界 GPU dump(部署池候选 BEV 特征+精修框+score 同框落盘,~40min 级)作最终门,排期待卡。
 - **臂设计含义**:重排头挂 BEV 特征(a3 粒度足够,无需状态通道);训练目标=精修后同类 IoU;Ped 单列读数。
 - 证据:docs/evidence/iou_pred_probe_20261206/(REPORT + results.json);脚本 tools/iou_pred_probe_20261206.py;全量前 43 项离线 schema 核验(42 PASS,1 项核验脚本自身假设已归因)。
+
+## §281.1 补记(同日):重排/质量线的历史亲缘尝试对照——本探针 GO 的边界必须放在这些先例上读
+
+用户质询"以前没做过这个吗"触发补查。质量/IoU 预测与重排在仓库历史上至少有五次近亲,全部失败或未保留:
+
+1. **§125-134 legacy quality 重排**(pre-NMS 链审计):负;
+2. **§171 完整 detector Q integration**:同一 checkpoint 上重排为正,但完整训练损伤共享表示,NOT RETAINED——"训练进主网"形态死;
+3. **§181 detached candidate-quality readout**(冻结 Q-only 上训 rssm_quality_proj 读出):MECHANISM_GO / NOT METHOD_GO——机制存在但方法不成立;
+4. **§196/§199 Ped-only frozen quality head**(conv_iou 带 aligned-IoU L1 监督,推理融合打分):pre-NMS 覆盖与 AP 双负(Overall −0.32)——**BEV 特征 IoU 头本身已存在且部署融合失败过**;
+5. **DPx q 重打分族**(§263/§264,13 臂):sqrt(s·q)/q-reNMS/类门控全部证伪冻结。
+
+**对照后 §281 的真实增量收窄为**:①信号层诊断(oracle gap +0.186、157/157 帧、R²0.81)证明失败不在"信号不存在"而在"消费环节";②§199 的 conv_iou 是 4e 单 seed Ped-only 证据,未在部署池×精修口径上量化过质量估计本身的排序力;③消费形态空间未穷尽(如 rank-fusion/两段式,均未被预登记证伪过)。
+
+**风险声明(据此修订最终门)**:§281 的 0.87 capture 是 scd 池 pre-refine 口径读数,而 §199 恰恰提示"训得出的质量估计在部署点上未必赢过 score"。最终 GPU dump 门据此升级:不仅落盘三量同框,还须**在 dump 上训练实际的小质量头并测其在部署池×精修口径上的 capture**——若 capture 不过门(≥0.40),则重排线按 §199 惯例判死,不再启动 18e 臂。预登记消费形态禁止复用 sqrt(s·q)/score-加法/直接 rescore 三个已证伪族。
