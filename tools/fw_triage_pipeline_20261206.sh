@@ -195,7 +195,7 @@ if [ "$GPU_RUN" = 1 ] && [ "$S_P1" = 1 ]; then
       --work-dir "$CAP") > "$EV/f2_p1_capture_ep18.log" 2>&1 \
       && mark F2_p1_capture ok || mark F2_p1_capture failed "see f2_p1_capture_ep18.log"
     if [ -s "$CAP/p1_v2ac_ep18_val.pt" ]; then
-      (cd "$V2AC_SNAP" && PYTHONPATH="$V2AC_SNAP:${PYTHONPATH:-}" CUDA_VISIBLE_DEVICES="" timeout 3600 "$PY" \
+      (cd "$V2AC_SNAP" && PYTHONPATH="$V2AC_SNAP:${PYTHONPATH:-}" CUDA_VISIBLE_DEVICES="$GPU5_UUID" timeout 3600 "$PY" \
         "$TOOL/probe_fw_v1_autopsy_20261202.py" --mode analyze \
         --snapshot-root "$V2AC_SNAP" \
         --p1-capture "$CAP/p1_v2ac_ep18_val.pt" \
@@ -225,7 +225,7 @@ if [ "$GPU_RUN" = 1 ] && [ "$S_P1N3" = 1 ]; then
       --work-dir "$CAP") > "$EV/f3_p1n3_capture_ep8.log" 2>&1 \
       && mark F3_p1n3_capture ok || mark F3_p1n3_capture failed "see f3_p1n3_capture_ep8.log"
     if [ -s "$CAP/p1n3_n3v3_ep8_val.pt" ]; then
-      (cd "$N3V3_SNAP" && PYTHONPATH="$N3V3_SNAP:${PYTHONPATH:-}" CUDA_VISIBLE_DEVICES="" timeout 3600 "$PY" \
+      (cd "$N3V3_SNAP" && PYTHONPATH="$N3V3_SNAP:${PYTHONPATH:-}" CUDA_VISIBLE_DEVICES="$GPU5_UUID" timeout 3600 "$PY" \
         "$TOOL/probe_fw_v1_autopsy_20261202.py" --mode analyze \
         --snapshot-root "$N3V3_SNAP" \
         --p1n3-capture "$CAP/p1n3_n3v3_ep8_val.pt" \
