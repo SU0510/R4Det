@@ -58,6 +58,9 @@ def parse_args():
     p.add_argument('--out', default=None, help='evidence json path')
     p.add_argument('--min-samples', type=int, default=800)
     p.add_argument('--max-scan', type=int, default=40)
+    p.add_argument('--checkpoint', default=None,
+                   help='optional ckpt to load before the model-phase gates '
+                        '(n3v4 v2口径: ep8 ckpt + BN-closure code active)')
     return p.parse_args()
 
 
@@ -168,6 +171,14 @@ def phase_model(args):
 
     loader = build_loader(cfg, workers=0)
     model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
+    if getattr(args, 'checkpoint', None):
+        from mmcv.runner import load_checkpoint
+        load_ret = load_checkpoint(model, args.checkpoint,
+                                   map_location='cpu', strict=False,
+                                   logger=None)
+        missing = getattr(load_ret, 'missing_keys', None)
+        print(f'[smoke] loaded ckpt {args.checkpoint} '
+              f'(missing={missing})', flush=True)
     wrapper = MMDataParallel(model.cuda(), device_ids=[0])
     wrapper.train()
     module = wrapper.module

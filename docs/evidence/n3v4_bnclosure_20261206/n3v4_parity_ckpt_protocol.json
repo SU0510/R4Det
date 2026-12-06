@@ -1,0 +1,31 @@
+{
+  "schema": "n3v4_parity_ckpt_protocol_v1",
+  "prereg": "docs/n3v4_bnclosure_prereg_20261206.md section 9 (v2)",
+  "fixed_module_file": "/home/lurui/workspace/R4Det/mmdet3d/models/fusion_layers/rssm_fusion.py",
+  "snap_module_file": "/data/lurui/source/r4det_n3v3_20261204/mmdet3d/models/fusion_layers/rssm_fusion.py",
+  "fixed_code_has_state_neutral_wrapper": true,
+  "snap_code_has_state_neutral_wrapper": false,
+  "protocol_audit": {
+    "ws_cfg": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+    "snap_cfg": "/data/lurui/source/r4det_n3v3_20261204/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+    "config_file_byte_identical": true,
+    "note": "n3v4 runs the n3v3 config verbatim; the ONLY variable is the rssm_fusion.py BN-closure code",
+    "ok": true
+  },
+  "parity": {
+    "shared": 1329,
+    "fixed_only": [],
+    "snap_only": [],
+    "mismatched": [],
+    "ok": true
+  },
+  "ckpt_ep8": {
+    "ckpt": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_8.pth",
+    "meta_epoch": 8,
+    "missing": [],
+    "unexpected": [],
+    "shape_mismatch": [],
+    "ok": true
+  },
+  "overall_ok": true
+}

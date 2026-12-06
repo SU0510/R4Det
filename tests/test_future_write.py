@@ -199,6 +199,14 @@ def test_future_write_state_parity_and_local_gradient():
     torch.manual_seed(999)
     out_base = base(feat.detach(), deterministic=False)
     feat_arm = feat.detach().clone().requires_grad_()
+    # n3v4 BN-closure contract (prereg docs/n3v4_bnclosure_prereg_20261206.md
+    # section 2, superseding the fwv1 "preserve the baseline decoder BN
+    # update" design): the write branch's computation is STATE-NEUTRAL --
+    # it must leave every stateful buffer bit-identical, so the arm's BN
+    # buffers now intentionally DIFFER from the base's post-forward state
+    # (the base's normal path legitimately rotates its own statistics).
+    arm_bn_pre = {
+        name: value.clone() for name, value in arm.named_buffers()}
     torch.manual_seed(999)
     with torch.no_grad():
         out_arm = arm(feat_arm, deterministic=False,
@@ -207,10 +215,13 @@ def test_future_write_state_parity_and_local_gradient():
     assert torch.allclose(out_base[4], out_arm[4], atol=1e-6)
     base_bn = {name: value.clone() for name, value in base.named_buffers()}
     arm_bn = {name: value.clone() for name, value in arm.named_buffers()}
-    for name, value in base_bn.items():
+    for name, value in arm_bn_pre.items():
         if 'running_mean' in name or 'running_var' in name \
                 or 'num_batches_tracked' in name:
+            # write branch left the buffer bit-identical (zero pollution)
             assert torch.equal(value, arm_bn[name]), name
+            # ... while the normal-path base DID rotate the same field
+            assert not torch.equal(value, base_bn[name]), name
     assert not arm.h_state.requires_grad
     assert not arm.z_state.requires_grad
     assert arm.pending_future_write_loss.requires_grad
@@ -219,6 +230,8 @@ def test_future_write_state_parity_and_local_gradient():
     for name, value in arm_bn.items():
         if 'running_mean' in name or 'running_var' in name \
                 or 'num_batches_tracked' in name:
+            # the backward recompute (swap-to-clones) also leaves zero
+            # residue on the live buffers
             assert torch.equal(value, arm_bn_after[name]), name
     assert feat_arm.grad is None
     for name in (

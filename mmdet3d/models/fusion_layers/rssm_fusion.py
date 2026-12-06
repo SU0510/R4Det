@@ -81,6 +81,45 @@ def _swap_bn_restore_objects(module, state):
         child.num_batches_tracked = num_batches_tracked
 
 
+def _is_stateful_buffer_name(attr_name):
+    """True for every training-mutated statistics buffer (n3v4 audit)."""
+    return (attr_name.startswith('running')
+            or attr_name == 'num_batches_tracked')
+
+
+def _swap_stateful_to_clones(module):
+    """Swap EVERY stateful buffer under ``module`` for a fresh clone.
+
+    n3v4 BN-closure fix (prereg docs/n3v4_bnclosure_prereg_20261206.md
+    section 2: the ONLY variable vs n3v3 is zero stateful-statistics
+    pollution during write-branch computation).  This is the G4
+    object-swap pattern (`_swap_bn_to_clones`) generalized from the 4
+    `_BatchNorm` modules to EVERY ``running_*`` / ``num_batches_tracked``
+    buffer of ANY module: mutations made during the wrapped computation
+    land on the clones, and `_swap_stateful_restore_objects` reinstates
+    the ORIGINAL objects afterwards, so content AND version counter AND
+    object identity of the live buffers are exactly the pre-call state.
+    The 2026-12-06 exhaustive audit (12 batches x 24 write calls, zero-loss
+    edge batches included) proved the reentry forward mutates exactly the
+    4 fusion BN2d modules x {running_mean, running_var,
+    num_batches_tracked}; the capture is deliberately a superset so a
+    future non-BN stateful module cannot reopen the leak silently.
+    """
+    pairs = []
+    for mod in module.modules():
+        for attr, buf in list(mod._buffers.items()):
+            if buf is not None and _is_stateful_buffer_name(attr):
+                pairs.append((mod, attr, buf))
+                mod._buffers[attr] = buf.detach().clone()
+    return pairs
+
+
+def _swap_stateful_restore_objects(pairs):
+    """Reinstate the original buffer objects captured by the entry swap."""
+    for mod, attr, buf in pairs:
+        mod._buffers[attr] = buf
+
+
 class _FutureStateCheckpoint(torch.autograd.Function):
     @staticmethod
     def forward(ctx, fusion, feat, h_state, z_state, velocity,
@@ -998,6 +1037,45 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
     def _forward_future_write(self, feat, velocity, use_posterior,
                               deterministic, detach_state, target):
+        """State-neutral entry: the write branch's computation must leave
+        ZERO drift on every stateful buffer (n3v4 BN-closure fix, prereg
+        docs/n3v4_bnclosure_prereg_20261206.md section 2 -- the ONLY
+        variable vs n3v3).
+
+        Mechanism: G4-style object swap generalized to all stateful
+        buffers (`_swap_stateful_to_clones`).  The reentry forward's
+        in-place running-stat updates land on fresh clones; the ORIGINAL
+        buffer objects are reinstated on exit, so content AND version
+        counter AND object identity equal the pre-call state exactly.
+
+        Why not BN eval-mode freeze: eval mode would CHANGE the reentry
+        forward math itself (batch stats -> running stats), altering
+        h_t/z_t, the write head input and its gradients -- a behavioural
+        change far beyond statistics closure.  The object swap keeps every
+        forward value bit-identical (batch stats still used) and discards
+        only the running-stat side effect.  The backward recompute keeps
+        its own swap mechanism (`_swap_bn_to_clones`), measured zero-
+        residue on all 24 backward windows of the 2026-12-06 audit (W2),
+        so the backward phase is untouched.
+
+        Write calls only happen on burn-in/history frames before the
+        current-frame graph exists, and nothing in the write loss graph
+        saves a running buffer (the write loss flows through h_t/z_t --
+        checkpoint outputs with no BN buffers -- into the LayerNorm write
+        head), so the swap cannot interact with autograd's version check
+        (the §253.4 class of failure lives in the BACKWARD recompute,
+        which keeps its own object-swap mechanism).
+        """
+        swapped = _swap_stateful_to_clones(self)
+        try:
+            return self._forward_future_write_impl(
+                feat, velocity, use_posterior, deterministic,
+                detach_state, target)
+        finally:
+            _swap_stateful_restore_objects(swapped)
+
+    def _forward_future_write_impl(self, feat, velocity, use_posterior,
+                                   deterministic, detach_state, target):
         if not self.training:
             raise RuntimeError('future_write_target is training-only')
         if self.future_write_head is None:
