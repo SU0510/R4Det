@@ -18,9 +18,13 @@ Two readout pools:
      oracle/random. Feature-increment readout (does BEV/state add over
      geometry?).
 
-Target y: max same-class rotated BEV IoU(decoded_refined, GT), computed on
-CPU from the dumps (box_iou_rotated).  Protocol: frame-disjoint 70/30 split,
-seed 0, ridge alpha=10 (same family as the SCD probes).
+Target y: same-class rotated BEV IoU of the decoded box vs its matched GT,
+computed on CPU (box_iou_rotated).  CALIBER NOTE: the two pools differ —
+part B (c11 dump) y = REFINED decoded IoU (deployment caliber, decision
+readout); part A (scd dump) only stores PRE-refine decoded boxes, so its y
+is PRE-refine quality (feature-increment readout; pre/post-refine IoU are
+strongly correlated but the calibers must not be mixed in one number).
+Protocol: frame-disjoint 70/30 split, seed 0, ridge alpha=10 (SCD family).
 
 Gates (pre-registered here, before numbers):
   GO  (design a re-rank arm)  if test R^2 >= 0.30 on the main feature set
@@ -81,27 +85,10 @@ def ridge_solve(Xtr, ytr, alpha=10.0):
     return W, mu, sd, np.float32(ymu)
 
 
-def rank_readout(y, pred, k=100, rng=None):
-    """mean y@k under pred / oracle / random rankings (per frame)."""
-    n = len(y)
-    kk = min(k, n)
-    out = {}
-    if kk == 0:
-        return {'pred': 0.0, 'oracle': 0.0, 'random': 0.0, 'n': 0}
-    out['pred'] = float(np.sort(pred)[::-1][:kk].mean() * 0 +
-                        y[np.argsort(-pred, kind='mergesort')[:kk]].mean())
-    out['oracle'] = float(y[np.argsort(-y, kind='mergesort')[:kk]].mean())
-    if rng is not None:
-        out['random'] = float(y[rng.permutation(n)[:kk]].mean())
-    out['n'] = int(n)
-    return out
-
-
 # ---------------------------------------------------------------------------
 # Part B: c11 dumps (geometry-only, deployment pool, same-row capture)
 # ---------------------------------------------------------------------------
 def run_part_b(args, box_iou_rotated, LiDARInstance3DBoxes, res):
-    import torch
     pools = {
         'dkpdet_ep18': '/data/lurui/work_dirs/c11_ece_cpu_dkpdet_ep18_20261205',
         'fwv1_ep14': '/data/lurui/work_dirs/c11_ece_cpu_fwv1_ep14_20261205',
@@ -187,30 +174,6 @@ def run_part_b(args, box_iou_rotated, LiDARInstance3DBoxes, res):
 # ---------------------------------------------------------------------------
 # Part A: scd dumps (feature regression, streaming ridge)
 # ---------------------------------------------------------------------------
-FEAT_BLOCKS = ['bev_a1', 'bev_a3', 'h_a1', 'z_a1', 'h_a3', 'z_a3']
-
-
-def scd_rows(files):
-    """Yield per-frame dicts with features/y/cls/frame split info."""
-    for fi, f in enumerate(files):
-        d = np.load(f, allow_pickle=False)
-        n = int(d['meta_n_sel'])
-        dec = d['decoded'][:n].astype(np.float32)
-        anc = d['anchors'][:n].astype(np.float32)
-        row_cls = d['anchor_cls'][:n].astype(np.int64)
-        gt_box = d['gt_box'][:n] if 'gt_box' in d else None
-        # gt_box may be per-GT (n_gt) not per-row; decide by shape
-        gt_cls = None
-        if 'gt_box' in d:
-            if d['gt_box'].ndim >= 2 and d['gt_box'].shape[0] != n:
-                gt_box = d['gt_box'].astype(np.float32)
-                gt_cls = (d['gt_cls'][:n].astype(np.int64)
-                          if d['gt_cls'].shape[0] == n else None)
-            else:
-                gt_box = d['gt_box'][:n].astype(np.float32)
-        yield fi, d, n, dec, anc, row_cls, gt_box, gt_cls
-
-
 def run_part_a(args, box_iou_rotated, LiDARInstance3DBoxes, res):
     pools = {
         'dkpdet_ep18': '/data/lurui/work_dirs/scd_probe_dump_20261205',
@@ -305,9 +268,14 @@ def run_part_a(args, box_iou_rotated, LiDARInstance3DBoxes, res):
             rr = np.random.RandomState(0)
             agg = {'pred': [], 'oracle': [], 'random': []}
             for fi in np.unique(frame_id[te_m]):
-                fm = frame_id == fi
+                # NaN-safe: ranking readouts use finite rows only (a NaN row
+                # would poison the random-permutation mean); pred rows are
+                # finite by construction (nz_te = finite & test)
+                fm = (frame_id == fi) & finite
                 y_f = Y[fm]
                 n_f = len(y_f)
+                if n_f == 0:
+                    continue
                 kk = min(100, n_f)
                 pm = np.full(n_f, -1.0, np.float32)
                 rows = np.nonzero(fm)[0]
@@ -377,7 +345,6 @@ def main():
     ap.add_argument('--out-dir',
                     default='docs/evidence/iou_pred_probe_20261206')
     args = ap.parse_args()
-    import torch  # noqa: F401  (CPU only; fail fast if any .cuda() slips)
     from mmcv.ops import box_iou_rotated  # noqa: E402
     from mmdet3d.core.bbox.structures.lidar_box3d import (  # noqa: E402
         LiDARInstance3DBoxes)
