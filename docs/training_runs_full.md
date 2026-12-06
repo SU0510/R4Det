@@ -41292,3 +41292,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **机制线索（与 n3v3 对照）**：n3v3（median-split 基座 → 换 v1 存在性语义 + v2a 去噪，无 v2c）正趋势（Peak-3 44.23，§273 待冻结）；v2ac（v1 基座 + 同一 v2a + v2c）判负——单变量嫌疑 = **v2c 位移回归**（两臂共享 v2a，差异在 v2c）。但单 run 不下结论，需 v2a-only / v2c-only 单变量臂确认（预登记纪律）。
 - **排位**：v2ac 45.6226 < fwv1 46.6240（−1.0，同卡同协议干净判负）；v2ac 仍高于 gpu6base_det（跨卡参照）。
 - **GPU5 现已空闲**；候选 = v2a-only 单变量臂（拆 v2ac 判负归因）或新机制臂。
+
+## 285. fwv1-h2（horizon 双边写入臂）发射记录（GPU5，2026-12-06）
+
+- **臂性质**：改进臂（非修复臂）。预注册 `docs/fw_h2_prereg_20261206.md`（00433ea），实现+验收 a349627，快照 `/data/lurui/source/r4det_h2_20261206/`（= 主仓 a349627 纯拷贝，无 .git，sha256 核验）。
+- **发射事实**：2026-12-06 18:52 UTC+8 保护性启动，systemd transient `h2-18e`，MainPID 855832，cgroup `user@1001.service/app.slice/h2-18e.service` ✓。GPU5 UUID `31776cd7` 锁卡（CVD=UUID 形式），驻留 23.8 GB ✓。`--deterministic --seed 0`，非分布式，Restart=on-failure/30s + StartLimit 600s/3，TMPDIR=/data/lurui/tmp，OMP_NUM_THREADS=8。work_dir `/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206`（全新），日志 `20261206_105216.log`。
+- **发射前验收**（全部落证据 `docs/evidence/h2_20261206/`）：单测 7 项 + n3v3 回归 7 项 + v1 legacy 全过；CPU parity 共享 1439 张量逐位相等仅多 write 头 6 键；ckpt 缺键仅 write 头、shape_mismatch=0；G1–G8 全链路 smoke 全过（G3 双边梯度各自达 t-1/t-2 状态路径 + decoder 零、G4 双重开 BN 原对象恢复、G5 供给比扫查、G7 detach）；协议审计 vs fwv1 仅 6 个 h2 子键 diff；写包边际显存 +23.2 MiB。
+- **动机验证读数**：400 批供给比扫查 E2/E1 保留负例 = 1689/84 ≈ 20.1×（census 预测 ~5×，方向一致更强）；E2 负例 Car 占 86.8% → 逐类配平必要性坐实；E1 去噪后 Truck 负例 400 批仅 1 个（v2a 去噪力度实测）。
+- **对照**：同卡（GPU5）同协议 fwv1（Peak-3 46.6240，§253）。主判据 Peak-3 `pts_bbox/KITTI/Overall_3D_moderate`；中期机制门 ep6–8：E1 AUC ≥ 0.70 + E2 AUC 对照几何上界 0.884；三向解读按预注册 §7 冻结执行。
+- **附**：本节发射前，分诊管线（fw_triage_pipeline_20261206.sh）收官：v2ac 终态 Peak-3 45.6915 [ep9/14/15]，G5 ep18 ratio 0.9638、P1 AUC 0.8506、P1n3 AUC 0.8591 证据已入 `docs/evidence/fw_triage_20261206/`（§282/§283 判定所用）；管线内 analyze_p1 对 111 样本对齐断言与 None 行解引用的残留报错不影响已采读数，属探针工具债（8fd45cf 已部分容错），后续复用前需修。
