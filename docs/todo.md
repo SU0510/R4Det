@@ -2447,3 +2447,4 @@
 - [x] IoU 可预测性探针(§281):BEV 特征质量 R² 0.81/capture 0.87(双臂一致),geometry 单独部署池负 capture,状态零增量(第 4 次复现);预注册门通过。
 - [ ] **最终门(待卡)**:有界 GPU dump——部署池候选的 BEV 特征+精修框+score 同框落盘(~40min),验证部署池×精修口径×特征 capture;过门后预登记重排臂(单变量 vs DKP-det)。
 - [ ] 臂设计要点:头挂 BEV 特征(a3 粒度)、目标=精修后同类 IoU、Ped 单列、零状态通道。
+- [x] §281.1 历史对照补记:重排/质量线五次近亲(legacy 重排/§171 Q integration/§181 detached/§199 conv_iou 融合/DPx q 重打分)全负或未保留;§281 GO 收窄为信号层诊断;最终 GPU dump 门升级为"在 dump 上训实际小头+测部署池 capture",capture<0.40 判死重排线;消费形态禁用 sqrt(s·q)/score 加法/rescore 三个已证伪族。
