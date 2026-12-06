@@ -52,27 +52,6 @@ def log(msg):
     print(f'[{time.time() - T0:7.1f}s] {msg}', flush=True)
 
 
-def iou_dec_per_row(decoded, gt_box, row_cls, gt_cls, box_iou_rotated,
-                    LiDARInstance3DBoxes):
-    """Max same-class rotated BEV IoU of decoded rows vs GTs.
-
-    decoded (N,7), gt_box (M,7) in (x,y,z,w,l,h,yaw); row_cls (N,) ints,
-    gt_cls (M,) ints (-1/unknown -> excluded from matching for safety).
-    """
-    N = decoded.shape[0]
-    y = np.zeros(N, np.float32)
-    if gt_box is None or gt_box.shape[0] == 0 or N == 0:
-        return y
-    d_bev = LiDARInstance3DBoxes(
-        np.ascontiguousarray(decoded, np.float32)).bev
-    g_bev = LiDARInstance3DBoxes(
-        np.ascontiguousarray(gt_box, np.float32)).bev
-    iou = box_iou_rotated(d_bev, g_bev).numpy()          # (N,M)
-    same = (row_cls[:, None] == gt_cls[None, :]) & (gt_cls[None, :] >= 0)
-    iou = iou * same
-    return iou.max(axis=1).astype(np.float32)
-
-
 def geom_feats(decoded, anchors):
     """Deployment-available geometry of each candidate row (N,12)."""
     x, y_, w, l, yaw = (decoded[:, 0], decoded[:, 1], decoded[:, 3],
@@ -169,15 +148,17 @@ def run_part_b(args, box_iou_rotated, LiDARInstance3DBoxes, res):
         rb = np.argsort(np.argsort(Y[te])).astype(np.float64)
         sp = float(np.corrcoef(ra, rb)[0, 1]) if ra.std() > 0 else float('nan')
         # same-row ranking capture: per-frame top-100 by pred / pmax / oracle
-        # same-row ranking capture: per-frame top-100 by pred / pmax / oracle
         rr = np.random.RandomState(0)
         te_frames = uf[perm[:n_te]]
+        rows_te_idx = np.nonzero(te)[0]
         agg = {'pred': [], 'score': [], 'oracle': [], 'random': []}
         for fi in te_frames:
             m = frame_id == fi
-            y_f, p_f, s_f = Y[m], pred[m & te], S[m]
-            # pred rows only exist for test rows; for frames fully in test
-            # this is the whole frame pool
+            y_f, s_f = Y[m], S[m]
+            # frame-disjoint split: all rows of a test frame are test rows;
+            # pred is aligned to rows_te_idx (ascending) -> searchsorted
+            rows_all = np.nonzero(m)[0]
+            p_f = pred[np.searchsorted(rows_te_idx, rows_all)]
             n_f = len(y_f)
             kk = min(100, n_f)
             agg['pred'].append(
@@ -255,27 +236,34 @@ def run_part_a(args, box_iou_rotated, LiDARInstance3DBoxes, res):
             f"n_sel {n0}")
 
         # pass 1: per-frame y + geometry + block features
+        # schema: scd dump gt_box is PER-ROW matched GT (n_sel,7) — verified:
+        # a 450-row frame cannot have 450 GTs; gt_cls/gt_idx are per-row too.
+        # y = same-class IoU(decoded, the row's matched GT); 0 for unmatched
+        # rows (gt_idx<0).  This is exactly the per-candidate quality target
+        # a re-ranker head would predict (cross-GT drift is second-order).
         Y_list, G_list, C_list = [], [], []
         FB = {k: [] for k in BLOCKS}
+        n_unmatched_zero_box = 0
         for fi, f in enumerate(files):
             d = np.load(f, allow_pickle=False)
             n = int(d['meta_n_sel'])
             dec = d['decoded'][:n].astype(np.float32)
             anc = d['anchors'][:n].astype(np.float32)
             row_cls = d['anchor_cls'][:n].astype(np.int64)
-            gt_box = d['gt_box'].astype(np.float32)
-            if gt_box.shape[0] == n:      # per-row GT (unexpected) -> per-frame
-                pass
-            # per-GT class: infer from matched rows (dump has no per-GT cls)
+            gt_box = d['gt_box'][:n].astype(np.float32)
             gt_idx = d['gt_idx'][:n].astype(np.int64)
-            ng = gt_box.shape[0]
-            gcls = np.full(ng, -1, np.int64)
-            for g in range(ng):
-                m = gt_idx == g
-                if m.any():
-                    gcls[g] = np.bincount(row_cls[m], minlength=4).argmax()
-            y = iou_dec_per_row(dec, gt_box, row_cls, gcls,
-                                box_iou_rotated, LiDARInstance3DBoxes)
+            um = gt_idx < 0
+            if um.any() and not np.abs(gt_box[um]).any():
+                n_unmatched_zero_box += 1
+            y = np.zeros(n, np.float32)
+            mm = ~um
+            if mm.any():
+                d_bev = LiDARInstance3DBoxes(
+                    np.ascontiguousarray(dec[mm])).bev
+                g_bev = LiDARInstance3DBoxes(
+                    np.ascontiguousarray(gt_box[mm])).bev
+                iou = box_iou_rotated(d_bev, g_bev)
+                y[mm] = iou.diag().clamp_(0, 1).numpy().astype(np.float32)
             Y_list.append(y)
             G_list.append(geom_feats(dec, anc))
             C_list.append(row_cls)
@@ -289,9 +277,11 @@ def run_part_a(args, box_iou_rotated, LiDARInstance3DBoxes, res):
             np.array([len(y) for y in Y_list]))
         del Y_list, G_list, C_list
         onehot = np.eye(4, dtype=np.float32)[np.clip(C, 0, 3)]
-        finite = np.isfinite(Y) & np.isfinite(G).all(1) & all(
-            np.isfinite(FB[k]).all(1) for k in BLOCKS)
+        finite = np.isfinite(Y) & np.isfinite(G).all(1)
+        for k in BLOCKS:
+            finite &= np.isfinite(FB[k]).all(1)
         log(f"A/{arm}: rows={len(Y)} finite={int(finite.sum())} "
+            f"unmatched-zero-gt-box-frames={n_unmatched_zero_box} "
             f"pos_frac(iou>=0.1)={float((Y >= 0.1).mean()):.3f}")
 
         te_m = np.isin(frame_id, list(te_set)) & finite
