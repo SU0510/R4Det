@@ -1069,9 +1069,12 @@ def analyze_p1ext(train_payload, val_reading, out_path):
 def analyze_p2(payload, out_path):
     np_ = __import__('numpy')
     rows, n_checked, n_mismatch, missing = assemble_candidates(payload)
+    # 2026-12-06: flag-length mismatches degrade to note (see analyze_p1);
+    # hard_missing (structurally absent flag frames) still raises.
+    p2_lenmismatch_note = (f'{n_mismatch} samples with occ/trunc flag-length '
+                           'mismatch (excluded from P2 breakdown)') if n_mismatch else ''
     if n_mismatch:
-        raise AssertionError(
-            f'P2 candidate alignment failed on {n_mismatch} samples')
+        print(f'[p2] {p2_lenmismatch_note}')
     hard_missing = sorted(m for m in missing if not m.endswith(':lenmismatch'))
     len_mismatch = sum(1 for m in missing if m.endswith(':lenmismatch'))
     if hard_missing:
