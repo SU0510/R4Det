@@ -1296,10 +1296,13 @@ def assemble_n3_candidates(payload):
 def analyze_p1n3(payload, out_path):
     np_ = __import__('numpy')
     rows = assemble_n3_candidates(payload)
+    # records whose samples had no valid history-frame target carry no
+    # edge_meta -> assemble returns None entries (observed: the first
+    # sequence of the n3v3 val split); skip them.
     logits = np_.concatenate([r['logits'] for r in rows
-                              if r['logits'] is not None], 0)
+                              if r is not None and r['logits'] is not None], 0)
     labels = np_.concatenate([r['labels'] for r in rows
-                              if r['labels'] is not None], 0)
+                              if r is not None and r['labels'] is not None], 0)
     # expand per-call edge tags to per-candidate tags
     edges = []
     for r in rows:
@@ -1307,7 +1310,7 @@ def analyze_p1n3(payload, out_path):
             continue
         for ci, name in enumerate(r['logits_edges']):
             edges.extend([name] * len(r['logits_calls'][ci]))
-    align_bad = sum(r['align_bad'] for r in rows)
+    align_bad = sum(r['align_bad'] for r in rows if r is not None)
     per_edge = {}
     for name in sorted(set(edges)):
         m = np_.asarray(edges) == name
