@@ -41348,3 +41348,8 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
   - **选项 A（同步修复进 h2 快照 + resume）**：技术上可执行（规则 11：主仓 commit → 同步 rssm_fusion.py 到快照盘 → 重启/resume 后生效）；resume 点最早 ep2 ckpt 落盘后（重算成本 ≤2 epoch）；**但 resume 即行为切换**——h2 的同卡对照是 fwv1（无闭合、Peak-3 46.6240），中途闭合使其 ep<resume 段带泄漏、ep≥resume 段闭合，单变量性破坏，§285 三向解读（vs fwv1）被混杂；且 h2 判定先行的排队逻辑（供给扩充复制判定）被打断。
   - **选项 B（让 h2 带缺陷跑完）**：h2 继承 n3v3 同型污染（每步 2 次额外轮换）——若 h2 胜（≥fwv1 带），收益是在污染存在下取得的（对"BN 污染有害"保守成立）；若 h2 败，无法区分"基座依赖"与"BN 污染"两通道（n3v3 同型歧义重现），需另开闭合臂定谳（n3v4 机制可直接复用）；跑完后在同卡同协议下做闭合 resume 臂（h2v2）是干净的-definitive 路径，成本 ~1.5 天（同 v2 收缩逻辑）。
 - **遗留风险**：①审计窗口只覆盖单步行为，多 epoch 尺度的统计效应（轮换累积对 eval-mode h 振幅的因果量）未闭环——那正是 ep8 续跑臂要回答的；②`_last_kl_per_sample` 跨 step 持图（带图 per-sample KL 视图存于模块）是本次 OOM 排查发现的既有设计（训练路径每步 backward 释放、无泄漏），探针类工具复用该构建方式时必须每步 backward；③v1 legacy 2 项 stat 键名漂移测试债未修；④h2 审计用随机初始化（无 ckpt 可载），若需权重态复验须等 ep2 ckpt 落盘后用同探针复跑（结构性判定不受影响）。
+
+### 288.1 补遗：fwv1 骨架同型审计（主线程追补，2026-12-06 23:5x UTC+8）
+
+- **fwv1 同泄漏**：用同一审计探针（GPU6 UUID，fwv1 快照 r4det_laca_sgcb_20261105 + ep18 ckpt，6 批）实测——同 12 buffer 清单（temporal_fusion.encoder/decoder BN），6/6 写调用 W1 非零、W2 干净，verdict=LEAK_FOUND。证据 `docs/evidence/n3v4_bnclosure_20261206/audit_fwv1_ep18.json`。
+- **含义**：①泄漏是 write 机制 reentry 前向的家族级属性（fwv1/n3/n3v3/h2 全部带）；②**fwv1 的 +0.87 是带污染赢的**——污染不妨碍 LACA+SGCB 基座上的收益兑现；③**在跑的 h2（带污染）vs fwv1（带污染）当前已是包级单变量对照**，中途换修复版反而引入第二变量。
