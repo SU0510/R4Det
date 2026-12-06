@@ -1,0 +1,138 @@
+{
+  "partA": {
+    "dkpdet_ep18": {
+      "geom+class": {
+        "r2": 0.48350505570983504,
+        "spearman": 0.6756367850376217,
+        "top100": {
+          "pred": 0.5139936804771423,
+          "oracle": 0.5580082535743713,
+          "random": 0.22522614896297455
+        },
+        "capture_frac_of_random_oracle_gap": 0.8677375601386549
+      },
+      "bev_a3+geom+class": {
+        "r2": 0.8065243377093244,
+        "spearman": 0.8660098074558394,
+        "top100": {
+          "pred": 0.5376952290534973,
+          "oracle": 0.5580082535743713,
+          "random": 0.22522614896297455
+        },
+        "capture_frac_of_random_oracle_gap": 0.9389599854068676
+      },
+      "bev_a3+h_a1+z_a1+geom+class": {
+        "r2": 0.3227407850901186,
+        "spearman": 0.7214183444527299,
+        "top100": {
+          "pred": 0.4620725214481354,
+          "oracle": 0.5580082535743713,
+          "random": 0.22522614896297455
+        },
+        "capture_frac_of_random_oracle_gap": 0.7117160724763859
+      },
+      "per_class_bev_a3_geom": {
+        "Pedestrian": {
+          "n": 213,
+          "skipped": true
+        },
+        "Cyclist": {
+          "n": 452,
+          "skipped": true
+        },
+        "Car": {
+          "n": 937,
+          "skipped": true
+        },
+        "Truck": {
+          "n": 198,
+          "skipped": true
+        }
+      },
+      "negative_control_permuted_r2": -21.935374948628315
+    },
+    "fwv1_ep14": {
+      "geom+class": {
+        "r2": 0.4757946847974115,
+        "spearman": 0.7280605500932517,
+        "top100": {
+          "pred": 0.511050283908844,
+          "oracle": 0.5662522315979004,
+          "random": 0.23264402151107788
+        },
+        "capture_frac_of_random_oracle_gap": 0.8345306079981532
+      },
+      "bev_a3+geom+class": {
+        "r2": 0.7921948094742506,
+        "spearman": 0.8557810820464958,
+        "top100": {
+          "pred": 0.5254310965538025,
+          "oracle": 0.5662522315979004,
+          "random": 0.23264402151107788
+        },
+        "capture_frac_of_random_oracle_gap": 0.8776374986864032
+      },
+      "bev_a3+h_a1+z_a1+geom+class": {
+        "r2": 0.7387925699915354,
+        "spearman": 0.8433842471650067,
+        "top100": {
+          "pred": 0.5152888298034668,
+          "oracle": 0.5662522315979004,
+          "random": 0.23264402151107788
+        },
+        "capture_frac_of_random_oracle_gap": 0.8472357686220688
+      },
+      "per_class_bev_a3_geom": {
+        "Pedestrian": {
+          "n": 213,
+          "skipped": true
+        },
+        "Cyclist": {
+          "n": 452,
+          "skipped": true
+        },
+        "Car": {
+          "n": 937,
+          "skipped": true
+        },
+        "Truck": {
+          "n": 198,
+          "skipped": true
+        }
+      },
+      "negative_control_permuted_r2": -0.6556199463403016
+    }
+  },
+  "partB": {
+    "dkpdet_ep18": {
+      "n_frames": 4,
+      "n_rows": 3919,
+      "r2_geom_plus_class": 0.041074128307240776,
+      "spearman_test": 0.10887138820195479,
+      "top100": {
+        "pred": 0.3735797107219696,
+        "score": 0.527478039264679,
+        "oracle": 0.6707665920257568,
+        "random": 0.2470538318157196
+      },
+      "capture_frac_of_score_oracle_gap": -1.0740448247687193
+    },
+    "fwv1_ep14": {
+      "n_frames": 4,
+      "n_rows": 3686,
+      "r2_geom_plus_class": 0.1609929820489593,
+      "spearman_test": 0.2574981521486043,
+      "top100": {
+        "pred": 0.34096312522888184,
+        "score": 0.515856921672821,
+        "oracle": 0.6813989281654358,
+        "random": 0.2380944788455963
+      },
+      "capture_frac_of_score_oracle_gap": -1.0564919451467756
+    }
+  },
+  "gates": {
+    "GO": "R2>=0.30 AND capture>=0.40",
+    "smoke": true
+  }
+}

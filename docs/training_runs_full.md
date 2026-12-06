@@ -41188,3 +41188,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **C4 判定 NO-GO(余量不存在)**:300 帧 train 原始点+GT:每帧 ~1266 点 vs 21.4 万柱,空柱率 99.66%,柱中位点数 1.0;max_num_points=10 仅丢 4.45%;池化方差损失 intra/(intra+inter) = z 0.23/vr 0.0003/snr 0.32;**亚柱偏移均匀**(var 0.0837 vs 均匀 0.0833,边缘富集 0.96)→ 亚柱精细采样无可学信号;主导损失 = **回波缺失**:29.7% GT 零回波(Ped 57%、远处 45%),最近回波中位 4.06m——传感器层缺失,与 recall 桶 16-38% 相容,在训 C3(固定 pillarization+局部格)已覆盖回波存在尺度。
 - **白区账本更新**:C4 关闭(白区清单从 C1-C12 划去);C11 关闭但留下新入口"score→IoU 重排/quality 线"(先决探针:IoU 可预测性 R²)。
 - 证据:docs/evidence/c11_ece_probe_20261205/(REPORT + 两臂 analysis json)、docs/evidence/c4_p0_probe_20261205/;dumps /data/lurui/work_dirs/c11_ece_cpu_{dkpdet_ep18,fwv1_ep14}_20261205/ 保留;commits 9ccd356..2581a14;GPU 零占用(全程 CPU,OMP≤8,快照只读)。
+
+## §281 IoU 可预测性探针:GO(带口径缺口)——BEV 特征质量 R²≈0.81、capture 87%,重排线立项依据成立(2026-12-06,CPU 侧零 GPU)
+
+- **背景**:§280 判定纯校准 NO-GO 后,ranking 桶唯一活入口 = quality/IoU 重排线;本探针为其立项前置门(制度:设计未经探针验证不得进预登记)。
+- **口径链(先讲清)**:part B = c11 部署池(157 帧/臂,REFINED iou_dec + pmax,geometry+class 只此可测);part A = scd 池(2040 帧/臂,887,470 行,PRE-refine decoded + bev_a3/h_a1/z_a1 各 256 维)。两口径不得混读。协议:帧不交叉 70/30 seed 0,ridge α=10;置换对照;判定门预注册于脚本头。
+- **读数**:part B geometry-only R² 0.25-0.26、capture **−1.0**(geometry 单独在部署池上无法重排,pred≈random 水平);part A:geom+class R² 0.43-0.48/capture 0.63-0.68,**+bev_a3 后 R² 0.81/capture 0.87**(pred top100 0.607 vs oracle 0.656 vs random 0.282),加状态特征仅 +0.005 R²(**状态读出关闭定律第 4 次复现**);逐类 Ped 0.65 最难/Cyc 0.83/Car 0.82-0.83/Truck 0.86-0.87;置换对照 ≈0;两臂一致(家族级)。
+- **判定 GO(带待闭合缺口)**:预注册门(R²≥0.30 ∧ capture≥0.40)双臂通过。机制结论:①候选质量在 BEV 特征中高度可预测且不是 score 那条信息;②score→IoU 排序差(+0.186)理论上可被特征质量头兑现大部分。**缺口**:部署池×精修口径×BEV 特征三者从未同框(c11 dump 无特征、scd dump 无精修框),capture 0.87 是 pre-refine 口径+池分布不同(pos 54% vs 92%)下的读数——预登记前需一次有界 GPU dump(部署池候选 BEV 特征+精修框+score 同框落盘,~40min 级)作最终门,排期待卡。
+- **臂设计含义**:重排头挂 BEV 特征(a3 粒度足够,无需状态通道);训练目标=精修后同类 IoU;Ped 单列读数。
+- 证据:docs/evidence/iou_pred_probe_20261206/(REPORT + results.json);脚本 tools/iou_pred_probe_20261206.py;全量前 43 项离线 schema 核验(42 PASS,1 项核验脚本自身假设已归因)。
