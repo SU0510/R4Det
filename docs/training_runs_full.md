@@ -41405,3 +41405,10 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 ### 289.4 结构修复提案（2026-12-08 用户裁决：不加）
 
 ① `max_keep_ckpts=4` + best.pth 另存 + ②水位门 + ③preflight 查目录陷阱——**用户明确不加**，维持 interval=2 全保留现状；容量管理靠事后带 manifest 清理（12-08 两轮先例）。后续会话勿再重复提议。
+
+## §290 C3 ep18 权重截断判定与合规续跑发射(2026-12-08,接 §289.3 C3 待决项)
+
+- **ep18 权重不可恢复的实证**:§289.3 记"ep18 ckpt 在盘"不成立——`epoch_18.pth` 811MB vs `epoch_17.pth` 1089MB,torch.load 报 `PytorchStreamReader failed finding central directory`;mmcv 先打印 "Saving checkpoint" 再写盘,盘满发生在写盘中段 → 截断文件。时间线:08:51:54 存盘打印 → 08:51:56 val 即刻 Errno 28 崩溃。ep13-17 ckpt 完好(应急清理只删 ep1-12,§289.2)。
+- **次生坑(新,发射规范补强点)**:c3-gpu7.service 的 ExecStart **无 --resume-from**,systemd Restart 逐字重跑命令 = **从 ep1 全新烧卡**(08:52-08:58 四次重启各 ~5min 全新训练,StartLimit 掐断才没烧 3.5h)。教训:正式训练 unit 必须要么带条件 resume、要么 StartLimit 收紧到 ≤2 次;§289.3 的 h2/n3v4 用 runner 自动 resume-from latest 是正确形态。
+- **合规 ep18 续跑发射**:unit `c3-ep18resume-gpu7.service`,GPU7 UUID 锁卡,同配置同 schedule `--deterministic --seed 0 --resume-from epoch_17.pth`,新 work-dir `/data/lurui/work_dirs/c3_ep18resume_gpu7_20261208/`,port 29745。验收:receipt 正常、直接进入 Epoch [18](lr 1.521e-06 与原 ep18 逐字一致 = schedule 无缝)、memory 21.5GB、0 重启,ETA ~4.7h 含 val。
+- **结算口径(先行声明)**:Peak-3 主判据下 C3 当前 = 45.0752(ep12/15/13,基于 ep1-17)vs DKP-det 尺 45.0699(ep15/16/14)——**打平(Δ+0.005,散布带内)**;DKP-det 的 ep18 同样未进其 top-3,两臂实际都由 ep1-17 决定,ep18 续跑是协议完整性补全(lr 已在最低 1.5e-6,两臂末段同向缓降,进 top-3 概率低);单点极值 C3 ep12 45.8856 为两臂全程最高但单点不作归因。逐类别拆解与最终判定待 ep18 val 出数后一并结算(下节)。
