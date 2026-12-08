@@ -1,0 +1,58 @@
+{
+  "schema": "fw_interpret_phase2_smoke_report_v1",
+  "generated_utc8": "2026-12-08 18:1x (UTC+8)",
+  "context": "Phase2 interpretation-probe prep-time CPU smokes (GPU5/6/7 all busy with training; zero GPU footprint required and verified). Evidence files in this directory.",
+  "zero_gpu_verification": {
+    "method": "nvidia-smi memory.used snapshot before first smoke and after all smokes",
+    "before": {"gpu5": 23778, "gpu6": 21394, "gpu7": 23436, "gpu0_4": 1},
+    "after": {"gpu5": 23780, "gpu6": 21394, "gpu7": 23436, "gpu0_4": 1},
+    "verdict": "PASS (GPU5 +2MiB = training fluctuation; GPU6/7 byte-identical)"
+  },
+  "smoke_h2_exist_shuffle": {
+    "tool": "tools/probe_h2_exist_shuffle_20261208.py (new)",
+    "command": "cd r4det_h2_20261206 && python probe_h2_exist_shuffle_20261208.py --device cpu --batches 2 --max-scan 6 --checkpoint horizon_h2.../epoch_10.pth",
+    "evidence": "smoke_h2_exist_shuffle_readings.json",
+    "results": {
+      "hooks_fired": true,
+      "edge_identity_e1_e2": true,
+      "kw_forwarded": ["class_ids", "neg_class_balance"],
+      "aligned_captured": true,
+      "dual_class_calls": 0,
+      "note": "first 6 train batches all-positive labels (n_pos=n, n_neg=0; h2 negatives rare ~1.6/batch per training journal) so the shuffled recompute branch was not exercised on real data; scan budgets raised in the phase2 script (GPU smoke max-scan 30 with dual-class gate, full max-scan 240)"
+    },
+    "synthetic_shuffled_branch_check": {
+      "evidence": "smoke_h2_exist_shuffle_synthcheck.log",
+      "method": "real h2 me_rssm.future_write_loss with class_ids+neg_class_balance, batch-level label permutation exactly as the probe computes it",
+      "results": {
+        "aligned": 0.07076523452997208,
+        "shuffled": 0.09496735036373138,
+        "both_finite": true,
+        "differ": true,
+        "old_broken_form_rejected": "AttributeError on valid=None with full-length class_ids (bug found and fixed during smoke: shuffled recompute must filter class_ids to valid rows and pass an all-True valid mask)"
+      }
+    },
+    "bug_found_and_fixed": "shuffled recompute originally passed valid=None while class_ids stayed full-length pre-mask -> future_write_loss would crash (class_ids[valid.reshape(-1)] with None); fixed by filtering class_ids to valid rows + all-True keep mask; verified synthetically"
+  },
+  "smoke_n3v4_stateful_audit": {
+    "tool": "snapshot copy of tools/probe_stateful_audit_20261206.py (hash-pinned, unmodified) via tools/smoke_stateful_audit_cpu_20261208.py wrapper",
+    "command": "cd r4det_n3v4_20261206 && CUDA_VISIBLE_DEVICES= python smoke_stateful_audit_cpu_20261208.py -- probe_stateful_audit... --device cpu --batches 1 --max-scan 4",
+    "evidence": ["smoke_n3v4_stateful_audit.json", "smoke_n3v4_stateful_audit.log"],
+    "results": {
+      "ckpt": "n3v4 epoch_14.pth",
+      "device": "cpu",
+      "n_census_buffers": 540,
+      "n_audited_batches": 1,
+      "n_write_calls_total": 2,
+      "W1_mutations": 0,
+      "W2_mutations": 0,
+      "verdict": "ZERO_LEAK (smoke validates machinery; real verdict comes from the phase2 GPU run on the latest ckpt)",
+      "exit": 0,
+      "elapsed_sec": 325.4
+    },
+    "wrapper_necessity": "two CPU traps handled without touching the probe of record: (1) snapshot's mmdet3d.ops.locatt asserts torch.cuda.is_available() at import -> wrapper keeps it True until after ckpt load then flips off (section 288.4 pattern); (2) audit probe never wraps in MMDataParallel on cpu so raw DataContainers crash R4Det.forward_train -> wrapper patches build_dataloader to CPU-scatter batches"
+  },
+  "not_smoked_here": {
+    "probe_h2_auc_20261208.py": "CPU smoke passed 2026-12-08 in base-pipeline prep (docs section 288.4)",
+    "probe_bev_state_readout_20261206.py": "param smoke + GPU smoke in base pipeline (docs sections 288.4/289.2)"
+  }
+}
