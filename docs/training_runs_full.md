@@ -41475,3 +41475,10 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **机制图景**:一个 material 但近均匀的加性扰动,作用在全部有回波的 pillar 上 → 既有 pillar 特征的语义被整体平移,检测头按类别的依赖差异产生再分配:radar-rich 类(Cyc +4.36/Truck +1.50,真信号)受益,radar-sparse 类(Ped −2.53/Car −1.34)受损(§292)。Ped 的损失不来自"delta 没写到它",而来自共享表示被整体扰动的代价。
 - **方向建议(三问的回答)**:①−0.45/+0.005 属噪声带,Overall 不可分离是类别再分配对消;②"在做事"证据充分(权重/物质性/类别效应三层);③**建议关闭 C3 家族,不追 density-gated 变体**——立项前提已结构性证伪,幸存正信号(Cyc/Truck)需要新前提(为何均匀扰动利好 radar-rich 类)支撑且需同时修复 Ped/Car 损伤,预期净收益小、成本另一条 3.5 天臂;GPU7 优先给重排线 GPU dump 最终门(§281.1,预期值更高)。若用户仍想追,唯一合规路径 = 新预登记:密度/richness 条件门控单变量,先探针后发射。
 - 证据:tools/c3_delta_probe_20261208.py + /data/lurui/work_dirs/c3_delta_probe_20261208/(30 帧 dump,不入 git);分析会话内联。
+
+## §294 DKP-det-12e 短线臂发射记录（GPU7，2026-12-09 00:2x–00:32 UTC+8）
+
+- **立项**：用户指令（C3 会话排查收官 §293 后）。假设与判定门见预注册 `docs/dkpdet12e_prereg_20261209.md`：12e + lr 3e-4 补偿若达锚（45.0699）−1.4 散布带内 → 短线制式可用（省 ~30% 卡时）。
+- **唯一变量**：复用锚原快照 `/data/lurui/source/r4det_laca_sgcb_20261105/`（代码与 DKP-det 逐位一致，含 BN 泄漏时代码——parity 是本臂目的），仅 `optimizer.lr=0.0003` + `runner.max_epochs=12`（config `..._decodedkp_12e_lr3e4.py`，mmcv 解析验证过；cosine min_lr_ratio 不变随 horizon 自适应；interval=1 继承）。
+- **发射事实**：00:1x UTC+8 transient `dkpdet12e-gpu7`，MainPID 2876280，cgroup `app.slice/` ✓；GPU7 UUID 驻留 23.4 GB ✓；receipt running，argv `--seed 0 --deterministic` ✓；单卡 distributed（nproc=1，train_vod_runtime.py，与锚 unit 同形，master_port 29746）；work_dir `dkpdet12e_lr3e4_gpu7_seed0_20261209`（全新）。首迭代 00:32 UTC+8 落账：**lr: 3.000e-04 实测生效** ✓。
+- **对照与时间线**：锚 DKP-det（Peak-3 45.0699，best ep15，同卡同协议）；直接点位对照 = 锚 ep12 45.8856（§293 勘误）vs 本臂 ep12 终值；12e 预计 ~2.5 天（12-11 晚出终态）。
