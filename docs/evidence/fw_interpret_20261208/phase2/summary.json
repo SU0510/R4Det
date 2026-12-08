@@ -1,0 +1,107 @@
+{
+  "base_pipeline_summary_ok": false,
+  "big_artifacts_manifest": [],
+  "failures": [
+    "smoke_h2_auc"
+  ],
+  "generated": "2026-12-08T15:20:53+0000",
+  "gpu7_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+  "h2_longitudinal": [],
+  "h2_shuffle_gate": {
+    "ckpt": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_10.pth",
+    "mean_aligned": 0.008316284161992371,
+    "mean_shuffled": 0.013015091209672392,
+    "n_valid_calls": 20,
+    "per_edge_ratio": {
+      "e1": 1.9847296530933929,
+      "e2": 1.3957197417694538
+    },
+    "ratio": 1.565012805737786,
+    "readings": "h2_exist_shuffle_ep10.json",
+    "split": "train"
+  },
+  "n3v4_amplitude": [
+    {
+      "delta_vs_det": null,
+      "delta_vs_n3v3": -0.0032958984375,
+      "det_ep18_endpoint": null,
+      "epoch": 14,
+      "n3v3_paired": {
+        "h_amp_total": 0.1541748046875,
+        "h_chan_rms_mean": 0.112548828125,
+        "readings": "n3v3_bevreadout_ep14.json",
+        "z_amp_total": 0.359375
+      },
+      "n3v4": {
+        "h_amp_total": 0.15087890625,
+        "h_chan_rms_mean": 0.11077880859375,
+        "readings": "n3v4_bevreadout_ep14.json",
+        "z_amp_total": 0.3447265625
+      }
+    },
+    {
+      "delta_vs_det": null,
+      "delta_vs_n3v3": -0.01123046875,
+      "det_ep18_endpoint": null,
+      "epoch": 16,
+      "n3v3_paired": {
+        "h_amp_total": 0.1634521484375,
+        "h_chan_rms_mean": 0.120849609375,
+        "readings": "n3v3_bevreadout_ep16.json",
+        "z_amp_total": 0.375
+      },
+      "n3v4": {
+        "h_amp_total": 0.1522216796875,
+        "h_chan_rms_mean": 0.11492919921875,
+        "readings": "n3v4_bevreadout_ep16.json",
+        "z_amp_total": 0.351806640625
+      }
+    }
+  ],
+  "n3v4_stateful_audit": {
+    "W1_mutations": 0,
+    "W2_mutations": 0,
+    "ckpt": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206/epoch_16.pth",
+    "leak_buffers": [],
+    "n_audited_batches": 12,
+    "readings": "n3v4_stateful_audit_ep16.json",
+    "verdict": "ZERO_LEAK_DO_NOT_LAUNCH",
+    "zero_drift_assertion_passed": true
+  },
+  "not_done": [
+    "reading-side probes (274/275 closed)",
+    "disp/direction (judged dead)",
+    "h3 (arm does not exist)",
+    "deployment pool dump (C11 line, separate topic)"
+  ],
+  "notes": [
+    "P1 runs every even h2 ckpt EXISTING AND >500MB at trigger time (0-byte truncated artifacts excluded after the 2026-12-08 epoch_12.pth incident, see cleanup_manifest_20261208_phase2_stale)",
+    "P2 split=train (train_step path); class_ids/neg_class_balance row-fixed under the label permutation (documented caveat in readings)",
+    "P3 pairing: n3v3 anchors only at epochs with a valid n3v3 ckpt (14/16/18); det endpoint is ep18 only (mid ckpts manifest-cleaned 12-03)",
+    "big capture .pt files live under /data/lurui/work_dirs/fw_interpret_phase2_20261208 and are NOT committed to git"
+  ],
+  "ok": false,
+  "questions": {
+    "p1": "h2 head health longitudinal: E1 gate >= 0.70; E2 vs geometry bound 0.884 (>= 0.87 = near_bound_shortcut_warning)",
+    "p2": "h2 causal gate: aligned << shuffled (ratio >> 1) = state signal used; ratio ~ 1 = pure-geometry re-read",
+    "p3": "n3v4 amplitude fingerprint: delta_vs_n3v3 per epoch (n3v3 reference fingerprint was -6.6%); det ep18 endpoint reference",
+    "p4": "n3v4 skeleton zero-drift re-audit on latest weights (W1/W2)"
+  },
+  "schema": "fw_interpret_phase2_summary_v1",
+  "skipped": [
+    "h2_longitudinal"
+  ],
+  "step_status": {
+    "h2_longitudinal": "skipped 2026-12-08 22:52:23 +0800",
+    "h2_shuffle": "succeeded 2026-12-08 22:54:22 +0800",
+    "n3v4_amp": "succeeded 2026-12-08 23:19:57 +0800",
+    "n3v4_audit": "succeeded 2026-12-08 23:20:53 +0800",
+    "preflight": "succeeded 2026-12-08 22:46:54 +0800",
+    "select_ckpts": "succeeded 2026-12-08 22:50:54 +0800",
+    "smoke_h2_auc": "failed 2026-12-08 22:51:19 +0800",
+    "smoke_h2_shuffle": "succeeded 2026-12-08 22:51:53 +0800",
+    "smoke_n3v4_audit": "succeeded 2026-12-08 22:52:23 +0800",
+    "smoke_n3v4_bev": "succeeded 2026-12-08 22:52:06 +0800",
+    "wait_gpu7": "succeeded 2026-12-08 22:50:54 +0800"
+  }
+}
