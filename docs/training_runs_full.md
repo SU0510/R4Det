@@ -41379,3 +41379,29 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **参数 smoke**（`tools/smoke_fw_interpret_params_20261208.py`，零 GPU 零建模）：11/11 checks 过（`docs/evidence/fw_interpret_20261208/param_smoke.json`）：n3v4/h2 快照存在且无 .git、BN 闭合代码在位（`_forward_future_write_impl`）、双配置 Config.fromfile 可载、det ep18 在盘、bev 探针主仓/快照 hash 一致、bev 探针 argparse 接受计划参数集。注：同一进程内先后 load 两快照配置会触发 mmcv 自定义 hook 重复注册报错（`KLScaleSchedulerHook already registered`）——组合 smoke 的伪象，真实运行每进程钉单一快照不受影响，故 h2 配置检查降为文本级（`edge_layout='same_target'` 在位），真实 load 由 h2 探针自身 CPU smoke（独立进程）验证。
 - **管线脚本**：`tools/fw_interpret_gpu7_20261208.sh`（bash -n 过），**只交付不挂后台等待器，由主线程触发执行（阻塞式）**。触发条件：`nvidia-smi -i <GPU7 UUID> memory.used < 1000 MiB` 连续 3 次（间隔 5 分钟）且 `systemctl --user is-active c3-gpu7.service != active` 双确认；触发后顺序 = preflight（路径/无 .git/ckpt 清点 → preflight.json）→ wait_gpu7 → ckpt 选择（h2 取存在最大偶数 epoch、ep18 优先；n3v4 取 {14,16,18} 存在集合；det 对照仅同 epoch 在盘者）→ GPU 单批 smoke（h2 capture --batches 1 + analyze 断言门；bev 探针 --smoke 2）→ 全量（h2 AUC 全 val capture+analyze；n3v4 ep14 与存在更大 epoch 各 300 帧 + det 成对 epoch）→ summary.json（schema `fw_interpret_gpu7_summary_v1`，含逐步状态/失败清单/h2 逐边 AUC/n3v4 振幅+det delta）。FailFast：每步 `set -e` 子壳执行，失败标 failed 不静默、独立步骤继续、依赖步骤标 skipped，存在失败退出码非 0。日志逐步落 `docs/evidence/fw_interpret_20261208/logs/`，readings JSON 同目录，capture .pt 落 `/data/lurui/work_dirs/fw_interpret_20261208/` 不入 git。全程 OMP=4、TMPDIR=/data/lurui/tmp、快照 git 只读、时间戳 UTC+8。
 - **待执行状态**：管线已备制待触发；触发执行由主线程负责。触发前依赖：h2 训练按 ETA（≈2026-12-09 02:15 UTC+8）落盘 ep12+（管线取存在最大偶数，不阻塞于 ep18）；n3v4 ep14 预计先于 GPU7 释放落盘（interval=2，ep12 已在盘）。
+
+## 289. /data 满盘事故与应急修复（2026-12-08，h2/n3v4/C3 三臂受击）
+
+### 289.1 事故还原
+
+- **根因**：/data 580G 于 12-07→12-08 被 h2/n3v4/C3 三臂 ckpt（interval=2 全保留）+ 中间产物耗尽，**12-08 ~17:00 UTC+8 写满（0 可用）**。三臂依次 crash：C3（GPU7）ep18 训练存盘完成但 **ep18 val 未跑完**即崩（最后 val = ep17 43.7181），unit 随后 crash-loop 至 failed（末次重启仅存活 6.3s，写盘即死）；**h2-18e 与 n3v4-18e 双双 systemd failed**（h2 死于 ep11 5350/5706，n3v4 死于 ep14 4100/5706）。
+- **次生事故**：GPU7 触发式解读管线（§288.4）恰在 C3 死后触发，因 /data 满（TMPDIR=/data/lurui/tmp 与 capture 落盘全失败）GPU smoke 未过 → 两探针步 skipped、summary 步 IndexError，管线以 fail 收场（首挂触发成功但执行无效）。
+- **process 缺陷暴露**：① 12-08 前的某次清理把 gpu6base_det 的 ep2–16 中段 ckpt 删掉但**未入任何 manifest**（12-03 manifest 0 条该 run 记录，只剩 ep18）——绕过规则 5 流程，已在 §288.1 附记；② 多臂并行 + ckpt 全保留无水位监控，43G 余量一天耗尽。
+
+### 289.2 应急与修复（时间序）
+
+1. **紧急清理**（规则 5，manifest 先行）：`docs/evidence/cleanup_manifest_20261208_emergency/`——v2ac ep2–16（判负冻结 §282/283，保 ep18）+ n3v3 ep2–12（保 ep14/16/18 供振幅配对）+ C3 ep1–12（ep18+日志已落盘），26 文件 ~26G；
+2. **逐文件夹精确盘点**（用户指正"很多已删过"后）：发现 `work_dirs/work_dirs` 自引用 symlink（11-01 产物，du 虚高重复计数）+ 非保留区真实剩余 pth/ckpt = 161 文件 73.5G（清单 `/tmp/pth_inventory.txt`）；
+3. **用户批准三档清理**（manifest `docs/evidence/cleanup_manifest_20261208_tier2/`）：DPx screen 系 32 文件仅 32MB（当年只存轻量打分件）+ 旧 screen/退役臂 65 文件 37.9G + cbm/balance/inline/bufpred 探索臂 7 文件 6.7G = **104 文件 44.7G**；
+4. **保留例外**：sgcbv1_hz64 ep18（§246.6 h/z64 keep/drop 悬置，终态物证）、sgcbq 快照（用户未表态）、fwv1 全套（论文数字）、det/dkpdet 基线尺、n3v3 ep14/16/18（n3v4 振幅配对）、全部日志/曲线/receipts/evidence；
+5. **结果**：/data 可用 0 → 70G（88%）。两轮 manifest 合并 commit 3ff63a4。
+
+### 289.3 臂恢复与验证
+
+- **h2/n3v4 手动重建 transient unit**（原参数原样：UUID 锁卡/TMPDIR/OMP=8/Restart 30s/StartLimit 600s×3/deterministic seed0；原 launch 脚本因 work_dir 全新断言不适用于续跑，改直接 systemd-run 同参重建）——runner（`run_arm_systemd_nondist.sh`）自动 `--resume-from latest.pth`：**h2 从 ep10 续（重跑 ep11）、n3v4 从 ep14 续（ep15 开跑），事故零 ckpt 损失**（只丢崩溃时 ep11/ep14 的部分迭代）；
+- **解读管线重挂**（GPU7 触发三连检 + c3 unit 双确认），待触发；
+- **C3 状态**：ep18 ckpt 在盘、ep18 val 缺失——归并行会话线，续跑 ~4h 可补或按 ep17 冻结，待该线决策。
+
+### 289.4 结构修复提案（待定，防复发）
+
+① 新臂 launcher 统一 `max_keep_ckpts=4`（最近 4 个 + 终态；判负臂结算后只留 best/终态）；② 发射 checklist 加"磁盘水位 ≥15% 才准发射 + 每 ckpt 落盘后查水位"；③ 自引用 symlink 等目录陷阱纳入发射前 preflight。
