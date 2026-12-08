@@ -119,17 +119,20 @@ s_wait_gpu7() (
 select_ckpts() {  # MAIN shell (results persist via files in $WORK)
     local ep f
     # h2: largest existing even epoch; ep18 preferred if landed
+    # 2026-12-08 patch: size>500MB gate — a 0-byte/truncated ckpt from a
+    # crash mid-write must never be selected (incident §289; §291 risk ①)
     H2_CKPT=""
     for ep in 18 16 14 12 10 8 6 4 2; do
         f=$H2_WD/epoch_${ep}.pth
-        if [ -f "$f" ]; then H2_CKPT=$f; break; fi
+        if [ -f "$f" ] && [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -gt 500000000 ]; then H2_CKPT=$f; break; fi
     done
-    [ -n "$H2_CKPT" ] || { log "FATAL: no h2 ckpt found in $H2_WD"; return 1; }
+    [ -n "$H2_CKPT" ] || { log "FATAL: no valid (>500MB) h2 ckpt found in $H2_WD"; return 1; }
     echo "$H2_CKPT" > "$WORK/h2_ckpt.txt"
     # n3v4: every existing epoch of {14,16,18}; run ep14 (if present) + max
     : > "$WORK/n3v4_epochs.txt"
     for ep in 14 16 18; do
-        [ -f "$N3V4_WD/epoch_${ep}.pth" ] && echo "$ep" >> "$WORK/n3v4_epochs.txt"
+        f=$N3V4_WD/epoch_${ep}.pth
+        [ -f "$f" ] && [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -gt 500000000 ] && echo "$ep" >> "$WORK/n3v4_epochs.txt"
     done
     [ -s "$WORK/n3v4_epochs.txt" ] || { log "FATAL: no n3v4 ckpt of {14,16,18}"; return 1; }
     # det pairing: only epochs where the det ckpt exists on disk
