@@ -1,0 +1,108 @@
+{
+  "det_best": {
+    "ep": 14,
+    "overall": 46.0454
+  },
+  "n3v4_best": {
+    "ep": 18,
+    "overall": 44.6768
+  },
+  "overall_formula": "mean(Ped_3D_mod_loose, Cyc_3D_mod_loose, Car_3D_mod_strict, Truck_3D_mod_strict)",
+  "peak3": {
+    "det": {
+      "epochs": [
+        11,
+        12,
+        14
+      ],
+      "mean": 45.90643333333333
+    },
+    "n3v4": {
+      "epochs": [
+        17,
+        12,
+        18
+      ],
+      "mean": 44.460433333333334
+    }
+  },
+  "per_epoch": {
+    "18": {
+      "ceiling_full_gain": 1.4044250000000034,
+      "ceiling_full_parity_overall": 46.081225,
+      "ceiling_half_gain": 0.7022125000000017,
+      "ceiling_half_overall": 45.3790125,
+      "det_classes": {
+        "Car_3D_easy_loose": 80.1081,
+        "Car_3D_easy_strict": 63.918,
+        "Car_3D_hard_loose": 75.5747,
+        "Car_3D_hard_strict": 61.2326,
+        "Car_3D_moderate_loose": 78.4432,
+        "Car_3D_moderate_strict": 63.6797,
+        "Cyclist_3D_easy_loose": 62.0315,
+        "Cyclist_3D_easy_strict": 33.4879,
+        "Cyclist_3D_hard_loose": 57.2899,
+        "Cyclist_3D_hard_strict": 30.4593,
+        "Cyclist_3D_moderate_loose": 57.5224,
+        "Cyclist_3D_moderate_strict": 30.5949,
+        "Overall_3D_easy": 48.1064,
+        "Overall_3D_hard": 43.6023,
+        "Overall_3D_moderate": 45.2151,
+        "Pedestrian_3D_easy_loose": 31.9305,
+        "Pedestrian_3D_easy_strict": 0.1637,
+        "Pedestrian_3D_hard_loose": 27.8351,
+        "Pedestrian_3D_hard_strict": 0.1308,
+        "Pedestrian_3D_moderate_loose": 27.9725,
+        "Pedestrian_3D_moderate_strict": 0.1308,
+        "Truck_3D_easy_loose": 54.5276,
+        "Truck_3D_easy_strict": 34.5457,
+        "Truck_3D_hard_loose": 45.5837,
+        "Truck_3D_hard_strict": 28.0517,
+        "Truck_3D_moderate_loose": 51.4878,
+        "Truck_3D_moderate_strict": 31.6857,
+        "_overall": 45.2151
+      },
+      "det_overall": 45.2151,
+      "n3v4_classes": {
+        "Car_3D_easy_loose": 80.2587,
+        "Car_3D_easy_strict": 67.3818,
+        "Car_3D_hard_loose": 75.8557,
+        "Car_3D_hard_strict": 63.8802,
+        "Car_3D_moderate_loose": 78.9373,
+        "Car_3D_moderate_strict": 66.3803,
+        "Cyclist_3D_easy_loose": 58.9754,
+        "Cyclist_3D_easy_strict": 31.5141,
+        "Cyclist_3D_hard_loose": 53.7861,
+        "Cyclist_3D_hard_strict": 28.418,
+        "Cyclist_3D_moderate_loose": 53.9792,
+        "Cyclist_3D_moderate_strict": 28.4978,
+        "Overall_3D_easy": 47.7079,
+        "Overall_3D_hard": 43.1532,
+        "Overall_3D_moderate": 44.6768,
+        "Pedestrian_3D_easy_loose": 33.0691,
+        "Pedestrian_3D_easy_strict": 0.1292,
+        "Pedestrian_3D_hard_loose": 28.6984,
+        "Pedestrian_3D_hard_strict": 0.1056,
+        "Pedestrian_3D_moderate_loose": 28.7366,
+        "Pedestrian_3D_moderate_strict": 0.1056,
+        "Truck_3D_easy_loose": 53.2135,
+        "Truck_3D_easy_strict": 31.4053,
+        "Truck_3D_hard_loose": 44.3329,
+        "Truck_3D_hard_strict": 26.2482,
+        "Truck_3D_moderate_loose": 49.971,
+        "Truck_3D_moderate_strict": 29.6112,
+        "_overall": 44.6768
+      },
+      "n3v4_overall": 44.6768,
+      "note": "full parity = Cyclist->det + Truck->det with Ped/Car fixed; half = half of each class gap",
+      "per_class_delta": {
+        "Car_strict": 2.7006000000000085,
+        "Cyclist_loose": -3.543199999999999,
+        "Pedestrian_loose": 0.7640999999999991,
+        "Truck_strict": -2.0745000000000005
+      }
+    }
+  },
+  "probe": "P-E ceiling",
+  "schema": "n3v4_forensics_ceiling_v1"
+}

@@ -386,7 +386,10 @@ def _install_hooks_n3v3(M, module, state, fusion, arm='n3'):
                 sample_ids=target['sample_ids'].detach().cpu().numpy()))
         return rows, valid
 
-    def loss_wrapper(logits, labels, valid=None, loss_weight=0.1):
+    def loss_wrapper(logits, labels, valid=None, loss_weight=0.1, **kw):
+        # 2026-12-09: n3v4 snapshot passes class_ids=/neg_class_balance= ;
+        # accept-and-ignore keeps the capture payload identical.
+
         rec = state.cur
         if rec is not None and state.enabled:
             rec.setdefault('logits', []).append(
@@ -535,7 +538,10 @@ def install_hooks_n3(M, module, state, arm='n3'):
                 target['centers'].detach().float().cpu().numpy())
         return rows, valid
 
-    def loss_wrapper(logits, labels, valid=None, loss_weight=0.1):
+    def loss_wrapper(logits, labels, valid=None, loss_weight=0.1, **kw):
+        # 2026-12-09: n3v4 snapshot passes class_ids=/neg_class_balance= ;
+        # accept-and-ignore keeps the capture payload identical.
+
         rec = state.cur
         if rec is not None and state.enabled:
             k = rec.get('loss_counter', 0)

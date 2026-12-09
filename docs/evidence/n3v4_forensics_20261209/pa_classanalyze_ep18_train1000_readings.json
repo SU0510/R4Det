@@ -1,0 +1,438 @@
+{
+  "arms": [
+    {
+      "alignment_bad": 0,
+      "ckpt": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206/epoch_18.pth",
+      "flags_src": "none",
+      "flags_unknown_samples": 0,
+      "n_batches_used": 500,
+      "pb": {
+        "old": {
+          "auc_overall": 0.970920745920746,
+          "auc_per_class": {
+            "Car": 0.9714890006811093,
+            "Cyclist": 0.9381281407035176,
+            "Pedestrian": 0.9754243041412084,
+            "Truck": 0.9854240282685512
+          },
+          "n_per_class": {
+            "Car": 1632,
+            "Cyclist": 808,
+            "Pedestrian": 506,
+            "Truck": 586
+          },
+          "n_pos_per_class": {
+            "Car": 1579,
+            "Cyclist": 796,
+            "Pedestrian": 491,
+            "Truck": 566
+          }
+        },
+        "recent": {
+          "auc_overall": 0.9651235548367845,
+          "auc_per_class": {
+            "Car": 0.9716363460655699,
+            "Cyclist": 0.9371549893842887,
+            "Pedestrian": 0.9437268002969562,
+            "Truck": 0.9823059360730594
+          },
+          "n_per_class": {
+            "Car": 1587,
+            "Cyclist": 797,
+            "Pedestrian": 464,
+            "Truck": 596
+          },
+          "n_pos_per_class": {
+            "Car": 1533,
+            "Cyclist": 785,
+            "Pedestrian": 449,
+            "Truck": 584
+          }
+        }
+      },
+      "pc": {
+        "old": {
+          "logit_std_mean": 3.783480189397839,
+          "n_calls": 61,
+          "per_class_bce_mean": {
+            "Car": 0.16169324799377527,
+            "Cyclist": 0.07638776449053876,
+            "Pedestrian": 0.12361409787858789,
+            "Truck": 0.06003995754924904
+          },
+          "per_class_bce_share": {
+            "Car": 0.6078638293094327,
+            "Cyclist": 0.12676849032332502,
+            "Pedestrian": 0.1779296693568473,
+            "Truck": 0.08743801101039529
+          },
+          "pos_weight_mean": 0.4342180588082228,
+          "total_posweighted_bce_sum": 59.05253664360628
+        },
+        "recent": {
+          "logit_std_mean": 3.6875498830694178,
+          "n_calls": 58,
+          "per_class_bce_mean": {
+            "Car": 0.1013444255956602,
+            "Cyclist": 0.09484286445488296,
+            "Pedestrian": 0.13264565852522117,
+            "Truck": 0.0447552990942515
+          },
+          "per_class_bce_share": {
+            "Car": 0.5823949045785283,
+            "Cyclist": 0.14483379899789706,
+            "Pedestrian": 0.19723156822065335,
+            "Truck": 0.07553972820292153
+          },
+          "pos_weight_mean": 0.42876984126984125,
+          "total_posweighted_bce_sum": 49.76778727371338
+        }
+      },
+      "per_edge": {
+        "old": {
+          "disp_bands_pos": {
+            "Car": {
+              "0-1m": 1358,
+              "1-2m": 450,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Cyclist": {
+              "0-1m": 765,
+              "1-2m": 94,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Pedestrian": {
+              "0-1m": 490,
+              "1-2m": 21,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Truck": {
+              "0-1m": 531,
+              "1-2m": 91,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            }
+          },
+          "per_class": {
+            "Car": {
+              "disp_matched": {
+                "mean": 0.682422758455006,
+                "n": 1808,
+                "p25": 0.3480132218664677,
+                "p5": 0.0,
+                "p50": 0.6919231560422984,
+                "p75": 0.9974329606992332,
+                "p90": 1.2346573091651512,
+                "p95": 1.4280356230576177,
+                "p99": 1.7732697032939186
+              },
+              "drop_cause": {
+                "boundary": 8,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 1892,
+              "n_near_boundary": 63,
+              "n_neg_dropped_v2a": 8,
+              "n_neg_survived": 76,
+              "n_pos": 1808,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 57,
+                "3-4m": 4,
+                "4-6m": 4,
+                "6-100m": 10
+              },
+              "neg_nearmiss_2to4m": 61,
+              "neg_nearmiss_frac": 0.8026315789473685
+            },
+            "Cyclist": {
+              "disp_matched": {
+                "mean": 0.4743549185014245,
+                "n": 859,
+                "p25": 0.17400412646954827,
+                "p5": 0.0,
+                "p50": 0.396967226279283,
+                "p75": 0.6248500495000464,
+                "p90": 1.0858497722882126,
+                "p95": 1.4033732878129552,
+                "p99": 1.7342381237433222
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 881,
+              "n_near_boundary": 14,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 22,
+              "n_pos": 859,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 4,
+                "2-3m": 9,
+                "3-4m": 0,
+                "4-6m": 1,
+                "6-100m": 4
+              },
+              "neg_nearmiss_2to4m": 9,
+              "neg_nearmiss_frac": 0.4090909090909091
+            },
+            "Pedestrian": {
+              "disp_matched": {
+                "mean": 0.3162194280278723,
+                "n": 511,
+                "p25": 0.11591017787418231,
+                "p5": 0.0,
+                "p50": 0.1956427051600067,
+                "p75": 0.3989316428293024,
+                "p90": 0.8213761150969726,
+                "p95": 0.9353695257124728,
+                "p99": 1.2547284757135684
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 527,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 16,
+              "n_pos": 511,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 5,
+                "1-2m": 9,
+                "2-3m": 1,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 1,
+              "neg_nearmiss_frac": 0.0625
+            },
+            "Truck": {
+              "disp_matched": {
+                "mean": 0.4606960427427407,
+                "n": 622,
+                "p25": 0.0884340833632748,
+                "p5": 0.0,
+                "p50": 0.25629319552842356,
+                "p75": 0.7583456720846116,
+                "p90": 1.1589273740717214,
+                "p95": 1.3597570836818063,
+                "p99": 1.9108462906805945
+              },
+              "drop_cause": {
+                "boundary": 4,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 656,
+              "n_near_boundary": 22,
+              "n_neg_dropped_v2a": 4,
+              "n_neg_survived": 30,
+              "n_pos": 622,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 26,
+                "3-4m": 1,
+                "4-6m": 0,
+                "6-100m": 3
+              },
+              "neg_nearmiss_2to4m": 27,
+              "neg_nearmiss_frac": 0.9
+            }
+          }
+        },
+        "recent": {
+          "disp_bands_pos": {
+            "Car": {
+              "0-1m": 1341,
+              "1-2m": 465,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Cyclist": {
+              "0-1m": 764,
+              "1-2m": 98,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Pedestrian": {
+              "0-1m": 492,
+              "1-2m": 22,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Truck": {
+              "0-1m": 548,
+              "1-2m": 89,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            }
+          },
+          "per_class": {
+            "Car": {
+              "disp_matched": {
+                "mean": 0.6940301846654212,
+                "n": 1806,
+                "p25": 0.3564650048254089,
+                "p5": 0.0,
+                "p50": 0.7093575106894028,
+                "p75": 1.008924713676723,
+                "p90": 1.2495347293713523,
+                "p95": 1.4456745872169683,
+                "p99": 1.8167616437925962
+              },
+              "drop_cause": {
+                "boundary": 10,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 1903,
+              "n_near_boundary": 61,
+              "n_neg_dropped_v2a": 10,
+              "n_neg_survived": 87,
+              "n_pos": 1806,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 1,
+                "1-2m": 0,
+                "2-3m": 63,
+                "3-4m": 3,
+                "4-6m": 2,
+                "6-100m": 17
+              },
+              "neg_nearmiss_2to4m": 66,
+              "neg_nearmiss_frac": 0.7586206896551724
+            },
+            "Cyclist": {
+              "disp_matched": {
+                "mean": 0.4579070801594055,
+                "n": 862,
+                "p25": 0.17143017394260734,
+                "p5": 4.7683715820316566e-08,
+                "p50": 0.35733351942303604,
+                "p75": 0.5863180957154226,
+                "p90": 1.0803795901392712,
+                "p95": 1.381510220922367,
+                "p99": 1.7014152965856053
+              },
+              "drop_cause": {
+                "boundary": 1,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 886,
+              "n_near_boundary": 15,
+              "n_neg_dropped_v2a": 1,
+              "n_neg_survived": 23,
+              "n_pos": 862,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 3,
+                "2-3m": 6,
+                "3-4m": 0,
+                "4-6m": 1,
+                "6-100m": 10
+              },
+              "neg_nearmiss_2to4m": 6,
+              "neg_nearmiss_frac": 0.2608695652173913
+            },
+            "Pedestrian": {
+              "disp_matched": {
+                "mean": 0.32370461532996375,
+                "n": 514,
+                "p25": 0.12628775821600247,
+                "p5": 0.016197765400723475,
+                "p50": 0.18635439043210078,
+                "p75": 0.40283827707035624,
+                "p90": 0.8458953779642613,
+                "p95": 0.9649288779450812,
+                "p99": 1.348574030370587
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 531,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 17,
+              "n_pos": 514,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 2,
+                "1-2m": 12,
+                "2-3m": 1,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 1
+              },
+              "neg_nearmiss_2to4m": 1,
+              "neg_nearmiss_frac": 0.058823529411764705
+            },
+            "Truck": {
+              "disp_matched": {
+                "mean": 0.4600483782953224,
+                "n": 637,
+                "p25": 0.08968944810405616,
+                "p5": 0.0,
+                "p50": 0.2804211793790176,
+                "p75": 0.7983120951275449,
+                "p90": 1.0780601223488802,
+                "p95": 1.325486516806561,
+                "p99": 1.9014529010514918
+              },
+              "drop_cause": {
+                "boundary": 2,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 660,
+              "n_near_boundary": 26,
+              "n_neg_dropped_v2a": 2,
+              "n_neg_survived": 21,
+              "n_pos": 637,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 17,
+                "3-4m": 3,
+                "4-6m": 0,
+                "6-100m": 1
+              },
+              "neg_nearmiss_2to4m": 20,
+              "neg_nearmiss_frac": 0.9523809523809523
+            }
+          }
+        }
+      },
+      "schema": "n3v4_forensics_classanalyze_v1",
+      "tag": "ep18_train1000"
+    }
+  ],
+  "schema": "n3v4_forensics_classanalyze_set_v1"
+}

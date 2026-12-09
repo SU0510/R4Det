@@ -1,0 +1,23 @@
+{
+  "alignment_bad": 0,
+  "auc_overall": 0.825,
+  "auc_per_edge": {
+    "old": {
+      "auc": 0.825,
+      "n": 41,
+      "n_pos": 40
+    },
+    "recent": {
+      "auc": null,
+      "n": 40,
+      "n_pos": 40
+    }
+  },
+  "ckpt": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206/epoch_18.pth",
+  "n_candidates": 81,
+  "n_neg": 1,
+  "n_pos": 80,
+  "note": "n3-family captures: label semantics follow the ARM under test (n3 = median-split residual; n3v3 = v1 existence + v2a denoising). Negatives are denoised-kept matched objects. train on GPU6, capture on GPU5.",
+  "probe": "P1-n3 dual-edge head AUC",
+  "schema": "fw_v1_autopsy_p1n3_v1"
+}
