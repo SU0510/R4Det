@@ -515,7 +515,8 @@ class FutureWriteHead(nn.Module):
 
 
 def future_write_loss(logits, labels, valid, loss_weight=0.1,
-                      class_ids=None, neg_class_balance=False):
+                      class_ids=None, neg_class_balance=False,
+                      class_element_weights=None):
     """Class-balanced BCE for one edge; single-class/empty edges are zero.
 
     Diagnostic keys intentionally use 'bce' (NOT 'loss'): mmdet's
@@ -533,6 +534,14 @@ def future_write_loss(logits, labels, valid, loss_weight=0.1,
     deterministic (no subsampling, no RNG).  Requires ``class_ids``
     (source-GT class id per row, aligned with ``labels`` BEFORE valid
     masking).
+
+    ``class_element_weights`` (fw v2 component B, class-gradient guard):
+    explicit per-row element weights aligned with ``labels`` BEFORE valid
+    masking (the caller maps each row's class id through the guard's
+    per-class weight vector).  Takes precedence over neg_class_balance
+    (the guard REPLACES loss-level balancing -- docs/
+    fw_v2_design_20261210.md section 3 component B: balancing belongs at
+    the gradient layer; the two together would double-count).
     """
     if logits.numel() == 0:
         zero = logits.sum() * 0.0
@@ -565,7 +574,21 @@ def future_write_loss(logits, labels, valid, loss_weight=0.1,
     raw = F.binary_cross_entropy_with_logits(
         logits, labels, pos_weight=pos_weight, reduction='none')
     neg_bal_classes = torch.zeros_like(n_pos.float())
-    if neg_class_balance:
+    if class_element_weights is not None:
+        if neg_class_balance:
+            raise ValueError(
+                'future_write_loss: class_element_weights replaces '
+                'neg_class_balance; pass exactly one')
+        cew = _tensor(class_element_weights)
+        cew = torch.as_tensor(cew).reshape(-1).to(
+            device=logits.device, dtype=raw.dtype)
+        if cew.numel() != valid.reshape(-1).numel():
+            raise ValueError(
+                'future_write_loss class_element_weights length does not '
+                'match labels (pre-valid-mask alignment required)')
+        element_weight = cew[valid.reshape(-1).bool()]
+        balanced_loss = loss_weight * (raw * element_weight).mean()
+    elif neg_class_balance:
         if class_ids is None:
             raise ValueError(
                 'future_write_loss neg_class_balance requires class_ids')
@@ -601,6 +624,79 @@ def future_write_loss(logits, labels, valid, loss_weight=0.1,
         logit_std=logit_std,
         neg_bal_classes=neg_bal_classes.detach(),
     )
+
+
+def future_write_class_partials(logits, labels, valid, loss_weight=0.1,
+                                class_ids=None, neg_class_balance=False,
+                                class_element_weights=None,
+                                num_classes=4):
+    """Exact per-class partial losses of one edge's write loss.
+
+    L_c = loss_weight * mean(raw * elw * 1[class_ids == c]) for each class
+    c present among the valid rows; sum_c L_c == future_write_loss(...) EXACTLY
+    (every valid row carries a class id), so d(sum_c L_c)/d(theta) is the
+    exact per-class decomposition of the write gradient.  Used by the fw v2
+    class-gradient guard (me_rssm/fw_guard.py measurement) and by the
+    section-299 ledger probe (tools/probe_class_grad_ledger_20261209.py).
+
+    Returns (dict class_id -> partial-loss tensor, joint loss tensor).
+    """
+    raw, elw, cid, has_both = _edge_raw_and_weights(
+        logits, labels, valid, class_ids, neg_class_balance,
+        class_element_weights)
+    joint = loss_weight * raw.mean() if has_else_zero(has_both, logits) \
+        else logits.sum() * 0.0
+    if cid is None or not has_both:
+        return {}, joint
+    partials = {}
+    for c in range(num_classes):
+        m = (cid == c)
+        if not bool(m.any()):
+            continue
+        partials[c] = loss_weight * (raw * elw * m.float()).mean()
+    return partials, joint
+
+
+def _edge_raw_and_weights(logits, labels, valid, class_ids,
+                          neg_class_balance, class_element_weights):
+    """(raw_bce, element_weight, class_ids_valid, has_both) with the exact
+    training formula of future_write_loss (valid-row aligned)."""
+    lg = logits[valid]
+    lb = labels[valid]
+    cid = None
+    if class_ids is not None:
+        cid = _tensor(class_ids)
+        cid = torch.as_tensor(cid).detach().reshape(-1).to(
+            device=lg.device, dtype=torch.long)
+        cid = cid[valid.reshape(-1).bool()]
+    pos = lb > 0.5
+    neg = ~pos
+    has_both = bool((pos.sum() > 0) and (neg.sum() > 0))
+    pos_weight = (neg.sum().float() / pos.sum().float().clamp_min(1)) \
+        .clamp(0.1, 10.0)
+    raw = F.binary_cross_entropy_with_logits(
+        lg, lb, pos_weight=pos_weight, reduction='none')
+    if class_element_weights is not None:
+        cew = _tensor(class_element_weights)
+        cew = torch.as_tensor(cew).reshape(-1).to(
+            device=lg.device, dtype=raw.dtype)
+        elw = cew[valid.reshape(-1).bool()]
+    elif neg_class_balance and cid is not None and bool(neg.any()):
+        neg_ids = cid[neg]
+        uniq, inverse, counts = torch.unique(
+            neg_ids, return_inverse=True, return_counts=True)
+        k = uniq.numel()
+        per_element = neg.sum().float() / (
+            float(k) * counts.float().clamp_min(1))
+        elw = torch.ones_like(raw)
+        elw[neg] = per_element[inverse]
+    else:
+        elw = torch.ones_like(raw)
+    return raw, elw, cid, has_both
+
+
+def has_else_zero(has_both, logits):
+    return bool(has_both)
 
 
 def combine_future_write_edges(edge_losses, edge_weights, available=None):

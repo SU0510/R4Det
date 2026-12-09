@@ -2196,13 +2196,20 @@ class R4Det(MVXFasterRCNN):
                         'same_target':
                     from me_rssm.future_write import (
                         build_same_target_future_write_edges)
+                    # fw v2 component A: the curriculum hook writes
+                    # fw_e2_weight_scale on the fusion each epoch (0->1 over
+                    # [e0, e1]); the static config weight is consumed only
+                    # through this scale.
+                    e2_scale = float(getattr(self.temporal_fusion,
+                                             'fw_e2_weight_scale', 1.0))
                     future_write_edges = \
                         build_same_target_future_write_edges(
                             frame_gt3d, frame_gtl3d, frame_valid, frame_points,
                             self.point_cloud_range,
                             device=frame_img[0].device,
                             e1_weight=float(fw_cfg.get('e1_weight', 2.0)),
-                            e2_weight=float(fw_cfg.get('e2_weight', 1.0)),
+                            e2_weight=float(fw_cfg.get('e2_weight', 1.0)) *
+                            e2_scale,
                             **builder_kwargs)
                 else:
                     future_write_edges = build_consecutive_future_write_edges(

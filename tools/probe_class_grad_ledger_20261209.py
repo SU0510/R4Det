@@ -283,11 +283,36 @@ class CallState:
 
 
 def install_hooks(M, module, state):
-    """Capture every future_write_loss call with its GRAPH tensors."""
+    """Capture every future_write_loss call with its GRAPH tensors.
+
+    Also replaces the reentrant write checkpoint with a direct call to
+    ``_future_state_path``: identical math (checkpointing is a memory
+    optimization), but the resulting graph references the shared
+    parameters directly, so per-class ``autograd.grad`` works and the
+    graph tolerates multiple traversals (reentrant checkpoints free
+    their saved tensors on the first backward even with retain_graph).
+    Diagnostic-only deviation, restored by undo().
+    """
     rf = M['rf']
     orig_sample = rf.sample_object_states
     orig_loss = rf.future_write_loss
+    orig_fsc = rf._FutureStateCheckpoint
     holder = dict(edge=None)
+
+    class _DirectFutureState:
+        @staticmethod
+        def apply(module, feat, h_state, z_state, velocity, use_posterior,
+                  deterministic, dummy):
+            import torch
+            with torch.enable_grad():
+                h_t, z_t, h_a, z_a = module._future_state_path(
+                    feat, h_state, z_state, velocity, use_posterior,
+                    deterministic)
+            # preserve the dummy requires-grad contract of the checkpoint
+            zero = dummy * 0.0
+            return h_t + zero, z_t + zero, h_a, z_a
+
+    rf._FutureStateCheckpoint = _DirectFutureState
 
     def sample_wrapper(h, z, target, point_cloud_range, context_radius=1):
         rows, valid = orig_sample(h, z, target, point_cloud_range,
@@ -319,6 +344,7 @@ def install_hooks(M, module, state):
     def undo():
         rf.sample_object_states = orig_sample
         rf.future_write_loss = orig_loss
+        rf._FutureStateCheckpoint = orig_fsc
 
     return undo
 
@@ -429,10 +455,11 @@ def run_capture(args, M):
     def flatnorm(grads):
         parts = [g.reshape(-1) for g in grads if g is not None]
         if not parts:
-            return None, None
+            return None, 0
         flat = torch.cat(parts, 0)
-        return float(flat.norm()), float(
-            sum(g.abs().sum() > 0 for g in grads))
+        return float(flat.norm()), int(
+            sum(1 for g in grads if g is not None and
+                float(g.abs().sum()) > 0))
 
     def group_norms(grads):
         out = {}
@@ -461,7 +488,11 @@ def run_capture(args, M):
             rec_calls = []
             state.cur = dict(calls=rec_calls)
             try:
-                losses = model(return_loss=True, **data)
+                # external no_grad: only the write branch builds a graph
+                # (internal enable_grad, feat detached) -- section-288
+                # memory discipline, same profile as the AUC probe
+                with torch.no_grad():
+                    losses = model(return_loss=True, **data)
             except ValueError as exc:
                 if 'more than 1 value per channel' in str(exc):
                     for m in module.modules():
@@ -469,7 +500,8 @@ def run_capture(args, M):
                                           torch.nn.BatchNorm2d,
                                           torch.nn.BatchNorm3d)):
                             m.eval()
-                    losses = model(return_loss=True, **data)
+                    with torch.no_grad():
+                        losses = model(return_loss=True, **data)
                 else:
                     raise
             except torch.cuda.OutOfMemoryError:
@@ -501,10 +533,7 @@ def run_capture(args, M):
 
             fw_loss = as_tensor(losses.get('loss_rssm_future_write')) \
                 if losses.get('loss_rssm_future_write') is not None else None
-            det_keys = sorted(k for k in losses
-                              if k.startswith('loss')
-                              and k != 'loss_rssm_future_write')
-            if fw_loss is None or not det_keys:
+            if fw_loss is None:
                 counters['no_calls'] += 1
                 restore_bn_state(module, saved_bn)
                 del losses
@@ -517,10 +546,14 @@ def run_capture(args, M):
                 del losses, fw_loss
                 torch.cuda.empty_cache()
                 continue
-            det_loss = None
-            for k in det_keys:
-                v = as_tensor(losses[k])
-                det_loss = v if det_loss is None else det_loss + v
+            # NOTE: no det-gradient here BY DESIGN.  The §288 trap: the fusion
+            # stores a differentiable _last_kl_per_sample and the write branch
+            # runs under an internal enable_grad -- a full-graph forward +
+            # retained multi-grad session retains activation graphs across
+            # batches and OOMs.  Under external no_grad the write branch
+            # still builds its OWN small graph (feat detached): per-class
+            # write gradients are exact, and the det normalization uses the
+            # section-287 pooled band |g_w|/|g_det| in [1/17, 1/13].
 
             # drop calls that produced empty/never-both edges up front
             live = []
@@ -531,19 +564,7 @@ def run_capture(args, M):
             if not live:
                 counters['zero_write'] += 1
                 restore_bn_state(module, saved_bn)
-                del losses, fw_loss, det_loss
-                torch.cuda.empty_cache()
-                continue
-
-            # det gradient on the shared write-graph parameters
-            g_det = torch.autograd.grad(
-                det_loss, [p for _, p in shared], retain_graph=True,
-                allow_unused=True)
-            det_norm, det_cover = flatnorm(g_det)
-            if det_norm is None or det_norm == 0.0:
-                counters['no_calls'] += 1
-                restore_bn_state(module, saved_bn)
-                del losses, fw_loss, det_loss, g_det
+                del losses, fw_loss
                 torch.cuda.empty_cache()
                 continue
 
@@ -558,7 +579,7 @@ def run_capture(args, M):
             if not active:
                 counters['zero_write'] += 1
                 restore_bn_state(module, saved_bn)
-                del losses, fw_loss, det_loss, g_det
+                del losses, fw_loss
                 torch.cuda.empty_cache()
                 continue
             denom_w = sum(c['edge_weight'] for c, _, _, _ in active)
@@ -584,27 +605,51 @@ def run_capture(args, M):
                 counters['recon_fail'] += 1
                 print(f'[ledger] batch {counters["scanned"]}: RECON FAIL '
                       f'rel_err={rel_err:.2e} -> batch dropped', flush=True)
-                del losses, fw_loss, det_loss, g_det, active, per_class_loss
+                del losses, fw_loss, active, per_class_loss
                 restore_bn_state(module, saved_bn)
                 torch.cuda.empty_cache()
                 continue
 
-            g_backbone = None
-            if backbone_param is not None:
-                g_backbone = torch.autograd.grad(
-                    fw_loss, [backbone_param[1]], retain_graph=True,
-                    allow_unused=True)[0]
+            # With the checkpoint replaced by the direct shim (see
+            # install_hooks) the captured logits' graph references the
+            # shared parameters directly; autograd.grad with retain_graph
+            # supports the per-class decomposition and the joint gate.
+            # escape control: the write graph must not reach the backbone
+            g_backbone = torch.autograd.grad(
+                recon, [backbone_param[1]], retain_graph=True,
+                allow_unused=True)[0] \
+                if backbone_param is not None else None
             class_grads = {}
             for c, lc in per_class_loss.items():
                 class_grads[c] = torch.autograd.grad(
                     lc, [p for _, p in shared], retain_graph=True,
                     allow_unused=True)
+            g_joint_snap = torch.autograd.grad(
+                recon, [p for _, p in shared], retain_graph=True,
+                allow_unused=True)
+            gc_flat = [torch.cat([g.reshape(-1) for g in class_grads[c]
+                                  if g is not None], 0)
+                       if any(g is not None for g in class_grads[c]) else None
+                       for c in sorted(class_grads)]
+            parts = [f for f in gc_flat if f is not None]
+            g_sum = torch.stack(parts, 0).sum(0) if parts else None
+            gj_flat = torch.cat([g.reshape(-1) for g in g_joint_snap
+                                 if g is not None], 0)                 if any(g is not None for g in g_joint_snap) else None
+            grad_recon_err = None
+            if g_sum is not None and g_sum.numel() == gj_flat.numel():
+                grad_recon_err = float(
+                    (g_sum - gj_flat).abs().max() /
+                    gj_flat.abs().max().clamp_min(1e-12))
+            joint_norm = float(gj_flat.norm()) if gj_flat is not None \
+                else 0.0
+
 
             entry = dict(
                 batch=counters['scanned'],
                 image_idxs=[[int(m['sample_idx']) for m in ml]
                             for ml in get_metas_lists(data, np_)],
-                det_norm=det_norm, det_cover=det_cover,
+                joint_norm=joint_norm,
+                grad_recon_err=grad_recon_err,
                 write_loss=float(fw_loss.detach()),
                 recon_rel_err=rel_err,
                 backbone_write_grad_absmax=(
@@ -618,29 +663,24 @@ def run_capture(args, M):
                 ) for call, _, _, _ in active],
                 classes={},
             )
-            for c, grads in class_grads.items():
+            for ci, c in enumerate(sorted(class_grads)):
+                grads = class_grads[c]
                 cnorm, ccover = flatnorm(grads)
-                g_flat = torch.cat(
-                    [g.reshape(-1) for g in grads if g is not None], 0) \
-                    if any(g is not None for g in grads) else None
-                d_flat = torch.cat(
-                    [g.reshape(-1) for g in g_det if g is not None], 0)
-                cos = None
-                if g_flat is not None and g_flat.numel() == d_flat.numel():
-                    cos = float(torch.nn.functional.cosine_similarity(
-                        g_flat, d_flat, dim=0))
+                share = None
+                if cnorm is not None and joint_norm > 0:
+                    share = cnorm / joint_norm
                 entry['classes'][str(c)] = dict(
                     loss_share=float(per_class_loss[c].detach()),
                     grad_norm=cnorm,
-                    ratio=(cnorm / det_norm if cnorm is not None else None),
-                    cover=ccover, cos_to_det=cos,
+                    share=share,
+                    cover=ccover,
                     groups=group_norms(grads))
-            entry['det_groups'] = group_norms(g_det)
             batch_records.append(entry)
             counters['used'] += 1
             restore_bn_state(module, saved_bn)
-            del losses, fw_loss, det_loss, g_det, active, per_class_loss
-            del class_grads, g_backbone
+            del losses, fw_loss, active, per_class_loss
+            del class_grads, g_backbone, g_joint_snap, gc_flat, g_sum, \
+                gj_flat
             torch.cuda.empty_cache()
             if counters['used'] % 10 == 0:
                 print(f'[ledger] batch {counters["used"]}/{args.batches} '
@@ -675,70 +715,79 @@ def run_analyze(args):
     recs = payload['batch_records']
     if not recs:
         raise SystemExit('no usable batches in capture')
-    per_class = {c: dict(ratios=[], cosines=[], loss_shares=[],
-                         grad_norms=[], groups={})
+    grad_recon_ok = all(
+        r.get('grad_recon_err') is not None and
+        r['grad_recon_err'] < 1e-4 for r in recs)
+    per_class = {c: dict(shares=[], loss_shares=[], grad_norms=[],
+                         groups={})
                  for c in range(4)}
     for gname, _ in GROUP_SPECS + (('other', None),):
         for c in range(4):
             per_class[c]['groups'][gname] = []
     for r in recs:
+        joint = r['joint_norm']
         for c, e in r['classes'].items():
             ci = int(c)
-            if e['ratio'] is not None:
-                per_class[ci]['ratios'].append(e['ratio'])
-            if e['cos_to_det'] is not None:
-                per_class[ci]['cosines'].append(e['cos_to_det'])
+            if e.get('share') is not None:
+                per_class[ci]['shares'].append(e['share'])
             per_class[ci]['loss_shares'].append(e['loss_share'])
             per_class[ci]['grad_norms'].append(e['grad_norm'])
             for gname, gv in e['groups'].items():
                 per_class[ci]['groups'][gname].append(gv)
+    # section-287 pooled band for the det normalization (no per-batch det
+    # grad in this probe; see run_capture note)
+    BAND = (1.0 / 17.0, 1.0 / 13.0)
     out = dict(
-        schema='fw_class_grad_ledger_readings_v1',
+        schema='fw_class_grad_ledger_readings_v2',
         ckpt=payload['ckpt'], config=payload['config'],
         n_batches=payload['n_batches'], counters=payload['counters'],
+        det_band_pooled=BAND, grad_recon_all_ok=bool(grad_recon_ok),
         classes={})
-    ratios_by_class = {}
+    shares_by_class = {}
     for c in range(4):
         d = per_class[c]
-        ratios = d['ratios']
-        med = float(np.median(ratios)) if ratios else None
+        shares = d['shares']
+        med = float(np.median(shares)) if shares else None
         out['classes'][CLASS_NAMES[c]] = dict(
-            n_batches=len(ratios),
-            ratio_median=med,
-            ratio_mean=float(np.mean(ratios)) if ratios else None,
-            ratio_p90=float(np.percentile(ratios, 90)) if ratios else None,
-            ratio_max=float(np.max(ratios)) if ratios else None,
-            cos_median=float(np.median(d['cosines']))
-            if d['cosines'] else None,
+            n_batches=len(shares),
+            share_median=med,
+            share_mean=float(np.mean(shares)) if shares else None,
+            share_p90=float(np.percentile(shares, 90)) if shares else None,
+            share_max=float(np.max(shares)) if shares else None,
             loss_share_median=float(np.median(d['loss_shares']))
             if d['loss_shares'] else None,
             grad_norm_median=float(np.median(d['grad_norms']))
             if d['grad_norms'] else None,
-            group_ratio_median={
+            # estimated det-ratio band: r_c = share_c * |g_w|/|g_det|
+            det_ratio_band=[med * BAND[0], med * BAND[1]]
+            if med is not None else None,
+            group_share_median={
                 g: (float(np.median(np.asarray(gv) /
                                    np.asarray(d['grad_norms'])))
                     if len(gv) == len(d['grad_norms']) and gv else None)
                 for g, gv in d['groups'].items()},
         )
-        if ratios:
-            ratios_by_class[CLASS_NAMES[c]] = med
-    # tau calibration: the guard binds class c iff ratio_c > tau; report
-    # the tau that binds ONLY the max-ratio class and the tau that binds
-    # every class whose ratio exceeds the fw-health band (1/13-1/17 ~ 0.06-0.077)
-    if ratios_by_class:
-        ordered = sorted(ratios_by_class.items(), key=lambda kv: -kv[1])
+        if shares:
+            shares_by_class[CLASS_NAMES[c]] = med
+    if shares_by_class:
+        ordered = sorted(shares_by_class.items(), key=lambda kv: -kv[1])
         out['tau_calibration'] = dict(
-            ratio_ranking=ordered,
-            tau_binds_only_top=float(ordered[1][1]) if len(ordered) > 1
-            else None,
+            share_ranking=ordered,
             top_class=ordered[0][0],
-            health_band=(1.0 / 17, 1.0 / 13),
+            # tau binds class c iff r_c > tau; with r_c = share*band, the
+            # tau that binds ONLY the top class spans:
+            tau_binds_only_top=[ordered[1][1] * BAND[0],
+                                ordered[0][1] * BAND[1]]
+            if len(ordered) > 1 else None,
+            health_band=BAND,
         )
     with open(args.readings_out, 'w') as fh:
         json.dump(out, fh, indent=2, sort_keys=True)
-    print('[ledger-readings]', json.dumps(
-        {k: v['ratio_median'] for k, v in out['classes'].items()},
-        sort_keys=True), flush=True)
+    print('[ledger-readings]', json.dumps(dict(
+        shares={k: v['share_median'] for k, v in out['classes'].items()},
+        loss_shares={k: v['loss_share_median']
+                     for k, v in out['classes'].items()},
+        grad_recon_all_ok=bool(grad_recon_ok)), sort_keys=True), flush=True)
 
 
 def main():

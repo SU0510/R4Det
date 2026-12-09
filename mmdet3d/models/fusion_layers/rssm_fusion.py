@@ -830,6 +830,40 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                     'future_write same_target edge weights must be positive')
             self.future_write_e2_neg_class_balance = bool(
                 cfg.get('e2_neg_class_balance', False))
+            # fw v2 component B (docs/fw_v2_design_20261210.md section 3):
+            # class-gradient guard -- per-class no-harm cap on the measured
+            # gradient shares of the write loss w.r.t. the shared write-graph
+            # parameters.  When enabled it REPLACES loss-level
+            # neg_class_balance (loss.share != gradient damage, section 296
+            # #6; the section-1.4b amplification mechanism).  Measurement =
+            # detached mini-pass through _future_state_path every
+            # measure_every write iterations (no checkpoint wall, no
+            # p.grad pollution, BN clone-swap protected).
+            from me_rssm.fw_guard import ClassGradientGuard
+            guard_cfg = cfg.get('class_grad_guard', None)
+            self.fw_class_grad_guard = None
+            if guard_cfg is not None and \
+                    bool(guard_cfg.get('enabled', False)):
+                band = guard_cfg.get('det_band', None)
+                self.fw_class_grad_guard = ClassGradientGuard(
+                    num_classes=int(guard_cfg.get('num_classes', 4)),
+                    mode=str(guard_cfg.get('mode', 'share_cap')),
+                    share_max=float(guard_cfg.get('share_max', 0.4)),
+                    amp_kappa=float(guard_cfg.get('amp_kappa', 2.0)),
+                    tau=float(guard_cfg.get('tau', 0.1)),
+                    det_band=((float(band[0]), float(band[1])) if band
+                              else (1.0 / 17.0, 1.0 / 13.0)),
+                    w_min=float(guard_cfg.get('w_min', 0.05)),
+                    ema_gamma=float(guard_cfg.get('ema_gamma', 0.9)),
+                    measure_every=int(guard_cfg.get('measure_every', 1500)),
+                    warmup_iters=int(guard_cfg.get('warmup_iters', 500)))
+            # fw v2 component A: E2 weight ramp scale, written each epoch by
+            # FWE2CurriculumHook (mmdet3d/core/hook/fw_curriculum_hook.py);
+            # 1.0 = the static config weight (no curriculum).
+            self.fw_e2_weight_scale = 1.0
+            # guard measurement inputs (detached snapshots of the most
+            # recent write call; see _fw_guard_measure)
+            self._fw_last = None
             if self.future_write_head_hidden <= 0 or self.future_write_loss_weight < 0:
                 raise ValueError('future_write hidden dim/loss weight are invalid')
             with torch.random.fork_rng(devices=[]):
@@ -1109,14 +1143,23 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             logits = self.future_write_head(state_rows)
             # fwv1-h2: only the E2 edge applies per-class negative balancing
             # (h2 negatives are ~67% Car, section 277); E1 keeps the exact
-            # fwv1 loss contract.
+            # fwv1 loss contract.  fw v2: an active class-gradient guard
+            # REPLACES loss-level balancing with per-class row weights
+            # (measured, no-harm cap).
             use_cls_balance = (
                 edge_name == 'e2' and self.future_write_e2_neg_class_balance)
+            class_element_weights = None
+            guard = getattr(self, 'fw_class_grad_guard', None)
+            if guard is not None and guard.active() and \
+                    target.get('labels_cls') is not None:
+                class_element_weights = guard.row_weights(
+                    target['labels_cls'], device=logits.device)
             loss, stats = future_write_loss(
                 logits, target['labels'], valid,
                 loss_weight=self.future_write_loss_weight,
                 class_ids=target.get('labels_cls'),
-                neg_class_balance=use_cls_balance)
+                neg_class_balance=use_cls_balance,
+                class_element_weights=class_element_weights)
             # unprefixed per-edge keys; pop_pending_future_write adds the
             # stat_future_write_{edge}_ prefix and the joint aggregates.
             stats['candidates'] = target.get(
@@ -1140,6 +1183,16 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                         if torch.is_tensor(count) else
                         loss.new_tensor(float(count)))
             edge_available = bool(stats['available'].item() > 0.5)
+            # fw v2 guard: snapshot detached measurement inputs for the
+            # next mini-pass (see _fw_guard_measure).  target tensors are
+            # build-time GT inputs without grad; only feat/h/z need detach.
+            if self.fw_class_grad_guard is not None:
+                self._fw_last = dict(
+                    feat=feat.detach(),
+                    h=self.h_state.detach(),
+                    z=self.z_state.detach(),
+                    velocity=velocity,
+                    target=target)
 
         # Preserve the baseline decoder BN update without retaining its graph.
         with torch.no_grad():
@@ -1156,6 +1209,67 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self.pending_future_write_stats = stats
         return feat, None, None, h_t.detach(), z_t.detach(), stats
 
+    def _fw_guard_measure(self):
+        """fw v2 component B measurement: per-class write-gradient norms
+        w.r.t. the shared write-graph parameters, via a DETACHED mini-pass
+        through ``_future_state_path`` on the most recent write call's
+        inputs.
+
+        Why a mini-pass (not the live graph): the live write branch sits
+        behind the reentrant checkpoint, whose saved tensors are
+        single-use -- any backward here would consume the training
+        backward.  The mini-pass builds a fresh non-checkpointed graph on
+        detached inputs (identical math), runs under enable_grad, uses
+        autograd.grad (p.grad untouched), and protects BN running stats
+        with the same clone-swap the checkpoint itself uses.
+        """
+        import torch
+        from me_rssm.future_write import (
+            future_write_class_partials, sample_object_states)
+        guard = self.fw_class_grad_guard
+        last = getattr(self, '_fw_last', None)
+        if guard is None or last is None:
+            return
+        target = last['target']
+        cid = target.get('labels_cls')
+        if cid is None or int(cid.reshape(-1).numel()) == 0:
+            return
+        bn_saved = _snapshot_bn(self)
+        try:
+            _swap_bn_to_clones(self)
+            with torch.enable_grad():
+                h_t, z_t, _, _ = self._future_state_path(
+                    last['feat'], last['h'], last['z'], last['velocity'],
+                    True, True)
+                rows, valid = sample_object_states(
+                    h_t, z_t, target, target['point_cloud_range'],
+                    self.future_write_context_radius)
+                logits = self.future_write_head(rows)
+                partials, joint = future_write_class_partials(
+                    logits, target['labels'], valid,
+                    loss_weight=self.future_write_loss_weight,
+                    class_ids=cid,
+                    neg_class_balance=(
+                        target.get('edge_name') == 'e2' and
+                        self.future_write_e2_neg_class_balance))
+            if not torch.is_tensor(joint) or not joint.requires_grad or \
+                    float(joint.detach()) == 0.0:
+                return
+            shared = [p for n, p in self.named_parameters()
+                      if p.requires_grad and 'future_write_head' not in n]
+            norms = [0.0] * guard.num_classes
+            loss_shares = [None] * guard.num_classes
+            for c, lc in partials.items():
+                g = torch.autograd.grad(
+                    lc, shared, retain_graph=True, allow_unused=True)
+                parts = [x.reshape(-1) for x in g if x is not None]
+                norms[int(c)] = float(
+                    torch.cat(parts, 0).norm()) if parts else 0.0
+                loss_shares[int(c)] = float(lc.detach())
+            guard.observe(guard.iters, norms, loss_shares)
+        finally:
+            _swap_bn_restore_objects(self, bn_saved)
+
     def pop_pending_future_write(self):
         """Combine accumulated edge losses with normalized edge weights.
 
@@ -1170,6 +1284,19 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self.pending_future_write_edges = []
         self.pending_future_write_loss = None
         self.pending_future_write_stats = None
+        # fw v2 component B: one write iteration observed; measure on the
+        # guard's schedule (after pop, so the mini-pass never touches the
+        # live checkpointed graph)
+        guard = getattr(self, 'fw_class_grad_guard', None)
+        if guard is not None:
+            guard.iters += 1
+            if guard.should_measure(guard.iters):
+                try:
+                    self._fw_guard_measure()
+                except Exception as exc:  # guard must never break training
+                    import mmcv
+                    mmcv.print_log(f'[fw_guard] measurement failed, '
+                                   f'skipped: {exc}', 'mmdet', level='WARNING')
         if not edges:
             return None, None
         zero = sum(parameter.sum()
