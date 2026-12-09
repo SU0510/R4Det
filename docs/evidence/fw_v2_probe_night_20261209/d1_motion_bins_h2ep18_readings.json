@@ -1,0 +1,81 @@
+{
+  "assembly": {
+    "class_unresolved": 0,
+    "no_match": 0,
+    "records": 600,
+    "rows_pos": 8953,
+    "rows_seen": 9862
+  },
+  "capture": "/data/lurui/tmp/h2_auc_ep18_capture.pt",
+  "edges": {
+    "e1": {
+      "auc_base": 0.4964723392213841,
+      "auc_combined": 0.5230569976382494,
+      "auc_rows": 0.519204188025816,
+      "delta": 0.02273184880443191,
+      "disp_p50": 0.0,
+      "disp_p90": 0.9702512741088868,
+      "n_moving": 1638,
+      "n_pos_rows": 4911,
+      "n_task": 4127,
+      "n_test": 1239,
+      "per_class": {
+        "Car": {
+          "disp_p50": 0.0,
+          "n": 2385
+        },
+        "Cyclist": {
+          "disp_p50": 0.0,
+          "n": 787
+        },
+        "Pedestrian": {
+          "disp_p50": 0.0,
+          "n": 230
+        },
+        "Truck": {
+          "disp_p50": 0.0,
+          "n": 725
+        }
+      },
+      "perm_auc_mean": 0.5122996049237601
+    },
+    "e2": {
+      "auc_base": 0.4937448559670782,
+      "auc_combined": 0.5726627038561195,
+      "auc_rows": 0.5766499009297363,
+      "delta": 0.08290504496265816,
+      "disp_p50": 0.6106640696525574,
+      "disp_p90": 1.601487684249878,
+      "n_moving": 1348,
+      "n_pos_rows": 4042,
+      "n_task": 2697,
+      "n_test": 810,
+      "per_class": {
+        "Car": {
+          "disp_p50": 0.8100150227546692,
+          "n": 1598
+        },
+        "Cyclist": {
+          "disp_p50": 0.3834313750267029,
+          "n": 578
+        },
+        "Pedestrian": {
+          "disp_p50": 0.9889006614685059,
+          "n": 100
+        },
+        "Truck": {
+          "disp_p50": 0.7232351303100586,
+          "n": 421
+        }
+      },
+      "perm_auc_mean": 0.5165907636031093
+    }
+  },
+  "gate_e1": {
+    "auc_rows": 0.519204188025816,
+    "delta": 0.02273184880443191,
+    "verdict": "NO-GO"
+  },
+  "schema": "d1_motion_bins_readings_v1",
+  "tercile": 0.3333333333333333
+}
