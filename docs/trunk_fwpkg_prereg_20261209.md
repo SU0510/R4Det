@@ -54,3 +54,28 @@ LACA（观测侧）+ SGCB decoded-kp 读出头 + DKP 解码 + fw v1 存在性写
   （已 mmcv 解析验证：future_write ✓ / sgcb decoded ✓ / LACA ✓ / 18e ✓）。
 - h2 终态（今晚）若供给包胜出，其组件按合并判据（机制证据+配对不伤害）
   叠加进主干，作为下一个循环。
+
+## 6. 发射修正（2026-12-09，实际执行版，覆盖 §2/§5 的三处）
+
+1. **fw 包改 n3v3/n3v4 包（用户裁决"要 n3 不要 fwv1/要带 BN 修复的最新版"）**：
+   fwv1 五键不变，追加 `neg_filter=True, boundary_margin=3.0`（n3 线
+   负例过滤 + BEV 边界裕量）；
+2. **代码树改 `r4det_n3v4_20261206`（= 主仓 8d00793 拷贝）**：原生 BN 闭合
+   （先于本 prereg 的外科移植版，更正统）+ 原生 neg_filter/boundary_margin
+   支持；`decodedkp_18e.py` 基座 config 与老树逐字节相同（diff 验过）。
+   否决了向 11-05 老树嵌合移植（future_write.py diff 398 行 + R4Det.py
+   目标构建管道，chimera 风险高）；
+3. **启动器改 non-distributed**：fw 写路径 reentrant checkpoint
+   （`_FutureStateCheckpoint.backward` 二次 backward）与 DDP 结构性冲突
+   （"marked ready only once"），首尝（05:09 UTC，照抄 dkpdet12e DDP 命令行）
+   3 连崩，证据保全 `work_dirs/trunk_fwpkg_ddp_crash3x_20261209`；fw 家族
+   协议本就是 nondist（n3v3 prereg §2 / §266）。单进程 nondist vs 单进程
+   DDP 的梯度数值等价，但口径差异如实记录。
+- 实际 config：`..._laca_sgcb_decodedkp_fw_n3pkg.py`（n3v4 树，mmcv 解析
+  验证 + GPU6 4 分钟前台 smoke：iter50/5706、loss 5.07、write 0.0118、
+  显存 21449 MB、`neg_filtered 0.20>0` 生效、无 traceback）；
+- 实际 work_dir：`trunk_laca_sgcb_dkp_fwn3pkg_18e_seed0_20261209`；
+  05:39 fwv1 包误发 12 分钟日志保全于
+  `work_dirs/trunk_fwpkg_fwv1pkg_aborted_20261209`；
+- 判定门 §3 不变（双锚 + Peak-3 + 逐类），新增树漂移 caveat：双锚
+  （dkpdet/fwv1）跑 11-05 树，本臂跑 8d00793 树，跨树比较作混杂参照标注。

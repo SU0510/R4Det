@@ -41514,3 +41514,33 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
   3. h2 终态（GPU7 在跑）仍是写线唯一的"塑形收益"正样本机会，其解读按 §288 带污染口径标注。
 - **风险与未决**：天花板 +1.40 与散布 ~1.4 同量级——即使归因臂坐实载体，"修复塑形"的可用收益上限仍在散布带内，需多窗口读数；detached-write 若命中 45.9，同时意味着写线唯一剩余价值路线是"先证明存在净正塑形目标"（当前无候选，GO-2/读取侧已证伪）；Cyc 的 −4.36 具高 epoch 方差（det 自身 Cyc ep5-18 跨度 46.8-59.5），逐类 Peak-3 读数须带窗口。
 
+
+## §297 trunk 确立臂发射（GPU6，n3pkg 版；2026-12-09）
+
+**三段发射史与终态**：① 05:09 UTC 另一会话以 dkpdet12e 同款 DDP 命令行发射 `trunk-fwpkg-gpu6`（老树 `r4det_laca_sgcb_20261105` + fwv1 包 config），**3 连崩**（StartLimit 10min/3 掐死）——根因：fw 写路径 reentrant checkpoint（`_FutureStateCheckpoint.backward` 二次 backward）与 DDP 结构性冲突（"marked ready only once"），非环境/资源问题；崩溃现场保全 `work_dirs/trunk_fwpkg_ddp_crash3x_20261209`。② 本会话 05:39 以 nondist 重发成功入 iter（nondist runner 复制进老树），但 **fw 包用错**（fwv1 包；用户裁决要 n3v4 包），05:52 主动停掉，日志保全 `work_dirs/trunk_fwpkg_fwv1pkg_aborted_20261209`。③ 方案改判：向老树嵌合移植 neg_filter/boundary_margin 被 future_write.py 398 行 diff + R4Det.py 管道规模否决，改用 **n3v4 快照树零移植**（用户裁决"带 BN 修复的最新版"：原生 BN 闭合 8d00793 + 原生 neg_filter 支持 + decodedkp_18e 基座 config 与老树逐字节 diff 相同）。05:48:57 UTC 正式发射，唯一 unit 名复用 `trunk-fwpkg-gpu6`（reset-failed 后）。
+
+**本臂定义（覆盖 prereg §2/§5，详见 prereg §6 修正节）**：
+- 组成 = LACA + SGCB decoded-kp + DKP + **fw n3v3/n3v4 包**（fwv1 五键 + `neg_filter=True, boundary_margin=3.0`）；18e / seed0 / deterministic / 单卡 nondist / bs2×GA6 / interval1 / lr 2e-4；
+- config = `TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fw_n3pkg.py`（n3v4 树，mmcv 解析验证）；work_dir = `trunk_laca_sgcb_dkp_fwn3pkg_18e_seed0_20261209`；
+- 代码树 = `r4det_n3v4_20261206`（主仓 8d00793 拷贝，无 .git；原生 BN 闭合即 n3v4 训练所用版本，n3v4 自身由此树跑通）。
+
+**发射前 smoke（GPU6 前台 240s，`work_dirs/smoke_trunk_n3pkg_gpu6_20261209` 留证）**：iter 50/5706 完成，2.36 s/iter，loss 5.0727 有限，`loss_rssm_future_write 0.0118`，显存 21449 MB（余 ~3G），**neg_filter 实证生效**（neg_raw 0.88 → neg 0.68，neg_filtered 0.20），sgcb_nll/KL/recon/LACA depth 全部在位，无 traceback。
+
+**验收（05:49 UTC）**：unit active(running)、MainPID 3374349、cgroup `user@1001.service/app.slice/trunk-fwpkg-gpu6.service` ✓、GPU6 UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2` ✓、fresh work_dir ✓；首个有限训练迭代见下方补记。
+
+**口径与 caveats**：① 启动器 nondist = fw 家族协议（n3v3 prereg §2 / §266），与 dkpdet 锚的 DDP 数值等价但口径不同，如实标注；② **树漂移**：双锚（dkpdet 45.0699 GPU7 / fwv1 46.6240 GPU5）跑 11-05 树，本臂跑 8d00793 树（fw 机器含 n3 目标构建 + BN 闭合演进）——跨树比较一律按混杂参照口径标注，不作单变量归因；③ 判定门照 prereg §3：Peak-3 ≥45.57（fw 迁移成立）/ ≥46.12（主干确立双达标），逐类 VRU 驱动必看，ep6-8 AUC 门 ≥0.70；④ 限域（wscope）设计讨论同日收敛为"现状写图已正确，align 应留写梯度"，wscope 降级为待定判别实验（设计要点见会话记录），不随本臂发射。
+
+**待补记**：首个有限训练迭代已确认（05:51 UTC 直查）：`Epoch [1][50/5706]`、time 2.418 s/iter、显存 21449 MB、`loss 5.0727 / loss_rssm_future_write 0.0118`、`stat_future_write_neg_filtered 0.2000`（neg_filter 在正式 run 中生效）——验收全部通过，发射闭环。余项：GPU5 今晚 h2 终态后去向；dkpdet12e（GPU7）~12-11 终态后本臂与 12e 短线筛查口径对照。
+
+### §271 勘误（2026-12-09，trunk 发射日对账发现）
+
+- §271"vs 同卡同协议 v1-repro（Peak-3 45.7505）：−0.7438"的**"同卡"标注错误**：
+  v1-repro 在 GPU5（§223-repro），dkpdet 在 GPU7——该差为**跨卡比较**，须按 §239
+  混杂参照口径使用，不得作为 decoded 读出代价的干净测量；
+- decoded 家族的同卡对只有 GPU7 的 det 旗混杂对：dkp18e（非 det，resume 完成
+  18/18，§261）Peak-3 **45.9318** vs dkpdet（det）45.0699，差 −0.86 含
+  determinism kernel 口径代价（§261 自记 BASQ ep16 det 差 ~2 分实例）；
+- **"decoded 读出 −0.74"的说法作废**：decoded vs 中心点的代价在现有证据下
+  从未被同卡同 flag 干净测量（GPU4 对混 horizon/结构代际，GPU7 对混 det 旗，
+  GPU7-vs-GPU5 跨卡）。§297 trunk 臂判读以 det 口径为主轴，基座预期带
+  45.07–45.9（GPU7 两数所夹）。
