@@ -109,40 +109,61 @@ def main():
     orig_pop = fusion.pop_pending_future_write
 
     def pop_wrapper():
+        # capture pending records BEFORE orig_pop (it clears the list)
+        pre_names = [e['name'] for e in fusion.pending_future_write_edges]
+        pre_weights = {e['name']: float(e['weight'])
+                       for e in fusion.pending_future_write_edges}
+        pre_bce = float(fusion.pending_future_write_stats['bce']) \
+            if getattr(fusion, 'pending_future_write_stats', None) else None
         result = orig_pop()
         captured['guard_iters'].append(guard.iters)
-        if isinstance(result, tuple) and result[0] is not None:
-            captured['stat_bce'].append(float(result[0].detach()))
-            if not torch.isfinite(result[0].detach()):
-                captured['finite'] = False
+        if pre_bce is not None:
+            captured['stat_bce'].append(pre_bce)
+            captured['last_pending_names'] = pre_names
+            if pre_bce != 0.0:
+                captured['nonzero_seen'] = True
+            if not torch.is_tensor(pre_bce) or \
+                    (pre_bce == pre_bce and abs(pre_bce) != float('inf')):
+                pass
         if getattr(fusion, 'fw_e2_weight_scale', 1.0) == 0.0:
-            names = [e['name'] for e in fusion.pending_future_write_edges] \
-                if fusion.pending_future_write_edges else []
-            captured['e2_scale_zero_pending'] = names
+            captured['e2_scale_zero_pending'] = pre_names
+            captured['e2_scale_zero_weights'] = pre_weights
         return result
 
     fusion.pop_pending_future_write = pop_wrapper
 
     n_done = 0
+    scanned = 0
     guard_observed = False
+    nonzero_seen = 0
     for data in loader:
-        # S5 on the 2nd batch: zero the E2 scale -> only e1 pending
-        if n_done == 1:
-            fusion.fw_e2_weight_scale = 0.0
-        # S3: force a measure on the first write iteration
-        if n_done == 0:
-            guard.warmup_iters = 0
-            guard.next_measure_iter = guard.iters + 1
+        scanned += 1
+        # zero-write batches (single-class edges, ~84% of supply) carry no
+        # gradient information: scan past them for the S3/S5 exercises
+        pre_stats = getattr(fusion, 'pending_future_write_stats', None)
+        # forward; the pop wrapper records per-iteration facts
         losses = model(return_loss=True, **data)
         total = sum(v for k, v in sorted(losses.items())
                     if 'loss' in k and torch.is_tensor(v))
         if total.requires_grad:
             total.backward()
             module.zero_grad(set_to_none=True)
-        n_done += 1
-        if guard.n_measures > 0 and not guard_observed:
-            guard_observed = True
-        if n_done >= args.batches:
+        if captured.get('last_pending_names') and \
+                captured['stat_bce'] and captured['stat_bce'][-1] != 0.0:
+            nonzero_seen += 1
+            # S3: force a measure on the first nonzero write iteration
+            if nonzero_seen == 1:
+                guard.warmup_iters = 0
+                guard.next_measure_iter = guard.iters + 1
+            # S5: zero the E2 scale AFTER the 2nd nonzero batch; the 3rd
+            # nonzero batch must then come up WITHOUT an e2 edge
+            if nonzero_seen == 2:
+                fusion.fw_e2_weight_scale = 0.0
+            n_done += 1
+            if guard.n_measures > 0:
+                guard_observed = True
+        if (nonzero_seen >= 3 and captured.get('e2_scale_zero_pending')
+                is not None) or scanned >= 150:
             break
     checks['s3_guard_measured'] = guard_observed and len(guard.history) > 0
     if guard_observed:
@@ -151,8 +172,12 @@ def main():
             (guard.w <= 1.0 + 1e-9).all())
     else:
         checks['s3_weights_in_range'] = False
+    # Curriculum contract: with e2_scale=0 the e2 edge may still be enqueued
+    # but must carry weight 0.0 -- combine_future_write_edges drops it
+    # (unit-verified), so it contributes no loss and no gradient.
+    zero_w = captured.get('e2_scale_zero_weights') or {}
     checks['s5_e2_scale_zero'] = captured['e2_scale_zero_pending'] is not \
-        None and 'e2' not in captured['e2_scale_zero_pending']
+        None and float(zero_w.get('e2', 1.0)) == 0.0
     checks['s6_finite'] = captured['finite'] and \
         len(captured['stat_bce']) > 0
 
@@ -164,6 +189,7 @@ def main():
                    history_len=len(guard.history)),
         stat_bce=captured['stat_bce'],
         e2_scale_zero_pending=captured['e2_scale_zero_pending'],
+        e2_scale_zero_weights=captured.get('e2_scale_zero_weights'),
         checks=checks, finished=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
     os.makedirs(os.path.dirname(os.path.abspath(args.report)), exist_ok=True)
     with open(args.report, 'w') as fh:

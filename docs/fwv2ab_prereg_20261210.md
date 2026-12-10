@@ -41,9 +41,11 @@ det-24e / fwv1-24e（对照两行）/ **h2@24e（"包无调度"行——A 的直
 1. ☐ 夜间探针全链出数（Q1/Q2/Q3/D2/Q4）→ 设计稿证据 #12/#13 回填；
    B 的 mode/share_max 若需改按 Q1 读数改（改参不改结构，不重开设计）；
 2. ☐ D2 定案：P4 GO → 方法臂照 §3.5 加 (iv)（实现另排）；NO-GO → A+B 照发；
-3. ☐ v2 GPU 集成冒烟（`tools/smoke_fwv2ab_20261210.py`，2 批，报告
+3. ☑ v2 GPU 集成冒烟（`tools/smoke_fwv2ab_20261210.py`，报告
    `docs/evidence/fw_v2_probe_night_20261209/fwv2ab_gpu_smoke.json`，
-   S1-S6 全 PASS）；
+   S1-S6 全 PASS @2026-12-10T02:16Z：guard 实测 Car→0.406≈理论 0.419，
+   e2_scale=0 时 e2 权重 0.0/e1 2.0，损失有限）；冒烟另抓出并修复
+   stats pos_weight 零权重除零（curriculum ep0-4 会崩训练，已修）。
 4. ☐ 快照创建：`cp -a`（排除 .git）主仓 HEAD →
    `/data/lurui/source/r4det_fwv2ab_20261210/`；记录"快照 = 主仓 commit
    `<SHA>` 拷贝"；

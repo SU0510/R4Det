@@ -1,0 +1,59 @@
+{
+  "capture": "/data/lurui/tmp/p3_v1_ep14_val600_20261209.pt",
+  "dump_dir": "/data/lurui/work_dirs/go2_gtquality_fwv1_ep14_20261205",
+  "gate": {
+    "head_gap_pos": -2.843628406524658,
+    "n_hard": 240,
+    "n_hard_neg": 12,
+    "n_hard_pos": 228,
+    "state_difficulty_auc": 0.9316578018853019,
+    "verdict": "GO"
+  },
+  "head_logits_aligned": true,
+  "join": {
+    "cls_disagree": 299,
+    "joined": 5122,
+    "no_frame": 0,
+    "no_match": 0,
+    "records": 600,
+    "records_with_rows": 599,
+    "rows_seen": 5122
+  },
+  "n_joined": 5122,
+  "schema": "d2_hard_exist_readings_v1",
+  "subsets": {
+    "all": {
+      "head_auc": 0.8580003686472287,
+      "n": 5122,
+      "n_neg": 211,
+      "n_pos": 4911,
+      "n_test": 1537,
+      "probe_auc": 0.7638754280545326
+    },
+    "easy": {
+      "head_auc": 0.8884023021883777,
+      "n": 3870,
+      "n_neg": 149,
+      "n_pos": 3721,
+      "n_test": 1161,
+      "probe_auc": 0.8863401035444046
+    },
+    "hard": {
+      "head_auc": 0.589546783625731,
+      "n": 240,
+      "n_neg": 12,
+      "n_pos": 228,
+      "n_test": 72,
+      "perm_auc_mean": 0.5102941176470587,
+      "probe_auc": 0.6985294117647058
+    },
+    "mid": {
+      "head_auc": 0.7933056133056132,
+      "n": 1012,
+      "n_neg": 50,
+      "n_pos": 962,
+      "n_test": 304,
+      "probe_auc": 0.8101499423298731
+    }
+  }
+}

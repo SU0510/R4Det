@@ -41574,3 +41574,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **D2 定案 GO**(fwv1 ep14×§276 同模型 dump,600 批 join 5122 行,一致率 94%):**训练头在难例正例上存在性 AUC 0.590(易例 0.888,头对最大误差池近瞎)**;难例子集状态线性 probe 0.699(信息仍在)/状态难易可分 0.932/logit 差 -2.84;n_hard=240 达门;读数 = docs/evidence/fw_v2_probe_night_20261209/d2_hard_exist_fwv1ep14_readings.json。**v2 方法臂序列:A+B 先发,D2 实现排日班**(P4 已过门,实现-冒烟-追加臂);
 - **v2 GPU 集成冒烟**(2 批,S1-S6:config 契约/guard 构建/测量触发/权重在界/E2 scale=0 时 e2 边消失/有限性):脚本 tools/smoke_fwv2ab_20261210.py,报告 docs/evidence/fw_v2_probe_night_20261209/fwv2ab_gpu_smoke.json;
 - 设计稿 docs/fw_v2_design_20261210.md 证据表 #12/#13/#14 回填完毕;预注册 docs/fwv2ab_prereg_20261210.md(判定门 47.6/46.1/机制门=E2 AUC 不倒退)。
+
+## §302 v2 冒烟收官与两处修复:stats 零权重除零(训练路径真 bug)+S5 契约改验证权重为零(2026-12-10 上午,UTC+8)
+
+- **§301 勘误**:§301 冒烟行为发射前抢写,当时冒烟并未通过(先 crash 后 S5 败);最终判定以本节为准;
+- **真 bug 修复(会崩正式训练)**:rssm_fusion pop_pending_future_write 的 stat_future_write_pos_weight 加权平均未过滤零权重边——curriculum ep0-4 期间 e2_weight=0.0,某批仅 e2 available 时 denom=0.0 → ZeroDivisionError(首轮冒烟实际死于此,非脚本问题);修复=镜像 combine_future_write_edges 的 weight>0 过滤;
+- **S5 断言修正**:最终语义 = e2 权重 0 时边仍入队但被 combine 丢弃(逐位 selftest 已验),不要求从 pending 名单消失;冒烟 S5 改验 pending e2 记录 weight==0.0;
+- **最终冒烟 PASS**(exec 三轮+修复,报告 docs/evidence/fw_v2_probe_night_20261209/fwv2ab_gpu_smoke.json @02:16Z):S1 config/S2 guard 构建/S3 guard 实测(**Car 被压至 w=0.406,与 ledger share 0.954→理论 0.419 一致**)/S3 权重在界/S5 e2 权重 {'e1':2.0,'e2':0.0}/S6 有限性,全过;me_rssm/future_write.py builder 放宽 e2_weight>=0(课程语义)一并验证;
+- 预注册检查单第 3 项已勾(docs/fwv2ab_prereg_20261210.md);发射仅剩:检查单 4(快照 cp -a 排除 .git)+5(systemd 五项验收),等用户晨起批准 §7 决策菜单第 1 项。

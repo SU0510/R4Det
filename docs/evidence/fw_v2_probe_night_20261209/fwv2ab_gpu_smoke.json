@@ -1,0 +1,75 @@
+{
+  "checks": {
+    "s1_config": true,
+    "s2_guard_built": true,
+    "s3_guard_measured": true,
+    "s3_weights_in_range": true,
+    "s5_e2_scale_zero": true,
+    "s6_finite": true
+  },
+  "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_14.pth",
+  "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_24e.py",
+  "e2_scale_zero_pending": [
+    "e2",
+    "e1"
+  ],
+  "e2_scale_zero_weights": {
+    "e1": 2.0,
+    "e2": 0.0
+  },
+  "finished": "2026-12-10T02:16:55+0000",
+  "guard": {
+    "history_len": 1,
+    "iters": 39,
+    "mode": "share_cap",
+    "n_measures": 1,
+    "w": [
+      1.0,
+      1.0,
+      0.40623747324562726,
+      1.0
+    ]
+  },
+  "n_batches": 3,
+  "schema": "fwv2ab_gpu_smoke_v1",
+  "stat_bce": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0175895057618618,
+    0.006603284273296595,
+    0.0,
+    0.0,
+    0.008467025123536587
+  ]
+}

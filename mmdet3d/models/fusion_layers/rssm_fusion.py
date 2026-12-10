@@ -1316,9 +1316,12 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         for agg in ('pos', 'neg', 'neg_raw', 'neg_filtered'):
             stats[f'stat_future_write_{agg}'] = sum(
                 (record['stats'][agg].detach() for record in edges), zero)
+        # mirror combine_future_write_edges: zero-weight edges (curriculum
+        # ep0-4 sets e2_weight=0) must not enter the averaging denominator
         weights_avail = [
             (record['weight'], record['stats']['pos_weight'].detach())
-            for record in edges if record['available']]
+            for record in edges
+            if record['available'] and float(record['weight']) > 0.0]
         if weights_avail:
             denom = sum(weight for weight, _ in weights_avail)
             stats['stat_future_write_pos_weight'] = sum(

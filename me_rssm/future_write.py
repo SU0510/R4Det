@@ -425,8 +425,14 @@ def build_same_target_future_write_edges(
     num_frames = len(frame_boxes)
     if not (len(frame_labels) == len(frame_valid) == num_frames):
         raise ValueError('future-write frame lists must have equal length')
-    if float(e1_weight) <= 0 or float(e2_weight) <= 0:
-        raise ValueError('future-write edge weights must be positive')
+    # fw v2 component A: e2_weight may be exactly 0 (curriculum ramp start --
+    # the edge is still built for stats/availability but combine_future_
+    # write_edges drops zero-weight edges from the joint); e1 must stay > 0.
+    if float(e1_weight) <= 0 or float(e2_weight) < 0:
+        raise ValueError(
+            'future-write edge weights invalid: e1 must be > 0 and e2 '
+            f'>= 0 (curriculum ramp may set e2=0), got {e1_weight}/'
+            f'{e2_weight}')
     if num_frames == 2:
         specs = (('e1', 0, 1, float(e1_weight)),)
     elif num_frames == 3:
