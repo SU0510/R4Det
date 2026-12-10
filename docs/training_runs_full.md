@@ -41611,3 +41611,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **验收(对在跑进程实测)**:active/MainPID 239229/cgroup=app.slice/CVD=GPU-a29849fe-…(带前缀,与 -i 7 实测一致)/environ OMP=8+TMPDIR=/data/lurui/tmp+PYTHONPATH=快照/receipt argv=--seed 0 --deterministic/merged config:free_nats=0.1+kl_scale=1.0+18e+2e-4+guard+miss_weight+same_target+balance off+GA6+resume None+load_from 官方预训练(快照外一次性读,§303 同 caveat);首迭代 Epoch[1][50/5706] 损失有限,2.385 s/iter,eta 2d20h(~12-14 晨出完);
 - **读数计划**:M1=stat_kl_raw_mean 爬 0.1 地板(ep2-3);M2=塌缩占比;毒性哨兵=std 双饱和;AP vs dkpdet 45.07 无害线 −1.0;与 GPU5 方法臂(fwv2abd2,~12-14)双裁决;
 - **挂起项**:BPTT k=2(带 −1.95 prior,待本臂判决);数据流修复去除(已驳回:pre-repair BPTT1 实测更差 −2.16,修复链在现役树全在位——用户若指认具体一笔再验)。
+
+## §305.1 dkpdet12e 终态冻结：Peak-3 42.4545 判死，12e+3e-4 筛查制式作废（2026-12-10 晚，UTC+8）
+
+- **终止事实**：20:55:42 收 SIGTERM（journal: `got signal: 15` + `Stopped dkpdet12e-gpu7.service`，§305 用户裁决的提前掐停，非故障）；终止点=ep12 iter ~300（epoch 进度 ~5%，无信息量损失）；epoch_9/11/latest.pth 保全；
+- **终态数字（11 epoch 全曲线）**：22.611/28.045/33.896/33.419/37.846/39.334/42.004/40.734/42.345/42.150/42.868；**Peak-3 = 42.4545（42.868@11 / 42.345@9 / 42.150@10）**；**Best Val = 42.8683@ep11**；
+- **门判定**：vs 同卡锚 dkp-det 45.0699 → Δ = **−2.62 > 1，判死**；与 ep12 截断代价实测带 +0.54~+2.13 一致——12e 重锚 + lr×1.5 补偿追不回 horizon 缩短的二爬损失（ep10-11 尾段 lr<5e-5 时仅 +0.5/ep）；判死推论=§304 的 12e 制式不可作为筛查线，回归 18e 标准协议（§305 已执行）；
+- **resume 漂移读数（§304 后验）**：ep10（42.150）/ep11（42.868）均落在家族正常波动带（ep8-9 坑与新高形态完整重演），resume 小漂移（预期 ±0.2-0.5）未显形异常，续跑臂口径得到一次正向验证；
+- **卡位交接**：GPU7 由 fwnats01（§305，18e）接管；本臂 work_dir 与全部 log/曲线归档不动。
