@@ -12,9 +12,13 @@ Exercises the component wiring end to end on a real batch:
       loss call applies per-class row weights (verify via a manual recompute
       of the weighted loss from captured logits == the fused stat value).
   S5  E2 scale consumption: setting fusion.fw_e2_weight_scale = 0.0 yields
-      an E2-free edge set (only e1 pending) on the next forward.
+      an E2 edge with weight 0.0 (combine drops it) on the next forward.
   S6  escape controls: finite losses; backbone untouched by the guard
       measurement (no p.grad side effects -- autograd.grad only).
+  S7  D2 wiring: MissWeight built; the detector's pts_bbox_head injected
+      as the difficulty source; channel contract vs the live feat.
+  S8  D2 rows: mean-1 invariant over real rows, no fallback, observed on
+      a nonzero-write batch.
 
 Deviations acceptable for a smoke: guard warmup/measure strides are
 short-circuited by direct method calls (production strides come from
@@ -181,12 +185,43 @@ def main():
     checks['s6_finite'] = captured['finite'] and \
         len(captured['stat_bce']) > 0
 
+    # S7: D2 wiring -- MissWeight built on the fusion, the detector's own
+    # classification head injected as the difficulty source, and the
+    # channel contract holds (conv_cls consumes the BEV feature width).
+    mw = getattr(fusion, 'fw_miss_weight', None)
+    diff_head = getattr(fusion, 'fw_difficulty_head', None)
+    last_feat = getattr(fusion, '_fw_last', None)
+    feat_c = last_feat['feat'].shape[1] if last_feat else None
+    checks['s7_d2_wired'] = (
+        mw is not None and mw.enabled and
+        diff_head is module.pts_bbox_head and
+        (feat_c is None or
+         diff_head.conv_cls.in_channels == feat_c))
+
+    # S8: D2 rows actually produced on real batches -- mean-1 invariant
+    # (positives renormalised to mean 1, negatives weight 1), no fallback,
+    # and a nonzero-write batch was seen (weights observed).
+    checks['s8_d2_rows'] = (
+        mw is not None and mw.last_mean is not None and
+        not mw.last_fallback and
+        abs(mw.last_mean - 1.0) < 1e-4 and
+        guard_observed)
+
     report = dict(
         schema='fwv2ab_gpu_smoke_v1', ckpt=os.path.abspath(args.ckpt),
         config=V2_CONFIG, n_batches=n_done,
         guard=dict(mode=guard.mode, n_measures=guard.n_measures,
                    iters=guard.iters, w=[float(x) for x in guard.w],
                    history_len=len(guard.history)),
+        d2=dict(
+            wired=(getattr(fusion, 'fw_miss_weight', None) is not None),
+            last_mean=(None if mw is None or mw.last_mean is None
+                       else float(mw.last_mean)),
+            last_min=(None if mw is None or mw.last_min is None
+                      else float(mw.last_min)),
+            last_max=(None if mw is None or mw.last_max is None
+                      else float(mw.last_max)),
+            fallback=(None if mw is None else bool(mw.last_fallback))),
         stat_bce=captured['stat_bce'],
         e2_scale_zero_pending=captured['e2_scale_zero_pending'],
         e2_scale_zero_weights=captured.get('e2_scale_zero_weights'),

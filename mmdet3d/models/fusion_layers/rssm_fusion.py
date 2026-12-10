@@ -861,6 +861,23 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             # FWE2CurriculumHook (mmdet3d/core/hook/fw_curriculum_hook.py);
             # 1.0 = the static config weight (no curriculum).
             self.fw_e2_weight_scale = 1.0
+            # fw v2 component D2 (probe GO #12): miss-weighted existence
+            # rows -- positive rows tilted toward the det head's own hard
+            # pool (docs/fw_v2_design_20261210.md section 3).  The
+            # difficulty head (the detector's pts_bbox_head) is injected
+            # by R4Det after build; until then D2 stays dormant (uniform
+            # weights), so fusion-only unit smoke never needs it.
+            from me_rssm.fw_miss_weight import MissWeight
+            mw_cfg = cfg.get('miss_weight', None)
+            self.fw_miss_weight = None
+            self.fw_difficulty_head = None
+            if mw_cfg is not None and bool(mw_cfg.get('enabled', False)):
+                self.fw_miss_weight = MissWeight(
+                    enabled=True,
+                    tilt=float(mw_cfg.get('tilt', 0.5)),
+                    w_lo=float(mw_cfg.get('w_lo', 0.5)),
+                    w_hi=float(mw_cfg.get('w_hi', 2.0)),
+                    num_classes=int(mw_cfg.get('num_classes', 4)))
             # guard measurement inputs (detached snapshots of the most
             # recent write call; see _fw_guard_measure)
             self._fw_last = None
@@ -1154,6 +1171,27 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                     target.get('labels_cls') is not None:
                 class_element_weights = guard.row_weights(
                     target['labels_cls'], device=logits.device)
+            # fw v2 component D2: per-row miss weighting of the positive
+            # rows (difficulty from the det head's own conv_cls on this
+            # frame's feature).  Multiplies the guard's per-class weights
+            # -- the two act on orthogonal axes (class x row difficulty).
+            mw = getattr(self, 'fw_miss_weight', None)
+            if mw is not None and target.get('labels_cls') is not None:
+                diff_head = getattr(self, 'fw_difficulty_head', None)
+                scores = None
+                if diff_head is not None:
+                    scores = mw.difficulty(diff_head, feat, target)
+                d2_rows = mw.row_weights(
+                    scores, target['labels'], valid)
+                if class_element_weights is not None:
+                    class_element_weights = class_element_weights * d2_rows
+                else:
+                    class_element_weights = d2_rows
+                stats_d2 = dict(
+                    d2_w_mean=logits.new_tensor(mw.last_mean),
+                    d2_w_max=logits.new_tensor(mw.last_max),
+                    d2_fallback=logits.new_tensor(
+                        1.0 if mw.last_fallback else 0.0))
             loss, stats = future_write_loss(
                 logits, target['labels'], valid,
                 loss_weight=self.future_write_loss_weight,
@@ -1182,6 +1220,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                         count.float().detach()
                         if torch.is_tensor(count) else
                         loss.new_tensor(float(count)))
+            if mw is not None and target.get('labels_cls') is not None:
+                stats.update(stats_d2)
             edge_available = bool(stats['available'].item() > 0.5)
             # fw v2 guard: snapshot detached measurement inputs for the
             # next mini-pass (see _fw_guard_measure).  target tensors are
@@ -1245,13 +1285,27 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                     h_t, z_t, target, target['point_cloud_range'],
                     self.future_write_context_radius)
                 logits = self.future_write_head(rows)
+                # D2 rows belong to the PLANT (the loss definition the
+                # guard controls); the guard's own class weights are the
+                # CONTROLLER and must not observe themselves.
+                d2_element = None
+                mw = getattr(self, 'fw_miss_weight', None)
+                if mw is not None:
+                    diff_head = getattr(self, 'fw_difficulty_head', None)
+                    scores = None
+                    if diff_head is not None:
+                        scores = mw.difficulty(diff_head, last['feat'],
+                                               target)
+                    d2_element = mw.row_weights(
+                        scores, target['labels'], valid)
                 partials, joint = future_write_class_partials(
                     logits, target['labels'], valid,
                     loss_weight=self.future_write_loss_weight,
                     class_ids=cid,
                     neg_class_balance=(
                         target.get('edge_name') == 'e2' and
-                        self.future_write_e2_neg_class_balance))
+                        self.future_write_e2_neg_class_balance),
+                    class_element_weights=d2_element)
             if not torch.is_tensor(joint) or not joint.requires_grad or \
                     float(joint.detach()) == 0.0:
                 return

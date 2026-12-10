@@ -5,10 +5,19 @@
     "s3_guard_measured": true,
     "s3_weights_in_range": true,
     "s5_e2_scale_zero": true,
-    "s6_finite": true
+    "s6_finite": true,
+    "s7_d2_wired": true,
+    "s8_d2_rows": true
   },
   "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_14.pth",
   "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_24e.py",
+  "d2": {
+    "fallback": false,
+    "last_max": 1.029787540435791,
+    "last_mean": 1.0,
+    "last_min": 0.9140085577964783,
+    "wired": true
+  },
   "e2_scale_zero_pending": [
     "e2",
     "e1"
@@ -17,7 +26,7 @@
     "e1": 2.0,
     "e2": 0.0
   },
-  "finished": "2026-12-10T02:16:55+0000",
+  "finished": "2026-12-10T03:44:34+0000",
   "guard": {
     "history_len": 1,
     "iters": 39,
@@ -26,7 +35,7 @@
     "w": [
       1.0,
       1.0,
-      0.40623747324562726,
+      0.4063234474001147,
       1.0
     ]
   },
@@ -66,10 +75,10 @@
     0.0,
     0.0,
     0.0,
-    0.0175895057618618,
-    0.006603284273296595,
+    0.017617886886000633,
+    0.006644808687269688,
     0.0,
     0.0,
-    0.008467025123536587
+    0.00847816001623869
   ]
 }

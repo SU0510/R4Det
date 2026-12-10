@@ -592,6 +592,18 @@ class R4Det(MVXFasterRCNN):
         self.temporal_fusion = None
         if temporal_fusion:
             self.temporal_fusion = builder.build_fusion_layer(temporal_fusion)
+            # fw v2 component D2: the difficulty source is the detector's
+            # own classification head -- inject it into the fusion so the
+            # write branch can read per-GT head confidence (super().__init__
+            # above already built pts_bbox_head).  Dormant unless the
+            # fusion config enables miss_weight.  object.__setattr__ keeps
+            # it UNREGISTERED: no duplicate submodule in state_dict / no
+            # missing-key noise at load (the head is read detached only).
+            if getattr(self.temporal_fusion, 'fw_miss_weight', None) \
+                    is not None and \
+                    getattr(self.pts_bbox_head, 'conv_cls', None) is not None:
+                object.__setattr__(self.temporal_fusion,
+                                   'fw_difficulty_head', self.pts_bbox_head)
         # Temporal sequence length (current frame + seq_len-1 history frames).
         # seq_len=2 reproduces the original prev/curr behaviour.
         assert seq_len >= 2, f'seq_len must be >= 2, got {seq_len}'

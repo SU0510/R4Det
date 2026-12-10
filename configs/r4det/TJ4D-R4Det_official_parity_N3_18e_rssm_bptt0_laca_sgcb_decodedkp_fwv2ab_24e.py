@@ -55,6 +55,18 @@ model = dict(
                 measure_every=1500,
                 warmup_iters=500,
             ),
+            # --- component D2: miss-weighted existence rows (probe GO #12:
+            # hard-positive existence AUC 0.590 vs easy 0.888).  Difficulty
+            # = the det head's own conv_cls on the source-frame feature,
+            # object-addressed at GT centers; positive rows tilted
+            # mean-preserving, negatives/invalid rows weight 1.
+            miss_weight=dict(
+                enabled=True,
+                num_classes=4,
+                tilt=0.5,
+                w_lo=0.5,
+                w_hi=2.0,
+            ),
         ),
     ),
 )
@@ -88,6 +100,9 @@ assert _fw['e1_weight'] == 2.0 and _fw['e2_weight'] == 1.0
 assert _fw['e2_neg_class_balance'] is False, (
     'v2 contract: the class-gradient guard REPLACES loss-level balancing')
 assert _fw['class_grad_guard']['enabled'] is True
+_mw = _fw['miss_weight']
+assert _mw['enabled'] is True and _mw['tilt'] == 0.5
+assert 0 < _mw['w_lo'] <= 1 <= _mw['w_hi']
 assert runner['max_epochs'] == 24
 assert data['samples_per_gpu'] == 2 and data['workers_per_gpu'] == 4
 assert optimizer_config['cumulative_iters'] == 6
