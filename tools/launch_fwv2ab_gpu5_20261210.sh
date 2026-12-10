@@ -69,6 +69,15 @@ grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" || {
     echo "REFUSING: config lacks the curriculum hook" >&2
     exit 1
 }
+# config lineage files (load_from etc.) must exist at launch time -- the
+# snapshot config may reference workspace paths (§303 caveat: pretrained
+# weights are a one-time startup read, but the launch must fail loudly
+# rather than train from random init silently)
+_LOAD_FROM=$(grep -oE "load_from = '[^']+'" "$SNAPSHOT/$CONFIG" | cut -d"'" -f2)
+if [ -n "$_LOAD_FROM" ] && [ ! -f "$_LOAD_FROM" ]; then
+    echo "REFUSING: config load_from missing: $_LOAD_FROM" >&2
+    exit 1
+fi
 
 systemd-run --user --unit=fwv2abd2-gpu5 \
     --property WorkingDirectory="$SNAPSHOT" \

@@ -59,12 +59,16 @@ det-24e / fwv1-24e（对照两行）/ **h2@24e（"包无调度"行——A 的直
    **A+B+D2 扩展冒烟（S1-S8）另行执行中**，过门才进第 4 项；
 4. ☐ 几百 iter 机制验证跑（GPU5，真实 config）：损失有限、D2 权重统计
    在界且 fallback=0、guard 测量照常、速度开销可接受；
-5. ☐ 快照创建：`cp -a`（排除 .git）主仓 HEAD →
-   `/data/lurui/source/r4det_fwv2abd2_20261210/`；记录"快照 = 主仓 commit
-   `<SHA>` 拷贝"；
-6. ☐ `tools/launch_fwv2ab_gpu5_20261210.sh`（路径改指新快照）执行 →
-   systemd 验收五项（ActiveState/MainPID/cgroup=app.slice/GPU5 UUID/
-   receipt running + 首迭代有限）。
+5. ☑ 快照创建：主仓 commit `95d4bc8` 纯拷贝（排除 .git）→
+   `/data/lurui/source/r4det_fwv2abd2_20261210/`；
+6. ☑ `tools/launch_fwv2ab_gpu5_20261210.sh` 执行 → systemd 验收五项
+   **全过**（active/running，MainPID 4150894，cgroup=app.slice，GPU5
+   UUID，receipt running + Epoch[1][50] 首迭代损失有限 @04:49Z，
+   2.33 s/iter，eta 3d16h）；发射插曲（幽灵 CUDA context 熔断一次，
+   用户清卡重发）见 training_runs_full.md §303。
+   **§303 参数核验 caveat**：config `load_from` 指向 workspace 的
+   pretrained_tj4d.pth（快照外）——启动时一次性读取，已消费进显存，
+   运行期零风险；launch 脚本已补 load_from 存在性断言防未来静默裸奔。
 
 ## 5. 已知风险（发射前声明）
 
