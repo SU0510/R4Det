@@ -41582,3 +41582,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **S5 断言修正**:最终语义 = e2 权重 0 时边仍入队但被 combine 丢弃(逐位 selftest 已验),不要求从 pending 名单消失;冒烟 S5 改验 pending e2 记录 weight==0.0;
 - **最终冒烟 PASS**(exec 三轮+修复,报告 docs/evidence/fw_v2_probe_night_20261209/fwv2ab_gpu_smoke.json @02:16Z):S1 config/S2 guard 构建/S3 guard 实测(**Car 被压至 w=0.406,与 ledger share 0.954→理论 0.419 一致**)/S3 权重在界/S5 e2 权重 {'e1':2.0,'e2':0.0}/S6 有限性,全过;me_rssm/future_write.py builder 放宽 e2_weight>=0(课程语义)一并验证;
 - 预注册检查单第 3 项已勾(docs/fwv2ab_prereg_20261210.md);发射仅剩:检查单 4(快照 cp -a 排除 .git)+5(systemd 五项验收),等用户晨起批准 §7 决策菜单第 1 项。
+
+## §303 fw v2 方法臂定稿为 A+B+D2 并发射 GPU5(2026-12-10,UTC+8 晨)
+
+- **D2 并臂裁决(用户,晨)**:原"D2 追加臂"取消,A+B+D2 一锅端 24e;消融表 A+B 行兜底归因;
+- **D2 实现(commit 95d4bc8)**:me_rssm/fw_miss_weight.py(难度=det 头 conv_cls 读源帧特征,1×1 对布局精确,对象寻址采样类通道 anchor 维 max;正例保均值倾斜 λ=0.5 clip[0.5,2],负例/无效行 1,全程 detached;14/14 单测);fusion 双路接线(写损失行权重=guard 类权重×D2 行权重;guard 测量含 D2 不含 guard 自身);R4Det 注入(object.__setattr__ 不注册);config miss_weight 块+断言;
+- **冒烟/机制验证**:扩展冒烟 S1-S8 全 PASS(D2 行权重真批次均值=1.0、[0.914,1.030]、fallback=0;guard 实测 Car→0.406≈理论 0.419);机制跑 800+ iter 无 NaN、D2 统计 32 次 fallback=0、2.19 s/iter(24e ETA≈3.5 天);
+- **预注册修订(docs/fwv2ab_prereg_20261210.md)**:门不变(Peak-3≥47.6 成立/46.1 无害)+机制门 2(终态 D2 探针难例正例存在性 AUC>0.590 锚或 logit 缺口自 −2.84 收窄);设计稿 §3.5 ④ 组件 Method 形式化补全;
+- **正式发射**:快照=/data/lurui/source/r4det_fwv2abd2_20261210(主仓 commit 95d4bc8 纯拷贝,无 .git);unit=fwv2abd2-gpu5(systemd-run --user,nondist,--deterministic --seed 0,GPU5 UUID);验收:active/running+MainPID 4127851+cgroup=app.slice+GPU UUID 正确+receipt running,首迭代有限观察中;work_dir=/data/lurui/work_dirs/fwv2abd2_24e_seed0_gpu5_20261210;
+- 判定门口径:同卡对照=fwv1 46.6240(GPU5);trunk(GPU6,12-12 出数)出数前不做 dkpdecoded 组合解释。
