@@ -23,6 +23,15 @@ if [ -e "$WORK_DIR" ]; then
     echo "REFUSING: $WORK_DIR already exists" >&2
     exit 1
 fi
+# target GPU must be actually free (a dead-but-held CUDA context from a
+# SIGKILLed probe run will OOM every restart until StartLimit trips —
+# section 303: nvidia-smi lists the ghost pid, /proc has no such entry)
+GPU_USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i 5)
+if [ "${GPU_USED:-99999}" -gt 2000 ]; then
+    echo "REFUSING: GPU5 still holds ${GPU_USED} MiB (ghost CUDA context?" >&2
+    echo "  release with: sudo fuser -k /dev/nvidia5  # or gpu-reset" >&2
+    exit 1
+fi
 # snapshot sanity: no .git pointer, runner+config+guard in place,
 # BN wrapper + guard module + curriculum hook present
 if [ -e "$SNAPSHOT/.git" ]; then

@@ -41591,3 +41591,5 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **预注册修订(docs/fwv2ab_prereg_20261210.md)**:门不变(Peak-3≥47.6 成立/46.1 无害)+机制门 2(终态 D2 探针难例正例存在性 AUC>0.590 锚或 logit 缺口自 −2.84 收窄);设计稿 §3.5 ④ 组件 Method 形式化补全;
 - **正式发射**:快照=/data/lurui/source/r4det_fwv2abd2_20261210(主仓 commit 95d4bc8 纯拷贝,无 .git);unit=fwv2abd2-gpu5(systemd-run --user,nondist,--deterministic --seed 0,GPU5 UUID);验收:active/running+MainPID 4127851+cgroup=app.slice+GPU UUID 正确+receipt running,首迭代有限观察中;work_dir=/data/lurui/work_dirs/fwv2abd2_24e_seed0_gpu5_20261210;
 - 判定门口径:同卡对照=fwv1 46.6240(GPU5);trunk(GPU6,12-12 出数)出数前不做 dkpdecoded 组合解释。
+
+- **验收收官补记（04:49 UTC 首迭代）**:发射路上踩了机制跑 kill -9 遗留的幽灵 CUDA context(dead-but-held 23.9 GB,/proc 无 pid,驱动不回收)→ 正式 unit 三次 OOM 熔断 failed;用户 sudo 清卡后重发,五项验收全过(active/running,MainPID 4150894,cgroup=app.slice,GPU5 UUID,receipt running+Epoch[1][50] 损失有限,time 2.334 s/iter,eta 3d16h46m,24e 预计 12-14 晨出完)。教训入 launch 脚本显存预断言(>2000 MiB REFUSING)+记忆 gpu5-ghost-cuda-context;探针跑收尾规程改 TERM+核验显存回落。
