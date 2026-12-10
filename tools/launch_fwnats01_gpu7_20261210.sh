@@ -57,16 +57,26 @@ test -f "$SNAPSHOT/mmdet3d/core/hook/fw_curriculum_hook.py" || {
     echo "REFUSING: snapshot lacks the curriculum hook (component A)" >&2
     exit 1
 }
-grep -q "class_grad_guard" "$SNAPSHOT/$CONFIG" || {
-    echo "REFUSING: config lacks the guard block" >&2
+# free_nats arm: the child config only overrides free_nats -- the guard/
+# miss_weight/hook blocks live in the PARENT (fwv2ab_24e) via _base_.
+grep -q "free_nats=0.1" "$SNAPSHOT/$CONFIG" || {
+    echo "REFUSING: config lacks the free_nats=0.1 override (the arm variable)" >&2
     exit 1
 }
-grep -q "miss_weight" "$SNAPSHOT/$CONFIG" || {
-    echo "REFUSING: config lacks the miss_weight block (component D2)" >&2
+_CFGDIR=$(dirname "$SNAPSHOT/$CONFIG")
+_BASE_REL=$(grep -oE "_base_ = '\./([^']+)'" "$SNAPSHOT/$CONFIG" | head -1 | sed "s/_base_ = '\.\///;s/'\$//")
+_PARENT="$_CFGDIR/$_BASE_REL"
+test -f "$_PARENT" || { echo "REFUSING: parent config missing: $_PARENT" >&2; exit 1; }
+grep -q "class_grad_guard" "$_PARENT" || {
+    echo "REFUSING: parent config lacks the guard block" >&2
     exit 1
 }
-grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" || {
-    echo "REFUSING: config lacks the curriculum hook" >&2
+grep -q "miss_weight" "$_PARENT" || {
+    echo "REFUSING: parent config lacks the miss_weight block (component D2)" >&2
+    exit 1
+}
+grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" "$_PARENT" || {
+    echo "REFUSING: config chain lacks the curriculum hook" >&2
     exit 1
 }
 # config lineage files (load_from etc.) must exist at launch time -- the
