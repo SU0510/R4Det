@@ -24,7 +24,7 @@
 | `01_instance_query_propagation.md` | 实例/query 传播、时序记忆 | 7 | 状态载体、传播、记忆准入 |
 | `02_radar_camera_temporal.md` | radar-camera 时序融合 | 10 | 融合栈、时序机制、同容量对照 |
 | `03_wm_pretraining.md` | WM 预训练到感知 | 6+1 | 预训练、读出适配器 |
-| `04_object_centric_wm.md` | object-centric/Dreamer | 6 | 概率状态、槽位、WM 上限 |
+| `04_object_centric_wm.md` | object-centric/Dreamer | 7 | 概率状态、槽位、WM 上限 |
 | `05_refinement_heads.md` | Deformable DETR、DINO | 2 | 迭代精修、DN、梯度拓扑 |
 | `06_camera_only_temporal.md` | camera-only 时序 | 10 | camera 机制与迁移边界 |
 | `07_radar_only.md` | radar-only 检测/感知 | 10 | Doppler、多径、radar 编码 |

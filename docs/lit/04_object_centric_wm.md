@@ -1,9 +1,42 @@
-# 04 · Object-Centric / Dreamer 谱系论文卡（6 篇，结论级短卡）
+# 04 · Object-Centric / Dreamer 谱系论文卡（7 篇，结论级短卡）
 
 > 用途：为 R4Det 论文的 Related Work / Discussion 提供谱系定位。
 > 本组卡片为结论级（每张 25-40 行），
 > 数字均为本轮从 arXiv PDF 抄录或明确标注"未逐格核验"。
 > 生成日期：2026-11-10。共同结论见 92_COMPARISON_radar_wm.md。
+
+---
+
+### DreamerV1（Dream to Control，ICLR 2020）— arXiv 1912.01603
+**一句话定位**：潜空间想象训练 actor-critic 的开山之作（PlaNet RSSM + 分析梯度价值回传）
+——Dreamer 谱系"V1 形态"出处，**也是 R4Det 栈在结构上最近的亲戚**（2026-12-10 定位讨论定案）。
+**方法要点**（2026-12-10 ar5iv 实读口径）：
+输入 64×64×3（每帧一个样本）；encoder/decoder 沿用 Ha & Schmidhuber (2018) World Models 的
+conv 网络（4 层 stride-2、32 通道 → 嵌入 = 4×4×32 展平，**代码口径，论文未列规格**）；
+确定性转移以**动作为条件** q(s_t|s_{t-1}, a_{t-1})；潜分布 = **30 维对角高斯**；
+KL 处理 β=1 + **free nits=3**（沿 PlaNet），**无 KL balancing**（balancing 是 V2 才引入）；
+离散任务 β=0.1；世界模型训练 batch=50 序列 × 50 步 BPTT；imagination horizon H=15（离散 10）；
+模型状态来自**采样**（非后验均值）。
+**主要结论**：20 个视觉控制任务上，数据效率/计算时间/终性能超先前方法（摘要口径；
+分值未逐格抄录，结论级）。
+**与 R4Det 关系**（2026-12-10 定位讨论）：
+① **结构最近的亲戚**：稠密空间状态（conv-RSSM）+ 对角高斯 z——R4Det 的逐 BEV cell
+(h,z) 高斯 RSSM 是 V1 形态在驾驶感知域的直系变体。**引用架构出处按 V1/V3 分工**：
+conv-RSSM+高斯空间状态引本文，free bits 引 PlaNet，KL balancing 引 V2/V3——
+**勿把 V3 当总架构出处**（V3 的 z=32 categorical→1024 维无空间向量，与对象寻址
+写入在定义上不兼容，审稿人读过 Dreamer 会抓）；
+② 与 V1 的四个本质差异（论文 Discussion 素材）：动作条件 → 运动对齐 deformable align
+（驾驶无动作标签，ego 运动显式处理）；50 步 BPTT+想象 → BPTT0 单步 filtering
+（V1 每帧状态 230 维 vs 我们 ~5 万 cell × 512，显存算术）；采样 z → 恒 posterior mean
+（随机性只剩防 prior 塌缩的正则作用）；重建像素 64×64×3 → 重建 BEV 特征 +
+fw 对象寻址写入（谱系首个感知侧可训练监督）；
+③ "Dreamer 谱系无感知下游"论据的最早证据点：V1 全部下游是 RL 控制指标，
+无任何检测/分割实验。
+**核验状态**：题目/摘要/方法主段（64×64×3、30 维高斯、β=1+free nits 3、无 KL balancing、
+H=15、50×50 训练批、动作条件、采样状态）为本轮 ar5iv 实读；encoder/decoder 具体规格与
+确定性状态宽度（200）论文正文未列（引 Ha & Schmidhuber 2018），官方代码 configs.py
+口径**未逐位核验**——进论文正文前需按 repo 补核。代码 github.com/google-research/dreamer
+（TF1 官方实现，本轮 API 核验"官方"身份）。
 
 ---
 
