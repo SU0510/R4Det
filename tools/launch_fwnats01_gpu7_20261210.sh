@@ -83,7 +83,10 @@ grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" "$_PARENT" || {
 # snapshot config may reference workspace paths (§303 caveat: pretrained
 # weights are a one-time startup read, but the launch must fail loudly
 # rather than train from random init silently)
-_LOAD_FROM=$(grep -oE "load_from = '[^']+'" "$SNAPSHOT/$CONFIG" | cut -d"'" -f2)
+# || true: the child config may not restate load_from (it lives in the
+# base chain) -- an empty result skips the check instead of killing the
+# script under pipefail
+_LOAD_FROM=$(grep -oE "load_from = '[^']+'" "$SNAPSHOT/$CONFIG" | cut -d"'" -f2 || true)
 if [ -n "$_LOAD_FROM" ] && [ ! -f "$_LOAD_FROM" ]; then
     echo "REFUSING: config load_from missing: $_LOAD_FROM" >&2
     exit 1
