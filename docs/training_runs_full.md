@@ -41602,3 +41602,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **恢复发射(13:01)**:原属性重建 unit(WorkingDirectory/CVD=GPU-a29849fe UUID/TMPDIR/PYTHONPATH/OMP=8/Restart=on-failure/StartLimit 10min×3)追加 `--resume-from epoch_9.pth`;验收:active/running+MainPID 4160441+cgroup app.slice+GPU7 UUID 正确+23 GB/97%+receipt rank_0_pid_4160475 running+log "resumed epoch 9, iter 51354"+Epoch[10][50] lr=4.394e-05 与 12e cosine 重锚公式精确吻合(3e-4×(1+cos(9π/12))/2);ETA 12-11 ~01:00 终判(resume 重启 ep10, 原 ep10 已跑 73min 作废; 挽回 ~39h 重烧);
 - **口径**:resume 为同协议内合法抽样(DKP-resume 先例);RNG 状态不进 checkpoint,ep10-12 的 shuffle/增广轨迹与假想连续跑不同,预期 Peak-3 漂移 ~0.2-0.5,远小于从头重跑散布 1.4;不影响 vs dkp-det 45.07 的 Δ 判定门(当前缺口 2.7);resume lineage 经 receipt sha256 记录;
 - **教训(清卡规程)**:① 清卡禁用 `fuser -k /dev/nvidia*`——设备节点 fd 全机共享,必误伤他卡;改用 `nvidia-smi --query-compute-apps=pid,process_name,gpu_uuid` 认 UUID 按 PID 单杀单验(systemd 托管的训练直接 systemctl stop);② RTX 4090 不支持 `nvidia-smi --gpu-reset`,进程退净即卡净,无 reset 需求;③ 无 resume 参数的直发 unit(unit 命令行裸 train 脚本)被 Restart 拉起即从头烧卡——正式 unit 必须带 resume-aware 包装或显式 --resume-from。
+
+## §305 free_nats 激活臂发射 GPU7(2026-12-11,UTC+8 晨)
+
+- **立项**:12-10 讨论(见会话/设计稿)——实测 kl_raw≈0.38<<地板 1.0(KL 恒常数零梯度),动力学三腿中 KL 通道从未单变量开启(BalanceV1 pred 支路 BPTT0 死代码 §208.8、其 KL 被同一地板吸收且为 bundle;BPTT1 修复包代码上 matched 判负 −1.95 §150-151,bundled BPTT1+KL hook +0.59 方向为正);假设=状态时序通路缺可预测性训练信号而非梯度深度;单变量=free_nats 1.0→0.1,kl_scale 1.0 不动,guard/D2/课程/same_target 全继承;
+- **协议变更**:原 12e+3e-4 筛查制式随 dkpdet12e 判死作废(用户裁决,~ep10 提前掐停,checkpoint epoch_9/latest 保全,TERM 干净无幽灵 context);改 **18e+lr 2e-4 现役工作线标准**,同卡 det 锚=dkpdet 45.0699(无害线 −1.0),fwv1 46.6240 跨卡参照;预注册 docs/fw_freenats_prereg_20261210.md(commit e94ff2a+协议修订);
+- **发射**:快照=/data/lurui/source/r4det_freenats01_20261210(主仓 f427881 链纯拷贝);unit=fwnats01-gpu7(nondist,--deterministic --seed 0,GPU7 UUID);发射插曲三笔全修并推送:①发射链断言未适配继承式子配置(guard/miss 块在父)②pipefail 杀 grep 空命中(load_from 在基链)③GPU7 UUID 丢 GPU- 前缀(CVD 裸 UUID 不被 CUDA 识别——cvd-uuid-form-required 的反面实证);
+- **验收(对在跑进程实测)**:active/MainPID 239229/cgroup=app.slice/CVD=GPU-a29849fe-…(带前缀,与 -i 7 实测一致)/environ OMP=8+TMPDIR=/data/lurui/tmp+PYTHONPATH=快照/receipt argv=--seed 0 --deterministic/merged config:free_nats=0.1+kl_scale=1.0+18e+2e-4+guard+miss_weight+same_target+balance off+GA6+resume None+load_from 官方预训练(快照外一次性读,§303 同 caveat);首迭代 Epoch[1][50/5706] 损失有限,2.385 s/iter,eta 2d20h(~12-14 晨出完);
+- **读数计划**:M1=stat_kl_raw_mean 爬 0.1 地板(ep2-3);M2=塌缩占比;毒性哨兵=std 双饱和;AP vs dkpdet 45.07 无害线 −1.0;与 GPU5 方法臂(fwv2abd2,~12-14)双裁决;
+- **挂起项**:BPTT k=2(带 −1.95 prior,待本臂判决);数据流修复去除(已驳回:pre-repair BPTT1 实测更差 −2.16,修复链在现役树全在位——用户若指认具体一笔再验)。
