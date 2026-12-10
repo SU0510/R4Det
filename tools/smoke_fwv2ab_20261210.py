@@ -53,7 +53,7 @@ def main():
     from mmcv import Config
     from mmcv.parallel import MMDataParallel
     from mmcv.runner import load_checkpoint
-    from mmdet.utils import compat_cfg, setup_multi_processes
+    from mmdet.utils import compat_cfg
     from mmdet3d.datasets import build_dataloader, build_dataset
     from mmdet3d.models import build_model
     from me_rssm.fw_guard import ClassGradientGuard
@@ -75,8 +75,7 @@ def main():
     os.makedirs('/data/lurui/tmp/fwv2ab_smoke/figures_path', exist_ok=True)
     cfg.model.meta_info = dict(
         figures_path='/data/lurui/tmp/fwv2ab_smoke/figures_path',
-        project_name='fwv2ab_smoke')
-    setup_multi_processes(cfg, set_os_env=False)
+        project_name='TJ4D_fwv2ab_smoke')
     torch.manual_seed(0)
     model = build_model(cfg.model, train_cfg=cfg.get('train_cfg'),
                         test_cfg=cfg.get('test_cfg'))
@@ -84,6 +83,10 @@ def main():
     model = MMDataParallel(model.cuda(), device_ids=[0])
     module = model.module
     model.train()
+    # val pipeline carries no gt_masks: disable the ROI mask head train path
+    roi = getattr(module, 'img_roi_head', None)
+    if roi is not None and getattr(roi, 'with_mask', False):
+        roi.mask_head = None
     fusion = module.temporal_fusion
     guard = fusion.fw_class_grad_guard
     checks['s2_guard_built'] = isinstance(guard, ClassGradientGuard) and \

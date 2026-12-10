@@ -41559,3 +41559,18 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **§298 终态 AUC 探针出数**（GPU5，600 批 val，`tools/probe_h2_auc_20261208.py`，readings = `docs/evidence/h2_20261206/h2_auc_ep18_readings.json`）：**E1 0.868（ep8/10/12 = 0.837/0.826/0.843 → 仍在涨）；E2 0.772（0.837/0.845/0.847 → ep12 见顶后倒退 −0.075）**；pooled 0.812；无捷径报警（E1 0.868 距几何上界 0.884 有距）。**混合分岔判读**：h=1 主通道未饱和 → 24e 延长对 E1 成立；**h=2 通道是"晚期状态信息被侵蚀"而非"学得慢"**（与 §1.3 E2 bce 仍在降/logit_std 仍在涨合并：头在锐化而底层信息在掉）→ B（梯度层守护防侵蚀）权重上调，A 对 E2 的作用重定位为"让破坏期落在低 lr 相"；
 - **D1 运动幅度可学性探针 NO-GO**（`tools/analyze_d1_motion_bins_20261209.py`，吃上探针捕获，4911/4042 行，readings = `docs/evidence/fw_v2_probe_night_20261209/d1_motion_bins_h2ep18_readings.json`）：状态行对"该对象未来位移幅度三分位"的线性 AUC——**E1 态 0.519（基线 0.496，Δ+0.023 ≈ 碰运气）、E2 态 0.577（Δ+0.083）**，置换对照 ~0.51；冻结门（rows-AUC≥0.60 ∧ Δ≥0.02）双败 → **运动写入通道出局**。机制教训补全当前帧塌缩定律：状态对"当前帧可导出量"饱和、对"未来量"（存在性特例除外）近乎零载；
 - 探针工程记录：ledger/autopsy 捕获两条坑——full-graph 前向 bs=2 在 24G 卡放不下（fp32；§287 探针本就以 bs=1 跑）；混合 valid 批的 eval-BN 保存 running 统计量供反向，BN restore 必须在全部 autograd.grad 之后（inplace 报错实证）。
+
+## §300 逐类写梯度账本出数：Car 梯度垄断 95% + Cyc 172× 放大指纹 + Ped 写梯度归零（GPU5，80 批，grad_recon 全过）
+
+- **方法**：`tools/probe_class_grad_ledger_20261209.py`（h2 ep18，no_grad 外层 + checkpoint 直连 shim + 主动重建；recon 门 = Σ_c L_c 与联合损失逐位一致、梯度级 recon 全批通过）。readings = `docs/evidence/fw_v2_probe_night_20261209/class_grad_ledger_h2ep18_readings.json`；
+- **读数（中位 / p90）**：Car 梯度份额 **0.954 / 1.073**（损失份额仅 0.022，**43×**）；Cyclist 0.151 / 0.943（损失 0.0009，**172× = 损失级 neg_class_balance 的放大器指纹**）；Truck 0.162 / 0.536；**Pedestrian 恰 0（p90 亦 0，ep18 时 Ped 行对写梯度无贡献）**；
+- **机制结论**：① 梯度层比损失层极端得多地被 Car 垄断——§1.4b"Car 中段亏损来自自身高频负例通道"的梯度层坐实；② **share_max=0.4 恰好只压 Car**（其余类不触限）——v2 config 默认参数被探针背书，B 无需改参；③ det_ratio_cap 模式永不触发（0.4×1/13≈0.031 << τ=0.1），share_cap 是唯一有效模式；④ Ped 写梯度归零但 h2 的 Ped AP 增益最大（+1.93）——"份额≠收益"第四例（#6 家族），Ped 增益走状态塑造泛化而非 Ped 专属梯度；
+- **v2 代码同夜落码**（commit fec794f）：`me_rssm/fw_guard.py`（ClassGradientGuard 三模式，13/13 单测）+ `FWE2CurriculumHook` + `future_write_class_partials` 公共分解函数（与训练损失 rel_err 7e-8）+ fusion 接线（detached mini-pass 测量，绕 checkpoint 单次穿越，p.grad 零污染）+ config `fwv2ab_24e`（断言块）+ 发射脚本；预注册冻结（commit 768e74c，判定门 47.6/46.1/机制门=E2 AUC 不倒退）。
+
+## §301 夜间探针链收官:侵蚀-放大时间对齐(ep14 双探针)+D2 定案 GO+v2 GPU 集成冒烟(2026-12-10,单链 Q2→Q3→D2→Q4)
+
+- **Q4 h2 ep14 AUC**(600 批):E1 0.870 / E2 0.778。**E2 序列 0.837/0.845/0.847(ep8/10/12)→0.778(ep14)→0.772(ep18)——侵蚀集中 ep12→14 两跳(-0.069),同期 E1 0.843→0.870 仍在涨**;ep14→18 E2 平台(E1 0.868);
+- **Q3 h2 ep14 逐类账本**(60 批,recon 全过):Car 0.952(份额稳定)/**Cyclist 0.269(比 ep18 的 0.151 更高)——损失级配平的放大份额峰值与 E2 侵蚀窗口(ep12→14)精确重合**,"配平放大稀有类负梯度→共享状态重塑→h=2 信息被抹"因果链拿到时间对齐证据;Ped 两 epoch 均 0;
+- **D2 定案 GO**(fwv1 ep14×§276 同模型 dump,600 批 join 5122 行,一致率 94%):**训练头在难例正例上存在性 AUC 0.590(易例 0.888,头对最大误差池近瞎)**;难例子集状态线性 probe 0.699(信息仍在)/状态难易可分 0.932/logit 差 -2.84;n_hard=240 达门;读数 = docs/evidence/fw_v2_probe_night_20261209/d2_hard_exist_fwv1ep14_readings.json。**v2 方法臂序列:A+B 先发,D2 实现排日班**(P4 已过门,实现-冒烟-追加臂);
+- **v2 GPU 集成冒烟**(2 批,S1-S6:config 契约/guard 构建/测量触发/权重在界/E2 scale=0 时 e2 边消失/有限性):脚本 tools/smoke_fwv2ab_20261210.py,报告 docs/evidence/fw_v2_probe_night_20261209/fwv2ab_gpu_smoke.json;
+- 设计稿 docs/fw_v2_design_20261210.md 证据表 #12/#13/#14 回填完毕;预注册 docs/fwv2ab_prereg_20261210.md(判定门 47.6/46.1/机制门=E2 AUC 不倒退)。
