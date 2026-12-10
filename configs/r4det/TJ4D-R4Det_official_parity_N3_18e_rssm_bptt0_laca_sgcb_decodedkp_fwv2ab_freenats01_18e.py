@@ -10,9 +10,12 @@
 # the KL channel is the one dynamics lever never cleanly tested; the
 # bundled BPTT1+KL-hook clue was +0.59).
 #
-# Screening protocol = the dkpdet12e convention (docs/
-# dkpdet12e_prereg_20261209.md): horizon 24->12, lr 2e-4->3e-4 (compensation),
-# everything else inherits verbatim from the fwv2abd2 arm config.
+# Protocol = the 18e work-line standard (official_parity N3 18e, lr 2e-4):
+# the dkpdet12e 12e screening format was JUDGED DEAD on 2026-12-11 (user,
+# pre-completion kill at ~ep10) -- the 12e+3e-4 protocol never validated,
+# so this arm runs the same 18e/2e-4 horizon as fwv1 46.6240 (GPU5,
+# cross-card marked) and the dkpdet 45.0699 det anchor (GPU7, same card).
+# Everything else inherits verbatim from the fwv2abd2 arm config.
 # Mechanism gates are PRIMARY (within-run, no paired control needed):
 #   M1  kl_raw climbs above the 0.1 floor by ep2-3 (stat_kl_raw_mean);
 #   M2  posterior->prior collapse share (post_std==prior_std clamp fraction)
@@ -27,11 +30,8 @@
 # floor moves, kl_scale stays 1.0, balancing stays as inherited.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_24e.py'
 
-# screening horizon + lr compensation (dkpdet12e convention)
-lr = 0.0003
-max_epochs = 12
-optimizer = dict(lr=0.0003)
-runner = dict(max_epochs=12)
+# 18e work-line horizon (explicit restatement; lr inherited 2e-4)
+runner = dict(max_epochs=18)
 
 model = dict(
     temporal_fusion=dict(
@@ -44,6 +44,4 @@ model = dict(
 # (the child's local `model` dict only carries the override -- inherited
 # blocks are asserted by the parent config itself, so no repeat here)
 assert model['temporal_fusion']['free_nats'] == 0.1
-assert runner['max_epochs'] == 12
-assert lr == 0.0003
-assert optimizer['lr'] == 0.0003
+assert runner['max_epochs'] == 18

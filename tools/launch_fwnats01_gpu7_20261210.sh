@@ -14,8 +14,8 @@
 set -euo pipefail
 
 SNAPSHOT=/data/lurui/source/r4det_freenats01_20261210
-CONFIG=configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_freenats01_12e.py
-WORK_DIR=/data/lurui/work_dirs/fwnats01_12e_seed0_gpu7_20261210
+CONFIG=configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_freenats01_18e.py
+WORK_DIR=/data/lurui/work_dirs/fwnats01_18e_seed0_gpu7_20261210
 GPU7_UUID=a29849fe-add2-351c-878e-b6b103bb091e
 
 # fresh work_dir assertion (never launch into a foreign run)
