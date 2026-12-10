@@ -11,8 +11,12 @@
 **一句话定位**：潜空间想象训练 actor-critic 的开山之作（PlaNet RSSM + 分析梯度价值回传）
 ——Dreamer 谱系"V1 形态"出处，**也是 R4Det 栈在结构上最近的亲戚**（2026-12-10 定位讨论定案）。
 **方法要点**（2026-12-10 ar5iv 实读口径）：
-输入 64×64×3（每帧一个样本）；encoder/decoder 沿用 Ha & Schmidhuber (2018) World Models 的
-conv 网络（4 层 stride-2、32 通道 → 嵌入 = 4×4×32 展平，**代码口径，论文未列规格**）；
+输入 64×64×3（每帧一个样本）；encoder = 4 层 conv（kernel 4、stride 2、**ReLU**，
+通道 32→64→128→256 递增，valid padding → **嵌入 = 2×2×256 展平 1024 维**，
+`assert hidden.shape == [1024]` 实读）；decoder = dense→1024 + 4 层反卷积回 64×64×3
+（repo networks/conv.py 实读）；确定性状态 **h=200**（`hidden_size=model_size=200`，
+configs.py 实读）、随机状态 **z=30**（`state_size=30` 实读）；free_nats=3.0、
+divergence_scale=1.0（configs.py 实读）；
 确定性转移以**动作为条件** q(s_t|s_{t-1}, a_{t-1})；潜分布 = **30 维对角高斯**；
 KL 处理 β=1 + **free nits=3**（沿 PlaNet），**无 KL balancing**（balancing 是 V2 才引入）；
 离散任务 β=0.1；世界模型训练 batch=50 序列 × 50 步 BPTT；imagination horizon H=15（离散 10）；
@@ -33,10 +37,11 @@ fw 对象寻址写入（谱系首个感知侧可训练监督）；
 ③ "Dreamer 谱系无感知下游"论据的最早证据点：V1 全部下游是 RL 控制指标，
 无任何检测/分割实验。
 **核验状态**：题目/摘要/方法主段（64×64×3、30 维高斯、β=1+free nits 3、无 KL balancing、
-H=15、50×50 训练批、动作条件、采样状态）为本轮 ar5iv 实读；encoder/decoder 具体规格与
-确定性状态宽度（200）论文正文未列（引 Ha & Schmidhuber 2018），官方代码 configs.py
-口径**未逐位核验**——进论文正文前需按 repo 补核。代码 github.com/google-research/dreamer
-（TF1 官方实现，本轮 API 核验"官方"身份）。
+H=15、50×50 训练批、动作条件、采样状态）为本轮 ar5iv 实读；**encoder/decoder 规格
+（k4 s2 ReLU、32→64→128→256、嵌入 1024=2×2×256）与状态宽度（h=200/z=30/free_nats=3.0）
+为本轮官方 repo 实读**（dreamer/networks/conv.py + scripts/configs.py，assert 语句直证
+嵌入 1024）。代码 github.com/google-research/dreamer（TF1 官方实现，本轮 API 核验
+"官方"身份）。**论文正文无 V1 超参表**——进论文引用时标"官方实现口径"。
 
 ---
 
