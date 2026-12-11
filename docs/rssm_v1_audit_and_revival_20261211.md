@@ -114,9 +114,41 @@ DriveWorld、predictor 线同死法），因此任务监督必须直接对象寻
 状态，且以梯度守护控制其份额。当前帧塌缩定律（GO-2/D1/侵蚀三证）与
 本审计互为表里：塌缩 = 破产的表现形式。
 
-## 7. fwnats01 臂处置
+## 7. fwnats01 臂处置（已终态，2026-12-11）
 
-KL 功能性失效（floor 0.1 与 1.0 等效死），本臂天然转为 **fw spine
-@18e AP 参照**（此前不存在：fwv1 是 v1 包、fwv2abd2 是 24e）。跑到
-AP 无害线可判（~ep8-10）提前收卡，GPU7 让给 BPTT 臂；若 AP 落
-45-46 带，即为方法臂 24e 判读的 18e 锚点。
+KL 功能性失效（floor 0.1 与 1.0 等效死）。**终态：用户令 ep6 出数即
+掐**（12-11 14:12 UTC+8，ep7 中段截断），终态冻结于 runs §308、验收
+与结论见 docs/fw_freenats_prereg_20261210.md §A：
+
+- AP ep1-6 = 22.93/29.03/38.08/33.71/40.88/40.42——ep4 深坑（−5.7）
+  为瞬态，ep5/ep6 落后 fwv1 同段 −1.2/−3.1（跨卡标注）；
+- **ep1-6 曲线冻结为 BPTT 臂的同卡同协议 matched control**（det 冲刷
+  判别基线）；ep1-5 checkpoint 已清理，ep6 留探针/分析；
+- 运行插曲：04:55 UTC 快照盘（切自 95d4bc8，早于 46370a4 守卫）生产
+  崩溃一次，Restart=on-failure 自动 resume 救回——快照盘落后 git 的
+  坑第三次付费。
+
+## 8. BPTT k=2 臂落码与发射（2026-12-11，本审计的直接产物）
+
+§5 的"主菜"当日完成设计-实现-冒烟-发射全链（预注册
+docs/fw_bptt2_prereg_20261211.md，验收 §L，runs §308）：
+
+- **实现定稿**：写路径活图分支 = 折叠帧 no_grad（backbone 退图，fw
+  家族纪律）+ fusion 段 checkpoint；`_FutureStateCheckpoint` 升级——
+  重算叶子条件性 requires_grad、backward **回传 h_state/z_state 输入
+  梯度**（feat 恒 None），k=2 状态链经 Function 节点贯通；burn-in
+  契约逐字节不变；硬门改能力旗标 `accepts_future_write_bptt`；
+- **与十月 BPTT1 的语义差异（−1.95 只作先验）**：覆盖范围（本臂
+  backbone 无图，det 洪水物理限制在 θ_w）/ 历史帧损失（fw 写替代
+  recon/KL，spine 既有契约）/ 深度（k=2 全历史 vs k=1）——干净单变量
+  只相对 fwnats01 对照成立；
+- **冒烟**：无 checkpoint 直通版第一迭代 OOM（22.43/23.52 GiB）→
+  逐帧 checkpoint 定稿（即路线图预案）；50-iter 真训练 = 2.31-2.50
+  s/iter（门 ≤3.2 过，开销仅 +5-13%）、21.4 GB（低于 BPTT0）、写损失
+  正常；单测 4/4 含"边 0 权重 0 下帧 0 参数仅经状态链得梯度"的深度
+  证明；
+- **发射**：GPU7（14:12 UTC+8），验收五件套过，首迭代 2.503 s/iter
+  与冒烟吻合；ETA ~2.6 天（≈12-14 晨）；
+- **读数计划**：M1 = 状态时序 AUC（ep6/ep12 探针）vs fwnats01 对照
+  不倒退且上升；M2 = guard 账本重测定；AP 无害线 −1.0；"有内容没
+  消费"读数出现 → z 读出手术立项（§5 第二卡）。
