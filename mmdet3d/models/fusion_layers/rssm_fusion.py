@@ -125,14 +125,29 @@ class _FutureStateCheckpoint(torch.autograd.Function):
     def forward(ctx, fusion, feat, h_state, z_state, velocity,
                 use_posterior, deterministic, dummy):
         ctx.fusion = fusion
-        ctx.save_for_backward(feat, h_state, z_state)
+        # Recompute leaves: detached copies of the incoming tensors.  In
+        # the BPTT folded window h_state/z_state arrive LIVE (the previous
+        # folded frame's in-graph outputs); the recompute graph must treat
+        # them as leaves and deliver their gradients back through this
+        # Function's backward (k=2 state chain).  feat stays gradient-free
+        # by fw-family discipline (the write graph is
+        # {align->transition->encoder->posterior}; the backbone never
+        # receives write/state gradients).
+        feat_in = feat.detach()
+        # The recompute leaves must REQUIRE GRAD for the state chain to
+        # carry gradient through this Function (a plain detached leaf is a
+        # constant -- the k=2 chain would silently die here).  Burn-in
+        # inputs are already grad-free, so their contract is unchanged.
+        h_in = h_state.detach().requires_grad_(h_state.requires_grad)
+        z_in = z_state.detach().requires_grad_(z_state.requires_grad)
+        ctx.save_for_backward(feat_in, h_in, z_in)
         ctx.velocity = velocity
         ctx.use_posterior = use_posterior
         ctx.deterministic = deterministic
         ctx.forward_rng = _snapshot_rng()
         with torch.no_grad():
             h_t, z_t, h_aligned, z_aligned = fusion._future_state_path(
-                feat, h_state, z_state, velocity,
+                feat_in, h_in, z_in, velocity,
                 use_posterior, deterministic)
         ctx.mark_non_differentiable(h_aligned, z_aligned)
         return h_t, z_t, h_aligned, z_aligned
@@ -167,7 +182,14 @@ class _FutureStateCheckpoint(torch.autograd.Function):
         finally:
             _restore_rng(rng_state)
             _swap_bn_restore_objects(ctx.fusion, bn_saved)
-        return (None, None, None, None, None, None, None, None)
+        # h_state/z_state gradients route back to the Function's inputs:
+        # in the burn-in path those inputs are detached copies (the grads
+        # land on tensors nobody consumes -- burn-in behavior unchanged),
+        # in the BPTT folded window they are the live tensors and the
+        # gradient continues through the previous frame's checkpoint.
+        h_grad = h_state.grad if h_state.grad is not None else None
+        z_grad = z_state.grad if z_state.grad is not None else None
+        return (None, None, h_grad, z_grad, None, None, None, None)
 
 
 class ConvGRUCell(nn.Module):
@@ -725,6 +747,10 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
     ):
         self.future_write_cfg = dict(future_write) if future_write else None
         self.accepts_future_write = self.future_write_cfg is not None
+        # The write path honours detach_state=False (BPTT folded-window
+        # live-graph branch); R4Det.py's former `bptt_steps != 0` hard gate
+        # is lifted only for fusions declaring this.
+        self.accepts_future_write_bptt = self.future_write_cfg is not None
         self.future_write_head = None
         self.pending_future_write_loss = None
         self.pending_future_write_stats = None
@@ -1149,11 +1175,33 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         edge_weight = float(target.get('edge_weight', 1.0))
 
         with torch.enable_grad():
-            dummy = feat.new_zeros((), requires_grad=True)
-            h_t, z_t, h_aligned, z_aligned = _FutureStateCheckpoint.apply(
-                self, feat.detach(), self.h_state.detach(),
-                self.z_state.detach(), velocity, use_posterior,
-                deterministic, dummy)
+            if detach_state:
+                # Burn-in path (external no_grad in R4Det.py): the
+                # reentrant checkpoint builds the write graph on detached
+                # inputs.  Its backward returns NO input gradients by
+                # contract, so it cannot carry a live temporal chain.
+                dummy = feat.new_zeros((), requires_grad=True)
+                h_t, z_t, h_aligned, z_aligned = \
+                    _FutureStateCheckpoint.apply(
+                        self, feat.detach(), self.h_state.detach(),
+                        self.z_state.detach(), velocity, use_posterior,
+                        deterministic, dummy)
+            else:
+                # BPTT folded-window path (R4Det.py folded loop passes
+                # rssm_detach_state=False): the incoming state is LIVE
+                # (the previous folded frame's in-graph output), so the
+                # checkpoint is applied on the live state tensors and its
+                # backward delivers gradients into the k-depth chain.
+                # feat follows the fw-family discipline (detached -- the
+                # backbone never receives write/state gradients).  The
+                # checkpoint keeps the segment activation-free in forward
+                # (two folded segments + the current frame must coexist in
+                # 23.5 GB; the un-checkpointed variant OOM'd, 2026-12-11
+                # smoke).
+                h_t, z_t, h_aligned, z_aligned = _FutureStateCheckpoint.apply(
+                    self, feat.detach(), self.h_state, self.z_state,
+                    velocity, use_posterior, deterministic,
+                    feat.new_zeros((), requires_grad=True))
             state_rows, valid = sample_object_states(
                 h_t, z_t, target, target['point_cloud_range'],
                 context_radius=self.future_write_context_radius)
@@ -1238,8 +1286,15 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         with torch.no_grad():
             self.decoder(torch.cat((h_t.detach(), z_t.detach()), dim=1))
 
-        self.h_state = h_t.detach()
-        self.z_state = z_t.detach()
+        if detach_state:
+            self.h_state = h_t.detach()
+            self.z_state = z_t.detach()
+        else:
+            # BPTT folded window: keep the state in the graph so the next
+            # frame's transition consumes it live (mirrors the non-write
+            # path's detach_state=False branch).
+            self.h_state = h_t
+            self.z_state = z_t
         if self.publish_aligned_states:
             self._sgcb_aligned = (h_aligned.detach(), z_aligned.detach())
         self.pending_future_write_edges.append(dict(
@@ -1247,7 +1302,9 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             name=edge_name, stats=stats))
         self.pending_future_write_loss = loss
         self.pending_future_write_stats = stats
-        return feat, None, None, h_t.detach(), z_t.detach(), stats
+        if detach_state:
+            return feat, None, None, h_t.detach(), z_t.detach(), stats
+        return feat, None, None, h_t, z_t, stats
 
     def _fw_guard_measure(self):
         """fw v2 component B measurement: per-class write-gradient norms

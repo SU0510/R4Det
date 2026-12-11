@@ -2157,9 +2157,15 @@ class R4Det(MVXFasterRCNN):
         if self.temporal_fusion is not None:
             self.temporal_fusion.reset_state()
             if getattr(self.temporal_fusion, 'accepts_future_write', False):
-                if self.rssm_bptt_steps != 0:
+                if self.rssm_bptt_steps != 0 and not getattr(
+                        self.temporal_fusion, 'accepts_future_write_bptt',
+                        False):
+                    # Fusions whose write path cannot honour a live graph
+                    # (detach_state=False) still hard-gate: their write
+                    # frames would silently cut the temporal chain.
                     raise RuntimeError(
-                        'future_write requires rssm_bptt_steps=0')
+                        'future_write requires rssm_bptt_steps=0 unless the '
+                        'fusion declares accepts_future_write_bptt')
                 if getattr(self.pts_bbox_head, 'use_cbm', False):
                     raise RuntimeError(
                         'future_write does not support the CBM head')
@@ -2272,14 +2278,38 @@ class R4Det(MVXFasterRCNN):
             for t in range(burn_in, N - 1):
                 valid_t = frame_valid[t]
                 if valid_t.any():
-                    # Keep the recurrent h/z in the graph for this folded
-                    # window so detection reconstructions/backbone gradients
-                    # flow back through recent history.
+                    # BPTT+future_write coexistence: write edges are
+                    # consumed by source index in this loop too when the
+                    # burn-in window is empty (bptt_steps >= history_steps,
+                    # burn_in == 0).  A folded frame WITH a write target
+                    # runs under no_grad exactly like a burn-in frame: the
+                    # backbone/LACA stay graph-free (fw-family discipline --
+                    # the write/detection gradients reach theta_w through
+                    # the STATE chain, not the backbone) and the fusion's
+                    # write branch re-enables grad internally; the live
+                    # state chain (detach_state=False) is what carries the
+                    # k-depth gradient.  Frames WITHOUT a write target keep
+                    # the October folded-window semantics (fully in-graph).
+                    fold_target = (
+                        future_write_edge_by_source.get(t)
+                        if future_write_edge_by_source is not None else None)
                     with _batch_norm_eval_if_mixed(self, valid_t):
-                        self.extract_feat(
-                            frame_points[t], frame_img[t],
-                            frame_img_metas[t], is_valid_mask=valid_t,
-                            feat_or_dict=0, rssm_detach_state=False,
+                        if fold_target is not None:
+                            with torch.no_grad():
+                                self.extract_feat(
+                                    frame_points[t], frame_img[t],
+                                    frame_img_metas[t], is_valid_mask=valid_t,
+                                    feat_or_dict=0, rssm_detach_state=False,
+                                    rssm_future_write_target=fold_target)
+                        else:
+                            # Keep the recurrent h/z in the graph for this
+                            # folded window so detection
+                            # reconstructions/backbone gradients flow back
+                            # through recent history.
+                            self.extract_feat(
+                                frame_points[t], frame_img[t],
+                                frame_img_metas[t], is_valid_mask=valid_t,
+                                feat_or_dict=0, rssm_detach_state=False,
                             # Legacy reconstruction/KL losses expose a
                             # per-sample value internally, so valid members of
                             # a mixed history batch still receive supervision.

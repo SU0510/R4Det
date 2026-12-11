@@ -1,0 +1,83 @@
+# fw BPTT k=2 活图臂预注册（2026-12-11）
+
+用户指令立项（"今晚 ep6 出来就掐掉上新的吧"）。**单变量 =
+`model.rssm_bptt_steps 0 → 2`**，基座 = fwnats01 链逐字节继承
+（fwv2abd2 spine + free_nats 0.1 + guard share_cap 0.4 + D2 + 课程 +
+same_target 2:1），协议 18e / lr 2e-4，GPU7。对照 = **fwnats01 ep1-6
+（同卡同协议 matched control）**；det 锚 = dkpdet 45.0699（GPU7）；
+fw 线参照 = fwv1 46.6240（GPU5，跨卡标注）。
+
+## 1. 假设（机制句，冻结）
+
+> 缺失的成分 = 检测侧对时序通路的向上任务压力。fw 写有此方向但份额
+> 仅 1/13；十月 BPTT1 是无制导的 det 洪水（旧 spine、无 fw 写、无
+> guard、KL 死，matched 判负 −1.95 §150-151）。checkpointed 级 k=2
+> （seq_len=3 下即全历史梯度）+ fw 写在图 + guard 平衡的组合从未测过；
+> bundled BPTT1+KL hook 线索 +0.59 方向为正。
+
+机制依据：消费者破产诊断（docs/rssm_v1_audit_and_revival_20261211.md
+§3）——全部自监督消费者破产（recon 0.002 / pred_loss≈0 / 检测旁路 /
+KL 吸收态），唯一不破产的消费者是检测，但 BPTT0 下其梯度永远到不了
+θ_w（align→transition→encoder→posterior）。
+
+## 2. 工程事实（2026-12-11 实现，本臂前置）
+
+- 写路径新增活图分支：`detach_state=False` 时跳过
+  `_FutureStateCheckpoint`（其 backward 对输入返回 None，不能承载时序
+  链），直调 `_future_state_path`，状态不 detach 向下传；
+- R4Det 折叠循环（`range(burn_in, N-1)`）现在按源帧索引消费写目标；
+  bptt=2 时 burn_in=0，burn-in 循环为空，两条边（E2/E1）全部走活图；
+- 硬门 `future_write requires rssm_bptt_steps=0` 改为能力旗标
+  （`accepts_future_write_bptt`），其它 fusion 行为不变；
+- burn-in 路径（detach_state=True）逐字节不动；n3v4 BN 闭包在活图分支
+  同样成立（单测 4/4：图存续 / k=2 深度 / burn-in 回归 / 状态中性）。
+
+## 3. 判定门（冻结）
+
+| 门 | 判据 |
+|---|---|
+| **M1（机制主门）** | 状态时序 AUC（D1 探针同款，逐 epoch 采样）相对 fwnats01 对照**不倒退**且出现上升轨迹——检测压力接进时序通路的直接读数；det 冲刷（AUC 掉崖）= 机制证伪信号 |
+| **M2（写梯度份额账本）** | guard 账本 \|g_w\|/\|g_det\| 重测定：det 梯度进 θ_w 后 share 语义改变，若实测 share 系统性 > 旧带（1/13–1/17），记录新带作为后续臂的 det_band 重标定输入（本臂不中途改 τ） |
+| AP 无害线 | vs **fwnats01 matched 曲线**（ep1-6 同卡）与 **dkpdet 45.0699**（18e Peak-3 口径）：Peak-3 **−1.0 以内** |
+| 速度门（发射前） | 50-iter 真训练冒烟 ≤ 3.2 s/iter（bs2），超门不发射 |
+| 毒性哨兵 | std 双饱和（§218 配方中毒信号，出现即判负）；loss NaN/瞬态爆炸 |
+
+**判读纪律**：十月 −1.95 是先验不是门——若 M1 上升且 AP 不劣于对照，
+即使 Peak-3 无增益也判"机制成立、读出端是下一瓶颈"（z 读出手术的
+立项条件达成）；若 M1 死（AUC 不动）→ 检测压力也拉不起时序内容，
+fw 线整体转入"有内容没消费"与"根本没内容"的判别实验。
+
+## 4. guard 姿态（单变量纪律）
+
+guard 保持 ON、τ/share_max 继承（0.4）——中途改 τ = bundle。guard 的
+测量机制（detached mini-pass）在活图制度下更安全（无单次穿越墙）。
+账本重标定是**读数任务**（M2），不是本臂变量。
+
+## 5. 已知风险
+
+- 显存：k=2 活图 = 两历史帧图 + 当前帧图共存到 backward（十月 BPTT1
+  同量级先例在，fw 写头增量小）；冒烟实测为准，OOM 即不发射；
+- 速度：活图不 checkpoint（换显存不换算力），k=2 三帧串行，预计
+  ~2.9-3.2 s/iter（当前 BPTT0 2.21 s/iter × ~1.35）；
+- 采样 RNG：活图分支无 checkpoint RNG 快照（无 recompute，不需要），
+  --deterministic 语义不变；
+- KL 仍功能死（floor 0.1 与 1.0 等效，fwnats01 已证）——本臂不指望
+  KL 通道，E2/E1 写边是 θ_w 的另一路梯度源。
+
+## 6. 发射链（今晚，ep6 出数后）
+
+1. fwnats01 ep6 val 落盘 → `systemctl --user stop` + TERM 收尾 →
+   nvidia-smi 核验 GPU7 显存回落（ghost context 教训）；
+2. 主仓 commit 定稿 → `cp -a` 纯拷贝快照
+   `/data/lurui/source/r4det_fwbptt2_20261211/`（无 git，规则 11）；
+3. 保护性 unit（systemd-run --user，GPU7 UUID 带 GPU- 前缀，
+   `--deterministic --seed 0`，OMP/TMPDIR 固化，Restart=on-failure +
+   StartLimit，fw 家族走 nondist）；
+4. 验收五件套：ActiveState/MainPID、cgroup 在 app.slice、receipt
+   running、物理 UUID 正确、日志首个有限迭代。
+
+## 7. fwnats01 处置
+
+ep1-6 冻结为 BPTT 臂 matched control（同卡同协议，写进记录）；
+ep6 后掐停，其 18e/fw-spine 参照角色由 ep1-6 数据承担（18e 全程
+参照缺失的缺口留待 fwv2abd2 24e 判读折算）。
