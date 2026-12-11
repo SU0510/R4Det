@@ -90,3 +90,56 @@ guard 保持 ON、τ/share_max 继承（0.4）——中途改 τ = bundle。guar
 ep1-6 冻结为 BPTT 臂 matched control（同卡同协议，写进记录）；
 ep6 后掐停，其 18e/fw-spine 参照角色由 ep1-6 数据承担（18e 全程
 参照缺失的缺口留待 fwv2abd2 24e 判读折算）。
+
+---
+
+## §L 发射与验收记录（2026-12-11，14:12 UTC+8）
+
+### L.1 发射事实
+
+- **代码定格**：主仓 commit `b55a336`（实现+配置+预注册）+ `70e95d4`（语义
+  差异澄清）；快照 = `/data/lurui/source/r4det_fwbptt2_20261211`（纯拷贝
+  无 git，规则 11）；含 D2 空 batch 守卫（46370a4，fwnats01 快照曾因缺它
+  生产崩溃——本快照切自修复后 HEAD，无此风险）；
+- **unit**：transient `fwbptt2-gpu7`（systemd-run --user，nondist fw 家族
+  协议）；属性：WorkingDirectory=快照、CVD=GPU-a29849fe-add2-351c-878e-
+  b6b103bb091e（GPU7，UUID 带前缀）、TMPDIR=/data/lurui/tmp、OMP=8、
+  Restart=on-failure / RestartSec=30s / StartLimit 600s×3；
+- **训练命令**：run_arm_systemd_nondist.sh + bptt2 配置 + work_dir
+  fwbptt2_18e_seed0_gpu7_20261211 + --deterministic --seed 0；
+- work_dir 全新断言、GPU 显存预断言（<2000MiB 才放行）、配置链断言
+  （bptt=2/free_nats 0.1/guard/D2/课程 hook/load_from 存在）全过——
+  发射链一处断言修复（guard/D2/hook 在祖父级配置，_base_ 解析多一层）。
+
+### L.2 验收五件套（发射时点全过）
+
+| # | 项 | 实测 |
+|---|---|---|
+| 1 | ActiveState/SubState | active / running |
+| 2 | MainPID cgroup | 1120901，`user@1001.service/app.slice/fwbptt2-gpu7.service`（非 Agent cgroup） |
+| 3 | 物理 GPU | GPU-a29849fe…（GPU7）UUID 正确，显存 23.3GB / 利用率 100% |
+| 4 | receipt/config 回显 | rssm_bptt_steps=2、max_epochs=18、Start running 落盘 |
+| 5 | 首个有限训练迭代 | 见运行日志（watcher 守，落盘后补记 runs 文档） |
+
+### L.3 发射前置门（全部通过）
+
+- **速度门**：50-iter 真训练冒烟（GPU0，workspace 树）= iter50 2.496 /
+  iter100 **2.313 s/iter**（门 ≤3.2；BPTT0 基线 2.21，开销 +5-13%）；显存
+  21354→21372 MB 稳定（低于 fwnats01 的 22244，折叠帧 backbone 退图后反而
+  省）；写损失正常产出（loss_rssm_future_write 0.0103 / valid_edges 0.84）；
+- **正确性**：单测 4/4（图存续 / 边 0 权重 0 下帧 0 参数仅经状态链得梯度
+  = k=2 深度证明 / burn-in 契约回归 / n3v4 BN 状态中性）；fw 回归 57 过
+  （2 失败为 HEAD 预存旧账）；
+- **首次尝试教训**：无 checkpoint 的直通活图版第一迭代 OOM（22.43/23.52
+  GiB，deform align 处）→ 定稿 = 折叠帧 no_grad（backbone 退图）+ fusion
+  段 checkpoint（重算叶子条件性 requires_grad，backward 回传 h/z 输入
+  梯度）——逐帧 checkpoint 即路线图预案。
+
+### L.4 读数计划（对应 §3 判定门）
+
+- M1：状态时序 AUC 探针 ep6/ep12 采样（D1 探针同款），对照 = fwnats01
+  ep1-6 冻结曲线（同卡同协议 matched）；
+- M2：guard 账本（stat 通道）全程记录，判读时重测定 det_band；
+- AP：18e 全程 Peak-3，无害线 vs dkpdet 45.0699 −1.0；逐类拆解读数
+  （存在性 vs 几何的指向问题）；
+- ETA ~2.6 天（≈12-14 晨）。
