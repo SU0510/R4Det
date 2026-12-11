@@ -171,6 +171,15 @@ class MissWeight:
         return w
 
     def _record(self, w):
+        if w.numel() == 0:
+            # Empty row set (n==0 batch): no weights exist; record the
+            # identity stats (all-ones limit) so the log channel stays
+            # finite. .min() on an empty tensor raises and killed the run
+            # twice (2026-12-10/11, runs doc §306).
+            self.last_mean = 1.0
+            self.last_min = 1.0
+            self.last_max = 1.0
+            return
         self.last_mean = float(w.mean())
         self.last_min = float(w.min())
         self.last_max = float(w.max())

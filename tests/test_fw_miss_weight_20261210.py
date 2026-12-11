@@ -204,5 +204,16 @@ def test_difficulty_empty_rows():
     assert s.shape == (0,)
 
 
+def test_row_weights_empty_batch_records_identity():
+    # Regression (runs doc §306): n==0 made _record call .min() on an
+    # empty tensor and killed the run twice in production.
+    mw = MissWeight(num_classes=4)
+    labels = torch.zeros((0,))
+    w = mw.row_weights(None, labels)
+    assert w.shape == (0,)
+    assert mw.last_mean == 1.0 and mw.last_min == 1.0 and mw.last_max == 1.0
+    assert mw.last_fallback is False
+
+
 if __name__ == '__main__':
     raise SystemExit(pytest.main([__file__, '-v']))
