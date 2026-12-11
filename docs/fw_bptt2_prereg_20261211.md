@@ -20,6 +20,15 @@ fw 线参照 = fwv1 46.6240（GPU5，跨卡标注）。
 KL 吸收态），唯一不破产的消费者是检测，但 BPTT0 下其梯度永远到不了
 θ_w（align→transition→encoder→posterior）。
 
+**与十月 BPTT1 的语义差异（−1.95 只作先验、不作同位对照的原因）**：
+① 覆盖范围——十月折叠帧 backbone 在图内（det 梯度直达历史帧
+backbone），本臂历史帧 backbone 无图（feat 逐帧 detach，fw 家族纪律
++ 两帧 backbone 图实测第一迭代 OOM），梯度深度只存在于状态链，"det
+洪水"被物理限制在 θ_w；② 历史帧损失——十月为图内 recon/KL，本臂为
+fw 写分支存在性边（fw spine BPTT0 既有契约，非本臂变量）；③ 深度——
+十月 k=1（burn_in=1），本臂 k=2 全历史。**干净单变量只相对 fwnats01
+对照成立**（唯一变量 = 状态链梯度深度 0→2）。
+
 ## 2. 工程事实（2026-12-11 实现，本臂前置）
 
 - 写路径新增活图分支：`detach_state=False` 时跳过
