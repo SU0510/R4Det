@@ -41628,3 +41628,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **设计决策**:下一臂=BPTT k=2 checkpointed(假设句:fw 写在场+guard 重标定+checkpoint 制导下 det 时序压力的平衡从未测过;十月 −1.95=旧 spine 无制导洪水的 prior;测速门 ≤3.2 s/iter;轨迹探针必跑盯 det 冲刷通道);z 读出手术=第二卡候补(冻区,只在"有内容没消费"读数出现时立项);不做=KL 参数/categorical z/修复包去除/富重建目标;
 - **fwnats01 处置**:KL 功能性失效(floor 0.1/1.0 等效死)→转为 fw spine @18e AP 参照(此前不存在),跑到无害线可判(~ep8-10)提前收卡,GPU7 让给 BPTT 臂;
 - **在跑**:GPU5 fwv2abd2(24e,~12-14)、GPU7 fwnats01(18e,~ep8-10 收)、GPU6 trunk(18e,~12-12)。
+
+## §307 fwv2abd2 D2 统计路径崩溃两次 + 空batch守卫修复续训（2026-12-11 晚，UTC+8）
+
+- **崩溃事实（同一 bug 两次）**：12-11 04:44（ep5 iter~1200）与 12-11 20:52（ep9 iter~1200），主进程 exit code 1 → Restart=on-failure 各 30s 拉起 resume；用户 20:52 目睹显存掉零即本次；每次损失 ≈45min epoch 内进度，AP 曲线零损失（resume 前最后 val 均已落盘）；unit 内 StartLimitBurst=3/10min，两次崩隔 >10h 未触熔断；
+- **根因（traceback 实锤）**：`me_rssm/fw_miss_weight.py::_record` 对 n==0 batch 的空 `w=torch.ones(0)` 调 `.min()` → `RuntimeError: input.numel() == 0`；_record 是 D2 行权重统计读数路径（last_mean/min/max → stats 通道 d2_w_mean/d2_w_max），**训练数学不受影响**（loss 路径有 fallback，§303 冒烟证过）；数据依赖型——空行集 batch 偶发（~23k iter 一次）；
+- **修复（fix-only，主仓 commit 46370a4）**：`_record` 加 `numel()==0` 守卫，空集记恒等 stats（1.0，与"退化极限=均匀权重"先例一致），不动任何训练路径；新增回归测试 `test_row_weights_empty_batch_records_identity`，全套 **15/15 过**（PYTEST_DISABLE_PLUGIN_AUTOLOAD=1）；
+- **部署**：主仓 commit → `cp` 同步 `/data/lurui/source/r4det_fwv2abd2_20261210/me_rssm/fw_miss_weight.py`（diff -q 验证一致）→ 20:57 stop + 原属性 systemd-run 重建（CVD=GPU-31776cd7/TMPDIR=/data/lurui/tmp/OMP=8/Restart=on-failure）；验收：active/MainPID 1100292/cgroup app.slice/GPU5 23.8GB/log `resumed epoch 8, iter 45648`（21:40:51 UTC+8）+ Epoch[9] 首迭代损失有限；
+- **口径**：本次 resume 为同协议内合法抽样（§304 先例），RNG 漂移预期 ±0.2-0.5 级；24e 剩余 ~15 epoch 预计本可再崩 ~4 次（每次 ~45min），修复后归零；ETA 12-14 晨不变。
