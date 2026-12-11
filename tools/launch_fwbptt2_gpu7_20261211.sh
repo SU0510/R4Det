@@ -52,15 +52,20 @@ grep -q "free_nats=0.1" "$_PARENT" || {
     echo "REFUSING: parent lacks free_nats=0.1 (protocol must match fwnats01)" >&2
     exit 1
 }
-grep -q "class_grad_guard" "$SNAPSHOT/$CONFIG" "$_PARENT" || {
+# guard/D2/hook blocks live in the GRANDPARENT (fwv2ab_24e); resolve one
+# more _base_ level (the fwnats01 child only overrides free_nats)
+_BASE2_REL=$(grep -oE "_base_ = '\./([^']+)'" "$_PARENT" | head -1 | sed "s/_base_ = '\.\///;s/'\$//")
+_GP="$_CFGDIR/$_BASE2_REL"
+test -f "$_GP" || { echo "REFUSING: grandparent config missing: $_GP" >&2; exit 1; }
+grep -q "class_grad_guard" "$SNAPSHOT/$CONFIG" "$_PARENT" "$_GP" || {
     echo "REFUSING: config chain lacks the guard block" >&2
     exit 1
 }
-grep -q "miss_weight" "$SNAPSHOT/$CONFIG" "$_PARENT" || {
+grep -q "miss_weight" "$SNAPSHOT/$CONFIG" "$_PARENT" "$_GP" || {
     echo "REFUSING: config chain lacks the miss_weight block (D2)" >&2
     exit 1
 }
-grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" "$_PARENT" || {
+grep -q "FWE2CurriculumHook" "$SNAPSHOT/$CONFIG" "$_PARENT" "$_GP" || {
     echo "REFUSING: config chain lacks the curriculum hook" >&2
     exit 1
 }
