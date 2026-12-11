@@ -119,7 +119,7 @@ ep6 后掐停，其 18e/fw-spine 参照角色由 ep1-6 数据承担（18e 全程
 | 2 | MainPID cgroup | 1120901，`user@1001.service/app.slice/fwbptt2-gpu7.service`（非 Agent cgroup） |
 | 3 | 物理 GPU | GPU-a29849fe…（GPU7）UUID 正确，显存 23.3GB / 利用率 100% |
 | 4 | receipt/config 回显 | rssm_bptt_steps=2、max_epochs=18、Start running 落盘 |
-| 5 | 首个有限训练迭代 | 见运行日志（watcher 守，落盘后补记 runs 文档） |
+| 5 | 首个有限训练迭代 | **Epoch [1][50/5706]，time 2.503 s/iter，memory 21354 MB，loss 有限**（14:16 UTC，与冒烟读数吻合） |
 
 ### L.3 发射前置门（全部通过）
 
