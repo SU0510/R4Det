@@ -41670,3 +41670,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **Truck 归因判定(§309 ③收口)**:晚期写压力相对份额 Truck↑/Car↓ 与 det 表现 Truck↓(38.5@9→34.0@18)/Car↑(65.34@15 创高)成镜像——与"写塑形类不对称净损伤"同向一致,**方向性证据非因果证明**(无反事实臂);此衰减存在于无 E2 的裸 fw 包(consecutive),非 h=2 侵蚀;
 - **B 闸主干绑定**:τ 校准(health band 1/17-1/13)显示 trunk 组合上 Car 0.819@ep10 会被 share_cap 压至 0.063——守护绑定干脆,v2 组件 B 的动机在主干上成立,非 h2 特有;
 - **下一步含义**:v2 方法臂(GPU5 在跑)的 B 闸直接针对此机制;若 fwv2abd2 过门,trunk+v2 循环预期同时缓解 Truck 晚期回吐。
+
+## §312 prior 结构探针(2026-12-12,GPU6):prior 在死地板下仍在学——"prior 重设计"臂出局,z 读出手术升主候选
+
+- **方法**:活体探针(probe_prior_structure_20261212.py,commit 76e68bd)钩 kl_loss,匹配 val 批 200×2(cell 采样 4096/批+逐样本空间池化扣静态场景图);对照 trunk ep18(free_nats=1.0,n3v4 树)vs fwnats01 ep6(free_nats=0.1,95d4bc8 链 fwv2abd2 快照代跑,差 46370a4 探针安全修复不改数学);工具坑三修:MMDataParallel 拆 DC/KL 仅 train 路径(遵 §288 逐批 backward)/cell 采样索引(按行采=209GiB OOM);
+- **反预设发现①**:prior 并非死重——**样本级 corr(μ_q,μ_p)=0.718**(88% 通道>0.3),prior μ 在样本间跟踪后验;机制=free-bits 按设计工作:地板只钳低信息 cell,顶部 ~12% cell(kl_raw p95 1.086>1.0)梯度活,transition 据此学习;日志 clamped_ratio 0.998 是损失消费路径单点,探针 0.88 为全 call-site 池化;
+- **反预设发现②**:fwnats01 放开地板的净效果=**潜伏场塌缩**——prior σ 0.633→0.157/posterior σ 0.236→0.138/μ 场跨样本方差塌 10-14 倍(0.43→0.03),KL 梯度唯一方向=压后验向先验,而无任何力要求 z 保留信息(重构/det 不需要 z=当前帧塌缩定律);M1 机制判负的微观解释;
+- **路线图裁决**:prior 重设计臂**不立项**(prior 非瓶颈);RSSM 线主候选易位=**z 读出手术**(让 z 被消费方需要;与 BPTT 臂"AUC 升 AP 不动"读数会师);供 fwbptt2 出数后合并裁决;
+- 口径:单种子/val 分布/fwnats01 仅 ep6/探针 dead_fraction 为池化口径(已注记)。
