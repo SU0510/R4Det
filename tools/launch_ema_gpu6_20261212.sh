@@ -59,8 +59,8 @@ grep -q "KLScaleSchedulerHook" "$SNAPSHOT/$CONFIG" || {
 _BASE_REL=$(grep -oE "_base_ = '\./([^']+)'" "$SNAPSHOT/$CONFIG" | head -1 | sed "s/_base_ = '\.\///;s/'\$//")
 _PARENT=$(dirname "$SNAPSHOT/$CONFIG")/"$_BASE_REL"
 test -f "$_PARENT" || { echo "REFUSING: parent config missing: $_PARENT" >&2; exit 1; }
-grep -q "MotionAlignedRSSMFusion" "$_PARENT" || {
-    echo "REFUSING: parent is not the trunk n3pkg chain" >&2
+grep -q "neg_filter=True" "$_PARENT" || {
+    echo "REFUSING: parent is not the trunk n3pkg chain (lacks neg_filter=True)" >&2
     exit 1
 }
 # lineage files must exist at launch time
