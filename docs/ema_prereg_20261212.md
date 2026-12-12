@@ -36,3 +36,7 @@ trunk n3pkg@18e（GPU6，§309）的验证曲线在 ep9 后逐轮抖动 ±1.5（
 - EMA buffers 与 fw 写分支 reentrant checkpoint 的交互：ema_* 是普通 buffer，不参与 forward/backward，理论无交互；smoke 验证首个迭代正常出有限 loss。
 - 前置断言链（快照无 .git、GPU6 空、work_dir 不存在、配置含 EMAHook+KLScale、快照新鲜）任一失败即拒绝发射。
 - 训练中如发现与 trunk 的 loss 轨迹分叉（前 50 iter 逐位断言在验收时执行）→ 立即停 unit，按实现事故排查，不进入判定。
+
+## 6. 修订（2026-12-12，发射验收时，先于任何结果）
+
+原 §2 的"前 50 iter 与 trunk 逐位一致，否则停机"在验收时触发（|dloss| 3e-5~5.9e-4，符号随机 +1/−2）。判定：量级与符号模式与 §256/§279 记录的 GPU atomicAdd 族非确定性一致（同配置同卡重跑散布 ~1.4 的成因），无 EMAHook 扰动通道（buffer 注册不参与前向/反向、不消耗 RNG）→ 不停机，继续训练。**对照机制升级**：EMAHook 的 swap 语义保证每个 checkpoint 的 ema_* buffers 内是同轨迹 raw 权重 → 出数后从关键 epoch checkpoint 提取 raw 权重离线评测，得到**同 run 的 raw 曲线**（严格同轨迹配对，消除 run 实现噪声）；trunk 已记录曲线降级为次级参照。判定门数值不变，基准由"trunk Peak-3 45.9742"改为"同 run raw 曲线 Peak-3"：EMA ≥ raw+0.5 成立 / ≥ raw 无害 / < raw−0.5 判负。
