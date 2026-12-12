@@ -41655,3 +41655,10 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **逐类(moderate strict)**:Ped 0.165(近零,家族常态);Cyclist 28.84@13(尾段 28.40@18 微降);Car 63.82@13(尾段 62.46@18);**Truck 38.49@9 → 33.98@18,晚期 −4.5 显著衰减**(fwv1 晚期锐化同族签名,值得单列观察);
 - **口径 caveats**:跨卡(GPU6,锚在 GPU5/7)+树漂移(8d00793 vs 双锚 11-05 树)→ 全部对比按混杂参照,不作单变量归因;单点 46.73 超 fwv1 46.6240 的差 <1,在散布带内(dkp-protocol-mix 散布 ~1.4),不据此作机制结论;
 - **结论**:①trunk 组合(laca+sgcb+dkp+fw n3pkg)迁移成立——组合臂可用,v2 方法臂(fwv2abd2,GPU5 在跑)裁决后的"trunk 下一循环叠 v2 包"路线有效;②双达标未过 = n3pkg 组合相对 dkpdet 锚的增益尚未确立,主导解读仍是"fw 迁移成本 ~0.9(45.97 vs dkpdet 45.07,混杂参照)但未过 46.12 需要的组合增益线";③Truck 晚期 −4.5 与 Ped 近零是下臂逐类诊断对象;④ep6-8 AUC ≥0.70 机制门未测(需终态 AUC 探针,排卡)。
+
+## §310 trunk ep6-8 AUC 机制门收官(2026-12-12,GPU6):三门全过,prereg 关死
+
+- **存在性 AUC(600 批 val,n=10062/epoch)**:ep6 **0.8638** / ep7 **0.8653** / ep8 **0.8468**——prereg §3 门 ep6-8 AUC ≥0.70 **全部通过**(最低 0.847,余量 +0.147);与 v1 单边参照 0.854 同带,写头在 trunk(n3pkg consecutive)状态上的可学性健康;ep6-8 窗口内无衰减签名;
+- **工具事故两则(探针侧快照落后又一例)**:①快照盘 probe_fw_v1_autopsy_20261202.py 落后主仓 12-09 修复(loss_wrapper 缺 **kw→class_ids TypeError),已 cp 同步——快照落后三犯的探针侧变体;②workspace mmdet3d editable install 抢先于快照树,探针必须显式 PYTHONPATH=<快照> 钉死;另 GPU4 wedge 使 torch import 全卡枚举即 INTERNAL ASSERT,所有探针启动须 CVD 遮罩健康卡(即使 CPU 路径);
+- **Truck 晚期衰减 log 级画像(§309 ③)**:峰值 ep9-10 ~38.5 → ep16 32.66(ep13 反抽 37.98),同期 Car 创新高 65.34@15——类间竞争签名;**trunk 无 E2 边(consecutive),此衰减属裸 fw 包的类不对称效应**,与 §299 共享特征塑形故事同族,非 E2 侵蚀;归因后续 = ep10 vs ep18 逐类写梯度账本(P2 工具现成,~1h,排 GPU6 队列);
+- trunk prereg 至此全部裁决完毕:迁移门过/双达标未过(§309)+AUC 门过(本节)。
