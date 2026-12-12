@@ -41748,3 +41748,24 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **配对设计修订**:预注册的"前 50 iter loss 与 trunk 逐位一致,否则停机"触发——实测前 3 记录 |dloss| = 3.0e-5 / 2.1e-4 / 5.9e-4(相对 ~1e-4),**符号随机(+1/−2)**,与 §256/§279 记录的 GPU atomicAdd 族非确定性同源(同配置同卡重跑散布 ~1.4 的成因),而非 EMAHook 扰动(其只注册 buffer,不参与前向/反向、不消耗 RNG;数学上无扰动通道)。**处置 = 不停机,理由与证据入档**;对照升级:**EMA 臂每个 checkpoint 的 ema_* buffers 内保存的就是同轨迹 raw 权重(EMAHook 的 swap 语义),出数后从关键 epoch checkpoint 提取 raw 权重离线评测 → 同 run raw 曲线,严格同轨迹配对(连 run 实现噪声都消除)**;trunk 已记录曲线(45.9742)降级为次级参照。判定门数值不变,基准改为同 run raw 曲线 Peak-3:EMA ≥ raw+0.5 成立 / ≥ raw 无害 / < raw−0.5 判负;同时报 EMA vs trunk-raw(跨 run,按散布 ~1.4 标注)。
 - **机制读数(判定后)**:最佳 epoch 的 raw vs EMA 训练集 AP(四卡);val 逐段账(EMA vs raw,§313.3 口径);ep9–18 val std 对比。
 - **边界**:单种子单卡;BN running stats 不被 EMA(stock hook 只平均参数);momentum 0.0002 单值不扫;冒烟 work_dir(ema_smoke_20261212,3 个 ckpt)留档。
+
+### §315 BEV 背景扰动探针（2026-12-12，GPU0-3，零训练）：swap 置换敏感性 train ≫ val（Δ −32.77 vs −18.52）→ 头对背景格子的依赖大部分是训练集特异（记忆）成分；但 zero 显示背景内容在 val 本来就是净负资产（+2.74，11/11 段 ≥0）
+
+- **假设**（§313 过拟合归因的下一步）：把检测头输入的融合 BEV 特征中 GT 框以外区域扰动掉，若 Δ(train) ≫ Δ(val) 则背景记忆是过拟合载体；若近似则降级。顺带前景置零小样对照验证扰动通道有效。
+- **实现**：wrap `pts_bbox_head.forward`（拦的就是送入头的融合 BEV = MotionAlignedRSSM/LACA refined 特征，实测 [B,256,248,216]）；掩码 = GT 框（`get_ann_info`，legacy 框 corners）投影 BEV + 膨胀 1.0 m；zero = 背景格子置 0，swap = 背景格子换成同 split 其它帧特征同位置（滚动池 64 帧，min_gap 8，seed 0，实测源帧距均值 ~34.5）；fgzero = 前景置零（通道对照）。**坐标映射不靠推断**：从头自己的 `anchor_generator.grid_anchors` 读回格子中心（H=248↔y −40~40、W=216↔x 0~70.4），3 帧单元验证：框中心全部落网格内、逐框前景格子数与框面积自洽（如 4 框帧 fg=924 vs 面积和 921.6）。口径：`use_old_version()` + 单卡 GPU-UUID（官方 CUDA IoU 核）+ OMP4 + bs2 + `--deterministic` 种子 0；ground 全部 systemd-run --user transient unit。脚本/日志/产物全在 `/data/lurui/work_dirs/generalization_gap_20261212/`（`bgp_probe_20261212.py`、`merge_bgp_20261212.py`、`run_bgp_full.sh`）。
+- **结果（trunk ep13，Overall_3D_moderate；对照 train 77.1129 / val 46.8185）**：
+  | split | 模式 | Overall | Δ |
+  |---|---|---|---|
+  | train | swap | 44.3441 | **−32.77** |
+  | train | zero | 78.2491 | +1.14 |
+  | val | swap | 28.2942 | **−18.52** |
+  | val | zero | 49.5580 | **+2.74** |
+  | val | fgzero（对照） | 13.7563 | −33.06 |
+  逐类（swap）：train Car_strict 93.87→54.81 / Truck 97.40→57.78 / Cyc_loose 73.18→41.12；val Car_strict 64.09→40.55 / Truck 38.29→21.68 / Cyc_loose 55.66→34.44。zero 的 val 增益：Ped_loose 29.23→32.20、Car_strict 64.09→66.67、Cyc_loose 55.66→59.16、Truck 38.29→40.19。
+- **扰动占比**：前景均值 1.75%（train p95 3.96% / max 8.34%；val max 5.88%）——背景 ~98%，坐标映射无误的旁证。
+- **val zero 逐段**（§313.3 口径，`bgp_per_seq_val_zero.json`）：**11/11 段 Δ ≥ 0**，增益最集中 seq9 +8.03（Cyc +27.5）、seq5 +5.04、seq8 +2.68（Car +10.35）——不是个别场景翻车，是全局系统性去除背景 FP。
+- **机制归因**：①**头重度依赖背景格子**——换掉背景内容（swap）两个 split 都大跌；②**依赖强度强不对称（train 1.8× 于 val）**→ 背景格子里存有训练集特异的可利用结构（记忆成分），预注册判据 Δ(train) ≫ Δ(val) 成立，"背景记忆是过拟合载体"方向**不降级**；③**但背景内容在 val 是净负资产**：置零后 val +2.74（train 也 +1.14）——背景格子注入的激活在两个 split 上都主要产生伪警报而非有效上下文，模型学到的背景"捷径"在域外变成噪声；④对症手段明确指向**背景扰动/置零增广**（训练时迫使头不依赖背景格子）：zero 形态（置零/背景 dropout）比 swap 形态更对症，因为 swap 会让 train 也崩（−32.8），作为增广太狠会破坏前景-背景共存结构；zero 训练侧 +1.14 说明置零不损害训练拟合。
+- **通道有效性对照**：fgzero（前景置零）val 崩到 13.76（Car_strict 18.40、Ped/Cyc→0）——扰动确实打在特征上；同时 Car_strict 残留 18.4 说明部分 Car 证据可绕过主 BEV 前景通道（SGCB ctx radar_occ 旁路 + NMS 前锚点先验），解释时注意头并非单通道。
+- **口径旁证（意外副产物）**：swap 首跑因池死锁全部帧未扰动 = 单卡恒等 run，77.1416/46.8579 与四卡分布式干净值 77.1129/46.8185 差 +0.03/+0.04——单卡 bs2 与四卡分布式评测口径等价性的直接证据。
+- **过程留档**：①swap 首跑（bgp_train2/bgp_val3）池 capture-after-pick 死锁，skipped=全部帧，作废（留档 res pkl 即恒等 run，见上）；修复后重跑 bgp_train2b/bgp_val3b 为正式数字。②train/swap 加速：companion 尾段 shard（`--frame-start 3200`/`4450`，GPU0/GPU1）+ train2b 全量自然跑完（3288s）；分片合并 pkl 拼接成功（3200+1250+1256=5706，`bgp_train2b_merged_res.pkl`）但其 evaluate 被中止，正式数字采用单进程 train2b（口径最干净），合并物仅留档。③val3b"0/2040 进度条"疑云查清：是 eval 阶段 KITTI 格式转换的 mmcv 进度条，非重跑（NRestarts=0、单次 [mapping]）。
+- **边界**：单权重（trunk ep13）单种子；swap 源=过去 64 帧窗（非全 split 均匀）；扰动只及主 BEV 通道，SGCB ctx（radar_occ/h/z）未动——swap 的崩塌下限由旁路托底；零训练探针，"背景增广能收回多少 gap"须实臂训练验证。
