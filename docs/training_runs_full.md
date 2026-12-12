@@ -41646,3 +41646,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **磁盘预警（未决）**：/data 97%（20G 空闲），三臂全程还需 ~42G（fwbptt2 ~20G + fwv2abd2 ~17G + trunk ~4.4G）——work_dirs 旧臂 checkpoint 清理（~50G，清单已呈用户）需在 1-2 天内裁决，否则重演 disk-full crash-loop（[[disk-full-crash-loop-incident]]）；
 - **在跑**：GPU5 fwv2abd2(24e, ETA 12-14 晨)、GPU7 fwbptt2(18e, ETA ~2.6 天)、GPU6 trunk(18e)；
 - **磁盘清理（用户裁决执行）**：① 快照盘 34 个（见上，manifest SNAPSHOT_RETENTION_MANIFEST_20261211.md）；② work_dirs 完全失败批次 = dkpdet12e ep1-10 / horizon_h2 ep2-16 / c3 ep13-17 / n3v3_fix ep14,16（各留末版，manifest = work_dirs/CLEANUP_MANIFEST_20261211.md），释放 ~27.5G，/data 99%→92%（45G 空闲）；**未决** = 重要 run 中段留存批次（fwv1 ep14/16+末版、dkpdet18e ep15+末版、n3v4 ep12+末版，另 ~18.7G）已执行（第二批：fwv1 留 ep14/16/18、dkpdet18e 留 ep15/18、n3v4 留 ep12/18，删 17 个文件，释放 ~18.7G，/data 92%→89%，61G 空闲；manifest 同文件追加）；活跃臂旧 epoch 待各臂出数后再清。
+
+## §309 trunk n3pkg@18e 终态(2026-12-12,GPU6):Peak-3 45.97 过 fw 迁移门、未达双达标门
+
+- **完整曲线(18e 全出,val 逐 epoch)**:ep1-6 = 25.20/30.66/36.72/37.23/42.15/40.15(12-09 log);ep7-18 = 41.99/43.78/**45.64**/45.33/43.36/43.46/**46.73**/**45.55**/45.24/43.88/44.12/44.59(12-10 log,resume=latest.pth,fuser 误杀后续跑);12-10 清卡事故断点续跑无重烧(有 resume);
+- **Peak-3 Mean = 45.9742(ep13 46.7306 / ep9 45.6381 / ep14 45.5539)**;Best Val = **46.7306@ep13**(easy 50.65/moderate 46.73/hard 44.83);
+- **判定门(prereg §3,§301 口径)**:Peak-3 ≥45.57 fw 迁移成立 → **过**;≥46.12 主干确立双达标 → **未过**(差 −0.15);
+- **逐类(moderate strict)**:Ped 0.165(近零,家族常态);Cyclist 28.84@13(尾段 28.40@18 微降);Car 63.82@13(尾段 62.46@18);**Truck 38.49@9 → 33.98@18,晚期 −4.5 显著衰减**(fwv1 晚期锐化同族签名,值得单列观察);
+- **口径 caveats**:跨卡(GPU6,锚在 GPU5/7)+树漂移(8d00793 vs 双锚 11-05 树)→ 全部对比按混杂参照,不作单变量归因;单点 46.73 超 fwv1 46.6240 的差 <1,在散布带内(dkp-protocol-mix 散布 ~1.4),不据此作机制结论;
+- **结论**:①trunk 组合(laca+sgcb+dkp+fw n3pkg)迁移成立——组合臂可用,v2 方法臂(fwv2abd2,GPU5 在跑)裁决后的"trunk 下一循环叠 v2 包"路线有效;②双达标未过 = n3pkg 组合相对 dkpdet 锚的增益尚未确立,主导解读仍是"fw 迁移成本 ~0.9(45.97 vs dkpdet 45.07,混杂参照)但未过 46.12 需要的组合增益线";③Truck 晚期 −4.5 与 Ped 近零是下臂逐类诊断对象;④ep6-8 AUC ≥0.70 机制门未测(需终态 AUC 探针,排卡)。
