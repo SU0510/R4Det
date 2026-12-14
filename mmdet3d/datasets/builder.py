@@ -49,6 +49,11 @@ def build_dataset(cfg, default_args=None):
             build_dataset(cfg['dataset'], default_args), cfg['oversample_thr'])
     elif cfg['type'] == 'CBGSDataset':
         dataset = CBGSDataset(build_dataset(cfg['dataset'], default_args))
+    elif cfg['type'] == 'CBGSEqualLengthDataset':
+        from mmdet3d.datasets.dataset_wrappers import CBGSEqualLengthDataset
+        dataset = CBGSEqualLengthDataset(
+            build_dataset(cfg['dataset'], default_args),
+            seed=cfg.get('seed', 0))
     elif isinstance(cfg.get('ann_file'), (list, tuple)):
         dataset = _concat_dataset(cfg, default_args)
     elif cfg['type'] in DATASETS._module_dict.keys():
@@ -201,6 +206,11 @@ def custom_build_dataset(cfg, default_args=None):
             custom_build_dataset(cfg['dataset'], default_args), cfg['oversample_thr'])
     elif cfg['type'] == 'CBGSDataset':
         dataset = CBGSDataset(custom_build_dataset(cfg['dataset'], default_args))
+    elif cfg['type'] == 'CBGSEqualLengthDataset':
+        from mmdet3d.datasets.dataset_wrappers import CBGSEqualLengthDataset
+        dataset = CBGSEqualLengthDataset(
+            custom_build_dataset(cfg['dataset'], default_args),
+            seed=cfg.get('seed', 0))
     elif isinstance(cfg.get('ann_file'), (list, tuple)):
         dataset = _concat_dataset(cfg, default_args)
     else:

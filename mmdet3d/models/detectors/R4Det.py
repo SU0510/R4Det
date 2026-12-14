@@ -422,6 +422,7 @@ class R4Det(MVXFasterRCNN):
                  use_backward_projection=False,
                  use_sa_radarnet=False,
                  use_grid_mask=False,
+                 pts_background_drop=None,
                  freeze_images=True,
                  freeze_depths=False,
                  freeze_radars=False,
@@ -522,6 +523,19 @@ class R4Det(MVXFasterRCNN):
         self.grid_config = grid_config
         self.img_norm_cfg = img_norm_cfg
         self.use_grid_mask = use_grid_mask
+        # A1 BG-Drop (aug prereg R2 2026-12-14): zero BEV background cells
+        # outside dilated GT boxes during training only. Not an nn.Module on
+        # purpose: holds no learnable/stateful parameters, and must not
+        # appear in checkpoints or EMA.
+        from mmdet3d.models.utils.bg_drop import BackgroundDrop
+        if pts_background_drop is not None and pts_background_drop.get('enabled', True):
+            self.bg_drop = BackgroundDrop(
+                prob=pts_background_drop.get('prob', 0.5),
+                margin=pts_background_drop.get('margin', 1.0),
+                num_classes=pts_background_drop.get('num_classes', 4),
+                seed=pts_background_drop.get('seed', 0))
+        else:
+            self.bg_drop = None
         self.use_depth_supervision = use_depth_supervision
         self.use_props_supervision = use_props_supervision
         self.use_box3d_supervision = use_box3d_supervision
@@ -2614,6 +2628,12 @@ class R4Det(MVXFasterRCNN):
                           bev_semantic_mask=None,
                           ):
 
+
+        # A1 BG-Drop: training-only perturbation of the head's main BEV
+        # channel (feats[0]); GT boxes are already in the augmented frame.
+        if self.bg_drop is not None and self.training:
+            pts_feats, _ = self.bg_drop(pts_feats, gt_bboxes_3d,
+                                        self.pts_bbox_head)
 
         if self.ped_center_head is None:
             outs = self.pts_bbox_head(

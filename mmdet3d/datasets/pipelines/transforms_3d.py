@@ -363,6 +363,36 @@ class RandomRotate(Rotate):
 
 
 @PIPELINES.register_module()
+class RandomDropPoints(object):
+    """Randomly drop (remove) individual points with a per-point probability.
+
+    Aug prereg A4 (2026-12-12 R1): radar echo-fingerprint defence — each
+    point is removed i.i.d. with probability ``drop_ratio`` (cap 0.2).
+    Distinct from ``RandomDropPointsColor`` (which zeroes the color
+    attribute) and from ``PointSample`` (which keeps a fixed count).
+    """
+
+    def __init__(self, drop_ratio=0.2):
+        assert isinstance(drop_ratio, (int, float)) and 0 <= drop_ratio <= 1, \
+            f'invalid drop_ratio value {drop_ratio}'
+        self.drop_ratio = float(drop_ratio)
+
+    def __call__(self, input_dict):
+        points = input_dict['points']
+        if self.drop_ratio <= 0.0 or points.shape[0] == 0:
+            return input_dict
+        keep = np.random.rand(points.shape[0]) >= self.drop_ratio
+        # never drop everything from a frame
+        if not keep.any():
+            keep[np.random.randint(points.shape[0])] = True
+        input_dict['points'] = points[keep]
+        return input_dict
+
+    def __repr__(self):
+        return f'{self.__class__.__name__}(drop_ratio={self.drop_ratio})'
+
+
+@PIPELINES.register_module()
 class RandomJitterPoints(object):
     """Randomly jitter point coordinates.
 

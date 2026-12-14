@@ -297,6 +297,34 @@ def create_groundtruth_database(dataset_class_name,
                     with_label_3d=True,
                     file_client_args=file_client_args)
             ])
+    elif dataset_class_name == 'TJ4DDataset':
+        # 4D radar: same loader settings as the training pipeline
+        # (official_9418d1). Objects are NOT range-filtered here; the
+        # train-time sampler cfg (pcd_limit_range) and the training
+        # ObjectRangeFilter handle placement.
+        dataset_cfg.update(
+            split='training',
+            pts_prefix='velodyne_reduced',
+            modality=dict(
+                use_lidar=True,
+                use_depth=False,
+                use_lidar_intensity=True,
+                use_camera=False,
+            ),
+            pipeline=[
+                dict(
+                    type='LoadPointsFromFile',
+                    coord_type='LIDAR',
+                    load_dim=8,
+                    use_dim=[0, 1, 2, 3, 5]),
+                dict(
+                    type='LoadAnnotations3D',
+                    with_bbox_3d=True,
+                    with_label_3d=True),
+                dict(
+                    type='PointsRangeFilter',
+                    point_cloud_range=[0, -39.68, -4, 69.12, 39.68, 2]),
+            ])
 
     dataset = build_dataset(dataset_cfg)
 

@@ -71,6 +71,69 @@ class CBGSDataset(object):
         """Return the length of data infos.
 
         Returns:
-            int: Length of data infos.
+            int: The length of data infos.
         """
         return len(self.sample_indices)
+
+
+@DATASETS.register_module()
+class CBGSEqualLengthDataset(CBGSDataset):
+    """CBGS resampling with the dataset length kept unchanged.
+
+    Standard CBGSDataset inflates the dataset length (one entry per
+    (scene, class) pair), which changes the iteration count and the lr
+    schedule. This wrapper builds the same class-balanced duplicate pool and
+    then subsamples it back to ``len(dataset)`` with a fixed RNG, so each
+    epoch keeps the original iteration count and the extra samples of rare
+    classes come at the cost of dropping Car-only frames.
+
+    Args:
+        dataset (:obj:`CustomDataset`): The dataset to be class sampled.
+        seed (int): Seed of the fixed subsampling. Default: 0.
+    """
+
+    def __init__(self, dataset, seed=0):
+        self._rng = np.random.RandomState(seed)
+        super().__init__(dataset)
+        n = len(dataset)
+        pool = self.sample_indices
+        if len(pool) >= n:
+            self.sample_indices = self._rng.choice(
+                pool, size=n, replace=False).tolist()
+        else:
+            extra = self._rng.choice(
+                pool, size=n - len(pool), replace=True).tolist()
+            self.sample_indices = pool + extra
+        if hasattr(self.dataset, 'flag'):
+            self.flag = np.array(
+                [self.dataset.flag[ind] for ind in self.sample_indices],
+                dtype=np.uint8)
+
+    def _get_sample_indices(self):
+        # Base CBGS relies on dataset.get_cat_ids, which this repo's
+        # Custom3DDataset does not implement; derive per-scene classes from
+        # the in-memory annotations instead.
+        class_sample_idxs = {cat_id: [] for cat_id in self.cat2id.values()}
+        for idx in range(len(self.dataset)):
+            names = self.dataset.get_ann_info(idx)['gt_names']
+            for name in names:
+                if name in self.cat2id:
+                    class_sample_idxs[self.cat2id[name]].append(idx)
+        duplicated_samples = sum(
+            [len(v) for _, v in class_sample_idxs.items()])
+        if duplicated_samples == 0:
+            return list(range(len(self.dataset)))
+        class_distribution = {
+            k: len(v) / duplicated_samples
+            for k, v in class_sample_idxs.items()
+        }
+        sample_indices = []
+        frac = 1.0 / len(self.CLASSES)
+        ratios = [frac / v if v > 0 else 0.0
+                  for v in class_distribution.values()]
+        for cls_inds, ratio in zip(list(class_sample_idxs.values()), ratios):
+            if len(cls_inds) == 0 or ratio == 0.0:
+                continue
+            sample_indices += self._rng.choice(
+                cls_inds, int(len(cls_inds) * ratio)).tolist()
+        return sample_indices
