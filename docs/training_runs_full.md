@@ -41931,3 +41931,26 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **树**：`r4det_fwfreeze_20261215` = git archive 自 `snapshot/disk-r4det_laca_sgcb_20261105`（tree ec295bd VERIFIED，fwv1 原执行树，C 类清理后从分支恢复）；**stale 豁免**：主线前进 8 天的 n3v4 等修复刻意不带，换树同一性（记入预注册 §3）。
 - **协议**：nondist wrapper（fwv1 原为 train_vod.py 直跑，wrapper 数学等价，记录为口径差异）、bs=2、seed 0、deterministic、lr 2e-4、18e、load_from pretrained_tj4d.pth；`max_keep_ckpts=6`（盘 28G）。
 - **发射**：干预矩阵出完 GPU5 空后自动接驳（watcher 已挂）；ETA **12-18 早上**（18 × ~3.95h）。夜间值守：cron 看门狗 30min 周期（死亡自动重启 ≤3 次 + log 僵死检测）+ 后台退出通知。
+
+### §319 fwbptt2 预登记验证收官：M1 状态时序 AUC（D1 同款，三 capture 逐位同装配）——**不倒退判据过、上升轨迹混合；z 读出手术"有内容没消费"判据部分触发**；M2 账本被公式分叉拦住（void，待修）
+
+**执行**（GPU7，2026-12-14）：`probe_h2_auc_20261208.py` capture（600 批 × 3：bptt2 ep6 / bptt2 ep16 / fwnats01 ep6 对照；同 bptt2 快照、对照臂用 bptt0 配置，burn-in 路径逐字节同）+ `analyze_d1_motion_bins_20261209.py` 读出（rows-AUC 对位移幅度三分位，base = 类 one-hot+归一位置粗相关控制，置换对照 ×5）。装配确定性实证：三臂 base-AUC 逐位一致（0.4965/0.4937）。ep17/ep12 按用户裁定弃跑（无对照/被终态覆盖）；capture 2 批干跑预检过（§288 OOM 陷阱核对：0 backward，无 checkpoint 重算二次触发）。
+
+**读数**（n_task e1=4127 / e2=2697，置换对照全部 ~0.49-0.51 ✓）：
+
+| 边 | fwnats01 ep6（对照） | fwbptt2 ep6 | fwbptt2 ep16（终态） |
+|---|---|---|---|
+| e1 rows-AUC（base 0.4965） | 0.5002（Δ+0.004） | **0.5449（Δ+0.048）** | 0.5295（Δ+0.033） |
+| e2 rows-AUC（base 0.4937） | 0.5873（Δ+0.094） | 0.5876（Δ+0.094） | **0.6084（Δ+0.115）** |
+
+**M1 判读**（预登记：相对对照不倒退且上升轨迹）：
+- **不倒退 ✓**：matched ep6 上 e1 +0.045 超噪声（SE≈0.01；对照 e1 零载 ≈ base），e2 持平；终态两边均 ≥ 对照。无 det 冲刷掉崖。
+- **上升轨迹 = 混合**：e2 +0.020 弱升、e1 −0.015 微降（与 P3'/E2 "晚期信息重组非消失"家族模式一致）。强判读（逆风上升）不成立；"AUC 平/死"判负分支也不成立。
+- **kl_raw 驻留**（§316 附读数）：全程贴地 0.021–0.039 逐段走低——状态内容增长不经 KL 松弛通道，地板扼流分支（bptt2+floor 1.0）出局。
+- **AP**（§316.4）：Peak-3 45.92 带内平。
+
+**z 读出手术触发裁决**：触发判据"状态 AUC 升而 AP 不动 = 有内容没消费"**部分触发**——内容增量实存（e1 matched +0.045、e2 终态 Δ+0.115）但幅度 0.02–0.05 带、轨迹未持续上升。结合 §299 当前帧塌缩定律与消费方破产诊断：**z 读出手术维持 fw 线主候选，证据强度中等**；正式立项排期与 A1+A4/freeeze_depths 卡位竞争，待用户裁决。
+
+**M2 guard 账本重测定：VOID**——102/102 批 RECON FAIL（rel_err 1–3.6% ≫ 1e-3 冻结门），根因已定位：bptt2 写损失带 **D2 行权重**（`class_element_weights = fw_miss_weight.row_weights(...)` 进入 `future_write_loss`），账本冻结重算公式（h2 时代：仅 pos_weight clamp + neg_class_balance）不含该项。工具版本差，非臂异常；修复 = 账本捕获并重算 D2 权重项，入队（det_band 重标定输入的后续臂才需要）。
+
+**同日执行事故**：§318（误杀邻会话进程）已在案。capture 产物：/data/lurui/work_dirs/state_auc_probe_fwbptt2_20261214/cap_*.pt（>10MB 不入 git）；readings 与 keylines 已入 docs/evidence/state_auc_probe_fwbptt2_20261214/。
