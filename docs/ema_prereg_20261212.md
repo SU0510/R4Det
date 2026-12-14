@@ -40,3 +40,16 @@ trunk n3pkg@18e（GPU6，§309）的验证曲线在 ep9 后逐轮抖动 ±1.5（
 ## 6. 修订（2026-12-12，发射验收时，先于任何结果）
 
 原 §2 的"前 50 iter 与 trunk 逐位一致，否则停机"在验收时触发（|dloss| 3e-5~5.9e-4，符号随机 +1/−2）。判定：量级与符号模式与 §256/§279 记录的 GPU atomicAdd 族非确定性一致（同配置同卡重跑散布 ~1.4 的成因），无 EMAHook 扰动通道（buffer 注册不参与前向/反向、不消耗 RNG）→ 不停机，继续训练。**对照机制升级**：EMAHook 的 swap 语义保证每个 checkpoint 的 ema_* buffers 内是同轨迹 raw 权重 → 出数后从关键 epoch checkpoint 提取 raw 权重离线评测，得到**同 run 的 raw 曲线**（严格同轨迹配对，消除 run 实现噪声）；trunk 已记录曲线降级为次级参照。判定门数值不变，基准由"trunk Peak-3 45.9742"改为"同 run raw 曲线 Peak-3"：EMA ≥ raw+0.5 成立 / ≥ raw 无害 / < raw−0.5 判负。
+
+## 7. 续训修订（2026-12-14 晚，先于续训发射；原臂判定门已执行完毕——stock EMAHook 判负见 §316，本节只管新臂）
+
+**新臂 = EMA-BNfix 续训**（用户裁决"直接在 GPU6 上开始修复版续训"）。依据：E3 = 46.198（EMA ep10 + BN 重校准，比同 run raw +2.69、比 trunk 同 epoch 45.33 高 +0.87）——轨迹配对上是真实领先，未决问题只有"修好的 EMA 轨迹在 ep13–14 会不会超过 trunk 峰"。
+
+1. **实现（单变量）**：`EMABNFixHook`（mmcv EMAHook 子类 + 每次验证前 300 批 forward_train 重校准 BN，E3 已验证语义）+ `resume_from=epoch_10.pth`；recipe/seed 0/deterministic/18e 全继承不变。resume 语义已核（hook 注册 ema buffer → runner.resume 双侧恢复 → before_train_epoch swap 后模型回 raw 轨迹，与 optimizer state 配套）。
+2. **判定门（冻结）**：
+   - 主判据 = ep11–18 段 Peak-3（训练日志口径，bs=1）vs trunk 同段 Peak-3 **45.8414**（ep13/14/15 = 46.7306/45.5539/45.2397）：≥ **46.34**（+0.5）成立；[44.44, 46.34) 混杂区不采纳不否决；≤ **43.84**（−2.0）判负关臂。
+   - 中段止损：ep13 读出后，ep11–13 三轮均值 vs trunk 同三轮 44.5178——低于 1.5 以上（≤43.02）且 ep13 非三轮最高（无上升趋势）→ 停机，段曲线入档。
+   - Best Val 论文数字照统一口径（最大单点 + epoch）。
+3. **机制读数（判定后补）**：① 逐类拆解（EMA 掉分曾集中在 Car/Truck，E6）；② 最佳 epoch 的 train AP vs raw 73.12（E4 正则签名，若 e4recal 先出则直接引用）；③ 与 E3 ep10 读数连成"修复版 EMA 曲线"。
+4. **已知残留（记录在案，不另设门）**：① resume 后首个训练 epoch 的 BN 统计量从 ckpt 保存值出发（ep10 保存时为 raw 侧统计量，与 raw 权重配套，无需修复）；② 每次 val 后 BN 统计量处于 EMA 匹配态，下个训练 epoch 用 momentum 0.1 约 200 iter 内自愈，只污染统计量不污染梯度；③ 续训段与 trunk 的对比仍是跨 run（同配置散布 ~1.4），判定门已计入 ±0.5 阈值与混杂区设计。
+5. **磁盘**：max_keep_ckpts=6（保 ep13–18），work_dir 新开 `emabnfix_n3pkg_18e_seed0_gpu6_20261214/`，/data 34G 不需清理。
