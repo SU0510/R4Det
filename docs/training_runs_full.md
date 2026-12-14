@@ -41779,3 +41779,11 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **机制门 1/2(E2 AUC 轨迹不倒退 / D2 终态难例 AUC>0.590 锚)未测**——GPU5 已空,探针按 §298 惯例排程;这两个读数决定 v2 的论文归宿:机制成立+AP 平=Analysis 素材("机制修净但被泛化墙封顶",与 §313 呼应);
 - **AP 论点定位(照 family-is-generalization-limited 口径)**:fw 写入对 AP 的贡献论点现在完全挂在 fwbptt2(GPU7,~今日出数)上;两条都不过线则重定位为正则化组件假说(需配强正则专门验证)或机制贡献改挂别处;
 - GPU5 空出;下一发候选 = A1 BG-Drop(增广预注册第一顺位,待用户批准发射)。
+
+### §315.6 fwv2abd2 机制门裁决（2026-12-14，GPU5，600 批 val capture ×4 checkpoint + ep24 D2 join）：**两门全过**——E2 AUC 单调上行无侵蚀；D2 难例正例存在性 AUC 0.733 > 0.590 锚、难例缺口 −2.84 → −1.24 大幅收窄；AP 门未过 + 机制门全过 = §41779 预判的"机制成立 + AP 平"分支，论文定位 = Analysis 素材（机制修净但被泛化墙封顶，与 §313 呼应）
+
+- **机制门 1（E2 侵蚀，h2 探针 600 批，n_pooled=9862）**：E2 AUC **ep12 0.7699 → ep14 0.8056 → ep18 0.8239 → ep24 0.8292**，单调上行、无侵蚀（预登记判据 = 不倒退，含 D2/guard 在场后的全轨迹）；E1 稳定在 0.870–0.890。带工程注：续跑时 analyze 步首挂（probe_h2 analyze 模式也需要 --snapshot-root/--config，回落到 h2 老快照默认路径），ep12 capture 600 批完好保住后续跑；读数 tools/probe_h2_auc_20261208.py，readings 见 docs/evidence/fwv2abd2_mechgates_20261214/。
+- **机制门 2（D2 终态，ep24 capture + GO-2 dump join）**：n3 same-target schema 经适配器转 v1 schema 后复用原 analyzer（join/评分函数逐字节同一口径）；join **9862/9862 全中**（no_match=0；599 记录 × 2 边；candidate=center 匹配源 GT，全中符合预期）。**难例正例存在性 head AUC = 0.733（锚 0.590，+0.143）**；**难例-易例 logit 缺口 = −1.242（锚 −2.84，收窄 1.60）**；easy head AUC 0.875（锚 0.888，标尺一致性旁证）；state_difficulty_auc 0.931 ≈ 锚 0.932。两读数独立过门，gate verdict = GO。
+- **方法学注记（偏差已文档化进 readings JSON）**：①原 analyzer 合同写"same model on both sides"（锚 = fwv1 ep14 自 capture 自 dump）；本次用 fwv1 ep14 的 GO-2 dump 作**固定难度标尺**量 fwv2abd2——这是跨臂可比性的要求（换 v2 自产 dump 会换标尺、0.590 锚失效），已写进 tools/analyze_d2_hard_exist_n3_20261214.py docstring；②n3 schema 无 prev_labels，cls 一致性检查缺席，join 靠同帧 + <1 m 中心匹配（候选本身即匹配源 GT，风险低）；③过程教训：链式探针的 D2 步发射前没跑 probe 自带 smoke 门（纪律第 8 条），靠 5 批诊断 + capture 健全性核验补救——"0 candidates" 是旧计数口径假象（n3v3 路径不填 centers），差点误判。
+- **综合裁决**：AP 门（Peak-3 ≥47.6 成立 / ≥46.1 无害）= 无害过、成立未过（§315.5）；机制门 1/2 = 全过。**fw v2 机制层结论：课程化+guard+D2 把时序通路的侵蚀修净（E2 上行）、把漏检难例的欠服务缺口收窄 57%（−2.84→−1.24），但 AP 不动**——机制收益在 AP 层被泛化墙（§313）封顶。论文归宿 = Analysis 章：机制可修、天花板不在机制；与"fw AP 价值挂 fwbptt2"的裁决并行不悖（fwbptt2 = 记忆/梯度深度轴，D2/E2 = 监督形状轴）。
+- 证据：docs/evidence/fwv2abd2_mechgates_20261214/（5 份 readings JSON）；capture/readings 原始件 /data/lurui/work_dirs/fwv2abd2_mechgates_20261214/。
