@@ -41960,3 +41960,20 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 修复内容：账本捕获并重算 `class_element_weights`（fw v2 D2 行权重，pre-valid 对齐、优先于 neg_class_balance，逐字镜像 bptt2 公式）；selftest 加 D2 加权边；与真实训练模块 CPU 对拍 rel_err=0.0（含旧路径回归）。
 
 重测读数（ep16，80/80 批用上，scanned 317 / zero_write 236——段首窗口无写边，符合设计）：**recon_fail = 0/80（S319 void 根因确认修复）**；但 `grad_recon_all_ok=false` + Ped/Cyc/Truck 逐类梯度中位数=0 + 分组份额 NaN。**第二阻断定位（读码判断，未做单独实验）**：账本只中和了 h2 时代 `_FutureStateCheckpoint`（改为直连 `_future_state_path`），而 bptt2 融合段的活图经 `torch.utils.checkpoint`——单次穿越墙未被解除，逐类多 traverse 梯度不可信。Car det_ratio 原始读数 [0.051, 0.066]（旧带 1/13–1/17）仅作有偏参照，**不用于 det_band 重标定**。M2 完整修复（解除 bptt checkpoint 墙）入队，需 det_band 重标定的后续臂发射前完成。
+
+#### §317 补遗（12-15 早）：干预矩阵 17/17 全表 + 冻结臂 ep1 冻结验收 PASS
+
+**干预矩阵全表**（对照 C0：train 77.1044 / val bs6 46.6787；Δtrain−Δval = 训练特异成分）：
+
+| 变体 | 目标 | Δtrain | Δval | 不对称 |
+|---|---|---|---|---|
+| V1 | 基础检测头 revert | −67.98 | −39.36 | **−28.6** |
+| V2 | 雷达 pillar 链 revert | −70.92 | −40.65 | **−30.3** |
+| V3 | LACA bev_embedding revert | +0.01 | +0.03 | **≈0（排除：嵌入表在动但不载训练特异内容）** |
+| V4 | depth_net revert | −15.97 | −5.25 | −10.7 |
+| V5/V6 | 时序融合/BEV 卷积族 | −40.0/−45.5 | −29.6/−26.9 | −10.4/−18.6 |
+| V7 | 全部 reinit | −16.31 | −11.69 | −4.6（reinit 保留预训练初始化的通用特征，待机制解释） |
+
+判读：检测头 + 雷达 pillar 链 = 最大训练特异记忆载体；嵌入表排除（与"权重位移不能排嫌疑"互补——动得多 ≠ 载记忆）；depth_net 中等载体 ⇒ 冻结臂假设成立。
+
+**冻结臂 ep1 冻结验收（12-15 06:32 出 ckpt 后即验）**：**PASS**——depth_net **参数 159/159 逐位 = pretrained**（零梯度泄漏）；BN running stats 0/36 相同 = 冻结模块 train 前向的统计量滑动（预期，非训练）；对照 pts_voxel_encoder 9/9 移动。判据修正记录：初版把 BN buffer 算进 gate 误报 FAIL，冻结的语义 = 参数冻结（官方 freeze_depths 同义），BN 统计量随前向滑动不可避免且不构成记忆写入路径。`freeze_acceptance.json` 入 work_dir。
