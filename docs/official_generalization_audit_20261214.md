@@ -91,5 +91,24 @@ use_grid_mask=False。
 - 记住 B#1/#8/#10：官方自己就在用 train/test 不对称，"val 高不代表
   训练/验证一致"在此 codebase 有先例常态。
 
+## B2. 全量注释清单补遗（2026-12-14 二次扫描，含纯数字注释，40 条全覆盖）
+
+首次扫描的正则漏掉了纯数字注释，二次全量扫描新增以下条目：
+
+| 行 | 注释/内容 | 解读 |
+|---|---|---|
+| L14 | `voxel_size=[0.32,0.32,6.00] # [0.32,0.32,6.00] # [0.432,0.496,6.000]` | **BEV 体素尺寸的注释备选**：作者试过更粗的 0.432×0.496 网格；现用 0.32（216×248） |
+| L56 | `'final_dim_test': (480,640), # 960 1280` | **测试分辨率备选（用户记的这条）**：代码里 `ViewTransformerLSS` / `GeometryDepth_Net` / `ImageAug3D` 测试路径读 `final_dim_test`——改成 960×1280 = 测试时 2× 分辨率（train/test 分辨率不对称的现成开关，当前 train=test=480×640） |
+| L40 | `freeze_radars=False # radars must be pretrained, load_radar_from is not None, False for aug train here` | 引用的 `load_radar_from` **不在本 config**——只在 `TJ4D-R4Det_pretrain_N4_2x4_12e.py:613` 定义：**`checkpoints/vod-radarpillarnet_modified_4x1_80e/epoch_80.pth` = radar pillar 编码器用 VOD（另一数据集）80 epoch 权重初始化**——跨数据集迁移是官方预训练栈的一部分，检测 config 只留了注释引用 |
+| L93 | `bev_grid_size=[bev_h_,bev_w_,1] # [216,248,1]` | **bev_h_/bev_w_ 命名是反的**：`bev_h_=(x_range)/voxel_x=216`（h 数的是 x！）、`bev_w_=248`（y）；特征张量 dim-2(H=248) 对应 `bev_w_`——§315 探针 assert `(H,W)==(bev_w_,bev_h_)` 就是这个命名地雷的物证。任何手推格点映射的代码都会踩 |
+| L521 | `keys=[...],#,'bev_semantic_mask'` | BEV semantic mask 的 collect key 被注释掉——该监督分支在检测 config 里是死的（`use_props_supervision` 的另一支） |
+| L42 | `freeze_images=True # ... dark img may need re-train` | **作者自己承认的泛化边界**：图像侧全冻结，夜间/暗光域移需重训——frozen image backbone 是已知 domain-shift 弱点 |
+| L32 | `use_msk2d_supervision=True # default both 0.10 for pretrain, weak supervision from 2 GTs` | "弱监督来自两个 GT"——作者对 2D mask 监督的定位 |
+| L38 | `assert use_box3d_supervision == True # det3d pretraining, not training` | 语义混乱的断言（det 阶段必须开 box 监督） |
+| L632 | *"You may need to download the model first is the network is unstable"* | load_from 依赖本机/外链权重的提醒（provenance 呼应） |
+| L1/L48/L501/L558 | `# initialization` / `# image augumentation` / `# pipline settings` / 重复的 `# dataset settings` | 拼写错误（augumentation/pipline）+ 重复节头，无信息 |
+
+**B2 结论**：官方配置里的"备选值"注释共两处——体素尺寸（L14）与测试分辨率（L56）；它们与 `use_grid_mask`（B#6）一样是**现成未开的开关**。另外 `load_radar_from` 注释牵出的 **VOD 迁移初始化**是官方泛化家底里此前漏记的一项（radar 编码器跨数据集预训练）。
+
 关联：docs/aug_prereg_20261212.md（R2）、docs/training_runs_full.md
 §313/§315.5–315.7、memory official-recipe-overfits-pretrained-provenance。
