@@ -63,6 +63,12 @@ def _official_config():
 
 _official = _official_config()
 
+# TJ4D train dict copied from the official config so ann_file/split/
+# pts_prefix/modality cannot drift. Pipeline is pointed at the A4 one and
+# seq_len=3 re-applied after train_pipeline is built (before `del _official`
+# would be too late for the copy, so only the copy happens here).
+_tj4d_train = dict(_official['data']['train']['dataset'])
+
 
 def _a4_pipeline(name):
     steps = []
@@ -105,14 +111,30 @@ del _official_config
 # --------------------------------------------------- CBGS equal-length wrapper
 # Length-preserving: each epoch keeps the original iteration count / lr
 # schedule; rare-class frames are oversampled at the cost of Car-only frames.
+#
+# Nesting contract (P0 fix, 2026-12-14 user review): trunk epoch = base
+# TJ4D len 5706 x RepeatDataset(times=2) = 11412 samples = 5706 iters @ bs2.
+# CBGS must sit INSIDE the RepeatDataset, not replace it (replacing the
+# outer type halves the epoch and breaks the lr schedule vs trunk):
+#   RepeatDataset(times=2) -> CBGSEqualLengthDataset -> TJ4DDataset
+# _delete_ rebuilds the whole train subtree from _tj4d_train (copied from
+# the official config) so ann_file/split/pts_prefix cannot drift.
 # NOTE: the A4 train pipeline must be re-pointed explicitly — redefining the
-# `train_pipeline` variable does not update data.train.dataset.pipeline,
-# which was bound in the base config's namespace.
+# `train_pipeline` variable does not update data.train...pipeline, which was
+# bound in the base config's namespace.
+_tj4d_train['pipeline'] = train_pipeline
+_tj4d_train['seq_len'] = 3
+
 data = dict(
     train=dict(
-        type='CBGSEqualLengthDataset',
-        seed=0,
-        dataset=dict(pipeline=train_pipeline),
+        _delete_=True,
+        type='RepeatDataset',
+        times=2,
+        dataset=dict(
+            type='CBGSEqualLengthDataset',
+            seed=0,
+            dataset=_tj4d_train,
+        ),
     ),
 )
 
