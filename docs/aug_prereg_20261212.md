@@ -115,3 +115,10 @@ EMA 臂（§314）12-15 出数。其判定为"成立"（≥ 同 run raw + 0.5）
 5. **冒烟门（合并版）**：A1 的 CPU 掩码单测（§3①）+ A4 建库统计入库（§3②①）+ 合并 config GPU 冒烟 200 iter（loss 有限、置零样本占比 ≈ p、无 NaN）。
 
 **R2 冒烟结果（2026-12-14，GPU5，200 iter，run16）**：**PASS**——`len(loader)=5706` 硬断言过（RepeatDataset×2→CBGS→TJ4D 嵌套运行时实证）；200 iter loss 全有限（16.7–17.4）；BG-Drop drop_rate=0.5025（≈p=0.5）、empty_gt=0；fg_frac_mean=4.72%（高于 §315 裸 GT 的 1.75%——ObjectSample 粘贴后 GT 帧内增多所致，预期内）。`sample_groups` (P) 落定为 **3/类**（6/类在 backward 顶爆 23.5G 卡；判别实验证实 trunk 基座同样贴刀口——本 spine 真实训练峰值 22091MB，A4 增量必须在 ~500MB 内）。冒烟过程抓出并修复 5 个发射级问题：sampler 库点云 5 维 loader、np.long（numpy 1.24 删除）、ObjectSample 粘贴后 gt_occluded/gt_truncated 不同步（fw 边构建必崩）、补丁自身无粘贴分支守卫、smoke 循环碎片化（判别：trunk 同样 OOM → 非 A4 之锅）。
+
+**R3（2026-12-14，§316 收官后追加；只登记已判定外部项 + 执行口径，不动 §2 基座 / §3 冒烟 / §4 判定门）**
+
+1. **撤销"训后白捡"预期**：EMA 臂判负、weight-avg+BN-recal 线关闭且**朴素 BN 重校准对本模型有害**（§316：W1 46.2245 < ep13 46.73 无增益；W2 14.2187 / W3 25.4521 recal 全崩）。→ **A1+A4 的抗过拟合收益必须来自训练期机制本身，无 checkpoint 手术（权重平均 / BN 重校准）兜底**。同时修正 line 113 R2 里"BN 配对疑案待 §314 判定"——已由 §316 关闭（naive recal 不可用；如需检验 BN 不匹配，须另实现"BN train 态更新 + 随机路径 eval 态"分离前向，非本轮工作）。
+2. **评测口径规则（约束本臂所有 val 读数，源自 §316 新事实）**：与训练日志对数的正式判定**必须 bs=1**，parity 门 ±0.15；§4.2 的 Peak-3 正式判定按 bs=1 跑。大 bs 仅限同 bs 内部配对并就地标注（bs1→6 实测 +0.198）。判定门阈值本身不变。
+3. **§6 EMA 关系收口**：EMA 判定=负（§316），依 §6 规则 A1+A4 及之后发射的臂**不带 EMAHook**（确认，非修改，与 R1.3 一致）。
+4. **卡位现状**：GPU6 现由 EMA 事后归因探针（e5/e2 postmortem）暂占，fwbptt2 在训他卡；A1+A4 发射须等 GPU6 让出，或改备选 GPU5（按 §4.2 跨卡标注）。

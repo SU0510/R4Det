@@ -2481,7 +2481,7 @@
 - [x] **train split AP vs 配对 val AP**（§313）：trunk ep13 训练集 77.11 / 验证集 46.82（+30.29）；裸基线 ep18 84.64 / 45.59（+39.05）；四类间隙 +15~+65，Truck 训练集 97.4/97.3 → 家族卡在 46 是过拟合，不是表达能力（"裸基线"=gpu6base_det 含 RSSM，gap 对比只豁免 LACA/SGCB/DKP/fw；RSSM 是否贡献过拟合未裁决，详见 §313 口径勘误）（"锚框盖不住长挂车"不是 val 38 的原因）。val 重评与训练日志差 +0.09/+0.37，评测链路可信。
 - [x] **几何逐项 oracle**（trunk ep13 val，actual 46.8185 与官方逐位一致）：near 全属性 +4.448（=51.27 上界）；Car near(586) 主因 x 纵向中心（near_xy +6.43，转 457/586）；Truck near(331) 主因车长（near_size +5.57，l 中位误差 3.28 m）；yaw 非因素（+0.09）；Ped/Cyc 无肉。
 - [x] 工具教训入档：离线评测必须先 `training_old_version.use_old_version()`（否则同一份结果 45.04 vs 46.82）；CPU numba IoU 核与 CUDA 核等价。工具 `tools/run_paired_eval_4card_20261212.sh`、`tools/geo_attr_oracle_20261212.py`；证据 `docs/evidence/generalization_gap_20261212/`。
-- [ ] **下一批臂方向待用户裁决（面向泛化）**：①权重平均 + BN 重校准（§161 负结果未含 BN 重校准，记录自注未排除；trunk ep12–14 与 fwv1 ep14/16/18 在盘，可先做零训练 probe）；②正则/增广/训练日程臂；③Ped 单列（far 246/999 + 孤立误检，几何与正则都不对症）。
+- [ ] **下一批臂方向待用户裁决（面向泛化）**：①权重平均 + BN 重校准：**已做，双线关闭（§316/§316.1 验收）**——W1 平均无增益 46.2245 < ep13 46.73（§161 复现）；朴素 BN 重校准有害（W2 train-recal 14.2187 / W3 val-recal 1020 全量仍 25.4521，非分布而是 eval 前向 regime 失配）；**无训后白捡，A1+A4 收益须来自训练期机制本身**；②正则/增广/训练日程臂；③Ped 单列（far 246/999 + 孤立误检，几何与正则都不对症）。
 - [x] **更正（§313.1）**：§313 工具教训②"CPU 移植 IoU 核与 CUDA 核等价"作废——只对真实检测框成立，对贴近 GT 的框给 0/越界值；oracle 臂一律用官方 CUDA 核（`tools/geo_attr_oracle_20261212.py`、`tools/track_consistency_oracle_20261212.py` 已默认 CUDA）。
 - [ ] **旧记录存疑**：12-01 BASQ ep16 几何 oracle（geo_full +6.11 / geo_near +4.46 / rerank +28.20）是 CPU 核跑的，很可能被低估；原始 dump 已清理无法重评，引用须标注。
 - [x] **时间一致性探针（§313.1，官方 CUDA 核，GT 参考臂 +4.448 逐位复现）**：Car 近失 x 误差是随时间变化的偏移（ICC 0.36），整条轨迹平均可拿 +1.81（GT 上限的 77%），现役 3 帧窗口只得 +0.54（23%）；Truck 车长是逐目标偏差（ICC 0.55，平均后仍 2.61 m），时间平均无效。

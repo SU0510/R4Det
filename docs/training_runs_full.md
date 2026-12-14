@@ -41813,3 +41813,41 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - GPU5/6 评测收尾后均回落 1 MiB。产物：`work_dirs/ema_n3pkg_18e_seed0_gpu6_20261212/postmortem_20261214/`（E7/std、还原校验、bs 敏感性证据）、`work_dirs/wa_bnrecal_20261214/`（W1–W3 metrics、平均 checkpoint、两份 recal 产物）。
 - **下一步**：A1+A4 合并臂冒烟已 PASS（§315.7），待用户确认发射。
 - **§316 补遗（W1–W3 逐类与机制）**：W1 逐类 moderate = Car 64.17 / Ped 0.13 / Cyc 28.44 / Truck 36.50——**平均权重把 Pedestrian 打到归零**，稀有类是跨 epoch 平均的最大受害者（Ped 逐轮方差最大，§313.3）。W2−W3 差 11.2 AP 且 val 分布重估也救不回 → 问题不在数据分布而在**前向 regime**：该模型 BN 统计的积累（train 态前向）与消费（eval 态前向）系统性不一致。**对 EMA 归因的约束**：E3（EMA+BN 重校准）用的是同一朴素工具，其结果大概率复现本崩溃，届时不能读作"BN 不匹配是 EMA 主因"的证据——该假设在现有工具下不可检验，如需检验须先实现"BN train 态更新 + 随机路径 eval 态"的分离前向。
+
+### §316.1 独立验收（2026-12-14，另一会话，只读溯源，未新增读数）
+- **数字溯源全对**：三份 `metrics_*_bs6.json` 与 `run_w*_bs6_eval.log` 内嵌字典逐位一致（W1 46.2245 / W2 14.2187 / W3 25.4521，Car/Ped/Cyc/Truck 逐类合）。产物脚本 `average_weights.py`（float64 均值+回 cast、int buffer 取 max、独立复算 err≤1e-5 门）与 `bn_recalibrate_n3v4.py`（整模型 eval + 仅 181 BN 模块 train、reset+momentum=None 累积、no_grad 测试前向、非有限守卫）逻辑正确；SNAP/PYTHONPATH/RECAL_SNAP 全指 `r4det_n3v4_20261206`、`test_vod.py` 头三行 `use_old_version()+assert` → 同树官方 CUDA IoU 口径确认（非 b403963）。
+- **recal 批次实证**：train 300、val 全量 1020 未截断（`batch 1001/1020` + `forward batches: 1020`）；sum num_batches_tracked 167442/300=558 = 每 batch 跨 181 模块调用和 → **每模块每次前向 ~3.08 次**（seq_len=3 多帧），为"regime 不一致"补上调用计数证据（用户消息里"555/模块"是误标，实为每模块每 pass ~3 次）。
+- **§316 措辞更正（不改结论）**：§316 写"朴素 `model.train()` 前向"不准——工具实为**整模型 `.eval()`、仅 BN `.train()`**（bn_recalibrate_n3v4.py:86/91–94）。更精确病因：BN train 态按**批统计**归一化 → 下游激活进入异于 eval（用 running 统计）的归一化 regime，181 层 + 多帧 3x 级联失配；W3 同分布重估仍崩（25.45）证非分布问题。§316 已把归因标为"假设"、结论不变。
+- **崩溃=真机制非 bug**：W1（平均、不 recal）正常出 46.22 → 平均 ckpt 加载/前向无恙；W2/W3 与 W1 仅差 recal 一步 → 失配归因 recal；非有限守卫通过（成功落盘）→ 非 NaN 损坏，是系统性统计失配（跨类全线塌）。
+- **卡位状态补记（非 §316 错）**：§316 收尾"回落 1 MiB"在当时为真；本次验收时 GPU6 暂被 **EMA 事后归因探针**占用（`postmortem_eval.py --variant raw --split train --bs 6 --tag e5_train_raw`，unit `ema-postmortem-gpu6`，app.slice ✓；e2_val_raw 在他卡、fwbptt2 训练在 a29849fe）。**A1+A4 仍未发射**，§316"下一步待用户确认"有效，但发射前须等 EMA 探针让出 GPU6 或改备选 GPU5 跨卡标注。
+- **bs 口径**：§316 已直接实测 bs1→6=+0.198（同权重、单调、与 bs1↔2=+0.088 两点交叉校验）→ 本 work_dir 无独立 trunk-raw bs6 对照不影响定标，无需重跑；W1 bs1≈46.0 < ep13 46.73，权重平均判负对任何 ≤0.5 偏移稳健。
+
+### §316.2 A1+A4 基座交互审计 + 发射准备（2026-12-14，另一会话，只读审计 + 备而不发）
+
+**一、基座既有模块与 A1+A4 的交互审计（结论：无破坏性冲突、无双重叠加，不需改代码即可发）**
+
+受保护、确认不冲突（已验证）：
+- **bg_drop 克隆保护**（`mmdet3d/models/utils/bg_drop.py:106`）：只克隆 `feats[0]` 被选中行、返回新 list，原张量持有者不受影响 → **fw**（上游 `extract_feat` R4Det.py:1632–1679 已算完）、**depth 监督**（吃 `pd_depths/precise_depth/rangeview_logit` 独立预测，R4Det.py:2589，非被置零 BEV）、**SGCB ctx**（独立 `_sgcb_aligned`，R4Det.py:1558）均不被污染。
+- **igdr_fusion / ped_center_head / highres_ped_branch 全 ABSENT**（official+n3pkg 均未设）→ 那些分支整段跳过，bg_drop 只喂可训练 Anchor3DHead，无"ped 分支读置零特征"冲突。GridMask=False。
+- **无双重叠加**：官方 train_pipeline 不含 ObjectSample/ObjectNoise/RandomDropPoints/RandomJitterPoints 任何一个，A4 全新插入。
+- **顺序标准**：全局增广 `GlobalRotScaleTransFlipAll[8]` 在 paste 之前 → 粘贴落已增广帧，GT 框坐标系与 bg_drop 掩码一致。
+- **CreateDepthFromLiDAR 不受 A4 影响**：从原始 lidar 文件重读（`lidar2depth.py:25`），不吃增广 `results['points']`。**gen2DMask 不受 paste 影响**：读 2D `gt_bboxes`（`gen2DMask.py:28`），ObjectSample 只更新 3D GT、不动 2D 框。
+
+真实交互（既有模块被 A4 波及，固有/设计内，非 bug，不改臂）：
+1. **头号归因候选——`CreateDepthFromRaDAR` → radar_depth → 深度监督/LACA painting**：它直接吃增广后的点（`radar2depth.py:29` `results['points'].tensor`），位于 A4 之后 [15]。粘贴的雷达-only 目标 + 丢点 + 抖动都进 radar_depth，再喂 `use_depth_supervision=True` 与反投影 painting。粘贴目标图像无对应物体 → radar_depth 在"图像无物"像素给深度 = **跨模态混杂经由既有模块落地**。不崩，但可能给图像-雷达融合添噪；**整包平/负时先查这条**。
+2. **多模态监督不对称**：粘贴目标进 3D GT + radar_depth，但不进 2D 框/分割/lidar_depth/图像；三路监督（depth/props/msk2d 全 True）对粘贴目标天然不对称（prereg §2 A2 已认领的混杂的具体落点）。
+3. **SGCB 旁路漏背景**（R4Det.py:1558）：设计内稀释，A1 收益封顶在 §315 oracle +2.74 以下。
+4. **A1×A4 互相稀释**：A4 粘贴+CBGS 抬高前景占比（冒烟 fg_frac 4.72% vs §315 裸 GT 1.75%）→ bg_drop 置零背景相对变少 → 合并臂里 A1 正则压力弱于 A1 单跑。
+5. **小 artifact**：RandomDropPoints 在 paste 后可能把"仅 1 点"稀有粘贴目标丢成空框（幻影 GT）；paste 增点可能触 `max_voxels` 上限被静默截断（发射后盯）。
+- **正向 coherence**：bg_drop 读含粘贴目标的 `gt_bboxes_3d` → A4 粘贴前景被 A1 掩码保护、不被置零，两层不打架。
+- 裁决：交互要么设计内（SGCB/A1×A4 稀释），要么 A4 跨模态赌注固有副作用（radar_depth/监督不对称），均非发射阻塞项；归因交事后消融阶梯（BG-Drop→GT-DB→CBGS→丢点），radar_depth 列头号候选。
+
+**二、发射准备（备而不发，全部纯本地/无 GPU 动作）**
+- **快照** `/data/lurui/source/r4det_a1a4_20261214/` = 主仓 HEAD `3e2b1a9` 的 rsync 拷贝（排除 `.git`）；`SNAPSHOT_BASE=3e2b1a9` 已写；`require_snapshot_fresh.sh` 判 **fresh**；无 `.git`；`data/TJ4D→/data/TJ4D` 符号链接保留；4.3G（/data 余 35G）。be0d585（A1+A4 冒烟 PASS）是 HEAD 祖先，训练代码已提交。
+- **CPU 预检 PASS**（从快照 cwd）：`len(dataset)=11412`、`len(loader)=5706 @bs2`（epoch 契约 intact）、GTDB info + pretrained_tj4d.pth 解析正常、bg_drop enabled。库经 `filter_by_min_points=1` 后：Car 8447 / Cyc 3111 / Ped 1349 / Truck 3409。
+- **db_stats（原始，入档）**：Car 11649/mean7.8pts/27.5%零、Cyc 5212/3.4/40.3%、Ped 3257/2.0/58.6%、Truck 3963/104/14.0%（`a1a4_gtdb_20261214/db_stats.json`）。
+- **unit** `~/.config/systemd/user/a1a4-gpu6.service`：WorkingDirectory=快照、`CUDA_VISIBLE_DEVICES=GPU-31dee648…`（GPU6 同卡对照）、TMPDIR=/tmp、OMP/MKL=4、PYTHONPATH=快照；ExecStartPre=`require_snapshot_fresh.sh`（干跑 PASS）；ExecStart=`run_arm_systemd_nondist.sh <a1a4 config> <work_dir>`（自带 `--seed 0 --deterministic`、从 `latest.pth` 续跑）；Restart=on-failure/RestartSec=30/StartLimitBurst=5/Interval=1h、TimeoutStop=120s。`daemon-reload` 已做、`systemd-analyze verify` 无 a1a4 报错、**ActiveState=inactive/SubState=dead/MainPID=0/is-enabled=disabled——未启动、未 enable**。
+- **work_dir** `/data/lurui/work_dirs/a1a4_n3pkg_18e_seed0_gpu6_20261214/`（含 LAUNCH_PREP.txt receipt）。
+- **5706 断言**：由冒烟（be0d585 runtime 硬断言）+ 本次 CPU 预检双重验证、config 冻结；未 bake 进 ExecStartPre（避免重型 dataset build 拖慢启动），证据入档即满足卫生项。
+- **发射时机 caveat**：GPU6 现被 EMA 事后归因探针（e5_train_raw/e2_val_raw，unit `ema-postmortem-gpu6`）暂占，**发射须等其让出 GPU6**（或改备选 GPU5 按 §4.2 跨卡标注）。
+- **待用户批准的发射命令**：`systemctl --user start a1a4-gpu6.service`。发射后验收：ActiveState/MainPID、`/proc/<MainPID>/cgroup` 在 `user@1001.service/app.slice`、receipt running、UUID 正确、首个有限训练迭代、**前 500 iter 盯显存线**（全量带 optimizer states 峰值未实测，本 spine 贴 23.5G 刀口，A4 增量须 <500MB）。
