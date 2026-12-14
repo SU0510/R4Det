@@ -565,6 +565,19 @@ class ObjectSample(object):
         input_dict['gt_labels_3d'] = gt_labels_3d.astype(np.int64)
         input_dict['points'] = points
 
+        # v2a plumbing parity (ObjectRangeFilter): keep the KITTI flag arrays
+        # aligned with the grown GT set.  Pasted objects carry no occlusion/
+        # truncation info in the db; treat them as clean (flag 0) — they are
+        # library instances pasted into free space.
+        if sampled_dict is not None and len(sampled_gt_labels) > 0:
+            n_pasted = len(sampled_gt_labels)
+            for flag_key in ('gt_occluded', 'gt_truncated'):
+                if flag_key in input_dict and \
+                        input_dict[flag_key] is not None:
+                    flags = np.asarray(input_dict[flag_key])
+                    input_dict[flag_key] = np.concatenate(
+                        [flags, np.zeros(n_pasted, dtype=flags.dtype)])
+
         return input_dict
 
     def __repr__(self):

@@ -113,3 +113,5 @@ EMA 臂（§314）12-15 出数。其判定为"成立"（≥ 同 run raw + 0.5）
 3. **明确不进包**（不同轴，防污染归因目标）：EMA（压方差，且背着 BN 配对疑案待 §314 判定）、highres ped 分支（几何精度轴，吃显存）、GridMask（图像侧）。各自单变量另跑，或核心包成立后叠加。
 4. **卡位**：推荐 **GPU6**（EMA 结束后 ~12-15 午发射，与 trunk 同卡 = 干净单变量对照）；备选 GPU5（机制门探针结束后即空，当天可发，结论标注跨卡混杂参照）。实现与冒烟不占卡，先行。
 5. **冒烟门（合并版）**：A1 的 CPU 掩码单测（§3①）+ A4 建库统计入库（§3②①）+ 合并 config GPU 冒烟 200 iter（loss 有限、置零样本占比 ≈ p、无 NaN）。
+
+**R2 冒烟结果（2026-12-14，GPU5，200 iter，run16）**：**PASS**——`len(loader)=5706` 硬断言过（RepeatDataset×2→CBGS→TJ4D 嵌套运行时实证）；200 iter loss 全有限（16.7–17.4）；BG-Drop drop_rate=0.5025（≈p=0.5）、empty_gt=0；fg_frac_mean=4.72%（高于 §315 裸 GT 的 1.75%——ObjectSample 粘贴后 GT 帧内增多所致，预期内）。`sample_groups` (P) 落定为 **3/类**（6/类在 backward 顶爆 23.5G 卡；判别实验证实 trunk 基座同样贴刀口——本 spine 真实训练峰值 22091MB，A4 增量必须在 ~500MB 内）。冒烟过程抓出并修复 5 个发射级问题：sampler 库点云 5 维 loader、np.long（numpy 1.24 删除）、ObjectSample 粘贴后 gt_occluded/gt_truncated 不同步（fw 边构建必崩）、补丁自身无粘贴分支守卫、smoke 循环碎片化（判别：trunk 同样 OOM → 非 A4 之锅）。

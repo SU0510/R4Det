@@ -48,9 +48,19 @@ db_sampler = dict(
         # empty point clouds (phantom boxes) with a 1-point minimum.
         filter_by_min_points=dict(Pedestrian=1, Cyclist=1, Car=1, Truck=1)),
     classes=class_names,
-    # (P) per-scene paste targets; rare classes boosted per prereg intent.
-    sample_groups=dict(Pedestrian=6, Cyclist=6, Car=6, Truck=6),
-    pcd_limit_range=point_cloud_range,
+    # db bins hold the training loader's channel subset (x,y,z,intensity,
+    # radar ch5 -> 5 dims); the sampler's default KITTI loader is 4-dim
+    points_loader=dict(
+        type='LoadPointsFromFile', coord_type='LIDAR',
+        load_dim=5, use_dim=[0, 1, 2, 3, 4]),
+    # (P) per-scene paste targets. 6/class OOM'd the 23.5 GB card at
+    # backward (up to +24 GT/frame inflates fw candidate rows, anchor
+    # assignment and SGCB together); 3/class fits. Prereg (P) magnitude,
+    # resolved pre-launch 2026-12-14.
+    sample_groups=dict(Pedestrian=3, Cyclist=3, Car=3, Truck=3),
+    # NOTE: this repo's DataBaseSampler (pipelines/dbsampler.py) is the old
+    # API -- no pcd_limit_range kwarg. Out-of-range pastes are inert (no
+    # anchors there) and the BG-Drop mask dilates GT as-is.
 )
 
 
