@@ -15,12 +15,13 @@
 #   state).  Segment judgment ep11-18 vs trunk same epochs.
 _base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fw_n3pkg_ema.py'
 
-# custom_imports REPLACES the base list too -- keep the base's two entries
-# (mmdet3d registers the SGCB/fw modules; kl_hook the scheduler) and append
-# the new hook, or the model build fails with "SGCBAnchor3DHead is not in
-# the models registry".
-custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook',
-                               'mmdet3d.ema_bnfix_hook'],
+# custom_imports REPLACES the base list too -- the n3pkg chain's effective
+# value is ['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb', 'me_rssm.nan_guard']
+# (mmdet3d = SGCB/fw module registration; me_rssm.sgcb = SGCBAnchor3DHead;
+# me_rssm.nan_guard = NaN guard).  Append the new hook; dropping any of the
+# four fails the model build ("SGCBAnchor3DHead is not in the models registry").
+custom_imports = dict(imports=['mmdet3d', 'mmdet3d.kl_hook', 'me_rssm.sgcb',
+                               'me_rssm.nan_guard', 'mmdet3d.ema_bnfix_hook'],
                       allow_failed_imports=False)
 
 custom_hooks = [
