@@ -86,9 +86,13 @@ def parse_args():
 # exact per-class decomposition math (shared by selftest and analyze)
 # ---------------------------------------------------------------------------
 
-def edge_raw_weights(logits, labels, valid, class_ids, neg_class_balance):
-    """Rebuild (raw_bce, element_weight, pos_mask) with the EXACT training
-    formula of me_rssm.future_write_loss (lines 549-589 of the h2 snapshot).
+def edge_raw_weights(logits, labels, valid, class_ids, neg_class_balance,
+                     class_element_weights=None):
+    """Rebuild (raw_bce, element_weight, cid, has_both) with the EXACT
+    training formula of me_rssm.future_write_loss (h2 snapshot lines
+    549-589; fw v2 adds ``class_element_weights`` -- D2/guard row weights
+    aligned BEFORE valid masking, taking precedence over
+    neg_class_balance, exactly mirrored here from the bptt2 snapshot).
     Returns tensors aligned with the VALID rows."""
     import torch
     import torch.nn.functional as F
@@ -104,7 +108,18 @@ def edge_raw_weights(logits, labels, valid, class_ids, neg_class_balance):
     pos_weight = (n_neg.float() / n_pos.float().clamp_min(1)).clamp(0.1, 10.0)
     raw = F.binary_cross_entropy_with_logits(
         lg, lb, pos_weight=pos_weight, reduction='none')
-    if neg_class_balance and cid is not None and neg.any():
+    if class_element_weights is not None:
+        # fw v2 formula: element_weight = cew[valid] (pre-valid alignment);
+        # training raises if combined with neg_class_balance
+        import torch as _t
+        cew = _t.as_tensor(class_element_weights).reshape(-1).to(
+            device=raw.device, dtype=raw.dtype)
+        if cew.numel() != valid.reshape(-1).numel():
+            raise ValueError(
+                'class_element_weights length does not match labels '
+                '(pre-valid-mask alignment required)')
+        elw = cew[valid.reshape(-1).bool()].to(raw.dtype)
+    elif neg_class_balance and cid is not None and neg.any():
         neg_ids = cid[neg]
         uniq, inverse, counts = torch.unique(
             neg_ids, return_inverse=True, return_counts=True)
@@ -131,7 +146,8 @@ def selftest():
     valid[3] = False
     class_ids = torch.randint(0, 4, (n,), generator=g)
     loss_weight = 0.1
-    # two synthetic edges with fwv1-h2 weights 2:1, one balanced one not
+    # two synthetic edges with fwv1-h2 weights 2:1, one balanced one not;
+    # third edge carries fw v2 D2-style element weights (pre-valid aligned)
     edges = [
         dict(logits=logits, labels=labels, valid=valid,
              class_ids=class_ids, neg_class_balance=False, weight=2.0),
@@ -139,6 +155,12 @@ def selftest():
              labels=(torch.rand(n, generator=g) > 0.5).float(),
              valid=valid, class_ids=class_ids,
              neg_class_balance=True, weight=1.0),
+        dict(logits=logits.detach().clone().requires_grad_(True),
+             labels=(torch.rand(n, generator=g) > 0.7).float(),
+             valid=valid, class_ids=class_ids,
+             neg_class_balance=False, weight=1.0,
+             class_element_weights=(0.5 + torch.rand(
+                 n, generator=g)).float()),
     ]
     checks = {}
     for variant in ('plain', 'autograd'):
@@ -147,7 +169,7 @@ def selftest():
         for e in edges:
             raw, elw, cid, has_both = edge_raw_weights(
                 e['logits'], e['labels'], e['valid'], e['class_ids'],
-                e['neg_class_balance'])
+                e['neg_class_balance'], e.get('class_element_weights'))
             if has_both:
                 active.append((e, raw, elw))
         denom = sum(e['weight'] for e, _, _ in active)
@@ -160,7 +182,8 @@ def selftest():
             for e, raw, elw in active:
                 cid = edge_raw_weights(e['logits'], e['labels'], e['valid'],
                                        e['class_ids'],
-                                       e['neg_class_balance'])[2]
+                                       e['neg_class_balance'],
+                                       e.get('class_element_weights'))[2]
                 if cid is None:
                     continue
                 m = (cid == c).float()
@@ -326,6 +349,7 @@ def install_hooks(M, module, state):
         rec = state.cur
         if rec is not None:
             edge = holder.get('edge') or dict(name='UNKNOWN', weight=1.0)
+            cew = kw.get('class_element_weights')
             rec['calls'].append(dict(
                 edge=edge['name'], edge_weight=edge['weight'],
                 loss_weight=float(loss_weight),
@@ -335,6 +359,10 @@ def install_hooks(M, module, state):
                 valid=valid.detach() if valid is not None else None,
                 class_ids=(kw.get('class_ids').detach()
                            if kw.get('class_ids') is not None else None),
+                # fw v2 D2 row weights (pre-valid alignment); detached --
+                # recompute constants only, grads flow through logits
+                class_element_weights=(cew.detach().float()
+                                       if cew is not None else None),
             ))
         return orig_loss(logits, labels, valid, loss_weight=loss_weight, **kw)
 
@@ -573,7 +601,8 @@ def run_capture(args, M):
             for call in live:
                 raw, elw, cid, has_both = edge_raw_weights(
                     call['logits'], call['labels'], call['valid'],
-                    call['class_ids'], call['neg_class_balance'])
+                    call['class_ids'], call['neg_class_balance'],
+                    call.get('class_element_weights'))
                 if has_both:
                     active.append((call, raw, elw, cid))
             if not active:
