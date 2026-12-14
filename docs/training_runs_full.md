@@ -41878,3 +41878,24 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **机制轴判读**：BPTT k=2 = 整段可见历史全梯度 + fw 写在场 + guard 重标定，这一格测完了：梯度真的灌进了时序通路（速度门/显存实测均过，22263MB），**AP 不动**。与 fwv2abd2（监督形状轴，机制门全过 AP 平）合并 = §313 泛化墙结论的三轴确证；z 读出手术的触发判据（"状态 AUC 升而 AP 不动 = 有内容没消费"）待**状态时序 AUC 探针**在 fwbptt2 终态 checkpoint（ep16/17 存活）上补测后裁决——GPU7 已空，探针随时可跑。
 - **工程账**：unit 无残留、GPU7 显存回落 1 MiB（干净释放）；checkpoint 存至 ep17（ep18 无）；日志/逐 epoch 曲线全保留于 work_dirs/fwbptt2_18e_seed0_gpu7_20261211/。
 - **后续队列变化**：GPU7 空出 = 状态 AUC 探针（fwbptt2 ep16/17）或下一发臂的卡位；A1+A4 仍排 GPU6（探针链后）。
+
+### §317 depth 泛化 gap 探针（2026-12-14，GPU6 零训练）：**freeze_depths 臂立项 GO**——depth_net 训练使 val 深度变差、train 变好，abs 口径 gap 打开
+
+**目的**：§313 泛化墙下游的单模块归因之一——depth 分支是否过拟合记忆载体；决定 `freeze_depths=True` 臂是否立项（用户预登记判据：train vs val 深度误差 gap）。
+
+**方法**：`tools/depth_gap_probe_20261214.py`——train 管线（含深度 GT 生产者）ann_file 按 split 切换、train 侧 stride 2040 帧与 val 等量配平；`model.train()` + `no_grad` 全模型前向（fw 写路径 eval 态 "training-only" 守卫所迫，BN 用 batch 统计两侧同口径）；聚合含 `depth` 的 loss 键；2 ckpt（pretrained_tj4d / trunk ep13）× 2 split × 500 批；1.57 s/批 ≈ 52 min。
+
+**读数**（500 批均值，docs/evidence/depth_gap_probe_20261214/）：
+
+| loss 键 | pretrained train/val | ep13 train/val | gap 变化 (train−val) |
+|---|---|---|---|
+| depth_loss_abs（主判据=几何绝对误差） | 0.0358 / 0.0347 | **0.0297 / 0.0374** | +0.0012 → **−0.0077（打开）** |
+| depth_loss_prob | 0.1323 / 0.1546 | 0.1158 / 0.1554 | −0.0223 → −0.0396（扩大） |
+| loss_depth_relative | 0.0405 / 0.0650 | 0.0334 / 0.0563 | −0.0246 → −0.0228（持平） |
+| depth_loss_sam2 | 0.0579 / 0.0732 | 0.0505 / 0.0636 | −0.0153 → −0.0130（持平） |
+
+**裁决**：主判据 abs 上，训练把 train 误差压 −17%（0.0358→0.0297）而 val 误差**恶化** +7.7%（0.0347→0.0374，即 ep13 的 val 深度比预训练起点更差）；prob 同向扩大。**depth 分支是过拟合载体实锤 → freeze_depths=True 臂 GO**（冻结在预训练权重，val 深度质量优于训练后的）。相对/sam2 口径 val 改善为部分反向信号，已如实记录；abs 为直接几何量取主判据。
+
+**口径注意**：train-mode 前向（dropout 噪声 500 批平均、BN batch stats 两侧同口径）；ep13 单点、500 批子采样；立项后正式臂照常 18e 全协议验证。
+
+**执行事故（已记入记忆规约）**：旧无上限探针未死透与新探针抢卡 23 min；脚本编辑残留 run_split 每 split 重复调用两遍（工期静默翻倍）——两犯均已按 PID 清场/修复后重启（run5 为干净终版）。
