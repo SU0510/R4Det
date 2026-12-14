@@ -41954,3 +41954,9 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 **M2 guard 账本重测定：VOID**——102/102 批 RECON FAIL（rel_err 1–3.6% ≫ 1e-3 冻结门），根因已定位：bptt2 写损失带 **D2 行权重**（`class_element_weights = fw_miss_weight.row_weights(...)` 进入 `future_write_loss`），账本冻结重算公式（h2 时代：仅 pos_weight clamp + neg_class_balance）不含该项。工具版本差，非臂异常；修复 = 账本捕获并重算 D2 权重项，入队（det_band 重标定输入的后续臂才需要）。
 
 **同日执行事故**：§318（误杀邻会话进程）已在案。capture 产物：/data/lurui/work_dirs/state_auc_probe_fwbptt2_20261214/cap_*.pt（>10MB 不入 git）；readings 与 keylines 已入 docs/evidence/state_auc_probe_fwbptt2_20261214/。
+
+#### §319 补遗：M2 账本修复后重测（同日，GPU7，commit 7136318）——loss 重构门全过，梯度等价门暴露第二阻断，M2 读数仍标降级
+
+修复内容：账本捕获并重算 `class_element_weights`（fw v2 D2 行权重，pre-valid 对齐、优先于 neg_class_balance，逐字镜像 bptt2 公式）；selftest 加 D2 加权边；与真实训练模块 CPU 对拍 rel_err=0.0（含旧路径回归）。
+
+重测读数（ep16，80/80 批用上，scanned 317 / zero_write 236——段首窗口无写边，符合设计）：**recon_fail = 0/80（S319 void 根因确认修复）**；但 `grad_recon_all_ok=false` + Ped/Cyc/Truck 逐类梯度中位数=0 + 分组份额 NaN。**第二阻断定位（读码判断，未做单独实验）**：账本只中和了 h2 时代 `_FutureStateCheckpoint`（改为直连 `_future_state_path`），而 bptt2 融合段的活图经 `torch.utils.checkpoint`——单次穿越墙未被解除，逐类多 traverse 梯度不可信。Car det_ratio 原始读数 [0.051, 0.066]（旧带 1/13–1/17）仅作有偏参照，**不用于 det_band 重标定**。M2 完整修复（解除 bptt checkpoint 墙）入队，需 det_band 重标定的后续臂发射前完成。
