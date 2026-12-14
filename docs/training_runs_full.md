@@ -41789,3 +41789,26 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - 证据：docs/evidence/fwv2abd2_mechgates_20261214/（5 份 readings JSON）；capture/readings 原始件 /data/lurui/work_dirs/fwv2abd2_mechgates_20261214/。
 
 ### §315.7 A1+A4 合并臂冒烟 PASS（2026-12-14，GPU5，tools/smoke_a1a4_20261214.py）：门全过（loader=5706 硬断言 / 200 iter loss 有限 / drop_rate 0.502 / fg_frac 4.72% 预期内偏高）；冒烟抓出 5 个发射级 bug 全修复；sample_groups 定 3/类；显存 = 本 spine 贴刀口（22091MB/23.5G），A4 增量须 <500MB，发射后前 500 iter 盯 memory 线
+
+## §316 EMA 臂提前判负停机 + weight-avg+BN-recal 线关闭（2026-12-14，GPU5/6 零训练评测）
+
+### EMA 臂（§314）提前停机判负
+- **停机**：ep11 后用户裁决停止（unit ema-gpu6 stop，进程干净退出，GPU6 回落 1 MiB）。logged 曲线 ep8–11 = 40.77/41.66/41.53/38.33，比 trunk 同轮低 3.0/4.0/3.8/5.0 且差距扩大。
+- **数学不可达**：判负线 = raw Peak-3 − 0.5 ≈ 45.47（trunk 口径估计）；EMA 当时 top-2 = 41.66/41.53，剩余 7 轮需出现两轮 ≥47.4（该卡历史最高单轮 46.73，还是 raw 的）。成立门（≥raw+0.5）与无害门（≥raw）均不可达。判定：**判负**（按 logged 曲线；同 run raw 配对只完成截断验证，见下）。
+- **事后归因未完成**（用户止）：预注册 §3 机制读数中 E3（EMA+BN 重校准）、E4/E5（训练集 AP 配对=正则签名）未跑；所需输入全在盘上（ep10 checkpoint 的 876 个 ema_* buffers，raw 还原已验证 876/876 + 逐位 3/3），随时可补（~2 小时）。E7 已出：ep9–11 逐轮 std EMA 1.88 vs trunk 1.23（n=3，窗口不完整）——**EMA 比原始权重更抖，与压抖动的设计目标相反**。
+- checkpoint 清理：删 ep1–9/11（~15.4G，manifest 在 work_dir），ep10 留作归因输入。
+
+### weight-avg+BN-recal 线（§161 未竟部分）关闭
+- W1 平均权重无 recal（ep12–14 等权，1446 张量）：**46.2245**（bs=6 口径，bs=1 约 46.0）< trunk ep13 46.73 → **§161 负结果复现，平均本身无增益**。
+- W2 平均+train-recal300：**14.2187**；W3 平均+val-recal1020：**25.4521** → 两个 BN 重校准全崩。归因（假设，未逐项证实）：朴素 `model.train()` 前向在该模型上 ≠ eval 计算（RSSM z 随机采样等路径），BN 统计量被估在错误计算图上；`tools/bn_recalibrate_checkpoint.py` 对带 RSSM 的模型不可用，正确做法需"BN train 态更新 + 随机路径 eval 态"的分离前向。
+- 即使重校准修复，平均权重起点（W1 ≈46.0）也低于原始权重 → **线关闭**。家族最强完整跑仍是 fwv2abd2 46.65 / fwv1 46.62（双口径见 §315.5）。
+
+### 新口径事实（影响此后所有离线评测，已入 memory）
+- **eval 对 bs 敏感 ~0.1–0.2 AP**：同权重 bs1→2 = +0.096、bs1→6 = +0.198（单调，cudnn 按批组选 kernel 致边界框翻转）；旧疑案破案——trunk ep13 日志 46.7306 vs 探针 46.8185（+0.088）即 bs 1↔2 之差。
+- **独立重跑 vs 训练进程内 val 有 ~0.1 固有抖动**（EMA ep10：41.6444 vs 41.526 = +0.118；trunk 同型 +0.088 同向）；管线本身确定（同命令重跑逐位一致 30.6549×2）。
+- **规则**：与训练日志对数的 val 评测必须 bs=1，parity 门 ±0.15；大 bs 仅限同 bs 内部配对读数并就地标注；判定门在阈值边界必须 bs=1 复跑。
+
+### 磁盘与卡位
+- 删除 manifest×2（EMA ep1–9/11 ~15.4G；trunk ep9–12/14–17 ~8.7G，留 ep13/18），/data 19G→42G。
+- GPU5/6 评测收尾后均回落 1 MiB。产物：`work_dirs/ema_n3pkg_18e_seed0_gpu6_20261212/postmortem_20261214/`（E7/std、还原校验、bs 敏感性证据）、`work_dirs/wa_bnrecal_20261214/`（W1–W3 metrics、平均 checkpoint、两份 recal 产物）。
+- **下一步**：A1+A4 合并臂冒烟已 PASS（§315.7），待用户确认发射。
