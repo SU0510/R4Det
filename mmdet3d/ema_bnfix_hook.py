@@ -49,7 +49,13 @@ class EMABNFixHook(EMAHook):
 
     def before_run(self, runner):
         super(EMABNFixHook, self).before_run(runner)
-        # dedicated recal loader over the same inner training dataset
+        # NOTE: the recal loader is built lazily on first use -- at
+        # before_run time the runner has no data_loader yet (mmcv attaches
+        # it inside EpochBasedRunner.train(), which runs later).
+
+    def _ensure_recal_loader(self, runner):
+        if self._recal_loader is not None:
+            return
         ds = runner.data_loader.dataset
         if hasattr(ds, 'dataset'):      # RepeatDataset -> inner
             ds = ds.dataset
@@ -60,13 +66,13 @@ class EMABNFixHook(EMAHook):
             workers_per_gpu=self.recal_workers, dist=False, shuffle=True)
         runner.logger.info(
             f'EMABNFixHook: recal loader built ({len(ds)} frames, '
-            f'bs={self.recal_batches and self.recal_bs}, '
-            f'{self.recal_batches} batches/epoch)')
+            f'bs={self.recal_bs}, {self.recal_batches} batches/epoch)')
 
     def after_train_epoch(self, runner):
         # order is load-bearing: swap FIRST (model = EMA params), then
         # recalibrate BN under those weights, then EvalHook validates.
         self._swap_ema_parameters()
+        self._ensure_recal_loader(runner)
         n = self._bn_recal(runner)
         runner.logger.info(
             f'EMABNFixHook: BN recalibrated with {n} forward_train batches '
