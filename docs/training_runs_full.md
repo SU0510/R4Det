@@ -41899,3 +41899,35 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 **口径注意**：train-mode 前向（dropout 噪声 500 批平均、BN batch stats 两侧同口径）；ep13 单点、500 批子采样；立项后正式臂照常 18e 全协议验证。
 
 **执行事故（已记入记忆规约）**：旧无上限探针未死透与新探针抢卡 23 min；脚本编辑残留 run_split 每 split 重复调用两遍（工期静默翻倍）——两犯均已按 PID 清场/修复后重启（run5 为干净终版）。
+
+### §318 执行事故：本会话误杀邻会话进程（2026-12-14 ~15:57 UTC+8，零训练损失但须周知）
+
+- **经过**：本会话（bptt2 状态 AUC 探针线）清理 ep17 capture 残留时，用 `nvidia-smi --query-compute-apps` + PID 数字模式（`36[0-9]{4}`）grep 找进程——该查询不显示 GPU 索引、列出全机所有卡的进程，数字模式扫到邻卡 PID，TERM 误杀两个**非本会话**进程：
+  1. **emabnfix 续训臂**（GPU6，pid 360009，`emabnfix_n3pkg_18e_seed0_gpu6_20261214`）——启动仅 ~7 分钟、ep1 未存档，**零训练损失**；无 transient unit 残留、不会自动重启，**EMA 线会话需按原发射方式重发**（work_dir 内 preflight/日志完好）；
+  2. **module intervention V5 val 评测**（GPU5，pid 368760）——跑了 2 分钟即被杀；该线两条 lane unit 此前已 failed，自会重试。
+- **根因与规约**：杀进程前必须 `ps -p <pid> -o cmd` 亲读 cmdline 确认归属；归属不明一律不碰。已记入发射规约记忆（gpu-launch-preflight-checklist 第三犯）。
+- 本会话探针线状态：ep16 capture 完好（9862 行），ep17 按用户裁定弃跑，改跑 **fwbptt2 ep6 + fwnats01 ep6 对照**（同 epoch matched，对照臂只有 ep6 存活），已在 GPU7 重发。
+
+### §316.5 BN-fix 复测线收官（2026-12-14 深夜，GPU7 零训练四读数）+ 续训臂发射（12-15 凌晨）
+
+**复测四读数**（`bnfix_retest_20261214/`，E3 同款 forward_train 校准块，val bs=1 / train bs=6 口径）：
+
+| 读数 | 数值 | 结论 |
+|---|---|---|
+| W1 裸平均（trunk ep12/13/14 等权） | **46.3146** | < trunk 46.73（−0.42），裸平均即损坏 |
+| W1 + 正确校准 | **45.7775** | 比不校准**再低 0.54**——E3 反弹**不能迁移到跨 epoch 平均** |
+| e4recal：EMA+校准 训练集 AP | **74.7775** | > raw 73.12（+1.65）、> 坏 BN EMA 71.58（+3.2） |
+| e4recal 对照 raw 训练集 | 73.1234 | — |
+
+**三条硬结论**：① **BN 修好后 EMA 在 train/val 双 split 同时超 raw**（74.78/73.12 与 46.20/43.51）——EMA 权重是严格更优模型，"权重平均破坏 sharp minima"对 EMA 不成立；② 平均的破坏是**跨 epoch 离散等权平均**特有的（W1 路线死因 = 对余弦退火终点做等权平均，缺 LR 循环重启配套，非执行错误）；③ 校准块本身被双向实证（EMA 上反弹 / 平均权重上失败）。**SWA 正确做法（LR 循环重启+快照平均+校准）列为远期候选，先看续训结果再立项（用户已记 todo）**。
+
+**EMA-BNfix 续训臂发射（GPU6，12-15 00:01 UTC / 08:01+8 重入）**：实现 = `EMABNFixHook`（mmcv EMAHook 子类，每次 val 前 swap 到 EMA 参数 + 300 批 forward_train 重校准；stock hook 只平均/交换参数、从不碰 BN buffer——"BN 被平均"旧叙事修正为"不同步"）。**发射前验证全过**：A resume 双侧逐位（EMA↔raw 各 5/5）；B swap 后模型回 raw 轨迹（与 optimizer state 配套，685 参数 exp_avg 恢复）；C/D 校准路径 128 层 BN 实动；**E3 门 = 全量 val 46.198 vs 参照 46.198，delta +0.0000 逐位复刻**。发射中抓掉两雷：`custom_imports` 必须含链上全量四项（SGCB 头注册）；hook 的 recal loader 必须惰性构建（`before_run` 时 mmcv runner 尚无 `data_loader`）。判定门 = `docs/ema_prereg_20261212.md` §7（ep11–18 段 Peak-3 vs trunk 45.8414：≥46.34 成立 / ≤43.84 判负；ep13 中段止损 ep11–13 均值 ≤43.02 且无升势）。21:58(UTC+8) 曾与干预矩阵同被误杀（~9 分钟损失，零数据损失），已重发并装 cron 看门狗（30min 周期+死亡自动重启+僵死检测）。
+
+**干预矩阵早读（13/17，全表待 03:10+8）**：V1（基础头 revert）train 不对称 −28.6；V2 −30.3；**V3（LACA bev_embedding revert）val Δ≈+0.03 基本无影响**——嵌入表在动但不装记忆，与"权重位移不能排嫌疑"互补；V4（depth_net revert）Δtrain −15.97 / Δval −5.25 + 深度误差探针（train 优势 0.022→0.040）→ depth_net 记忆载体实锤 ⇒ 新臂立项（§317）。
+
+### §317 fwv1-基座冻结 depth_net 臂（2026-12-15 凌晨发射，GPU5）
+
+- **预注册**：`docs/fwfrzdepth_prereg_20261215.md`（commit aa856c6）——单变量 `freeze_depths=True`；对照 fwv1 46.6240（同卡同树同协议同 horizon）；门 = Peak-3 ≥47.12 成立 / ≤44.62 判负；ep10 止损 ep8–10 均值 ≤42.82 且无升势；**ep1 ckpt 出后必查 depth_net==pretrained 逐位**（freeze 生效验收）。
+- **树**：`r4det_fwfreeze_20261215` = git archive 自 `snapshot/disk-r4det_laca_sgcb_20261105`（tree ec295bd VERIFIED，fwv1 原执行树，C 类清理后从分支恢复）；**stale 豁免**：主线前进 8 天的 n3v4 等修复刻意不带，换树同一性（记入预注册 §3）。
+- **协议**：nondist wrapper（fwv1 原为 train_vod.py 直跑，wrapper 数学等价，记录为口径差异）、bs=2、seed 0、deterministic、lr 2e-4、18e、load_from pretrained_tj4d.pth；`max_keep_ckpts=6`（盘 28G）。
+- **发射**：干预矩阵出完 GPU5 空后自动接驳（watcher 已挂）；ETA **12-18 早上**（18 × ~3.95h）。夜间值守：cron 看门狗 30min 周期（死亡自动重启 ≤3 次 + log 僵死检测）+ 后台退出通知。
