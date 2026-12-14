@@ -41812,3 +41812,4 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - 删除 manifest×2（EMA ep1–9/11 ~15.4G；trunk ep9–12/14–17 ~8.7G，留 ep13/18），/data 19G→42G。
 - GPU5/6 评测收尾后均回落 1 MiB。产物：`work_dirs/ema_n3pkg_18e_seed0_gpu6_20261212/postmortem_20261214/`（E7/std、还原校验、bs 敏感性证据）、`work_dirs/wa_bnrecal_20261214/`（W1–W3 metrics、平均 checkpoint、两份 recal 产物）。
 - **下一步**：A1+A4 合并臂冒烟已 PASS（§315.7），待用户确认发射。
+- **§316 补遗（W1–W3 逐类与机制）**：W1 逐类 moderate = Car 64.17 / Ped 0.13 / Cyc 28.44 / Truck 36.50——**平均权重把 Pedestrian 打到归零**，稀有类是跨 epoch 平均的最大受害者（Ped 逐轮方差最大，§313.3）。W2−W3 差 11.2 AP 且 val 分布重估也救不回 → 问题不在数据分布而在**前向 regime**：该模型 BN 统计的积累（train 态前向）与消费（eval 态前向）系统性不一致。**对 EMA 归因的约束**：E3（EMA+BN 重校准）用的是同一朴素工具，其结果大概率复现本崩溃，届时不能读作"BN 不匹配是 EMA 主因"的证据——该假设在现有工具下不可检验，如需检验须先实现"BN train 态更新 + 随机路径 eval 态"的分离前向。
