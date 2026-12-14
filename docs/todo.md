@@ -2478,7 +2478,7 @@
 
 ### 泛化间隙 + 几何逐项 oracle（§313，2026-12-12，GPU0-3 只读完成）
 
-- [x] **train split AP vs 配对 val AP**（§313）：trunk ep13 训练集 77.11 / 验证集 46.82（+30.29）；裸基线 ep18 84.64 / 45.59（+39.05）；四类间隙 +15~+65，Truck 训练集 97.4/97.3 → 家族卡在 46 是过拟合，不是表达能力（"锚框盖不住长挂车"不是 val 38 的原因）。val 重评与训练日志差 +0.09/+0.37，评测链路可信。
+- [x] **train split AP vs 配对 val AP**（§313）：trunk ep13 训练集 77.11 / 验证集 46.82（+30.29）；裸基线 ep18 84.64 / 45.59（+39.05）；四类间隙 +15~+65，Truck 训练集 97.4/97.3 → 家族卡在 46 是过拟合，不是表达能力（"裸基线"=gpu6base_det 含 RSSM，gap 对比只豁免 LACA/SGCB/DKP/fw；RSSM 是否贡献过拟合未裁决，详见 §313 口径勘误）（"锚框盖不住长挂车"不是 val 38 的原因）。val 重评与训练日志差 +0.09/+0.37，评测链路可信。
 - [x] **几何逐项 oracle**（trunk ep13 val，actual 46.8185 与官方逐位一致）：near 全属性 +4.448（=51.27 上界）；Car near(586) 主因 x 纵向中心（near_xy +6.43，转 457/586）；Truck near(331) 主因车长（near_size +5.57，l 中位误差 3.28 m）；yaw 非因素（+0.09）；Ped/Cyc 无肉。
 - [x] 工具教训入档：离线评测必须先 `training_old_version.use_old_version()`（否则同一份结果 45.04 vs 46.82）；CPU numba IoU 核与 CUDA 核等价。工具 `tools/run_paired_eval_4card_20261212.sh`、`tools/geo_attr_oracle_20261212.py`；证据 `docs/evidence/generalization_gap_20261212/`。
 - [ ] **下一批臂方向待用户裁决（面向泛化）**：①权重平均 + BN 重校准（§161 负结果未含 BN 重校准，记录自注未排除；trunk ep12–14 与 fwv1 ep14/16/18 在盘，可先做零训练 probe）；②正则/增广/训练日程臂；③Ped 单列（far 246/999 + 孤立误检，几何与正则都不对症）。
