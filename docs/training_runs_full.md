@@ -41865,3 +41865,8 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 **E6 逐段账（raw − ema，正值 = raw 更好）**：掉分集中 Car/Truck——seq4（+6.83，其中 **Truck +22.19** 单段最大）、seq10（+3.64，Car +8.74 / Ped +5.81）、seq6（+2.24，Car +7.15）、seq3（+1.46，Car +7.77）；EMA 仅 Cyclist 有残留优势（seq0 +12.96、seq5 +10.32，EMA 更好）。EMA 的 val 掉分非全域均匀，由少数段 Car/Truck 退化贡献。
 
 **运行与口径附注**：E4 起 train 分支 workers 4→16；A/B 定论 = E4 2816s/2.03 f/s vs e5 2836s/2.02 f/s（同 16 workers，差 0.7%）→ **~47 min/5706 帧训练集推理是 16 workers 真实吞吐，瓶颈在每帧计算/IO，loader 并发无提速空间**。两 unit 均 inactive、GPU 回落干净（GPU5 4 MiB）；GPU6 现由另一会话 `val_res2x_20261214.py`（PID 20507，trunk ep13，final_dim_test 2× 分辨率评测）占用，未触碰。全量 json = `/data/lurui/work_dirs/ema_n3pkg_18e_seed0_gpu6_20261212/postmortem_20261214/`。
+
+#### §316.3 补遗（同日，用户质疑后修正两处）
+
+1. **E4/E5"均匀损伤、无正则签名"结论被 BN 混杂，作废降级**：E4 的训练集 AP 在 eval 态计算，用的是 EMA 那套失配 BN 统计量——−1.54 里含 BN 缺陷成分，不能 clean 归因给权重平均本身。干净判据 = EMA+BN 重校准版的训练集 AP（未测）。站得住的仅剩：stock hook 日志曲线是 BN 假象；"EMA 权重本身好坏"无干净证据，E3 提示可能更好。
+2. **轨迹位重读 + 续训价值上调**：EMA+BNfix ep10 = 46.20 > trunk 同轮 45.33（+0.87），而 trunk 的 Peak-3 全在 ep13/9/14——若差保持，续训段可能超 trunk 峰。EMA-BNfix 续训（BN 同步 EMAHook 补丁 + resume epoch_10→ep18，~24h，raw/EMA 同在 ckpt）从"抛光选项"上调为**正式候选臂**；发射前预注册判定门（段 vs trunk 同段，阈值发射前写死）。stock EMAHook 判负范围收窄为：仅"stock 口径部署/日志曲线"，不含 EMA 权重本身。
