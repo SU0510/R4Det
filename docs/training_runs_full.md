@@ -41851,3 +41851,17 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **5706 断言**：由冒烟（be0d585 runtime 硬断言）+ 本次 CPU 预检双重验证、config 冻结；未 bake 进 ExecStartPre（避免重型 dataset build 拖慢启动），证据入档即满足卫生项。
 - **发射时机 caveat**：GPU6 现被 EMA 事后归因探针（e5_train_raw/e2_val_raw，unit `ema-postmortem-gpu6`）暂占，**发射须等其让出 GPU6**（或改备选 GPU5 按 §4.2 跨卡标注）。
 - **待用户批准的发射命令**：`systemctl --user start a1a4-gpu6.service`。发射后验收：ActiveState/MainPID、`/proc/<MainPID>/cgroup` 在 `user@1001.service/app.slice`、receipt running、UUID 正确、首个有限训练迭代、**前 500 iter 盯显存线**（全量带 optimizer states 峰值未实测，本 spine 贴 23.5G 刀口，A4 增量须 <500MB）。
+
+### §316.3 EMA 事后验收收官：E1–E6 全量出数（2026-12-14，GPU5/6 零训练，postmortem_20261214/）
+
+**Val 评测（bs=1，训练日志口径）**：E1 EMA-as-is **41.6444**；E2 raw **43.5122**（raw 高 +1.87）；E3 EMA+BN 重校准（300 batch × bs=2，seed0 shuffle，full train 态 + forward_train loss 路径）**46.198** = 比 E1 高 +4.55、比 raw 高 **+2.69**、平 trunk Peak-3。
+
+**训练集评测（bs=6，仅同 bs 内部配对，勿与训练日志直比）**：E4 EMA **71.5785** / E5 raw **73.1234**。
+
+**正则签名判定：EMA 无任何正则化收益**。EMA 权重训练集 −1.54、验证集 −1.87，两侧同等幅度变差 = 均匀性损伤而非平滑收益；支持"该检测器依赖 sharp minima，权重平均破坏之"的解释。**stock EMAHook 臂判负（§316）成立且加固**。
+
+**E3 归因与边界（诊断级，非因果）**：① BN 统计量失配是 EMA 日志掉分的主要成分（重校准补回全部 1.87 差距还有 +2.69 富余）；② 单点证据（仅存 checkpoint = epoch_10，ep9/11 已删）且事后修正，不构成"EMA 更好"的因果结论；③ 与 §316 W2/W3 全崩（14.2/25.5）的对照**被实现差异混杂**：W2/W3 用 naive 部分 BN-train + `return_loss=False` 测试路径前向，E3 用 full train 态 + `return_loss=True` 训练图前向——两者同时差在权重（avg vs EMA）和重校准实现两个变量上，跨线不可归因。复活候选（**EMA/权重平均 + forward_train 口径 BN 同步**，含训练期 EMAHook 补丁续训方案）须同协议匹配训练验证，未批不排卡。
+
+**E6 逐段账（raw − ema，正值 = raw 更好）**：掉分集中 Car/Truck——seq4（+6.83，其中 **Truck +22.19** 单段最大）、seq10（+3.64，Car +8.74 / Ped +5.81）、seq6（+2.24，Car +7.15）、seq3（+1.46，Car +7.77）；EMA 仅 Cyclist 有残留优势（seq0 +12.96、seq5 +10.32，EMA 更好）。EMA 的 val 掉分非全域均匀，由少数段 Car/Truck 退化贡献。
+
+**运行与口径附注**：E4 起 train 分支 workers 4→16；A/B 定论 = E4 2816s/2.03 f/s vs e5 2836s/2.02 f/s（同 16 workers，差 0.7%）→ **~47 min/5706 帧训练集推理是 16 workers 真实吞吐，瓶颈在每帧计算/IO，loader 并发无提速空间**。两 unit 均 inactive、GPU 回落干净（GPU5 4 MiB）；GPU6 现由另一会话 `val_res2x_20261214.py`（PID 20507，trunk ep13，final_dim_test 2× 分辨率评测）占用，未触碰。全量 json = `/data/lurui/work_dirs/ema_n3pkg_18e_seed0_gpu6_20261212/postmortem_20261214/`。
