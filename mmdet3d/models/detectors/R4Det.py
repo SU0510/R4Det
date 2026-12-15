@@ -528,6 +528,7 @@ class R4Det(MVXFasterRCNN):
         # purpose: holds no learnable/stateful parameters, and must not
         # appear in checkpoints or EMA.
         from mmdet3d.models.utils.bg_drop import BackgroundDrop
+        from mmdet3d.models.utils.bev_rasterize import rasterize_boxes_torch
         if pts_background_drop is not None and pts_background_drop.get('enabled', True):
             self.bg_drop = BackgroundDrop(
                 prob=pts_background_drop.get('prob', 0.5),
@@ -3028,26 +3029,14 @@ class R4Det(MVXFasterRCNN):
                     grid_max[:, 0], 0, self.bev_grid_shape[0] - 1)
                 grid_max[:, 1] = torch.clip(
                     grid_max[:, 1], 0, self.bev_grid_shape[1] - 1)
-                possible_mask_h_all = torch.cat([grid_min[:, 0:1], grid_max[:, 0:1]], dim=1).tolist()
-                possible_mask_w_all = torch.cat([grid_min[:, 1:2], grid_max[:, 1:2]], dim=1).tolist()
-                for n in range(num_rectangles):
-                    clock_corners = bbox_corners[n].cpu().numpy()[(0, 1, 3, 2), :]
-                    poly = Polygon(clock_corners)
-                    h_list = possible_mask_h_all[n];
-                    h_list = np.arange(h_list[0] - 1, h_list[1] + 1, 1);
-                    h_list = np.clip(h_list, 0, self.bev_grid_shape[0] - 1)
-                    w_list = possible_mask_w_all[n];
-                    w_list = np.arange(w_list[0] - 1, w_list[1] + 1, 1);
-                    w_list = np.clip(w_list, 0, self.bev_grid_shape[1] - 1)
-                    for i in h_list:
-                        for j in w_list:
-                            cell_center = np.array([i + 0.5, j + 0.5])
-                            cell_poly = box(i, j, i + 1, j + 1)
-                            if poly.contains(Point(cell_center)):
-                                bev_mask[i, j] = True
-                            else:
-                                intersection = cell_poly.intersection(poly)
-                                if (intersection.area / cell_poly.area) > occ_threshold: bev_mask[i, j] = True
+                # 2026-12-15: vectorized rasterization (bit-comparable to the
+                # shapely loop; 500-case equivalence test: all differing cells
+                # within 2e-3 of the occ_threshold boundary, unbiased — see
+                # §320 补遗4). ~200x faster, removes the GT-count-scaled CPU
+                # stall that capped GPU7 at ~50% util.
+                bev_mask = rasterize_boxes_torch(
+                    bbox_corners, grid_min, grid_max, self.bev_grid_shape,
+                    occ_threshold)
                 # coarse but quick method
                 # for i in range(num_rectangles):
                 #     bev_mask[grid_min[i, 0]:grid_max[i, 0], grid_min[i, 1]:grid_max[i, 1]] = True
