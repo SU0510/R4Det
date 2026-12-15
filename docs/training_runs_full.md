@@ -41977,3 +41977,15 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 判读：检测头 + 雷达 pillar 链 = 最大训练特异记忆载体；嵌入表排除（与"权重位移不能排嫌疑"互补——动得多 ≠ 载记忆）；depth_net 中等载体 ⇒ 冻结臂假设成立。
 
 **冻结臂 ep1 冻结验收（12-15 06:32 出 ckpt 后即验）**：**PASS**——depth_net **参数 159/159 逐位 = pretrained**（零梯度泄漏）；BN running stats 0/36 相同 = 冻结模块 train 前向的统计量滑动（预期，非训练）；对照 pts_voxel_encoder 9/9 移动。判据修正记录：初版把 BN buffer 算进 gate 误报 FAIL，冻结的语义 = 参数冻结（官方 freeze_depths 同义），BN 统计量随前向滑动不可避免且不构成记忆写入路径。`freeze_acceptance.json` 入 work_dir。
+
+#### §320（12-15）：A1+A4 增广臂 dkpdet 基座发射（GPU7，快照 r4det_a1a4_20261215 = 主仓 81b0697）
+
+**链路全程**（coordinator 派发"全自动推进"，本会话执行）：
+1. **R4 预注册修订**（commit 81b0697）：dkpdet rebase —— dkpdet 是 n3pkg 的 `_base_`（n3pkg = dkpdet + future_write only），A1+A4 门重锚：中段 ep8–10 vs dkpdet 43.2961（≤41.30 止损）、终判 Peak-3 vs dkpdet 已记 45.0699 ±2.0；桥接重评（本会话 GPU7 bs=1 同口径）：dkpdet ep15=45.54 / ep18=45.05，新树系统偏 +0.20/+0.22（commit 0034e8c）→ **终判改同口径配对重评**；树漂移混杂（dkpdet 跑在 11-05 树）已标注 = "同卡同协议 + 树漂移混杂参照"。sample_groups 维持 3。
+2. **快照**：`/data/lurui/source/r4det_a1a4_20261215`，`cp -a` 纯拷贝（无 .git），SNAPSHOT_BASE=81b0697，`require_snapshot_fresh.sh` PASS，data 软链手工 `ln -s /data/TJ4D`。
+3. **200-iter 冒烟**（09:03–09:14+8，a1a4-smoke-gpu7 unit）：loader 5706 ✓、loss 有限 ✓、bg_drop drop_rate=0.502（A4 背景丢弃门 PASS，fg_frac_mean=0.049，empty_gt=0）。
+4. **正式发射**（09:25+8，unit `a1a4-gpu7`，DDP 照抄 dkpdet：`--launcher pytorch` world=1、bs2×cumul6=eff12、`--deterministic --seed 0`，CVD=GPU-a29849fe…（GPU7 UUID 形式））。
+5. **五件套验收 09:19+8 PASS**：cgroup=`app.slice/a1a4-gpu7.service` ✓、`Epoch [1][50/5706] loss 7.8040 有限` ✓、memory 21042 ✓、receipt running ✓、GPU UUID 正确 ✓。
+
+**首 50 iter 4.2s/iter 为 dataloader 暖机**（data_time 1.0s）；稳态待 100-iter 区间实测（冒烟实测 2.0–2.7s/iter），ETA 以实测重锚。完成预计 ~12-18 早。
+**后续**：ep8–10 中段止损读数 ~12-16 早（门 ≤41.30）；终判同口径配对（R4 程序）。看门狗 cron `*/30` 在岗。
