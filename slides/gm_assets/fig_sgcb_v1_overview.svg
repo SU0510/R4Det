@@ -1,0 +1,394 @@
+<svg width="1520" height="860" viewBox="0 0 1520 860" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans CJK SC">
+<rect width="1520" height="860" fill="#FFFFFF"/>
+<defs>
+<marker id="aGr" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#82B366"/></marker>
+<marker id="aGp" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9673A6"/></marker>
+<marker id="aGo" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#D79B00"/></marker>
+<marker id="aGy" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888888"/></marker>
+<marker id="aD" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#444444"/></marker>
+</defs>
+<text x="760" y="30" text-anchor="middle" font-size="21" font-weight="bold" fill="#1A1A1A">SGCB v1: State-Grounded Candidate Geometry Readout</text>
+<text x="760" y="52" text-anchor="middle" font-size="11.5" fill="#888888">same three-frame motion-aligned RSSM as the mainline; only the candidate-level readout head is new</text>
+<text x="230" y="98" text-anchor="middle" font-size="10.5" font-style="italic" fill="#888888">t−2</text>
+<text x="128" y="118" text-anchor="start" font-size="9" fill="#CC0000">✗ SGCB（仅作用于当前帧 t）</text>
+<rect x="180" y="128" width="100" height="52" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.8"/>
+<text x="230" y="150" text-anchor="middle" font-size="13" font-weight="bold" fill="#2D5016">h_t</text>
+<text x="230" y="166" text-anchor="middle" font-size="8.5" fill="#4E7A3A">RSSM hidden</text>
+<text x="230" y="192" text-anchor="middle" font-size="7.5" fill="#999999">no grad (BPTT0)</text>
+<rect x="194" y="200" width="72" height="72" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.5"/>
+<line x1="218" y1="200" x2="218" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="194" y1="224" x2="266" y2="224" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="242" y1="200" x2="242" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="194" y1="248" x2="266" y2="248" stroke="#E8B96A" stroke-width="0.9"/>
+<rect x="197" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="197" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="197" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="197" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="197" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="197" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="208" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="208" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="208" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="208" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="208" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="208" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="219" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="219" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="219" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="219" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="219" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="219" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="230" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="230" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="230" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="230" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="230" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="230" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="241" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="241" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="241" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="241" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="241" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="241" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="252" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="252" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="252" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="252" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="252" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="252" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="197" y="280" width="66" height="66" fill="none" stroke="#555555" stroke-width="1.4"/>
+<text x="230" y="360" text-anchor="middle" font-size="11" font-weight="bold" fill="#333333">z_t</text>
+<polygon points="168,356 218,356 206,384 180,384" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.3"/>
+<text x="193" y="374" text-anchor="middle" font-size="8.5" fill="#2F4E7A">enc</text>
+<polygon points="255,356 279,356 292,384 242,384" fill="#E1D5E7" stroke="#9673A6" stroke-width="1.3"/>
+<text x="267" y="374" text-anchor="middle" font-size="8.5" fill="#55447A">dec</text>
+<rect x="165" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="165" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="165" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="165" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="175" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="175" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="175" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="175" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="185" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="185" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="185" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="185" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="195" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="195" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="195" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="195" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="205" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="205" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="205" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="205" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="165" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="190" y="442" text-anchor="middle" font-size="8" fill="#667772">x_t [fixed BEV]</text>
+<rect x="245" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="245" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="245" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="245" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="255" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="255" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="255" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="255" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="265" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="265" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="265" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="265" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="275" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="275" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="275" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="275" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="285" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="285" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="285" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="285" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="245" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="270" y="442" text-anchor="middle" font-size="8" fill="#667772">x_hat_t [recon]</text>
+<rect x="172" y="452" width="58" height="17" rx="5" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.2"/>
+<text x="201.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">q(z_t|h_t)</text>
+<rect x="234" y="452" width="54" height="17" rx="5" fill="#FFFFFF" stroke="#9673A6" stroke-width="1.2"/>
+<text x="261.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">N(0,1)</text>
+<rect x="197" y="474" width="66" height="17" rx="5" fill="#FFFFFF" stroke="#555555" stroke-width="1.2"/>
+<text x="230.0" y="485.5" text-anchor="middle" font-size="8" fill="#444444">z_t : T × H</text>
+<rect x="205" y="496" width="50" height="17" rx="5" fill="#FFFFFF" stroke="#D79B00" stroke-width="1.2"/>
+<text x="230.0" y="507.5" text-anchor="middle" font-size="8" fill="#444444">L_rec</text>
+<text x="610" y="98" text-anchor="middle" font-size="10.5" font-style="italic" fill="#888888">t−1</text>
+<rect x="560" y="128" width="100" height="52" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.8"/>
+<text x="610" y="150" text-anchor="middle" font-size="13" font-weight="bold" fill="#2D5016">h_t</text>
+<text x="610" y="166" text-anchor="middle" font-size="8.5" fill="#4E7A3A">RSSM hidden</text>
+<text x="610" y="192" text-anchor="middle" font-size="7.5" fill="#999999">no grad (BPTT0)</text>
+<rect x="574" y="200" width="72" height="72" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.5"/>
+<line x1="598" y1="200" x2="598" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="574" y1="224" x2="646" y2="224" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="622" y1="200" x2="622" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="574" y1="248" x2="646" y2="248" stroke="#E8B96A" stroke-width="0.9"/>
+<rect x="577" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="577" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="577" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="577" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="577" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="577" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="588" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="588" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="588" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="588" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="588" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="588" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="599" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="599" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="599" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="599" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="599" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="599" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="610" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="610" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="610" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="610" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="610" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="610" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="621" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="621" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="621" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="621" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="621" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="621" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="632" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="632" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="632" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="632" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="632" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="632" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="577" y="280" width="66" height="66" fill="none" stroke="#555555" stroke-width="1.4"/>
+<text x="610" y="360" text-anchor="middle" font-size="11" font-weight="bold" fill="#333333">z_t</text>
+<polygon points="548,356 598,356 586,384 560,384" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.3"/>
+<text x="573" y="374" text-anchor="middle" font-size="8.5" fill="#2F4E7A">enc</text>
+<polygon points="635,356 659,356 672,384 622,384" fill="#E1D5E7" stroke="#9673A6" stroke-width="1.3"/>
+<text x="647" y="374" text-anchor="middle" font-size="8.5" fill="#55447A">dec</text>
+<rect x="545" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="545" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="545" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="545" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="555" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="555" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="555" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="555" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="565" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="565" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="565" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="565" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="575" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="575" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="575" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="575" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="585" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="585" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="585" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="585" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="545" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="570" y="442" text-anchor="middle" font-size="8" fill="#667772">x_t [fixed BEV]</text>
+<rect x="625" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="625" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="625" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="625" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="635" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="635" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="635" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="635" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="645" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="645" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="645" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="645" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="655" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="655" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="655" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="655" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="665" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="665" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="665" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="665" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="625" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="650" y="442" text-anchor="middle" font-size="8" fill="#667772">x_hat_t [recon]</text>
+<rect x="552" y="452" width="58" height="17" rx="5" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.2"/>
+<text x="581.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">q(z_t|h_t)</text>
+<rect x="614" y="452" width="54" height="17" rx="5" fill="#FFFFFF" stroke="#9673A6" stroke-width="1.2"/>
+<text x="641.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">N(0,1)</text>
+<rect x="577" y="474" width="66" height="17" rx="5" fill="#FFFFFF" stroke="#555555" stroke-width="1.2"/>
+<text x="610.0" y="485.5" text-anchor="middle" font-size="8" fill="#444444">z_t : T × H</text>
+<rect x="585" y="496" width="50" height="17" rx="5" fill="#FFFFFF" stroke="#D79B00" stroke-width="1.2"/>
+<text x="610.0" y="507.5" text-anchor="middle" font-size="8" fill="#444444">L_rec</text>
+<text x="990" y="98" text-anchor="middle" font-size="10.5" font-style="italic" fill="#888888">t</text>
+<rect x="940" y="128" width="100" height="52" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.8"/>
+<text x="990" y="150" text-anchor="middle" font-size="13" font-weight="bold" fill="#2D5016">h_t</text>
+<text x="990" y="166" text-anchor="middle" font-size="8.5" fill="#4E7A3A">RSSM hidden</text>
+<text x="990" y="192" text-anchor="middle" font-size="7.5" fill="#82B366">grad ✓</text>
+<rect x="954" y="200" width="72" height="72" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.5"/>
+<line x1="978" y1="200" x2="978" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="954" y1="224" x2="1026" y2="224" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="1002" y1="200" x2="1002" y2="272" stroke="#E8B96A" stroke-width="0.9"/>
+<line x1="954" y1="248" x2="1026" y2="248" stroke="#E8B96A" stroke-width="0.9"/>
+<rect x="957" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="957" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="957" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="957" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="957" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="957" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="968" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="968" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="968" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="968" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="968" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="968" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="979" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="979" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="979" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="979" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="979" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="979" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="990" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="990" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="990" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="990" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="990" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="990" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1001" y="280" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1001" y="291" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1001" y="302" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1001" y="313" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1001" y="324" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1001" y="335" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1012" y="280" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1012" y="291" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1012" y="302" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1012" y="313" width="11" height="11" fill="#1A1A1A"/>
+<rect x="1012" y="324" width="11" height="11" fill="#FFFFFF"/>
+<rect x="1012" y="335" width="11" height="11" fill="#1A1A1A"/>
+<rect x="957" y="280" width="66" height="66" fill="none" stroke="#555555" stroke-width="1.4"/>
+<text x="990" y="360" text-anchor="middle" font-size="11" font-weight="bold" fill="#333333">z_t</text>
+<polygon points="928,356 978,356 966,384 940,384" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.3"/>
+<text x="953" y="374" text-anchor="middle" font-size="8.5" fill="#2F4E7A">enc</text>
+<polygon points="1015,356 1039,356 1052,384 1002,384" fill="#E1D5E7" stroke="#9673A6" stroke-width="1.3"/>
+<text x="1027" y="374" text-anchor="middle" font-size="8.5" fill="#55447A">dec</text>
+<rect x="925" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="925" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="925" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="925" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="935" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="935" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="935" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="935" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="945" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="945" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="945" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="945" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="955" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="955" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="955" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="955" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="965" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="965" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="965" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="965" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="925" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="950" y="442" text-anchor="middle" font-size="8" fill="#667772">x_t [fixed BEV]</text>
+<rect x="1005" y="394" width="10" height="9" fill="#A9C4EB"/>
+<rect x="1005" y="403" width="10" height="9" fill="#C7DCC8"/>
+<rect x="1005" y="412" width="10" height="9" fill="#E6D9BE"/>
+<rect x="1005" y="421" width="10" height="9" fill="#D8C9E8"/>
+<rect x="1015" y="394" width="10" height="9" fill="#D8C9E8"/>
+<rect x="1015" y="403" width="10" height="9" fill="#B7D3E8"/>
+<rect x="1015" y="412" width="10" height="9" fill="#CDE0C4"/>
+<rect x="1015" y="421" width="10" height="9" fill="#EAD9C8"/>
+<rect x="1025" y="394" width="10" height="9" fill="#EAD9C8"/>
+<rect x="1025" y="403" width="10" height="9" fill="#D5CBE8"/>
+<rect x="1025" y="412" width="10" height="9" fill="#A9C4EB"/>
+<rect x="1025" y="421" width="10" height="9" fill="#C7DCC8"/>
+<rect x="1035" y="394" width="10" height="9" fill="#C7DCC8"/>
+<rect x="1035" y="403" width="10" height="9" fill="#E6D9BE"/>
+<rect x="1035" y="412" width="10" height="9" fill="#D8C9E8"/>
+<rect x="1035" y="421" width="10" height="9" fill="#B7D3E8"/>
+<rect x="1045" y="394" width="10" height="9" fill="#B7D3E8"/>
+<rect x="1045" y="403" width="10" height="9" fill="#CDE0C4"/>
+<rect x="1045" y="412" width="10" height="9" fill="#EAD9C8"/>
+<rect x="1045" y="421" width="10" height="9" fill="#D5CBE8"/>
+<rect x="1005" y="394" width="50" height="36" fill="none" stroke="#8A9A94" stroke-width="1.2"/>
+<text x="1030" y="442" text-anchor="middle" font-size="8" fill="#667772">x_hat_t [recon]</text>
+<rect x="932" y="452" width="58" height="17" rx="5" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.2"/>
+<text x="961.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">q(z_t|h_t)</text>
+<rect x="994" y="452" width="54" height="17" rx="5" fill="#FFFFFF" stroke="#9673A6" stroke-width="1.2"/>
+<text x="1021.0" y="463.5" text-anchor="middle" font-size="8" fill="#444444">N(0,1)</text>
+<rect x="957" y="474" width="66" height="17" rx="5" fill="#FFFFFF" stroke="#555555" stroke-width="1.2"/>
+<text x="990.0" y="485.5" text-anchor="middle" font-size="8" fill="#444444">z_t : T × H</text>
+<rect x="965" y="496" width="50" height="17" rx="5" fill="#FFFFFF" stroke="#D79B00" stroke-width="1.2"/>
+<text x="990.0" y="507.5" text-anchor="middle" font-size="8" fill="#444444">L_rec</text>
+<line x1="280" y1="154" x2="558" y2="154" stroke="#82B366" stroke-width="1.8" marker-end="url(#aGr)"/>
+<line x1="263" y1="313" x2="575" y2="313" stroke="#9673A6" stroke-width="1.8" marker-end="url(#aGp)"/>
+<text x="420.0" y="122" text-anchor="middle" font-size="9.5" fill="#B46504">(1) Deformable Align</text>
+<line x1="660" y1="154" x2="938" y2="154" stroke="#82B366" stroke-width="1.8" marker-end="url(#aGr)"/>
+<line x1="643" y1="313" x2="955" y2="313" stroke="#9673A6" stroke-width="1.8" marker-end="url(#aGp)"/>
+<text x="800.0" y="122" text-anchor="middle" font-size="9.5" fill="#B46504">(1) Deformable Align</text>
+<text x="1315" y="110" text-anchor="middle" font-size="10" fill="#B46504">(2) z_t write-back into the BEV stream</text>
+<rect x="1160" y="118" width="320" height="57" rx="8" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.5"/>
+<text x="1175" y="138" font-size="11.5" font-weight="bold" fill="#7A6A2F">BEV stream</text>
+<text x="1175" y="153" font-size="8.5" fill="#8A7A3F">radar stream + write-back proj(z_t)+feat</text>
+<text x="1175" y="167" font-size="8" fill="#9A8A4F">inputs: x_t fixed BEV feats (radar+camera), not raw images</text>
+<path d="M 1023,282 L 1046,282 L 1046,150 L 1121,150" fill="none" stroke="#D79B00" stroke-width="1.6" stroke-dasharray="5,3"/>
+<circle cx="1134" cy="150" r="11" fill="#FFFFFF" stroke="#D79B00" stroke-width="1.6"/>
+<text x="1134" y="154" text-anchor="middle" font-size="11" fill="#B46504">+</text>
+<line x1="1145" y1="150" x2="1154" y2="150" stroke="#D79B00" stroke-width="1.6" marker-end="url(#aGo)"/>
+<text x="1052" y="142" text-anchor="start" font-size="9" fill="#B46504">(2)</text>
+<path d="M 1030,128 L 1030,112 L 1120,112 L 1120,296 L 1148,296" fill="none" stroke="#D79B00" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#aGo)"/>
+<line x1="1023" y1="318" x2="1148" y2="318" stroke="#D79B00" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#aGo)"/>
+<text x="1084" y="310" text-anchor="middle" font-size="8.5" fill="#B46504">(3) publish·detach</text>
+<rect x="1150" y="228" width="330" height="222" rx="10" fill="#FFF8F0" stroke="#D79B00" stroke-width="2"/>
+<text x="1165" y="254" font-size="12.5" font-weight="bold" fill="#B46504">SGCB head（ new · sgcb_v1.0 ）</text>
+<text x="1165" y="280" font-size="10" fill="#444444">① 9 BEV keypoints：center + 4 corners + 4 edge mids</text>
+<text x="1165" y="302" font-size="10" fill="#444444">② bilinear pool：BEV · h · z（+ radar_occ）</text>
+<text x="1165" y="324" font-size="10" fill="#444444">③ shared MLP ×2（hidden 256）· &lt; 100K params</text>
+<text x="1165" y="346" font-size="10" fill="#444444">④ Δa：tanh 有界（2m / 1m / 0.5rad），零初始化</text>
+<text x="1165" y="368" font-size="10" fill="#444444">　 σa：logvar clamp[−6,4] · wa：sigmoid(bias−4) ≈ 0.018</text>
+<rect x="1165" y="396" width="104" height="20" rx="5" fill="#FFFFFF" stroke="#82B366" stroke-width="1.2"/>
+<text x="1217.0" y="409.0" text-anchor="middle" font-size="8.5" fill="#3D6354">identity at init</text>
+<rect x="1281" y="396" width="178" height="20" rx="5" fill="#FFFFFF" stroke="#D79B00" stroke-width="1.2" stroke-dasharray="4,2"/>
+<text x="1370.0" y="409.0" text-anchor="middle" font-size="8.5" fill="#7A4A12">ctx detach → no grad into RSSM</text>
+<text x="1165" y="438" font-size="9.5" fill="#8A6A50">output → per-anchor ( wa·Δa , σa ) ↓</text>
+<rect x="1150" y="470" width="330" height="170" rx="10" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.5"/>
+<text x="1165" y="496" font-size="12.5" font-weight="bold" fill="#2F4E7A">SGCB losses（梯度仅 SGCB）</text>
+<rect x="1165" y="514" width="8" height="8" rx="2" fill="#82B366"/>
+<text x="1181" y="522" font-size="10" fill="#34506B">L_head — refined 框参与原生 cls / reg 损失</text>
+<rect x="1165" y="538" width="8" height="8" rx="2" fill="#9673A6"/>
+<text x="1181" y="546" font-size="10" fill="#34506B">L_nll (w=0.05) — Gaussian NLL，logvar clamp[−6,4]</text>
+<rect x="1165" y="562" width="8" height="8" rx="2" fill="#D79B00"/>
+<text x="1181" y="570" font-size="10" fill="#34506B">L_gate (w=0.01) — 有界稀疏门控（无硬门控）</text>
+<rect x="1165" y="590" width="8" height="8" rx="2" fill="#CC6699"/>
+<text x="1181" y="598" font-size="10" fill="#34506B">L_total = L_head + L_nll + L_gate</text>
+<text x="1165" y="624" font-size="9" fill="#778899">（主线照常端到端训练，不受 SGCB 影响；ctx detach）</text>
+<rect x="1150" y="660" width="330" height="110" rx="10" fill="#F8CECC" stroke="#B85450" stroke-width="1.5"/>
+<text x="1165" y="686" font-size="12.5" font-weight="bold" fill="#7A2E2E">(4) Candidate fusion（部署融合）</text>
+<text x="1165" y="712" font-size="10" fill="#5A3230">BEV stream → Anchor3DHead → box_main</text>
+<text x="1165" y="734" font-size="10" fill="#5A3230">box_final = box_main + wa·Δa（有界残差）</text>
+<text x="1165" y="756" font-size="10" fill="#5A3230">→ refined 3D detections</text>
+<rect x="90" y="800" width="22" height="15" rx="4" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="118" y="812" font-size="9.5" fill="#444444">h_t : 确定性状态</text>
+<rect x="300.00" y="800.00" width="7.33" height="7.50" fill="#1A1A1A"/>
+<rect x="300.00" y="807.50" width="7.33" height="7.50" fill="#FFFFFF"/>
+<rect x="307.33" y="800.00" width="7.33" height="7.50" fill="#FFFFFF"/>
+<rect x="307.33" y="807.50" width="7.33" height="7.50" fill="#1A1A1A"/>
+<rect x="314.67" y="800.00" width="7.33" height="7.50" fill="#1A1A1A"/>
+<rect x="314.67" y="807.50" width="7.33" height="7.50" fill="#FFFFFF"/>
+<rect x="300" y="800" width="22" height="15" fill="none" stroke="#555555" stroke-width="1"/>
+<text x="328" y="812" font-size="9.5" fill="#444444">z_t : 随机隐状态</text>
+<rect x="480" y="800" width="22" height="15" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.1"/>
+<text x="508" y="812" font-size="9.5" fill="#444444">motion-aligned（对齐特征）</text>
+<polygon points="700,800 722,800 717,815 705,815" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1"/>
+<text x="730" y="812" font-size="9.5" fill="#444444">enc : BEV encoder</text>
+<polygon points="905,800 917,800 928,815 894,815" fill="#E1D5E7" stroke="#9673A6" stroke-width="1"/>
+<text x="936" y="812" font-size="9.5" fill="#444444">dec : recon decoder</text>
+<rect x="1085" y="800" width="22" height="15" rx="3" fill="#FFF8F0" stroke="#D79B00" stroke-width="1.8"/>
+<text x="1113" y="812" font-size="9.5" fill="#444444">SGCB head : 唯一新增模块</text>
+<line x1="1330" y1="807" x2="1358" y2="807" stroke="#D79B00" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="1364" y="812" font-size="9.5" fill="#444444">publish (detach)</text>
+<text x="760" y="838" text-anchor="middle" font-size="9" fill="#999999">inputs：x_t 固定 BEV 特征（radar + camera），非原始图像</text>
+<text x="1480" y="838" text-anchor="end" font-size="9" fill="#999999">BPTT: 0 steps · SGCB &lt; 100K params · ctx: detach</text>
+</svg>

@@ -1,0 +1,84 @@
+{
+  "name": "controlled_proposal_error_exposure",
+  "registered_utc": "2026-10-18T12:30:29.710247+00:00",
+  "parent_run": "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018",
+  "source_cache": "/data/lurui/work_dirs/box_query_v1_screen_paired_20261018/screen_cache",
+  "seed": 20261018,
+  "templates_camera_lhw": {
+    "Car": [
+      [
+        3.1082354221566,
+        1.6337199734824,
+        1.7278214591207115
+      ],
+      [
+        4.4711003227426,
+        1.5668922381329,
+        1.8233836221706
+      ],
+      [
+        4.8089758780803,
+        1.8277213381506,
+        1.921522041120185
+      ]
+    ],
+    "Truck": [
+      [
+        3.965560267236324,
+        1.793384323239,
+        1.4459718970804003
+      ],
+      [
+        6.8733558190907,
+        2.3061288500796,
+        2.3418939796730998
+      ],
+      [
+        10.075820997377999,
+        3.8045127374476007,
+        2.732128026537723
+      ]
+    ]
+  },
+  "intervention": "Only train proposal population: original plus 4 deterministic perturbations per Car/Truck source score>=.1 proposal; labels/observations are never used to generate proposals.",
+  "corruption": {
+    "centre_z_halfwidth_in_original_h": 0.5,
+    "log_dimension_halfwidth": 0.35,
+    "fixed": [
+      "xy",
+      "yaw",
+      "source score",
+      "class"
+    ],
+    "calibration_seed_offset": 1000003
+  },
+  "budget": {
+    "epochs": 16,
+    "comparison_window": [
+      12,
+      16
+    ],
+    "draws_per_epoch": 48185,
+    "batch": 256,
+    "steps_per_epoch": 189,
+    "lr": 0.0003,
+    "weight_decay": 0.01
+  },
+  "control": "parent evidence model, identical initialization/architecture/objective/base data/score-strata sampler/optimizer update budget; reuse all5 saved window checkpoints",
+  "mechanism_gate": "Both classes corrupt-cal score>=.25 net TP exceeds source-only control, repair>=20% teacher repair, damage<=5% original TP; natural-cal geometry class AP each no worse than -.25.",
+  "full_validation_primary": "geometry selection; joint and score-only are separately reported if run; all5 saved epochs evaluated without picking a winner",
+  "caveats": [
+    "Synthetic corruption is a mechanism stress, NOT natural validation improvement.",
+    "Source cal-vs-val AP gap alone does not identify overfitting vs scene shift.",
+    "No change to any already running source training. No automatic long training."
+  ],
+  "sha256": {
+    "tools/screen_tj4d_proposal_exposure.py": "2d1b52417c720ac89d45f1fef131758a038f5f26004791439e4bcbadfb5bc0d8",
+    "tests/test_tj4d_proposal_exposure.py": "584e9321cb493222112568408f7b88ba55390c36919053102fb2ed8ec3294937",
+    "tools/screen_tj4d_hypothesis_verifier.py": "0f5a42df8f5a23b209e0ccb9f924550bffd045c3241ac13ffefa34cdc2c08c65",
+    "me_rssm/box_query/hypothesis.py": "bbc54f1fea3a65fe8932d07a775f28cb77f38966dd4e2d07d260a0a9986d19b0",
+    "me_rssm/box_query/experiment_hypothesis_screen_20261018.json": "4f39fb627150ab96946626a2c60c251112b7c620f4e98c56e6d06027aabeb4d8",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/cache/manifest.json": "5f18fb42ff2f634770ea5f190a8654998a6ff0b19cf858f678a7318c2f55aefd",
+    "/data/lurui/work_dirs/tj4d_hypothesis_verifier_screen_20261018/summary.json": "2c2dc75d8788187f6bbf8dfd04f39567d5eb68f576a1b854a47491b1eee98f9d"
+  }
+}

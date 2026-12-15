@@ -1,0 +1,99 @@
+{
+  "tag": "fwv1_ep14",
+  "dump": "/data/lurui/work_dirs/go2_gtquality_fwv1_ep14_20261205",
+  "n_frames": 2040,
+  "n_pairs": 2029,
+  "n_total_src_gt": 8774,
+  "n_unmatched_src_gt": 469,
+  "match_rate": 0.9465466149988603,
+  "n_edges": 8305,
+  "thresholds": [
+    0.5,
+    0.5,
+    0.7,
+    0.7
+  ],
+  "class_names": [
+    "Pedestrian",
+    "Cyclist",
+    "Car",
+    "Truck"
+  ],
+  "per_class": {
+    "Pedestrian": {
+      "n": 943,
+      "n_pos": 555,
+      "n_neg": 388,
+      "pos_rate": 0.5885471898197243,
+      "iou_mean": 0.5266877114456759,
+      "iou_median": 0.5328669548034668,
+      "tau": 0.5,
+      "ambig_band_frac": 0.5058324496288441,
+      "r_label_range": 0.424423263508803,
+      "spearman_label_range": 0.44168444536791907,
+      "r_label_disp": 0.4609589637896046,
+      "spearman_label_disp": 0.5401303233604889,
+      "gate_ambig": false,
+      "gate_shortcut": false
+    },
+    "Cyclist": {
+      "n": 2007,
+      "n_pos": 1989,
+      "n_neg": 18,
+      "pos_rate": 0.9910313901345291,
+      "iou_mean": 0.7433092636466917,
+      "iou_median": 0.7439855933189392,
+      "tau": 0.5,
+      "ambig_band_frac": 0.0622820129546587,
+      "r_label_range": 0.03996548146984078,
+      "spearman_label_range": 0.04953697640427817,
+      "r_label_disp": -0.03722339655590832,
+      "spearman_label_disp": -0.07077954194692895,
+      "gate_ambig": true,
+      "gate_shortcut": true
+    },
+    "Car": {
+      "n": 4061,
+      "n_pos": 3392,
+      "n_neg": 669,
+      "pos_rate": 0.8352622506771731,
+      "iou_mean": 0.7767751213443483,
+      "iou_median": 0.8092206716537476,
+      "tau": 0.7,
+      "ambig_band_frac": 0.3504063038660428,
+      "r_label_range": -0.14604357665901968,
+      "spearman_label_range": -0.13931044723070124,
+      "r_label_disp": -0.17504037316054755,
+      "spearman_label_disp": -0.21007861311337372,
+      "gate_ambig": true,
+      "gate_shortcut": false
+    },
+    "Truck": {
+      "n": 1294,
+      "n_pos": 490,
+      "n_neg": 804,
+      "pos_rate": 0.3786707882534776,
+      "iou_mean": 0.6203117037733219,
+      "iou_median": 0.6564605236053467,
+      "tau": 0.7,
+      "ambig_band_frac": 0.4536321483771252,
+      "r_label_range": -0.20969106703419502,
+      "spearman_label_range": -0.19575796618852365,
+      "r_label_disp": 0.28022608274932354,
+      "spearman_label_disp": 0.24893752263129582,
+      "gate_ambig": false,
+      "gate_shortcut": false
+    }
+  },
+  "overall": {
+    "pos_rate": 0.7737507525586996,
+    "r_label_range": -0.13154602164089613,
+    "r_label_disp": -0.09048840453111905,
+    "spearman_label_range": -0.10803478818634092,
+    "spearman_label_disp": -0.1308343913135727
+  },
+  "gates": {
+    "ambig_band_lt_40pct": false,
+    "shortcut_lt_0p1": false
+  }
+}

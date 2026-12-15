@@ -1,0 +1,74 @@
+{
+  "experiment_id": "sgcbq_seed0_gpu7_18e_20261125",
+  "created_utc": "2026-11-25",
+  "status": "preregistered_before_launch",
+  "hypothesis": "A class-conditioned dense quality residual trained with full rotated 3D IoU and metric-threshold-soft QFL can improve candidate ranking before shared top-K/NMS while preserving the SGCB geometry path.",
+  "source_snapshot": "/data/lurui/source/r4det_sgcbq_20261125",
+  "baseline": {
+    "name": "complete v1-repro LACA+SGCB seed0 18e",
+    "config": "/data/lurui/work_dirs/sgcbv1_repro18e_gpu5_20261116/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+    "peak3_mean_3d_moderate": 45.7505,
+    "peak3_epochs": [13, 15, 9],
+    "best_val_3d_moderate": 45.9422,
+    "best_val_epoch": 13,
+    "window_ep12_16_mean": 45.1484,
+    "window_ep12_16_median": 45.253
+  },
+  "intervention": {
+    "name": "SGCB-Q",
+    "geometry": "SGCB remains the only box refiner; keypoints center_4corners_4mids and all SGCB losses/settings are unchanged.",
+    "quality": "Dense per-anchor per-class residual delta-q; zero-initialized output layer; inputs are fused BEV, detached aligned h/z, detached radar occupancy, detached SGCB-refined geometry, and detached raw class logits.",
+    "target": "sigmoid((full_rotated_3D_iou - class_threshold) / 0.05)",
+    "class_thresholds": {
+      "Pedestrian": 0.25,
+      "Cyclist": 0.25,
+      "Car": 0.5,
+      "Truck": 0.5
+    },
+    "loss": "soft-target Quality Focal Loss on sigmoid(raw_cls_logit.detach() + delta_q); beta=2.0; loss_weight=0.25",
+    "candidate_supervision": {
+      "matched_positives": "all assigned positives",
+      "hard_candidates": "top 256 raw class logits per class per image",
+      "geometry_pool": "512 deterministic evenly spaced anchors per image",
+      "deduplication": "union of the three sets; full rotated IoU to every GT of each class"
+    },
+    "inference": "score = sigmoid(raw_cls_logit.detach() + delta_q) before the existing shared top-K and rotated NMS; max_num=300 unchanged",
+    "gradient_isolation": "Q loss updates only SGCB-Q parameters; base classification/regression, SGCB geometry, RSSM, and published context receive no Q-loss gradient",
+    "disabled": ["ExistenceHead", "CBM", "DKP", "writeback", "old IoU score fusion"]
+  },
+  "formal_protocol": {
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+    "fresh_18e": true,
+    "resume_from": null,
+    "seed": 0,
+    "deterministic": true,
+    "detect_anomaly": false,
+    "batch_size_per_gpu": 2,
+    "gradient_accumulation": 6,
+    "effective_batch": 12,
+    "optimizer": "AdamW",
+    "lr": 0.0002,
+    "betas": [0.95, 0.99],
+    "weight_decay": 0.01,
+    "lr_schedule": "18e cosine, min_lr_ratio=1e-05",
+    "eval_interval": 1,
+    "checkpoint_interval": 2,
+    "pretrained": "fresh pretrained_tj4d.pth",
+    "primary_metric": "pts_bbox/KITTI/Overall_3D_moderate",
+    "reporting": ["Peak-3 Mean with epochs", "Best Val with epoch", "fixed ep12-16 mean/median", "full per-epoch curve", "per-class breakdown"]
+  },
+  "decision_gates": {
+    "success": "Seed0 Peak-3 Mean delta >= +1.0 versus 45.7505, with improved threshold recall and reduced near-miss false positives; Pedestrian/Cyclist Peak-3 drop <= 0.5.",
+    "inconclusive": "Peak-3 Mean delta between 0 and +1.0, or aggregate gain with a >0.5 Pedestrian/Cyclist drop; retain for diagnosis, no success claim.",
+    "stop_negative": "Peak-3 Mean delta <= 0 or threshold recall does not improve; do not stack another mechanism without mechanism-level attribution.",
+    "late_stop_rule": "No data-dependent early stop or best-checkpoint selection; complete all 18 epochs. Operational stop only on nonrecoverable failure, disk exhaustion, or user instruction."
+  },
+  "required_diagnostics": [
+    "per-epoch and per-class Peak-3/BestVal/window summaries",
+    "IoU-threshold recall at Car 0.5 and Ped/Cyc 0.25",
+    "near-miss false-positive rate for score-ranked candidates",
+    "Q-loss curve and quality-head gradient norm",
+    "joint-score versus raw-class-score candidate retention before top-K/NMS"
+  ],
+  "follow_up_ablation_if_success": "Raw-IoU QFL versus metric-threshold-soft QFL under the same SGCB geometry and 18e protocol."
+}
