@@ -11,6 +11,13 @@ Coordinate mapping is NOT hand-derived: cell centers are read back from the
 head's own ``anchor_generator.grid_anchors`` at the observed feature-map
 size (convention verified by asserts, same as the §315 probe: featmap
 dim-2 (H) indexes y, dim-3 (W) indexes x).
+
+2026-12-15 vectorized rewrite (bit-exact, same RNG draws): the per-box
+Python loop and the per-sample ``.item()``/GPU-``nonzero`` syncs were the
+main-thread hot path (GPU7 bimodal 95/0 util profile, §320 补遗3) — masks
+are now computed in one batched broadcast, and stat syncs are deferred to
+``pop_stats`` (not called on the training hot path). Verified bit-exact
+against the original implementation before deployment.
 """
 
 import numpy as np
@@ -40,6 +47,7 @@ class BackgroundDrop(object):
         # cached cell-center grid: single entry, feature shape is static
         self._grid_cache = None
         # running stats for smoke gates / training log
+        # (fg_frac entries may be GPU scalars; synced only in pop_stats)
         self.stats = dict(n_seen=0, n_dropped=0, fg_frac=[], empty_gt=0)
 
     # ---- coordinate mapping from the head's own anchors -------------------
@@ -62,24 +70,31 @@ class BackgroundDrop(object):
         self._grid_cache = (key, X, Y)
         return X, Y
 
-    # ---- per-sample foreground mask ---------------------------------------
+    # ---- per-sample foreground mask (vectorized over boxes) ---------------
     def _foreground_mask(self, gt_bboxes, X, Y):
-        """AABB of the rotated box corners + margin, per §315 probe."""
-        fg = torch.zeros(X.shape, dtype=torch.bool, device=X.device)
+        """AABB of the rotated box corners + margin, per §315 probe.
+
+        Bit-exact vectorization of the original per-box loop: same elementwise
+        ops per box (mean over the 8 corners, abs/max, compare), combined with
+        a boolean any-reduce (OR is order-free).
+        """
         if gt_bboxes is None or len(gt_bboxes) == 0:
-            return fg
+            return torch.zeros(X.shape, dtype=torch.bool, device=X.device)
         corners = gt_bboxes.corners.to(X.device)  # [n, 8, 3] lidar frame
-        yaw = gt_bboxes.tensor[:, 6].to(X.device)
-        for j in range(corners.shape[0]):
-            px, py = corners[j, :, 0], corners[j, :, 1]
-            bx, by = px.mean(), py.mean()
-            c, s = torch.cos(yaw[j]), torch.sin(yaw[j])
-            du = (px - bx) * c + (py - by) * s      # extent along heading
-            dv = -(px - bx) * s + (py - by) * c     # extent across heading
-            hu = du.abs().max() + self.margin
-            hv = dv.abs().max() + self.margin
-            fg |= ((X - bx).abs() <= hu) & ((Y - by).abs() <= hv)
-        return fg
+        yaw = gt_bboxes.tensor[:, 6].to(X.device)  # [n]
+        px = corners[:, :, 0]  # [n, 8]
+        py = corners[:, :, 1]
+        bx = px.mean(dim=1)  # [n]
+        by = py.mean(dim=1)
+        c = torch.cos(yaw)  # [n]
+        s = torch.sin(yaw)
+        du = (px - bx[:, None]) * c[:, None] + (py - by[:, None]) * s[:, None]
+        dv = -(px - bx[:, None]) * s[:, None] + (py - by[:, None]) * c[:, None]
+        hu = du.abs().max(dim=1).values + self.margin  # [n]
+        hv = dv.abs().max(dim=1).values + self.margin
+        inside = ((X[None] - bx[:, None, None]).abs() <= hu[:, None, None]) & \
+                 ((Y[None] - by[:, None, None]).abs() <= hv[:, None, None])
+        return inside.any(dim=0)  # [H, W]
 
     def __call__(self, feats, gt_bboxes_3d, head):
         """Return (feats', drop_mask[B] or None) with background zeroed for
@@ -93,8 +108,11 @@ class BackgroundDrop(object):
         t = feats[0]
         B, _, H, W = t.shape
         X, Y = self._cell_centers(head, H, W, t.device)
-        drop = (torch.rand(B, generator=self.gen) < self.prob).to(t.device)
-        dropped_idx = drop.nonzero(as_tuple=True)[0].tolist()
+        # RNG draws and threshold on CPU (same generator stream as before),
+        # so no GPU nonzero/sync in the hot path
+        drop_cpu = torch.rand(B, generator=self.gen) < self.prob
+        dropped_idx = drop_cpu.nonzero(as_tuple=True)[0].tolist()
+        drop = drop_cpu.to(t.device)
         out = t
         for i in dropped_idx:
             gt = gt_bboxes_3d[i] if gt_bboxes_3d is not None else None
@@ -102,7 +120,8 @@ class BackgroundDrop(object):
             if gt is None or len(gt) == 0:
                 self.stats['empty_gt'] += 1
             else:
-                self.stats['fg_frac'].append(float(fg.float().mean().item()))
+                # GPU scalar; no .item() here — synced at pop_stats time
+                self.stats['fg_frac'].append(fg.float().mean())
             if out is t:
                 out = t.clone()
             out[i] = t[i].masked_fill(~fg.unsqueeze(0), 0.0)
@@ -113,6 +132,7 @@ class BackgroundDrop(object):
     def pop_stats(self):
         s = dict(self.stats)
         frac = s.pop('fg_frac', [])
+        frac = [float(x) for x in frac]  # single sync point (not hot path)
         s['fg_frac_mean'] = float(np.mean(frac)) if frac else float('nan')
         s['fg_frac_max'] = float(np.max(frac)) if frac else float('nan')
         s['drop_rate'] = (s['n_dropped'] / s['n_seen']) if s['n_seen'] else float('nan')
