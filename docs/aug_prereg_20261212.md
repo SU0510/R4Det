@@ -122,3 +122,11 @@ EMA 臂（§314）12-15 出数。其判定为"成立"（≥ 同 run raw + 0.5）
 2. **评测口径规则（约束本臂所有 val 读数，源自 §316 新事实）**：与训练日志对数的正式判定**必须 bs=1**，parity 门 ±0.15；§4.2 的 Peak-3 正式判定按 bs=1 跑。大 bs 仅限同 bs 内部配对并就地标注（bs1→6 实测 +0.198）。判定门阈值本身不变。
 3. **§6 EMA 关系收口**：EMA 判定=负（§316），依 §6 规则 A1+A4 及之后发射的臂**不带 EMAHook**（确认，非修改，与 R1.3 一致）。
 4. **卡位现状**：GPU6 现由 EMA 事后归因探针（e5/e2 postmortem）暂占，fwbptt2 在训他卡；A1+A4 发射须等 GPU6 让出，或改备选 GPU5（按 §4.2 跨卡标注）。
+
+**R4（2026-12-15，用户令全自动推进；先于 dkpdet 重评 / 冒烟 / 发射）——A1+A4 改基 dkpdet**
+
+1. **基座换为 dkpdet**（`configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_a1a4_18e.py`）：n3pkg 基座在 GPU7 没有同卡同协议对照（trunk 只在 GPU6 跑过）；dkpdet 是 n3pkg 的 `_base_`（n3pkg = dkpdet + future_write 唯一层），改基后免费获得 **GPU7 同卡对照 dkpdet（logged Peak-3 45.0699）**。唯一模型层 delta = 移除 fw；A1 BG-Drop / A4 管线包 / CBGS 与基座无关，原样保留。
+2. **判定门改锚**：中段止损 = ep8–10 均值 vs dkpdet 同三轮 **43.2961**（44.8297/42.2145/42.8442），≤41.30（−2.0）且无升势停机；终判 = Peak-3 vs dkpdet logged **45.0699 ± 2.0**，正式对数按 bs=1（R3.2）。**dkpdet ep15/18 发射前以 bs=1 独立重评做口径桥接**（若重评与 logged 差 ≤0.15，则 logged Peak-3 视为 bs=1 等价锚；ep16 checkpoint 已清理不在，重评覆盖 2/3 个 Peak epoch，记录在案）。
+3. **树漂移 caveat（诚实记录）**：dkpdet 对照跑在 11-05 老树，A1+A4 跑在当前主线快照（A1+A4 实现与 12-14 冒烟都在当前树）——协议/lineage/种子/有效 batch 逐项对齐（18e/5706 iter/lr 2e-4/bs2×cumul6=eff12/deterministic seed0/init pretrained_tj4d.pth），但**树不同（8d00793 系 vs 主线 HEAD）**，对比按"同卡同协议+树漂移混杂参照"标注，不冠以纯单变量。筛选门定位不变（config 头 CLAIM SCOPE）。
+4. **sample_groups 维持 3**（R2 冒烟解）；dkpdet 基座去 fw 后显存余量变大，3→6 重解是独立后续实验，不并入本臂。
+5. **发射协议**：GPU7（UUID GPU-a29849fe…），**照抄 dkpdet 原启动 = DDP（--launcher pytorch，单卡 world=1）**、bs2×cumul6、deterministic seed0；systemd unit 五件套验收；冒烟 200 iter（len(loader)=5706 硬断言 / drop_rate≈0.5 / 实测 VRAM 入档）。
