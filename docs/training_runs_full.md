@@ -42018,3 +42018,9 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **重启**：14:28+8 的 ep1 checkpoint resume（`--resume-from epoch_1.pth`，"resumed epoch 1, iter 5706"），ep2 已跑 ~35 min 部分作废；cgroup=app.slice/a1a4-gpu7 ✓。**如实披露**：resume 重置 RNG，ep2 起 drop 序列/数据顺序与未中断假想轨迹不同——同分布同协议合法轨迹（GPU6 续训先例同类），门仍对 dkpdet 锚。
 - 稳态新速率待 100–300 iter 实测后补记（本行预留）。
 - **结果实测（15:30+8）：加速收益 ≈ 0**。稳态 iter 200–300 time=3.28–3.30s/iter，与修复前（3.21–3.34 带）完全重合，ETA 维持 12-19 ~05:30+8。诚实归因修正：bg_drop 三堵点的实测开销仅 ~7ms/iter（0.5×12.4ms 微基准），双峰 util 的主体**不在 bg_drop**——回落到头逐框分配/loss（mmdet3d core）嫌疑，但该项无法位等价改写（浮点归约序），不满足"语义完全不变"标准，本臂不再动。改写保留（无害、未来高 GT 臂受益）。**resume 健康对账**：续训后 ep2 iter50–300 的 kl/recon 轨迹与被停原轨迹同期基本重合（15.26→0.27/0.031 vs 15.24→0.29/0.029，epoch 边界瞬态两轨迹同型），无 AP 污染。
+
+**§320 补遗4（12-15 16:40+8，用户批）：py-spy 铁证定位 + generate_bev_mask 向量化（真提速刀）**
+- **定位**：用户指出 util 均值仅 ~50% 后，用户代跑 sudo py-spy（30s@50Hz）于训练进程 + torch profiler 探针（20 iter）双证：主线程 CPU 大头 = `preprocessing_information → generate_bev_mask`（R4Det.py:2829/3044）的 **shapely 逐格栅格化**（合计 ~20% 自时间，纯 CPU 串行，随 GT 数 3.1× 放大——与 GPU6 同头不同 GT 的 util 差分吻合）。bg_drop 非主因（向量化后 3.30s/iter 不变已证）。
+- **改写**（commit cc6446d，快照盘已同步）：`mmdet3d/models/utils/bev_rasterize.py` 批量 Sutherland–Hodgman 裁剪 + shoelace 面积；R4Det.generate_bev_mask 循环体替换为单次调用。开发中自捕 3 个 bug：①方向归一化冗余（平面式 S-H 本就与绕向无关）已删；②候选格范围差一格（arange 止端）已修；③**ring-closure pad 幽灵边**——pad 用"输入 v0"时被裁掉的死顶点在下一阶段制造幻影回环边，虚连远处碎片（多标条带的根因），改 pad="本阶段首个输出点"后消除。
+- **等价验证**（500 随机案，含超大框/出界框/强旋转，脚本入 docs/evidence/）：mask 逐格对照，**仅 108/约 1500 万候选格差异，全部落在 occ_threshold=0.3 ± 2e-3 边界带内**（float32-vs-shapely-float64 舍入，最近 2.1e-8，方向无偏）——离散输出使容差暴露收敛到"阈值边界格"，无任何系统性偏差。速度：参考实现 325.8s vs 新 1.6s（~200×）。
+- **部署**：16:35+8 从 epoch_1.pth 再次 resume（unit a1a4-gpu7，cgroup ✓）。旧代码已 discard 的进度 = ep2 ×2 段（~4h，两次重启代价，已含在预期内）。数值容差注记：本改写为"容差等价"级（用户知情批准），轨迹与原轨迹不配对；稳态新速率与 ETA 重锚待 100–300 iter 实测后补记。
