@@ -42026,3 +42026,10 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **部署**：16:35+8 从 epoch_1.pth 再次 resume（unit a1a4-gpu7，cgroup ✓）。旧代码已 discard 的进度 = ep2 ×2 段（~4h，两次重启代价，已含在预期内）。数值容差注记：本改写为"容差等价"级（用户知情批准），轨迹与原轨迹不配对；稳态新速率与 ETA 重锚待 100–300 iter 实测后补记。
 - **执行源修正（16:55+8，事故复盘）**：首次向量化部署重启即死——`NameError: rasterize_boxes_torch`（import 误放 `__init__` 局部作用域，call-site 不可见）。修后重查发现更深一层：**mmdet3d 是 egg-link develop 安装指向 workspace**，而 DDP worker 的 sys.path[0]=tools/，故此前该臂（含首次发射）实际 import 的是 **workspace 的 mmdet3d**，"快照执行"名不副实；快照盘自带全套编译 .so，可独立运行。已在 resume 脚本加 `PYTHONPATH=$S` 使快照成为权威代码源（当前 workspace 与快照文件逐位一致 = cc6446d，本次切换零代码差）。对 dkpdet 对照的影响 = 树漂移混杂的既有注记再 +1 项（同属"代码源不逐位"类），不新增关停理由。
 - **收益实测（18:35+8）**：向量化栅格化部署后稳态 **2.69–2.70s/iter（原 3.28–3.30，−18%）**，data_time 0.07–0.08 不变，loss 轨迹与原 ep2 同期吻合（kl 0.28–0.36）；util 采样 24–98%（均值 ~77%，较原 ~50% 显著回升，残槽为头逐框分配段）。**ETA 重锚：3d5h（自 10:32 UTC）→ 完成 ~12-18 15:30+8（原 12-19 05:30，净省 ~14h）**。ep8–10 止损门时刻提前至 ~12-16 深夜/12-17 早。
+
+**§320 补遗5（12-15 19:10+8，用户令"完整检查"，训练未动）：全量复查账**
+- **workspace↔a1a4 快照全目录 diff = 零差异**（mmdet3d/me_rssm/tools/configs，排除 pyc/so）——PYTHONPATH 切换后快照与验证态一致。
+- **`generate_bev_mask` 调用面核实**：唯一调用点在 `preprocessing_information`，`curr_frame_supervision=False` 的历史帧不进入（与原 shapely 版暴露面相同，仅更快）；eval 路径语义不变。
+- **GPU5/GPU6 重启代码源隐患（复查主发现）**：两臂 launcher（含 watchdog restart_unit）均无 PYTHONPATH——任何一次自动重启都会静默 import workspace 的新代码（今天改过）而快照里是旧代码 = 半同步态。处置：① 新代码三件（bev_rasterize/bg_drop/R4Det.py）已同步至 r4det_emabnfix_20261214 与 r4det_fwfreeze_20261215；② 两快照的 run_arm_systemd_nondist.sh 内置 `PYTHONPATH=<自身快照根>`（覆盖 watchdog 与进程级 guard 两条重启路径）。
+- **watchdog 盲障定谳（env -i 复验抓出）**：脚本缺 `XDG_RUNTIME_DIR/DBUS_SESSION_BUS_ADDRESS` export——cron 里 systemctl --user 全瞎，12-15 01:00–04:30 间把两 unit 误判死并烧光 3+3 重启配额；**6 次"重启"均因同一盲障静默失败，训练零实际干扰（GPU 日志连续性佐证）**。处置：① 按记忆配方补两行 export，env -i 端到端复验 = 两臂 [OK]；② 被冤烧的计数器重置为 0；③ 顺带修掉 restart_unit 硬编码 fwfreeze launcher 的第二颗雷（GPU6 若死会被用 fwfreeze 脚本+旧快照代码拉起 = 必然 import 崩）——现按 unit 传各自 launcher。
+- shapely import 残留 = 可视化代码仍在用，无死代码问题。三臂复验全 active（GPU5 orphan 进程 552808 在，a1a4 ep2 iter950 @2.70s/iter）。
