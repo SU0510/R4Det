@@ -1,0 +1,34 @@
+{
+  "batch_size": 2,
+  "batches": 2,
+  "bn_train_fallback": false,
+  "checks": {
+    "dtype_aligned": true,
+    "e1_present": true,
+    "e2_present": true,
+    "hooks_fired": true,
+    "meta_alignment_ok": true,
+    "no_graph_retained": true,
+    "no_unexpected_edges": true,
+    "rows_captured": true
+  },
+  "ckpt": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_10.pth",
+  "device": "cpu",
+  "finished": "2026-12-08T05:28:28+0000",
+  "n_backward": 0,
+  "per_edge_counts": {
+    "e1": {
+      "auc": null,
+      "n": 6,
+      "n_neg": 0,
+      "n_pos": 6
+    },
+    "e2": {
+      "auc": null,
+      "n": 6,
+      "n_neg": 0,
+      "n_pos": 6
+    }
+  },
+  "started": "2026-12-08T05:28:28+0000"
+}

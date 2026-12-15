@@ -1,0 +1,222 @@
+{
+  "created_utc": "2026-10-18T07:07:31.555079+00:00",
+  "plan_sha256": "124c9607ffb84267108f47a387d304958d5370b7b29243ec731f1eb1a83b585f",
+  "implementation_files": 22,
+  "locked_inputs": 10,
+  "implementation_complete": true,
+  "cpu_checks_passed": true,
+  "real_gpu_smoke_passed": false,
+  "full_val_replay_complete": false,
+  "oracle_gate_complete": false,
+  "launch_ready": false,
+  "formal_training_started": false,
+  "screen_training_started": false,
+  "new_ap": null,
+  "cuda_compute_this_task": false,
+  "source_cpu": {
+    "plan_sha256": "124c9607ffb84267108f47a387d304958d5370b7b29243ec731f1eb1a83b585f",
+    "real_data": false,
+    "cpu_checks": true,
+    "launch_ready": false,
+    "torch_cpu_threads": 4,
+    "train_fit": 4340,
+    "train_calibration": 1366,
+    "groups": 34,
+    "screen_fit": 432,
+    "screen_calibration": 112,
+    "reader_parameters": 645086,
+    "storage_free_gib": 91.5036849975586,
+    "cuda_compute": false,
+    "pending": [
+      "real_data_smoke",
+      "full_val_source_AP_replay",
+      "oracle_effect_space"
+    ],
+    "production_cpu": {
+      "queries": 300,
+      "radar_points": 2500,
+      "zero_identity": true,
+      "finite_backward": true,
+      "seconds": 2.5403542518615723,
+      "max_rss_mib": 1417.12890625
+    },
+    "source_loaded_exactly": true,
+    "frozen_trainable_names": 77,
+    "source_parameter_sha256": "f270d086cd363ae663cb9a9740353d6f0d82243038b93b5ef85b2a7e650a7225",
+    "pipeline_gt_coordinates_verified": true,
+    "real_pipeline_cpu_loaded": true,
+    "pipeline_keys": [
+      "gt_bboxes_3d",
+      "gt_labels_3d",
+      "img",
+      "img_metas",
+      "points"
+    ],
+    "resolved_config_and_original_history_subset": true,
+    "legacy_box3d": true,
+    "screen_class_coverage": {
+      "screen_fit": {
+        "gt_counts": {
+          "Pedestrian": 185,
+          "Cyclist": 317,
+          "Car": 789,
+          "Truck": 266
+        },
+        "frames_with_class": {
+          "Pedestrian": 82,
+          "Cyclist": 177,
+          "Car": 282,
+          "Truck": 190
+        }
+      },
+      "screen_calibration": {
+        "gt_counts": {
+          "Pedestrian": 83,
+          "Cyclist": 119,
+          "Car": 145,
+          "Truck": 107
+        },
+        "frames_with_class": {
+          "Pedestrian": 27,
+          "Cyclist": 67,
+          "Car": 51,
+          "Truck": 48
+        }
+      }
+    },
+    "framework_corners_match": true
+  },
+  "pytest": {
+    "tests": 65,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 32.277,
+    "by_suite": {
+      "tests.test_box_query_reader": 16,
+      "tests.test_box_query_protocol": 21,
+      "tests.test_box_query_screen": 5,
+      "tests.test_box_query_adapter": 12,
+      "me_rssm.sanity.test_gpmsf_wiring": 11
+    },
+    "command": "CUDA_VISIBLE_DEVICES=5 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest tests/test_box_query_{reader,protocol,screen,adapter}.py me_rssm/sanity/test_gpmsf_wiring.py"
+  },
+  "earlier_combined_omp2": {
+    "tests": 63,
+    "passed": 62,
+    "failed": 1,
+    "reason": "unchanged GPMSF strict CPU chunk equality is thread-sensitive; standalone OMP2 also reproduced; no source/old assertion change"
+  },
+  "gpmsf_thread_diagnostic": {
+    "real_data": false,
+    "cuda_compute": false,
+    "fixture_seed": 0,
+    "source_files_unchanged_vs_HEAD": {
+      "mmdet3d/models/fusion_layers/geometry_multiscale_fusion.py": true,
+      "me_rssm/sanity/test_gpmsf_wiring.py": true
+    },
+    "rows": [
+      {
+        "threads": 1,
+        "outputs": [
+          {
+            "bitwise_equal": true,
+            "max_abs": 0.0,
+            "different_elements": 0
+          },
+          {
+            "bitwise_equal": true,
+            "max_abs": 0.0,
+            "different_elements": 0
+          },
+          {
+            "bitwise_equal": true,
+            "max_abs": 0.0,
+            "different_elements": 0
+          }
+        ]
+      },
+      {
+        "threads": 2,
+        "outputs": [
+          {
+            "bitwise_equal": false,
+            "max_abs": 8.642673492431641e-07,
+            "different_elements": 431
+          },
+          {
+            "bitwise_equal": false,
+            "max_abs": 1.341104507446289e-07,
+            "different_elements": 757
+          },
+          {
+            "bitwise_equal": false,
+            "max_abs": 4.76837158203125e-07,
+            "different_elements": 172
+          }
+        ]
+      }
+    ],
+    "caveat": "Existing exact CPU chunk equality is thread-sensitive; did not alter source, chunk, weights or assertion. No AP consequence measured."
+  },
+  "smoke_attempt": {
+    "passed": false,
+    "ready": false,
+    "real_data": false,
+    "command": "smoke",
+    "plan_sha256": "124c9607ffb84267108f47a387d304958d5370b7b29243ec731f1eb1a83b585f",
+    "error": "RuntimeError: GPU 5 occupied (13718 MiB, 47%); no job started"
+  },
+  "gpu_snapshot": [
+    {
+      "physical_gpu": 5,
+      "memory_mib": 13718,
+      "utilization": 52
+    },
+    {
+      "physical_gpu": 6,
+      "memory_mib": 13772,
+      "utilization": 84
+    },
+    {
+      "physical_gpu": 7,
+      "memory_mib": 13776,
+      "utilization": 65
+    }
+  ],
+  "guard_prepare_script_refused_busy_card": true,
+  "guard_created_output": false,
+  "launch_gate_files_exist": {
+    "/data/lurui/work_dirs/box_query_v1/launch_gate.json": false,
+    "/data/lurui/work_dirs/box_query_v1_prepare/launch_gate.json": false
+  },
+  "syntax_compile_passed": true,
+  "bash_syntax_passed": true,
+  "git_diff_check_passed": true,
+  "artifact_files": {
+    "source_cpu.json": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/source_cpu.json",
+      "sha256": "643e0e50a3b13475f6cb91d4a7f59bfa403935e0d34ac2d35233f90b23edae36"
+    },
+    "smoke.json": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/smoke.json",
+      "sha256": "d4a6a0688e5ccafed39628c69d5429d0dbb22b5b6f998ab83808de14ac00e946"
+    },
+    "pytest_final.xml": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/pytest_final.xml",
+      "sha256": "76df76e8eab662a98cebf4a9e0773f845a876b802d9d5e39ca2b8753aaf1eb98"
+    },
+    "pytest.xml": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/pytest.xml",
+      "sha256": "35bcb364b546cf5bd7f0123c2a6a830a329ab3d1f3be900b428f39a89bc5a588"
+    },
+    "gpmsf_regression_omp1.xml": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/gpmsf_regression_omp1.xml",
+      "sha256": "5334e9931f04e13b785e15ccbae9177d16b70d5e6f5d1f4de8871c49ff0f8c02"
+    },
+    "gpmsf_thread_diagnostic.json": {
+      "path": "/data/lurui/work_dirs/box_query_v1_preflight/gpmsf_thread_diagnostic.json",
+      "sha256": "773a5c14c4bb509d0772dabf95ecba2288a2ba54d5b88b72df573936991bf1cc"
+    }
+  },
+  "conclusion": "Code and CPU preparation complete; GPU real-data smoke, full source AP replay and bounded G0 are pending. No new AP or training claim."
+}

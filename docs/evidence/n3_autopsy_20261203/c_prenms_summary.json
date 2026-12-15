@@ -1,0 +1,65 @@
+{
+ "schema": "n3_autopsy_p5_v1",
+ "probe": "C_prenms_dual_channel",
+ "note": "eligible_mixed recall per stage, 2-shard mean, n3 ep18 vs gpu6base_det ctrl ep18, same GPU6",
+ "n3": {
+  "Pedestrian": {
+   "after_nms": 0.5745,
+   "post_nms": 0.5035,
+   "pre_nms": 0.5895,
+   "raw": 0.995,
+   "score_eligible": 0.5895
+  },
+  "Cyclist": {
+   "after_nms": 0.8161,
+   "post_nms": 0.8142,
+   "pre_nms": 0.8212,
+   "raw": 0.9977,
+   "score_eligible": 0.8212
+  },
+  "Car": {
+   "after_nms": 0.7262,
+   "post_nms": 0.7255,
+   "pre_nms": 0.7891,
+   "raw": 0.9041,
+   "score_eligible": 0.7891
+  },
+  "Truck": {
+   "after_nms": 0.3932,
+   "post_nms": 0.3896,
+   "pre_nms": 0.4694,
+   "raw": 0.6197,
+   "score_eligible": 0.4694
+  }
+ },
+ "ctrl": {
+  "Pedestrian": {
+   "after_nms": 0.6016,
+   "post_nms": 0.5114,
+   "pre_nms": 0.6196,
+   "raw": 0.994,
+   "score_eligible": 0.6196
+  },
+  "Cyclist": {
+   "after_nms": 0.817,
+   "post_nms": 0.8128,
+   "pre_nms": 0.8203,
+   "raw": 0.9967,
+   "score_eligible": 0.8203
+  },
+  "Car": {
+   "after_nms": 0.7246,
+   "post_nms": 0.7239,
+   "pre_nms": 0.7913,
+   "raw": 0.912,
+   "score_eligible": 0.7913
+  },
+  "Truck": {
+   "after_nms": 0.3989,
+   "post_nms": 0.396,
+   "pre_nms": 0.4786,
+   "raw": 0.5862,
+   "score_eligible": 0.4786
+  }
+ }
+}
