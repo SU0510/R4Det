@@ -42033,3 +42033,8 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **GPU5/GPU6 重启代码源隐患（复查主发现）**：两臂 launcher（含 watchdog restart_unit）均无 PYTHONPATH——任何一次自动重启都会静默 import workspace 的新代码（今天改过）而快照里是旧代码 = 半同步态。处置：① 新代码三件（bev_rasterize/bg_drop/R4Det.py）已同步至 r4det_emabnfix_20261214 与 r4det_fwfreeze_20261215；② 两快照的 run_arm_systemd_nondist.sh 内置 `PYTHONPATH=<自身快照根>`（覆盖 watchdog 与进程级 guard 两条重启路径）。
 - **watchdog 盲障定谳（env -i 复验抓出）**：脚本缺 `XDG_RUNTIME_DIR/DBUS_SESSION_BUS_ADDRESS` export——cron 里 systemctl --user 全瞎，12-15 01:00–04:30 间把两 unit 误判死并烧光 3+3 重启配额；**6 次"重启"均因同一盲障静默失败，训练零实际干扰（GPU 日志连续性佐证）**。处置：① 按记忆配方补两行 export，env -i 端到端复验 = 两臂 [OK]；② 被冤烧的计数器重置为 0；③ 顺带修掉 restart_unit 硬编码 fwfreeze launcher 的第二颗雷（GPU6 若死会被用 fwfreeze 脚本+旧快照代码拉起 = 必然 import 崩）——现按 unit 传各自 launcher。
 - shapely import 残留 = 可视化代码仍在用，无死代码问题。三臂复验全 active（GPU5 orphan 进程 552808 在，a1a4 ep2 iter950 @2.70s/iter）。
+
+**§320 补遗6（12-15 19:20+8）：三臂 AP 曲线体检（用户查）**
+- **GPU6 EMA 续训**：ep11=45.89 / ep12=45.99；trunk 同轮 43.36/43.46 → **配对领先 +2.53/+2.53 精确保持**（resumed 后含重跑噪声 ~1.4，但两轮同幅 = 稳定领先非抽签）。ep13 读数 ~20:00+8 = 止损点（ep11–13 均值 vs trunk 44.52）。
+- **GPU5 冻结臂**：ep1–5 = 24.45/28.93/36.91/37.95/38.65 vs fwv1 同轮 23.97/28.02/37.70/39.37/42.09 → **ep3 起 +0.79/−1.42/−3.44 反转为落后且扩大**；ep6 在跑（4450/5706）。ep10 止损门 ~22:30+8（ep8–10 均值 ≤42.82 判负）。注：ep1–2 微领先在噪声内，ep4–5 落后扩大值得盯——若 ep8–10 仍落后 ≥1，冻结假设（depth_net 载记忆）将被本臂数据削弱，V4 探针的阳性结论要重新对账。
+- **GPU7 A1+A4**：ep1=14.44 vs dkpdet ep1=25.59（**−11.2，重增广慢起步**；该 ep1 由原始代码跑出，与本日向量化无关）；ep2 在跑（val ~21:30+8）。A1 copy-paste+背景丢弃+噪声三重分布移位下起步慢机制上可解释，但 −11 幅度需 ep2/3 追赶斜率验证：若 ep2 ≥28–30 = 正常慢起步；若滞留 ~20 以下 = 增广设置可能有害，提前报警。
