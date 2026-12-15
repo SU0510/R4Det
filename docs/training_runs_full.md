@@ -41994,3 +41994,4 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - a1a4 稳态 iter 100–300 区间 time=3.28s/iter（data_time 0.086，GPU util ~96%，仅我方进程 23690MiB）；dkpdet 同卡 ep1 全程 2.22–2.29s/iter → **a1a4 +1.03s（+46%）**。
 - 归因：A1 GT-AUG copy-paste（sample_groups=3×4 类）增点增 GT + pts_background_drop GPU 模块为合法新增算力成本；当前机器 load≈68（多臂并发）为混杂因素，无法现场分离，不影响 AP 有效性（训练时长不进对比口径）。
 - **ETA 重锚（只认实测）**：5706×3.28≈5.2h/epoch → 18 epochs ≈ 94h ≈ **完成 ~12-19 早**；**ep8–10 中段止损读数顺延至 ~12-17 中午**（原估 12-16 早作废）。
+- **负载量化探针**（12-15 09:50+8，只读 CPU 侧 30 样本配对）：a1a4 vs dkpdet 管线输出 —— GT 框 37.0 vs 11.8（**3.1×**，copy-paste 生效），雷达点 mean 2861 vs 2311（+24%，median +68%）。+46% iter 时耗 = 点数↑（点级编码器线性变贵）+ GT 数 3.1×（target 分配/loss 变贵）+ bg_drop 前向，无纯浪费项；脚本留档 /tmp/a1a4_points_probe.py。
