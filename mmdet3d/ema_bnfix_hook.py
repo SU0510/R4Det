@@ -79,14 +79,17 @@ class EMABNFixHook(EMAHook):
             f'under EMA weights (epoch {runner.epoch + 1})')
 
     def _bn_recal(self, runner):
-        model = runner.model
-        if is_module_wrapper(model):
-            model = model.module
+        # CRITICAL: the forward must go through the WRAPPER (runner.model) --
+        # MMDataParallel.scatter is what converts DataContainers; calling the
+        # unwrapped module with raw loader dicts raises
+        # "'DataContainer' object is not iterable" in forward_train.
+        wmodel = runner.model
+        model = wmodel.module if is_module_wrapper(wmodel) else wmodel
         model.train()
         n = 0
         with torch.no_grad():
             for data in self._recal_loader:
-                losses = model(return_loss=True, **data)
+                losses = wmodel(return_loss=True, **data)
                 loss = sum(v for k, v in losses.items()
                            if 'loss' in k and torch.is_tensor(v))
                 if not torch.isfinite(loss):
