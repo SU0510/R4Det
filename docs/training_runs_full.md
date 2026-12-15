@@ -42010,3 +42010,10 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 **影响面**：clip 41 = 743 框（val 的 8.2%），**Pedestrian 占 val 全类 36%**（363 框）、Car 9%——泄漏对 Pedestrian 类 val 读数的潜在影响远大于均值。量级上限：≤9.3% val 帧见过同景，**不足以解释 77/46 的 train-val gap**（过拟合主体仍是真泛化墙），对 A1+A4 天花板估计影响有限。
 
 **可选后续（待批）**：① 离线复评时做"去 clip41"敏感性读数（现成 eval harness 加帧过滤即可，零训练）；② Pedestrian 类单独对账。审计本身不改任何在跑臂的口径。
+
+**§320 补遗3（12-15 15:15+8，用户点批）：bg_drop 位等价向量化 + ep1 续训（保效果提速）**
+- **动因**：用户观察到 GPU7 平均 util 仅 ~50%（24s 采样实测双峰 95%↔0–6%；差分对照 GPU6 ~89%/GPU5 高位——A1+A4 独有）。定位：主线程 99.9% CPU，bg_drop 热路径三堵点 = 逐框 Python 循环（A1 copy-paste 把 GT 放大 3.1× 后被同比拉长）+ 每丢弃样本一次 `.item()` 强制排空 GPU 队列 + GPU 端 nonzero 隐式同步。
+- **改写**（commit 92a6b81，快照盘已同步）：mask 批量 broadcast、RNG 流不变（CPU 端同序消费）、统计同步推迟到 pop_stats（训练热路径不调用）。**位等价验证**：300 组随机框 mask 逐位全等 + 完整 `__call__` 输出张量/drop mask/统计全等（`torch.equal`）；微基准 14.8→2.4 ms/call。
+- **BN 类静默错误排查（用户点名）**：无此类风险——bg_drop 无参数无 eval 路径（`self.training` 门未动），不涉任何权重/统计配对；等价验证强度高于 EMA 案当时。
+- **重启**：14:28+8 的 ep1 checkpoint resume（`--resume-from epoch_1.pth`，"resumed epoch 1, iter 5706"），ep2 已跑 ~35 min 部分作废；cgroup=app.slice/a1a4-gpu7 ✓。**如实披露**：resume 重置 RNG，ep2 起 drop 序列/数据顺序与未中断假想轨迹不同——同分布同协议合法轨迹（GPU6 续训先例同类），门仍对 dkpdet 锚。
+- 稳态新速率待 100–300 iter 实测后补记（本行预留）。
