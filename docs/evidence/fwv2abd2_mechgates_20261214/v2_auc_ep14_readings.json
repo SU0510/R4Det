@@ -1,0 +1,42 @@
+{
+  "bn_train_fallback": false,
+  "captured_at": "2026-12-14T05:03:01+0000",
+  "ckpt": "/data/lurui/work_dirs/fwv2abd2_24e_seed0_gpu5_20261210/epoch_14.pth",
+  "config": "/data/lurui/source/r4det_fwv2abd2_20261210/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fwv2ab_24e.py",
+  "device": "cuda",
+  "dropped_records": [],
+  "dtypes": [
+    "float32"
+  ],
+  "e1_gate": 0.7,
+  "e2_geom_bound": 0.884,
+  "meta_alignment_checked": 1197,
+  "meta_alignment_mismatch": 0,
+  "n_backward": 0,
+  "n_batches": 600,
+  "n_pooled": 9862,
+  "n_records": 599,
+  "note": "scale-invariant readings only; logits source = rssm_fusion.future_write_loss hook (pre-valid-mask rows; builder already filtered valid rows); edge identity from target['edge_name'] via sample-before-loss holder; per-edge AUC is the prereg section 5 reading (E1 gate 0.70, E2 vs geometry bound 0.884)",
+  "per_edge": {
+    "e1": {
+      "auc": 0.8895944715154558,
+      "gate_pass": true,
+      "n": 5040,
+      "n_neg": 129,
+      "n_pos": 4911
+    },
+    "e2": {
+      "auc": 0.8055817759677236,
+      "delta_vs_bound": -0.07841822403227638,
+      "geom_bound": 0.884,
+      "n": 4822,
+      "n_neg": 780,
+      "n_pos": 4042,
+      "near_bound_shortcut_warning": false
+    }
+  },
+  "pooled_auc": 0.8317611946607371,
+  "probe": "h2 same_target edge AUC",
+  "schema": "fw_h2_auc_readings_v1",
+  "unexpected_edge_names": []
+}

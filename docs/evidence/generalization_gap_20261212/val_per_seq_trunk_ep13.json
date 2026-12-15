@@ -1,0 +1,224 @@
+{
+  "label": "trunk_ep13",
+  "results": "/data/lurui/work_dirs/generalization_gap_20261212/res_trunk_ep13_val.pkl",
+  "n_frames": 2040,
+  "n_sequences": 11,
+  "sequences": [
+    {
+      "seq": 0,
+      "frames": [
+        0,
+        122
+      ],
+      "n": 123,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 244,
+        "Car": 225,
+        "Truck": 0
+      },
+      "Overall_3D_moderate": 28.4861,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 70.4175,
+      "Car_3D_moderate_strict": 43.5267,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    {
+      "seq": 1,
+      "frames": [
+        10000,
+        10173
+      ],
+      "n": 174,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 0,
+        "Car": 294,
+        "Truck": 179
+      },
+      "Overall_3D_moderate": 18.2806,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 0.0,
+      "Car_3D_moderate_strict": 60.3383,
+      "Truck_3D_moderate_strict": 12.7843
+    },
+    {
+      "seq": 2,
+      "frames": [
+        50000,
+        50193
+      ],
+      "n": 194,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 0,
+        "Car": 728,
+        "Truck": 0
+      },
+      "Overall_3D_moderate": 16.1798,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 0.0,
+      "Car_3D_moderate_strict": 64.7194,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    {
+      "seq": 3,
+      "frames": [
+        100000,
+        100144
+      ],
+      "n": 145,
+      "n_gt": {
+        "Pedestrian": 232,
+        "Cyclist": 172,
+        "Car": 744,
+        "Truck": 86
+      },
+      "Overall_3D_moderate": 21.6846,
+      "Pedestrian_3D_moderate_loose": 5.2855,
+      "Cyclist_3D_moderate_loose": 14.6285,
+      "Car_3D_moderate_strict": 66.6075,
+      "Truck_3D_moderate_strict": 0.2167
+    },
+    {
+      "seq": 4,
+      "frames": [
+        200000,
+        200176
+      ],
+      "n": 177,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 0,
+        "Car": 332,
+        "Truck": 370
+      },
+      "Overall_3D_moderate": 35.0324,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 0.0,
+      "Car_3D_moderate_strict": 74.7229,
+      "Truck_3D_moderate_strict": 65.4066
+    },
+    {
+      "seq": 5,
+      "frames": [
+        230000,
+        230213
+      ],
+      "n": 214,
+      "n_gt": {
+        "Pedestrian": 81,
+        "Cyclist": 28,
+        "Car": 436,
+        "Truck": 110
+      },
+      "Overall_3D_moderate": 42.0766,
+      "Pedestrian_3D_moderate_loose": 0.2134,
+      "Cyclist_3D_moderate_loose": 56.4475,
+      "Car_3D_moderate_strict": 71.2211,
+      "Truck_3D_moderate_strict": 40.4242
+    },
+    {
+      "seq": 6,
+      "frames": [
+        300000,
+        300210
+      ],
+      "n": 211,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 728,
+        "Car": 416,
+        "Truck": 380
+      },
+      "Overall_3D_moderate": 33.8582,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 55.64,
+      "Car_3D_moderate_strict": 35.8663,
+      "Truck_3D_moderate_strict": 43.9266
+    },
+    {
+      "seq": 7,
+      "frames": [
+        310000,
+        310187
+      ],
+      "n": 188,
+      "n_gt": {
+        "Pedestrian": 260,
+        "Cyclist": 561,
+        "Car": 517,
+        "Truck": 164
+      },
+      "Overall_3D_moderate": 23.6956,
+      "Pedestrian_3D_moderate_loose": 1.0177,
+      "Cyclist_3D_moderate_loose": 49.4124,
+      "Car_3D_moderate_strict": 44.3524,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    {
+      "seq": 8,
+      "frames": [
+        340000,
+        340246
+      ],
+      "n": 247,
+      "n_gt": {
+        "Pedestrian": 0,
+        "Cyclist": 390,
+        "Car": 56,
+        "Truck": 0
+      },
+      "Overall_3D_moderate": 37.0157,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 92.8296,
+      "Car_3D_moderate_strict": 55.2332,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    {
+      "seq": 9,
+      "frames": [
+        370000,
+        370176
+      ],
+      "n": 177,
+      "n_gt": {
+        "Pedestrian": 63,
+        "Cyclist": 30,
+        "Car": 233,
+        "Truck": 115
+      },
+      "Overall_3D_moderate": 30.9081,
+      "Pedestrian_3D_moderate_loose": 2.9185,
+      "Cyclist_3D_moderate_loose": 4.3712,
+      "Car_3D_moderate_strict": 74.1384,
+      "Truck_3D_moderate_strict": 42.2042
+    },
+    {
+      "seq": 10,
+      "frames": [
+        410000,
+        410189
+      ],
+      "n": 190,
+      "n_gt": {
+        "Pedestrian": 363,
+        "Cyclist": 0,
+        "Car": 380,
+        "Truck": 0
+      },
+      "Overall_3D_moderate": 44.1156,
+      "Pedestrian_3D_moderate_loose": 73.969,
+      "Cyclist_3D_moderate_loose": 0.0,
+      "Car_3D_moderate_strict": 102.4934,
+      "Truck_3D_moderate_strict": 0.0
+    }
+  ],
+  "full_val_reference": {
+    "Overall_3D_moderate": 46.8185,
+    "Pedestrian_3D_moderate_loose": 29.2327,
+    "Cyclist_3D_moderate_loose": 55.6622,
+    "Car_3D_moderate_strict": 64.0908,
+    "Truck_3D_moderate_strict": 38.2884
+  }
+}

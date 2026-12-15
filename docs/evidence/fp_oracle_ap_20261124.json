@@ -1,0 +1,391 @@
+{
+ "protocol": {
+  "dump": "/data/lurui/source/r4det_laca_sgcb_20261105/diagnostics_20261108/probe5_death_chain/probe5_dump.npz",
+  "frames": 480,
+  "detections": 143643,
+  "gt": {
+   "Pedestrian": 227,
+   "Cyclist": 483,
+   "Car": 1017,
+   "Truck": 327
+  },
+  "iou": "LiDARInstance3DBoxes.overlaps (3D)",
+  "ap": "41-point interpolated, per-class thresholds Ped/Cyc .25 Car/Truck .5",
+  "categories_use_gt": true,
+  "warning": "oracle decomposition; not deployable AP; 480/2040 frames"
+ },
+ "variants": {
+  "V0": {
+   "overall": 0.4466,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.3208,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 50160,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.6209,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 67082,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.5779,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 14588,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.267,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 10454,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  },
+  "drop_duplicate": {
+   "overall": 0.451,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.3238,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 49897,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.6348,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 64874,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.5783,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 14469,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.267,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 10445,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  },
+  "drop_near_miss": {
+   "overall": 0.4784,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.3518,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 49700,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.6323,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 64884,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.6179,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 11097,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.3118,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 9889,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  },
+  "drop_near_other": {
+   "overall": 0.455,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.3229,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 40878,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.6316,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 56192,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.5893,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 11619,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.2763,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 5687,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  },
+  "drop_isolated": {
+   "overall": 0.4754,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.3708,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 10005,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.6562,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 15296,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.5936,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 6579,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.281,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 5341,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  },
+  "drop_all_fp": {
+   "overall": 0.6437,
+   "per_class": {
+    "Pedestrian": {
+     "ap": 0.625,
+     "max_recall": 0.6167,
+     "tp": 140,
+     "fp": 0,
+     "fp_categories": {
+      "duplicate": 263,
+      "near_miss": 460,
+      "near_other": 9282,
+      "isolated": 40155
+     }
+    },
+    "Cyclist": {
+     "ap": 0.85,
+     "max_recall": 0.8447,
+     "tp": 408,
+     "fp": 0,
+     "fp_categories": {
+      "duplicate": 2208,
+      "near_miss": 2198,
+      "near_other": 10890,
+      "isolated": 51786
+     }
+    },
+    "Car": {
+     "ap": 0.7,
+     "max_recall": 0.6765,
+     "tp": 688,
+     "fp": 0,
+     "fp_categories": {
+      "duplicate": 119,
+      "near_miss": 3491,
+      "near_other": 2969,
+      "isolated": 8009
+     }
+    },
+    "Truck": {
+     "ap": 0.4,
+     "max_recall": 0.3761,
+     "tp": 123,
+     "fp": 0,
+     "fp_categories": {
+      "duplicate": 9,
+      "near_miss": 565,
+      "near_other": 4767,
+      "isolated": 5113
+     }
+    }
+   }
+  }
+ },
+ "at_75pct_max_recall": {
+  "Pedestrian": {
+   "max_tp": 140,
+   "target_tp": 105,
+   "tp": 105,
+   "fp": 1823,
+   "precision": 0.0545,
+   "fp_categories": {
+    "duplicate": 87,
+    "near_miss": 101,
+    "near_other": 228,
+    "isolated": 1407
+   }
+  },
+  "Cyclist": {
+   "max_tp": 408,
+   "target_tp": 306,
+   "tp": 306,
+   "fp": 382,
+   "precision": 0.4448,
+   "fp_categories": {
+    "duplicate": 127,
+    "near_miss": 69,
+    "near_other": 77,
+    "isolated": 109
+   }
+  },
+  "Car": {
+   "max_tp": 688,
+   "target_tp": 516,
+   "tp": 516,
+   "fp": 118,
+   "precision": 0.8139,
+   "fp_categories": {
+    "duplicate": 0,
+    "near_miss": 83,
+    "near_other": 26,
+    "isolated": 9
+   }
+  },
+  "Truck": {
+   "max_tp": 123,
+   "target_tp": 92,
+   "tp": 92,
+   "fp": 73,
+   "precision": 0.5576,
+   "fp_categories": {
+    "duplicate": 0,
+    "near_miss": 43,
+    "near_other": 18,
+    "isolated": 12
+   }
+  }
+ }
+}

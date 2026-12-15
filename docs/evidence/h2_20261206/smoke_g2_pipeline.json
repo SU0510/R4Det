@@ -1,0 +1,15 @@
+{
+  "phase": "pipeline",
+  "gate": "G2",
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "samples_scanned": 800,
+  "batches_scanned": 400,
+  "frames_checked": 2400,
+  "dontcare_samples": 0,
+  "dontcare_rows": 0,
+  "occluded_max": 3,
+  "truncated_max": 1.0,
+  "failures": [],
+  "ok": true,
+  "finished_at": "2026-12-06T10:37:55+0000"
+}
