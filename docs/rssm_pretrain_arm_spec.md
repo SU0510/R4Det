@@ -15,7 +15,7 @@
 - 项目现状：所有臂 load `pretrained_tj4d.pth` → 扔 GRU → RSSM 从零 → **直接进检测**。RSSM 没吃过官方 GRU 吃过的稠密预热 → 起点不公平。
 - **前置探针已绿灯**（`docs/evidence/head_temporal_probe_20261216/`，commit f0cb90c）：head 强依赖时序输出（B Δ=−11.31，B′ 证内容依赖）。所以 RSSM 不是装饰，预训练值得投。
 - **诚实保留（不因此消失）**：① 探针证明的是**依赖**，非"预训练必抬 AP"（共适配 caveat）；② §316.4 三轴平 → 墙在数据侧，监督形状轴（预训练属此轴）大概率单独抬不动天花板；③ 残差幅度比≈6.93（时序残差主导 BEV 特征）。**本臂是公平性 + 机制实验，不是保证的 AP 解药。**
-- **特征流勘误（§327 勘误，2026-12-16 晚）**：四个稠密 aux 只有 **props_latter**（融合+LACA 后）梯度流回 RSSM；depth/msk2d/props_former 全在融合前训 backbone。RSSM 实际预热 = recon（融合前学习特征的代理重建，未 detach）+ KL + fw + props_latter。"稠密监督暖 RSSM"的原始叙事夸大，AP 预期据此再下调；**公平性不受影响**（官方配置 B 同有 LACA→props_latter，官方 GRU 吃到的稠密梯度同款）。本臂定位按 **(a) 公平性对照优先** 执行。
+- **特征流勘误（§327 勘误，2026-12-16 晚）**：四个稠密 aux 只有 **props_latter**（融合+LACA 后）梯度流回 RSSM；depth/msk2d/props_former 全在融合前训 backbone。"稠密监督暖 RSSM"的原始叙事夸大，AP 预期据此再下调；**公平性不受影响**（官方配置 B 同有 LACA→props_latter，官方 GRU 吃到的稠密梯度同款）。本臂定位按 **(a) 公平性对照优先** 执行。**Stage A 的 fw 已关**（用户裁决 bptt2 路线，见 §2），RSSM 预热信号 = recon + KL + props_latter 经 2 步 rollout。
 
 ## 2. 设计（已核可行性）
 
@@ -23,32 +23,36 @@
 `use_props_supervision=True`（FRPN proposal_layer）、`use_msk2d_supervision=True`（img_roi_head.mask_head）、`use_depth_supervision=True`、`freeze_images=True`。
 所以预训练配置 = **trunk 配置关掉框监督**，稠密脚手架原样继承，无需新搭模块。
 
-- **Stage A（稠密预训练）**：trunk n3pkg 配置 + `use_box3d_supervision=False`（其余全继承：RSSM/fw/sgcb、props/msk2d/depth 稠密监督、freeze_images=True、lr/schedule）。
-  热启动 `pretrained_tj4d.pth`（扔 GRU、RSSM 从零，与 trunk 同）。训 **2 epoch**（官方第2层是 1 epoch@8×A800；单卡给 2 epoch 让从零 RSSM  settles，~7h；smoke 看 recon/KL 收敛可微调）。
+- **Stage A（稠密预训练）**：trunk n3pkg 配置 + 三个改动（2026-12-16 用户裁决："bptt 才是 RSSM 厉害的地方，而不是用 fw 假装动力学监督"）：
+  ① `use_box3d_supervision=False`（其余全继承：props/msk2d/depth 稠密监督、freeze_images=True、lr/schedule）；
+  ② **`rssm_bptt_steps=2` + `future_write=None`（fw 关）**——机制核心：fw 关掉后折叠窗内历史帧无 write target → 全图 in-graph（R4Det.py:2291-2317 语义），recon/KL/props_latter 梯度真实穿过 2 步状态链，transition/prior 被稠密监督实际训练。**注意 bptt2+fw 同开是反效果**：same_target N=3 下每个历史帧都带 write target → no_grad + fw 内部 checkpoint → fw 扛全部跨帧梯度、稠密 aux 流不过 rollout（正是用户否定的形态）；
+  ③ eval 禁用（§2 配置注意）。
+  热启动 `pretrained_tj4d.pth`（扔 GRU、RSSM 从零，与 trunk 同）。训 **2 epoch**（官方第2层是 1 epoch@8×A800；单卡给 2 epoch 让从零 RSSM settles；epoch 数用户尚未终裁）。
   产物 = `pretrained_rssm.pth`（RSSM 原生预训练好；检测头仍冷，预训练不训头）。
+  **已知风险**：无 fw checkpoint 保护、3 帧全在图 → 显存 Phase 1 smoke 实测；OOM 则 samples_per_gpu=1 + cumulative_iters×2（Stage A 协议自定，不碰对照协议）。
 - **Stage B（检测）**：trunk n3pkg 配置原样（开框），热启动 **`pretrained_rssm.pth`**（RSSM 现在热），18e，协议与 trunk 逐项一致。
 - **对照 = trunk n3pkg**（冷 RSSM 直接检测），GPU6，logged Peak-3 **45.9742**（ep13/9/14）。
 - **唯一变量 = 预训练阶段**（Stage A 的稠密预热）。注意：这是"全模型稠密预热→检测"vs"直接检测"，delta 含 RSSM + BEV 生产者的预热（忠实官方两段式，非 RSSM-only 隔离）。
 
 **配置注意**：base 第 38 行 `assert use_box3d_supervision==True` 在 base 加载时以 True 执行→通过；子配置覆盖为 False 在其后。**Phase 0 已核验**（2026-12-16，`docs/evidence/rssm_pretrain_phase0_20261216/`，ALL_PASS）：官方 meta 制度与设计一致；Stage A 配置已落盘 `configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_dense_2e.py`（合并 model dict 与 trunk 只差 box 一键）；加载账 = temporal_fusion 27 键 unexpected（官方 GRU 块）/rssm 0 键 fresh，与 trunk 一致。
 
-**Phase 0 修正的两处口径**：① **Stage A val 禁用**（`simple_test` 的 pts 分支同被 box 开关门控 R4Det.py:2028 → 无框模式下 val 产空 pts_bbox 崩 KITTI eval）；收敛读数 = loss 曲线，§5 的"每 epoch val"作废。② **sgcb existence loss 在框门内（forward_pts_train）→ Stage A 无 RSSM 梯度贡献**，属预期偏离，RSSM 承载 = recon/KL + fw + 稠密 aux。
+**Phase 0 修正的两处口径**：① **Stage A val 禁用**（`simple_test` 的 pts 分支同被 box 开关门控 R4Det.py:2028 → 无框模式下 val 产空 pts_bbox 崩 KITTI eval）；收敛读数 = loss 曲线，§5 的"每 epoch val"作废。② **sgcb existence loss 在框门内（forward_pts_train）→ Stage A 无 RSSM 梯度贡献**，属预期偏离；RSSM 承载 = recon/KL + props_latter（**经 bptt2 rollout**，fw 已关）。
 
 ## 3. Phase 0 — 可行性核对（CPU/只读，不需批准）
 
 1. 提取 meta 里官方第2层预训练 config 作参照：`torch.load('checkpoints/pretrained_tj4d.pth')['meta']['config']`，确认其监督制度（boxes off / props+msk2d+depth on / freeze_images=True）与本设计一致。
 2. 落 Stage A 配置（trunk + `use_box3d_supervision=False`），`Config.fromfile` 加载断言：`use_box3d_supervision==False`、`use_props_supervision==True`、`use_msk2d_supervision==True`、`freeze_images==True`、temporal_fusion 是项目 RSSM 类。
-3. **RSSM 在无框模式下能训**（关键风险）：确认 `forward_train` 仍收 `gt_bboxes_3d`（pipeline 照常加载），fw/sgcb 的 GT 目标构造不被 `use_box3d_supervision=False` 跳过；box HEAD 前向被跳过（R4Det.py:2028）但 fw/sgcb/recon/KL 独立。
-   **fallback**：若 fw/sgcb 依赖框监督机制而在无框模式崩，Stage A 暂关 fw/sgcb、只留 recon/KL + 稠密 aux，并在记录写明此偏离。
+3. **RSSM 在无框模式下能训**（关键风险，Phase 0 已核）：`forward_train` 照常收 `gt_bboxes_3d`（pipeline 加载），box HEAD 前向被跳过（R4Det.py:2028/2584）但 recon/KL/props_latter 独立。**fw 已按用户裁决关闭**（future_write=None），无 fw 崩溃面。
 4. 热启动核对：load `pretrained_tj4d.pth`，断言 missing 键 = RSSM（+sgcb）fresh、unexpected = GRU(27)+trivial buffers，骨干/depth/fusion/LACA 逐位 warm（与 trunk 加载账一致）。
 
 ## 4. Phase 1 — 冒烟门（单 batch GPU，先过再发射）
 
 - 单 batch（或 40 帧×2 epoch 小样）Stage A 前向+反向：loss 有限、无 NaN/Inf。
-- **RSSM 真吃到梯度**：断言 RSSM 参数 grad_norm>0（recon/KL + fw + props_latter 反传到位）；`loss_rssm_recon`/KL 非零。逐 loss 幅度入档（recon/fw/props_latter 各自非零值）。
+- **RSSM 真吃到梯度**：断言 RSSM 参数 grad_norm>0（recon/KL + props_latter 反传到位）；`loss_rssm_recon`/KL 非零。逐 loss 幅度入档（recon/KL/props_latter 各自非零值；fw 应缺席）。
+- **rollout 梯度实证（bptt2 专属断言）**：验证折叠窗历史帧 in-graph——对 `loss` 反传后，历史帧步入链的 fusion 参数（transition/prior）grad_norm>0；同时确认 fw loss 键不存在（future_write=None 生效）。
 - **无框损失**：断言 box cls/reg/dir loss 不出现在 losses（`use_box3d_supervision=False` 生效）。
 - **稠密 aux 在场**：props/bev_seg、msk2d、depth loss 非零。
-- fw/sgcb loss 状态记录（非零或按 fallback 关闭）。
+- fw loss 键应**缺席**（future_write=None 生效）；若出现即配置未生效，停。
 - 实测 VRAM 入档（单卡 23.5G 余量核对）。smoke 不过不得发射。
 
 ## 5. Phase 2 — Stage A 预训练发射（需用户批准）
@@ -56,13 +60,13 @@
 - **卡**：GPU6（UUID `GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2`，与 trunk 同卡=干净对照）。发射前查 GPU6 已空（EMA ep18 应已结束）+ grep 禁触/坏卡标注；GPU4 物理坏卡禁用。
 - **保护性启动五件套**（AGENTS.md）：systemd user unit、`WorkingDirectory`=快照、CVD=GPU UUID、`TMPDIR=/tmp`（或 /data/lurui/tmp）、`--deterministic --seed 0`、`Restart=on-failure`/`RestartSec=30`+`StartLimitIntervalSec`/`Burst`、`ExecStartPre=require_snapshot_fresh.sh`。
 - **快照流程**：主仓 commit Stage A/B 配置 → `cp -a`（排除 .git）到 `/data/lurui/source/r4det_rssmpretrain_<日期>/` → 写 `SNAPSHOT_BASE`=主仓 HEAD → 发射脚本调 `require_snapshot_fresh.sh`。执行盘 git 只读。
-- 2 epoch，每 epoch 存 ckpt；**eval 已禁用**（见 §2 配置注意，val 会崩）——收敛读数 = recon/KL/fw + 稠密 aux loss 曲线；产物 `pretrained_rssm.pth`（取末 epoch 或 recon/KL 收敛最佳）。
+- 2 epoch，每 epoch 存 ckpt；**eval 已禁用**（见 §2 配置注意，val 会崩）——收敛读数 = recon/KL + 稠密 aux loss 曲线；产物 `pretrained_rssm.pth`（取末 epoch 或 recon/KL 收敛最佳）。**显存实测入档**（3 帧全在图，无 fw checkpoint 保护）。
 - 发射验收：unit active/running、MainPID cgroup=`user@1001.service/app.slice/`、receipt running、GPU UUID 正确、首个有限迭代。保留 status/cgroup/receipt 证据。
 
 ## 6. Phase 3 — Stage B 检测发射（需用户批准）
 
 - **两段闸门（§327 勘误后新增，先 pilot 后全量）**：Stage A 完成后**先跑 Stage B 2-epoch pilot**（协议与 Stage B 逐项一致，仅 runner.max_epochs=2）。判据 = pilot ep1–2 AP 对照 **trunk 同 GPU6 同期 ep1=25.2021 / ep2=30.6563**（trunk_laca_sgcb_dkp_fwn3pkg_18e_seed0_20261209 日志实取）：pilot ep2 ≤ 29.66（trunk ep2 −1.0）且无升势 → 预热无早期收敛信号，**停在 pilot**，全量 Stage B 不发（损失上限 ~14h 而非 3 天）；pilot 达到或超过 trunk 同期 → 出具 pilot 证据，请用户批准全量 18e。
-- pilot 停止本身 = 机制证据："代理 recon + fw + props_latter 的预热无可测 AP 信号"→ (b) grounded 时序自监督（挂起未立项）的输入。
+- pilot 停止本身 = 机制证据："bptt2 rollout 稠密预热（recon/KL/props_latter）无可测 AP 信号"→ (b) grounded 时序自监督（挂起未立项）的输入。
 
 - 过 pilot 闸门后：trunk n3pkg 配置原样（开框），`load_from=pretrained_rssm.pth`（RSSM 热），18e，**协议与 trunk 逐项对齐**：seq_len=3、BPTT0、bs2×GA6=eff12、5706 iter/epoch、AdamW lr2e-4 cosine、deterministic seed0、eval 每 epoch。pilot 配置 = 同款仅 `runner.max_epochs=2`。
 
