@@ -42261,3 +42261,19 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 ### §328 补遗：recal 固定窗口 v2 = 类分层抽样（2026-12-16 深夜，用户"那就做一下"）
 
 `stratified_window=True`（默认开）落地：固定窗口按帧多数类分层、配额∝各类框数占比。单测（真实 5706 infos）：600 帧唯一有序、窗口类配比 vs 总体 max 偏差 **0.001**、确定性、缺字段回退 v1。已同步三快照（diff 校验 + py_compile）。副作用两条已记入代码注释：①模板换签（新臂常数偏移 vs 历史臂不同，±0.35 带内不构成偏置，注记勿超精度比绝对值）；②类配比匹配≠场景构成匹配（稀有类帧相对超采，方向可复现优于无方向抽签）。抽签方差的最终降幅待下个带 hook 臂的 3 窗口复测确认。
+
+## §329 RSSM 预测式预训练（option-b）实现 + Phase 0/1 冒烟全过（2026-12-16 深夜，GPU6，发射待批）
+
+**设计**（spec `docs/rssm_predictive_pretrain_spec.md`，取代死 recon 版 Stage A）：RSSM 预训练目标从死 copy-recon 换成 **grounded 下一帧占据预测**——`occ_pred_head` 读 **h_{t-1}**（上一帧确定性状态，prior 通路、不含当前观测 e_t）预测当前帧**原始雷达 BEV 占据**（GT-free 投影 + 前景加权 BCE，fg_alpha=5），bptt2 rollout 让梯度穿 transition/prior。官方无状态 GRU（历史帧 no_grad 零梯度）架构上做不到 → 机制创新点（论文目标 1）。
+
+**实现**（主仓 commit）：①`rssm_fusion.py`：`forecast_occ` 配置 + `occ_pred_head`（ConvModule→1ch）+ `forecast_loss`；forward 在 alignment 前从 h_state 出 `_pred_occ`（保证预测间隙）；**fw-off bptt2 历史帧复用 fwbptt2 轮子 `_FutureStateCheckpoint`**（detach backbone feat + backward 重算状态段、live 状态链）；forecast 模式**移除死 recon**（reconstruction=None，spec §2.3）。②`R4Det.py`：`_build_bev_occupancy`（雷达点→BEV 格 x→dim2/y→dim3）+ forecast 接线；折叠窗历史循环新增 `elif forecast_cfg`（no_grad + rssm_history_losses=None，镜像 fw 写目标分支显存纪律）。③配置 `..._stageA_predictive_2e.py`：继承 dense_2e（box off+bptt2+fw None+eval 禁+2e）+ forecast 启用；trunk bs2×GA6(eff12)、free_nats=1.0、load_from=pretrained_tj4d.pth。
+
+**与 fwbptt2 异同**：checkpoint 轮子（_FutureStateCheckpoint+_future_state_path+调用签名+bptt2 live 链+backbone detach）逐字复用；不同 5 处——入口（主线 forward 新分支 vs fw write 分支）、fw 关/开、3D 框关/开、活跃监督 forecast vs fw+检测、BN 包裹无 vs _swap_stateful_to_clones（历史帧是真实序列帧非额外 reentry，BN 更新合法）。
+
+**Phase 0 CPU**（`tools/rssm_predictive_cpu_smoke_20261216.py`）ALL_PASS：配置开关/model build/occ_head/占据投影已知点(34.56,0)→cell(108,124)/forecast_loss 有限+梯度到 head 与 h_state。证据 `docs/evidence/rssm_predictive_phase05_20261216/`。
+
+**Phase 1 GPU**（`tools/rssm_predictive_gpu_smoke_20261216.py`，GPU6 UUID GPU-31dee648，bs2，alloc conf=max_split_size_mb:128,garbage_collection_threshold:0.6）**ALL_PASS**，8 iter/0 OOM/**峰值 20.40 GiB（余量 3.1）**：G1 forecast 活(0.90→0.57 递减)；**G2 rollout transition_grad_from_forecast=434.8>0**（forecast-only 反传穿 2 步状态链到 transition，动力学训练实证）；G3 fw+3D框缺席(loss_dir 无；loss_cls/bbox/mask 是 2D img 几何头 spec 允许)；G4 可学习；G5 occ_frac=0.0024 稀疏非零；G6 20.40GiB。证据 `docs/evidence/rssm_predictive_phase1_20261216/gpu_smoke.json`。
+
+**排障记要（OOM 全是 smoke bug 非实现）**：①sequence-start 帧跳 backward→fusion 每样本 KL 模型属性持图泄漏→改丢弃式 backward 释放；②smoke loss 求和 startswith('loss') 漏 depth_loss_*/bev_mask_*_loss_*/range_loss_* 分支→对齐 trainer `_parse_losses_fused` 的 `'loss' in k` 子串口径(base.py:167)。bs1 不可行(深度网 BN1d (1,33) 错，§210.1 硬否决)；bs2 边缘 OOM 是碎片，alloc conf 为 §210.1 既定解。
+
+**4 项检查**：fw 关✓/Stage A 3D框(--det)关✓(Stage B 才开)/EMAHook 未挂✓(custom_hooks=KLScaleSchedulerHook)/recon vs DreamerV1：Stage A 无 DreamerV1 式 posterior recon，改用 prior 通路 grounded forecast(预测≠重建)。**定位**：机制/公平性研究(目标 1)非 AP 赌注(§316.4 数据侧墙+fwbptt2 判平→AP 突破预期低；AP 主赌注仍数据侧 A1+A4)。**Phase 2/3 发射待用户批准**(GPU6 空闲，五件套+快照 SNAPSHOT_BASE/require_snapshot_fresh+alloc conf 入 unit+deterministic seed0)。

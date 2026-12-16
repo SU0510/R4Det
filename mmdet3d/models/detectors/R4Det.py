@@ -1146,6 +1146,32 @@ class R4Det(MVXFasterRCNN):
             x = self.pts_neck(x)
         return x
 
+    def _build_bev_occupancy(self, points, ref_shape, device):
+        """option-b GT-free BEV occupancy target from raw radar points.
+
+        points: list[Tensor (N_i, C)] per sample, augmented frame, x=col0
+        y=col1 (same frame as the BEV features). Grid matches the fusion feat
+        (B,1,H=bev_h_=x-cells,W=bev_w_=y-cells); the x->H / y->W orientation
+        is asserted against feature energy in the Phase-1 smoke.
+        """
+        B, _, H, W = ref_shape
+        x_min, y_min, _, x_max, y_max, _ = self.point_cloud_range
+        vx = (x_max - x_min) / float(H)
+        vy = (y_max - y_min) / float(W)
+        occ = torch.zeros(B, 1, H, W, device=device)
+        for b in range(min(B, len(points))):
+            pts = points[b]
+            if pts is None or pts.shape[0] == 0:
+                continue
+            x = pts[:, 0].to(device)
+            y = pts[:, 1].to(device)
+            i = torch.floor((x - x_min) / vx).long()
+            j = torch.floor((y - y_min) / vy).long()
+            m = (i >= 0) & (i < H) & (j >= 0) & (j < W)
+            if bool(m.any()):
+                occ[b, 0, i[m], j[m]] = 1.0
+        return occ
+
     def extract_img_feat(self, img, img_metas):
         self.instance_feature_cache = {}
         """Extract features of images."""
@@ -1408,6 +1434,7 @@ class R4Det(MVXFasterRCNN):
             bev_mask_logit_former = None
         rssm_kl = None
         rssm_recon_loss = None
+        rssm_forecast_loss = None
         rssm_latent_loss = None
         rssm_stats = None
         if self.temporal_fusion is not None:
@@ -1523,6 +1550,20 @@ class R4Det(MVXFasterRCNN):
                 rssm_stats = fusion_out[5]
                 if rssm_recon is not None:
                     rssm_recon_loss = F.mse_loss(rssm_recon, bev_feats_cache)
+                # option-b grounded forecast: predict THIS frame's radar BEV
+                # occupancy from the previous state (h_{t-1}, computed inside
+                # the fusion forward before alignment). Current frame only --
+                # bptt2 keeps h_{t-1} in-graph so the gradient still traverses
+                # the transition rollout to train dynamics.
+                if getattr(self.temporal_fusion, 'forecast_cfg',
+                           None) is not None:
+                    _pred_occ = getattr(self.temporal_fusion, '_pred_occ', None)
+                    if _pred_occ is not None:
+                        _occ_tgt = self._build_bev_occupancy(
+                            points, _pred_occ.shape, _pred_occ.device)
+                        rssm_forecast_loss = \
+                            self.temporal_fusion.forecast_loss(
+                                _pred_occ, _occ_tgt)
                 if is_valid_mask is not None:
                     is_valid_mask_dev = is_valid_mask.to(bev_feats.device)
                     mask_expanded = is_valid_mask_dev[:, None, None, None]
@@ -1671,6 +1712,7 @@ class R4Det(MVXFasterRCNN):
                     precise_depth=precise_depth,
                     rssm_kl=rssm_kl,
                     rssm_recon_loss=rssm_recon_loss,
+                    rssm_forecast_loss=rssm_forecast_loss,
                     rssm_latent_loss=rssm_latent_loss,
                     rssm_stats=rssm_stats,
                     rssm_cls_logit_residual=rssm_cls_logit_residual,
@@ -2315,6 +2357,25 @@ class R4Det(MVXFasterRCNN):
                                     frame_img_metas[t], is_valid_mask=valid_t,
                                     feat_or_dict=0, rssm_detach_state=False,
                                     rssm_future_write_target=fold_target)
+                        elif getattr(self.temporal_fusion,
+                                     'forecast_cfg', None) is not None:
+                            # option-b fw-off bptt2 predictive pretrain: mirror
+                            # the fw write-target branch above -- backbone/LACA
+                            # graph-free under no_grad, the fusion re-enables
+                            # grad internally and checkpoints the RSSM state
+                            # segment (_FutureStateCheckpoint, the fwbptt2
+                            # wheel) so the 3-frame window fits at bs2. The
+                            # state chain stays LIVE (detach_state=False); the
+                            # current-frame forecast gradient traverses it to
+                            # train transition/prior dynamics. No history
+                            # recon/KL (forecast is the active RSSM signal).
+                            with torch.no_grad():
+                                self.extract_feat(
+                                    frame_points[t], frame_img[t],
+                                    frame_img_metas[t],
+                                    is_valid_mask=valid_t, feat_or_dict=0,
+                                    rssm_detach_state=False,
+                                    curr_frame_supervision=False)
                         else:
                             # Keep the recurrent h/z in the graph for this
                             # folded window so detection
@@ -2402,6 +2463,7 @@ class R4Det(MVXFasterRCNN):
         precise_depth = feature_dict['precise_depth']
         rssm_kl = feature_dict.get('rssm_kl')
         rssm_recon_loss = feature_dict.get('rssm_recon_loss')
+        rssm_forecast_loss = feature_dict.get('rssm_forecast_loss')
         rssm_latent_loss = feature_dict.get('rssm_latent_loss')
         rssm_stats = feature_dict.get('rssm_stats')
         rssm_future_write_loss = feature_dict.get('rssm_future_write_loss')
@@ -2450,7 +2512,8 @@ class R4Det(MVXFasterRCNN):
                     self.temporal_fusion, 'rssm_index2_loss_key',
                     'loss_rssm_kl')
                 losses[loss_key] = rssm_kl
-            losses['loss_rssm_recon'] = rssm_recon_loss
+            if rssm_recon_loss is not None:
+                losses['loss_rssm_recon'] = rssm_recon_loss
             if rssm_stats is not None:
                 # stat_* keys: logged by logger but not summed into total loss
                 losses.update(rssm_stats)
@@ -2458,6 +2521,10 @@ class R4Det(MVXFasterRCNN):
             losses['loss_rssm_future_write'] = rssm_future_write_loss
             if rssm_future_write_stats is not None:
                 losses.update(rssm_future_write_stats)
+        # option-b grounded occupancy forecast (predictive RSSM pretrain).
+        # Real gradient term -> loss_ prefix so the runner sums it.
+        if rssm_forecast_loss is not None:
+            losses['loss_rssm_forecast'] = rssm_forecast_loss
         # Candidate A: the z-semantic supervision term. Unlike the stat_*
         # diagnostics this is a real gradient term, hence the `loss_` prefix so
         # the runner sums it (docs/rssm_candidate_A_prereg_20261010.md §4).

@@ -743,7 +743,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         publish_aligned_states=False,
         init_cfg=None,
         h_dim=None,
-        future_write=None
+        future_write=None,
+        forecast_occ=None
     ):
         self.future_write_cfg = dict(future_write) if future_write else None
         self.accepts_future_write = self.future_write_cfg is not None
@@ -784,6 +785,32 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             init_cfg=init_cfg,
             h_dim=h_dim
         )
+
+        # ---- option-b grounded occupancy forecasting ----------------------
+        # docs/rssm_predictive_pretrain_spec.md: predict the CURRENT frame's
+        # raw-radar BEV occupancy from the PREVIOUS deterministic state
+        # h_{t-1} (NO current observation) -- a genuine 1-step prediction gap
+        # that the dead copy-recon (posterior sees its own target) lacks.
+        # Under bptt2 the gradient flows through the transition rollout, so the
+        # dynamics are trained by grounded prediction -- something the
+        # stateless official GRU (zero history gradient) cannot do at all.
+        # The head reads self.h_state BEFORE alignment/transition touch it
+        # (alignment uses the current feat -> would leak); see forward().
+        self.forecast_cfg = dict(forecast_occ) if forecast_occ else None
+        self._pred_occ = None
+        if self.forecast_cfg is not None:
+            self.forecast_loss_weight = float(
+                self.forecast_cfg.get('loss_weight', 1.0))
+            self.forecast_fg_alpha = float(
+                self.forecast_cfg.get('fg_alpha', 5.0))
+            _fc_hidden = int(self.forecast_cfg.get('head_hidden_dim', 64))
+            self.occ_pred_head = nn.Sequential(
+                ConvModule(self.h_dim, _fc_hidden, 3, padding=1,
+                           norm_cfg=norm_cfg, act_cfg=act_cfg),
+                nn.Conv2d(_fc_hidden, 1, 3, padding=1),
+            )
+            # zero-init the output bias so the initial logit is neutral (0.5)
+            nn.init.zeros_(self.occ_pred_head[-1].bias)
 
         k2 = align_kernel_size * align_kernel_size
         align_offset_channels = 3 * align_deform_groups * k2
@@ -1006,6 +1033,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             velocity_map = None
 
         # ---- state init -------------------------------------------------
+        _fresh_state = self.h_state is None
         if (self.h_state is None
                 or tuple(self.h_state.shape) != (B, self.h_dim, H, W)
                 or self.h_state.device != feat.device
@@ -1014,6 +1042,40 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 B, self.h_dim, H, W, device=feat.device, dtype=feat.dtype)
             self.z_state = torch.zeros(
                 B, self.latent_dim, H, W, device=feat.device, dtype=feat.dtype)
+
+        # ---- option-b grounded forecast (predict CURRENT frame from h_{t-1})
+        # Read h_state BEFORE the alignment/transition below touch it: the
+        # deformable alignment warps h_{t-1} using the current feat, so
+        # predicting from the post-alignment h_t would leak the current frame
+        # and re-create the dead copy-recon. From the raw previous state the
+        # prediction gap is clean. Frame 0 (fresh, zero state) has no history
+        # to predict from -> skip (None).
+        self._pred_occ = None
+        if (self.forecast_cfg is not None and not _fresh_state
+                and detach_state):
+            self._pred_occ = self.occ_pred_head(self.h_state)
+
+        # ---- option-b fw-off bptt2 history frame: checkpoint the state segment
+        # Mirror the fw write-target branch's memory discipline (this file,
+        # _forward_future_write_impl ~1257): backbone feat detached, the RSSM
+        # state segment (align->transition->encoder->posterior->z) recomputed in
+        # backward via _FutureStateCheckpoint -- the fwbptt2 wheel that ran bptt2
+        # at bs2 (the un-checkpointed 3-frame window OOMs, 2026-12-11 smoke).
+        # detach_state=False marks a bptt2 folded-history frame; its state chain
+        # stays LIVE so the current-frame forecast gradient traverses the rollout
+        # and trains transition/prior dynamics (the GRU's no_grad history cannot).
+        # No history recon/KL (R4Det passes rssm_history_losses=None): KL/recon
+        # are current-frame only, the forecast is the active RSSM signal.
+        if self.forecast_cfg is not None and not detach_state:
+            with torch.enable_grad():
+                h_t, z_t, _h_al, _z_al = _FutureStateCheckpoint.apply(
+                    self, feat.detach(), self.h_state, self.z_state,
+                    velocity, use_posterior, deterministic,
+                    feat.new_zeros((), requires_grad=True))
+            self.h_state = h_t
+            self.z_state = z_t
+            output = self.output_proj(z_t) + feat
+            return (output, None, None, h_t, z_t, None)
 
         # ---- motion-aware alignment of historical state ----------------
         h_aligned = self._deform_align(
@@ -1058,7 +1120,13 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
 
         # ---- 7. Reconstruction ------------------------------------------
-        reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+        # option-b Stage A: the copy-recon is DEAD (posterior sees its own
+        # target -> ~0.00138; spec §2.3 removes it). Skip the decoder so the
+        # forecast is the active RSSM signal and the dead head costs no memory.
+        if self.forecast_cfg is not None:
+            reconstruction = None
+        else:
+            reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
 
         # ---- 8. Output --------------------------------------------------
         output = self.output_proj(z_t)
@@ -1076,6 +1144,23 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         self._last_latent_loss_per_sample = (
             self._last_kl_per_sample * self.kl_scale)
         return (output, reconstruction, latent_loss, h_t, z_t, stats)
+
+    def forecast_loss(self, pred_occ, target):
+        """option-b grounded occupancy forecast loss (foreground-weighted BCE).
+
+        pred_occ: (B,1,H,W) logits from occ_pred_head(h_{t-1}) -- predicts the
+        CURRENT frame's radar BEV occupancy from the previous state only.
+        target: (B,1,H,W) {0,1} GT-free occupancy projected from raw radar.
+        Radar occupancy is sparse, so occupied cells are up-weighted by
+        fg_alpha to stop the loss being dominated by empty background.
+        """
+        weight = torch.where(
+            target > 0.5,
+            torch.full_like(target, self.forecast_fg_alpha),
+            torch.ones_like(target))
+        loss = F.binary_cross_entropy_with_logits(
+            pred_occ, target, weight=weight, reduction='mean')
+        return loss * self.forecast_loss_weight
 
     def _future_state_path(self, feat, h_state, z_state, velocity,
                            use_posterior, deterministic):
