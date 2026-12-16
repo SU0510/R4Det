@@ -42131,3 +42131,24 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 ### 残留可选项（待用户裁决，非本验收债务）
 
 - 同 run raw 侧配对补评（§314 修订的对照片径）：在跑臂 val 曲线全为 EMA 侧，raw 侧从未离线评过；如需把配对账升级为严格同轨迹口径，从 ckpt `ema_*` buffers 换回 raw + raw 权重下重校准 BN（§322 补遗2 坑）后评关键 epoch。每点 ~35min，队列待裁决。
+
+## §325 激活分歧探针：逐模块 train-vs-val 响应差排序（2026-12-16，GPU0-3 四卡，零训练只读）
+
+**方法**：trunk ep13（Peak，46.73）同一模型分别前向 train/val 各 800 帧（rng(0) 固定子集；train 侧 = cfg.data.val + ann_file 换接 TJ4D_infos_train.pkl——§313 先例，双侧同一 eval 管线零增广混杂；model.eval() BN 冻结；RSSM state 逐样本 reset 实证）；19 个模块挂只读 forward hook，累计输出逐通道 mean/var（float64 可合并分片）；分歧 d_c=|Δmean|/sqrt(0.5(var_t+var_v)+1e-6)，D=通道均值。四卡分片 4.2min/卡。验证链：Stats 单测（2/3/4/5D）+ 8 帧集成 smoke 全过才上正式。
+
+### 排序结果（D_mean，全表见 docs/evidence/act_div_probe_20261216/）
+
+| # | 模块 | D_mean | 备注 |
+|---|---|---|---|
+| 1 | **rangeview_foreground** | **0.2416** | 单通道前景 logit；一骑绝尘（3.6× 第 2 名） |
+| 2 | proposal_layer_latter | 0.0678 | FRPN 前景/proposal 预测 |
+| 3 | proposal_layer_former | 0.0366 | 同上 |
+| 4 | depth_net | 0.0119 | 与 V4 阳性一致 |
+| 5-8 | head.conv_dir_cls / conv_reg / sgcb_refiner / pts_voxel_encoder | 0.004-0.009 | |
+| 其余 | **cross_attention(RCFusion) 0.0036、temporal_fusion 0.0028、pillar/SECOND/neck 链 ≤0.004、head 主输出 0.0003** | | |
+
+### 判读（三条，如实含反直觉项）
+
+1. **训练特异响应集中在前景/proposal 通路**（rangeview_foreground + 双 proposal layer），不在先验表 Tier-1 的融合 BEV 产出链——RCFusion/pillar/SECOND/head 的激活分歧全部 ≤0.004，**先验表的 Tier-1 排序被此探针削弱**：挂 LoRA 于 head/RCFusion/pillar 目前无激活证据支持。
+2. **解读边界**：rangeview_foreground 是 aux 前景预测（不在 3D 检测读出路径），它的高分歧更像"记忆的**症状**（前景预测器本身被 train 调教）"而非"记忆的**载体**"；proposal_layer 在前向里但非 3D-AP 直读。深度下结论需干预实验。
+3. **均值位移只是分歧的一个投影**：低 D 模块仍可能经少通道/高阶矩携带 train 特异信息（head.conv_reg D_max=0.015），不能单凭本表判"干净"。
