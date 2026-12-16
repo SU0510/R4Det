@@ -42186,3 +42186,17 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 ### 下游
 
 预训练闸门合法放行，**立项与否待用户裁决**（发射需另批）。证据 `docs/evidence/head_temporal_probe_20261216/`（脚本/三 json/verdict/smoke/runtime 记录，验收补 GPU 记录缺口）。执行者主智能体本会话；独立验收由用户侧完成（结论 PASS+三边界，已采纳）。
+
+## §327 RSSM 原生稠密预训练臂立项：消费探针绿灯 + Phase 0 可行性全绿（2026-12-16，CPU/只读，未占卡）
+
+**前置闸门**：§326 消费探针绿灯（head 强消费时序内容，B′ 幅值配平对照 −44.67 证内容依赖）→ 预训练投资合法。规格 `docs/rssm_pretrain_arm_spec.md`（自包含、两阶段 Stage A 稠密预热 2e → Stage B 检测 18e，对照 = trunk GPU6 Peak-3 45.9742，判定门 ±2.0 预注册）。
+
+**Phase 0（CPU 可行性核对，tools/rssm_pretrain_phase0_20261216.py，ALL_PASS=True，证据 `docs/evidence/rssm_pretrain_phase0_20261216/`）**：
+
+1. **官方第2层制度实读确认**（pretrained_tj4d.pth meta config，非凭文档）：boxes off + depth/props/msk2d 全 on + freeze_images=True —— 与 Stage A 设计逐项一致。
+2. **Stage A 配置落盘**（`configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_dense_2e.py`）：五断言过；合并 model dict 与 trunk n3pkg **只差 `use_box3d_supervision` 一键**（单变量契约成立）。
+3. **无框模式可训性（关键风险）**：`use_box3d_supervision=False` 只门控 `forward_pts_train`（R4Det.py:2584）；fw 边构造吃 pipeline 的 GT 框（不依赖该开关）；depth/props/msk2d 损失全在门外（2589–2618）→ 稠密 aux 在场。**预期偏离：sgcb existence loss 在框门内 → Stage A 不贡献 RSSM 梯度**（RSSM 承载 = recon/KL + fw + 稠密 aux）。
+4. **加载账吻合 trunk**：ckpt 1421 键、temporal_fusion=27（官方 GRU 块 → unexpected，正是已知 GRU(27)）、rssm=0（fresh）。
+5. **发现并处置一个规格缺陷**：`simple_test` 的 pts 分支同被该开关门控（R4Det.py:2028）→ Stage A val 会产空 pts_bbox 崩 KITTI eval → Stage A 配置禁用 eval（interval=1e6），收敛读数 = loss 曲线。**偏离规格 §5"每 epoch val"**，已记录。
+
+**状态**：Phase 1（单 batch GPU smoke）待卡；Phase 2/3 发射需用户显式批准。GPU 侧短任务队列与三臂占用见 §326/[[gpu-short-task-queue]]。
