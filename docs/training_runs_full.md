@@ -42277,3 +42277,13 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **排障记要（OOM 全是 smoke bug 非实现）**：①sequence-start 帧跳 backward→fusion 每样本 KL 模型属性持图泄漏→改丢弃式 backward 释放；②smoke loss 求和 startswith('loss') 漏 depth_loss_*/bev_mask_*_loss_*/range_loss_* 分支→对齐 trainer `_parse_losses_fused` 的 `'loss' in k` 子串口径(base.py:167)。bs1 不可行(深度网 BN1d (1,33) 错，§210.1 硬否决)；bs2 边缘 OOM 是碎片，alloc conf 为 §210.1 既定解。
 
 **4 项检查**：fw 关✓/Stage A 3D框(--det)关✓(Stage B 才开)/EMAHook 未挂✓(custom_hooks=KLScaleSchedulerHook)/recon vs DreamerV1：Stage A 无 DreamerV1 式 posterior recon，改用 prior 通路 grounded forecast(预测≠重建)。**定位**：机制/公平性研究(目标 1)非 AP 赌注(§316.4 数据侧墙+fwbptt2 判平→AP 突破预期低；AP 主赌注仍数据侧 A1+A4)。**Phase 2/3 发射待用户批准**(GPU6 空闲，五件套+快照 SNAPSHOT_BASE/require_snapshot_fresh+alloc conf 入 unit+deterministic seed0)。
+
+## §330 RSSM 预测式预训练 Stage A 发射（2026-12-17 00:56–01:04 +8，GPU6，用户显式批准"在GPU6开始此任务，全程自动化推进"）
+
+**发射链**：推送 53fda42+d7b9c0f（远端至 d7b9c0f）→ 预检全过（GPU6 空 1MiB/0%、Linger=yes、无 GPU6 禁触/坏卡标注、GPU4 禁用未碰）→ 快照 `/data/lurui/source/r4det_predpretrain_20261217/`（= 主仓 d7b9c0f 纯拷贝排 .git/checkpoints，SNAPSHOT_BASE=d7b9c0f，`require_snapshot_fresh` FRESH_OK）→ unit `predpretrain-gpu6.service` 发射。
+
+**发射验收（全过）**：unit active、MainPID 2893004 cgroup=`user@1001.service/app.slice/predpretrain-gpu6.service`、receipt running、CVD=GPU-31dee648（UUID 形式）、首个有限迭代 `Epoch [1][100/5706]` loss 全有限。**实测 2.60 s/iter、ETA 8h14m（完成 ~12-17 09:15+8）、显存 21.1G**（alloc conf=max_split_size_mb:128,gc_threshold:0.6 已入 unit Environment；§210.1 强制项）。`loss_rssm_forecast 0.4538→0.2977` 递减；loss 中 rpn/cls 系 2D 分支（官方第2层同款，只关 3D 框）。配置实测：box off/bptt2/fw None/forecast on/fn 1.0/eval 禁/2e/load_from=pretrained_tj4d.pth。
+
+**自动化矩阵（全程无人值守三层）**：① 看门狗 cron */30 `watch_units_30min.sh predpretrain-gpu6:6 fwfrzdepth-gpu5:5`（env -i 端到端验过 OK fresh；**新增 TRAINING_DONE 标记跳过**——防跑完后 no-op resume 循环）；② 接续链 cron */10 `/data/lurui/scripts/predpretrain_chain.sh`（flock+状态机：epoch_2 出现→TRAINING_DONE→拷贝产物 `pretrained_rssm_pred.pth`→跑 §3 static-copy 门→PASS 发 `predpretrainB-gpu6.service`（unit 已预写五件套+alloc conf）+看门狗 coverage 换 B；FAIL=GATE_FAIL 停、B 不发；探针自身崩=GATE_ERROR 留人工）。**门探针放 Stage A 完成后跑**（GPU6 被训练占 21G，并行探针必 OOM；spec §3 的"产物"门选项）。③ 探针脚本 `tools/probe_staticcopy_gate_20261217.py`（复用 fusion.forecast_loss 同口径 fg-weighted BCE；DC 递归解包+CUDA 搬运自审修复 3 处；判据 rel≥10%）已同步快照。
+
+**Stage B 预置**：配置 `configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_n3pkg_18e.py`（trunk n3pkg 原样+唯一改 load_from=产物；box head 起点与 trunk 同 lineage——pretrained_tj4d 的未训值）已同步快照；unit `predpretrainB-gpu6.service` 预写未启动。判定门 §6 冻结不变（Peak-3 vs 45.9742 ±2.0）。

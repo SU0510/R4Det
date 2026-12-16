@@ -2508,3 +2508,4 @@
 - [ ] **亮度-AP 相关**（CPU ~0.5h 不占卡）：val 逐段 AP × 图像亮度——gate img_backbone 解冻能力臂（dark img 假设）
 
 **EMA 双动量升级（近零成本，下个带 hook 臂默认）**：0.0002+0.001 双 EMA 并行维护，收官三评取 max——修 §327 定位的尾段滞后缺陷（ep18 raw 反超 −0.70 机制）。
+- [ ] **RSSM 预测式预训练臂在跑（§329/§330，2026-12-17 发射）**：Stage A（forecast/bptt2/fw关/2e，GPU6，ETA ~12-17 09:15+8）→ static-copy 门（自动）→ Stage B 18e（自动，过门才发）。判定门冻结：Peak-3 vs trunk 45.9742 ±2.0。自动化三层：watchdog(predpretrain-gpu6) + 接续链 cron */10 + B unit 预写。门败=GATE_FAIL 停报根因。
