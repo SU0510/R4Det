@@ -40,11 +40,21 @@ class EMABNFixHook(EMAHook):
                  recal_batches=300,
                  recal_bs=2,
                  recal_workers=4,
+                 stratified_window=True,
                  **kwargs):
         super(EMABNFixHook, self).__init__(**kwargs)
         self.recal_batches = recal_batches
         self.recal_bs = recal_bs
         self.recal_workers = recal_workers
+        # 2026-12-16 (S328 follow-up): stratify the fixed window by each
+        # frame's majority class, quota proportional to per-class box share
+        # -- reduces the measured window-to-window calibration jitter
+        # (S328: fixed0/1/2 spread 0.71 ~ +-0.35).  Deterministic (seed 0);
+        # achieved composition is logged.  KNOWN approximations (S328 note):
+        # matches per-class box totals, not per-frame scene composition; and
+        # the template change swaps the per-arm constant offset vs pre-v2
+        # arms (irrelevant inside the +-0.35 band, noted in records).
+        self.stratified_window = stratified_window
         self._recal_loader = None
 
     def before_run(self, runner):
@@ -52,6 +62,70 @@ class EMABNFixHook(EMAHook):
         # NOTE: the recal loader is built lazily on first use -- at
         # before_run time the runner has no data_loader yet (mmcv attaches
         # it inside EpochBasedRunner.train(), which runs later).
+
+    @staticmethod
+    def _stratified_take(ds, n_frames, seed=0):
+        """Fixed window stratified by each frame's majority class.
+
+        Quota per stratum proportional to the class's share of total boxes
+        (population match); 'empty' stratum (no boxes) takes the leftover
+        quota.  Deterministic (numpy default_rng(seed)); returns sorted index
+        list.  Falls back to None (caller uses plain permutation) when the
+        dataset infos do not expose per-frame class names.
+        """
+        import collections
+
+        import numpy as np
+        infos = getattr(ds, 'data_infos', None)
+        if not infos:
+            return None
+        dom_cls, box_totals = [], collections.Counter()
+        for info in infos:
+            names = info.get('annos', {}).get('name', None)
+            if names is None:
+                names = info.get('annos', {}).get('gt_names', None)
+            if names is None or len(names) == 0:
+                dom_cls.append('__empty__')
+                continue
+            cnt = collections.Counter(str(x) for x in names)
+            box_totals.update(cnt)
+            dom_cls.append(cnt.most_common(1)[0][0])
+        if not box_totals:
+            return None
+        total_boxes = sum(box_totals.values())
+        strata = {}
+        for idx, c in enumerate(dom_cls):
+            strata.setdefault(c, []).append(idx)
+        g = np.random.default_rng(seed)
+        take = []
+        leftover = n_frames
+        quotas = {}
+        for c in sorted(box_totals):
+            k = int(round(n_frames * box_totals[c] / total_boxes))
+            k = min(k, len(strata[c]))
+            quotas[c] = k
+            leftover -= k
+        if '__empty__' in strata:
+            k = min(max(leftover, 0), len(strata['__empty__']))
+            quotas['__empty__'] = k
+            leftover -= k
+        # distribute any rounding leftover over the largest strata
+        for c in sorted(strata, key=lambda c: -len(strata[c])):
+            if leftover <= 0:
+                break
+            k = min(len(strata[c]) - quotas.get(c, 0), leftover)
+            quotas[c] = quotas.get(c, 0) + k
+            leftover -= k
+        for c, idxs in strata.items():
+            k = quotas.get(c, 0)
+            if k > 0:
+                take.extend(g.choice(np.asarray(idxs), size=k,
+                                     replace=False).tolist())
+        comp = {c: round(quotas.get(c, 0) / n_frames, 3)
+                for c in sorted(box_totals)}
+        pop = {c: round(box_totals[c] / total_boxes, 3)
+               for c in sorted(box_totals)}
+        return sorted(take), comp, pop
 
     def _ensure_recal_loader(self, runner):
         if self._recal_loader is not None:
@@ -64,21 +138,35 @@ class EMABNFixHook(EMAHook):
         if getattr(self, 'deterministic_recal', True):
             # 2026-12-16 (S322 template): a shuffled loader re-permutes every
             # epoch, so the recal'd BN stats are a per-epoch random draw ->
-            # val AP wobbles ~+-0.5 at frozen weights. Fix: a FIXED random
-            # subset in FIXED order makes recal a deterministic function of
-            # the weights (same subset every epoch -> cross-epoch val curves
-            # comparable).
+            # val AP wobbles ~+-0.5 at frozen weights. Fix: a FIXED subset in
+            # FIXED order makes recal a deterministic function of the weights
+            # (same subset every epoch -> cross-epoch val curves comparable).
+            # v2 (S328 follow-up): the fixed subset is class-stratified by
+            # default (majority-class quota proportional to box share) to
+            # shrink the measured +-0.35 window jitter; stratified_window=
+            # False restores the v1 pure-random fixed window.
             import numpy as np
             from torch.utils.data import Subset
-            g = np.random.default_rng(0)
-            take = g.permutation(len(ds))[:self.recal_batches * self.recal_bs]
-            ds = Subset(ds, take.tolist())
+            n_frames = self.recal_batches * self.recal_bs
+            take = None
+            if getattr(self, 'stratified_window', True):
+                res = self._stratified_take(ds, n_frames, seed=0)
+                if res is not None:
+                    take, comp, pop = res
+                    runner.logger.info(
+                        f'EMABNFixHook: stratified window composition '
+                        f'(window/population)={comp}/{pop}')
+            if take is None:
+                g = np.random.default_rng(0)
+                take = g.permutation(len(ds))[:n_frames].tolist()
+            ds = Subset(ds, list(take))
             self._recal_loader = build_dataloader(
                 ds, samples_per_gpu=self.recal_bs,
                 workers_per_gpu=self.recal_workers, dist=False, shuffle=False)
             runner.logger.info(
                 f'EMABNFixHook: DETERMINISTIC recal loader '
-                f'({len(ds)} frames fixed subset/order, bs={self.recal_bs})')
+                f'({len(ds)} frames fixed subset/order, bs={self.recal_bs}, '
+                f'stratified={getattr(self, "stratified_window", True)})')
         else:
             self._recal_loader = build_dataloader(
                 ds, samples_per_gpu=self.recal_bs,
