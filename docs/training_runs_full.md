@@ -42152,3 +42152,13 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 1. **训练特异响应集中在前景/proposal 通路**（rangeview_foreground + 双 proposal layer），不在先验表 Tier-1 的融合 BEV 产出链——RCFusion/pillar/SECOND/head 的激活分歧全部 ≤0.004，**先验表的 Tier-1 排序被此探针削弱**：挂 LoRA 于 head/RCFusion/pillar 目前无激活证据支持。
 2. **解读边界**：rangeview_foreground 是 aux 前景预测（不在 3D 检测读出路径），它的高分歧更像"记忆的**症状**（前景预测器本身被 train 调教）"而非"记忆的**载体**"；proposal_layer 在前向里但非 3D-AP 直读。深度下结论需干预实验。
 3. **均值位移只是分歧的一个投影**：低 D 模块仍可能经少通道/高阶矩携带 train 特异信息（head.conv_reg D_max=0.015），不能单凭本表判"干净"。
+
+### §325 更正与收窄（2026-12-16 晚，独立验收发现，事实核验属实）
+
+**事实更正**：判读#2"rangeview_foreground 不在 3D 检测读出路径"**错误**。trunk 训练日志 line 66 `use_sa_radarnet=True`（SRP 开），其输出经 sigmoid→focus 重加权→逐样本 minmax→`voxelpainting_depth_aware`→topk200→painted BEV→PaintBEVFusion→检测——**在 3D 路径内**（同时带 mask aux loss）；探针中 2386 次逐帧触发即 SRP 契约旁证。
+
+**判读收窄（验收三条边界全部采纳）**：① D 只是逐通道均值位移且最大 0.24（Cohen's d"小"效应量），对方差/协方差/空间图案记忆全盲——**不推翻 §315**（那是空间内容干预的另一把尺子），仅"未在均值投影上 corroborate"；② 上游 D 高（0.24）+ 下游 PaintBEVFusion/RCFusion/head D≤0.004 恰是 minmax/sigmoid/topk 把内容差归一化掉的预期签名——rangeview_foreground 的高 D 更可能是"内容密度差被编码"而非"记忆载体"；③ 单 epoch 快照分不清"一直编码场景内容"与"随训练记忆"。
+
+**收窄后的结论**：在 trunk ep13，无任何模块表现出大的 train/val 逐通道均值分离；弱梯度集中在前景/proposal/depth 上游、到融合 BEV/head 被洗平。**排除了"Tier-1 有强均值位移记忆签名"，不定位载体、不推翻 §315、不支持 LoRA 挂 rangeview_foreground**。定罪靠干预（A1 BG-Drop = 现役 A1+A4 臂，门 12-17 中午），不靠均值表。
+
+**轨迹对照（ep1 vs ep13 的 D 增长判别）不可执行**：trunk 目录仅存 epoch_13/epoch_18（max_keep_ckpts 清掉早期 ckpt），ep13→ep18 双晚期对照判别力不足，不作数。
