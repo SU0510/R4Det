@@ -42200,3 +42200,11 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 5. **发现并处置一个规格缺陷**：`simple_test` 的 pts 分支同被该开关门控（R4Det.py:2028）→ Stage A val 会产空 pts_bbox 崩 KITTI eval → Stage A 配置禁用 eval（interval=1e6），收敛读数 = loss 曲线。**偏离规格 §5"每 epoch val"**，已记录。
 
 **状态**：Phase 1（单 batch GPU smoke）待卡；Phase 2/3 发射需用户显式批准。GPU 侧短任务队列与三臂占用见 §326/[[gpu-short-task-queue]]。
+
+### §327 勘误（2026-12-16 晚，特征流追审）：稠密监督大部分绕过 RSSM——"稠密预热暖 RSSM"叙事夸大，公平性对照不受影响
+
+**特征流事实**（extract_feat 逐段追认）：时序融合在 1465/1515 行；四个稠密 aux 的分支位置——depth（view transformer，1294，融合前✗）、msk2d/rangeview（1317，融合前✗）、props_former（1406，融合前✗）、**props_latter（1621，融合+LACA 后✓）**。**只有 props_latter 的梯度能流回 RSSM**。recon 的目标 `bev_feats_cache` 是融合前的学习特征（1514/1525，代理重建非 grounded 几何，且未 detach——recon 梯度同时回流 backbone）。
+
+**修正后的实质**：Stage A 主要是一场 **backbone 几何预热**（depth/msk2d/props_former 训 backbone），RSSM 实际吃到 = recon（代理）+ KL + fw（GT 存在性）+ props_latter（单个 BEV seg）——比 §316.4 预期更窄，AP 预期再下调。**公平性目标不受影响**：官方预训练配置 B 同样 `use_backward_projection=True`（有 LACA→props_latter），官方 GRU 当年吃到的稠密梯度同款 → §194 起点拉平的对照仍忠实成立。
+
+**执行决定**：(a) 照跑但定位 = 公平性对照；Stage A（~7h）后接 **Stage B 2-epoch pilot（~7h）中段闸门**——pilot ep1–2 AP 对照 trunk 同期，无提前收敛信号即停（损失上限 ~14h 而非 3 天）；(b) grounded 时序自监督不注销、挂起，pilot 无信号本身即其机制证据。发射仍待用户显式批准。

@@ -15,6 +15,7 @@
 - 项目现状：所有臂 load `pretrained_tj4d.pth` → 扔 GRU → RSSM 从零 → **直接进检测**。RSSM 没吃过官方 GRU 吃过的稠密预热 → 起点不公平。
 - **前置探针已绿灯**（`docs/evidence/head_temporal_probe_20261216/`，commit f0cb90c）：head 强依赖时序输出（B Δ=−11.31，B′ 证内容依赖）。所以 RSSM 不是装饰，预训练值得投。
 - **诚实保留（不因此消失）**：① 探针证明的是**依赖**，非"预训练必抬 AP"（共适配 caveat）；② §316.4 三轴平 → 墙在数据侧，监督形状轴（预训练属此轴）大概率单独抬不动天花板；③ 残差幅度比≈6.93（时序残差主导 BEV 特征）。**本臂是公平性 + 机制实验，不是保证的 AP 解药。**
+- **特征流勘误（§327 勘误，2026-12-16 晚）**：四个稠密 aux 只有 **props_latter**（融合+LACA 后）梯度流回 RSSM；depth/msk2d/props_former 全在融合前训 backbone。RSSM 实际预热 = recon（融合前学习特征的代理重建，未 detach）+ KL + fw + props_latter。"稠密监督暖 RSSM"的原始叙事夸大，AP 预期据此再下调；**公平性不受影响**（官方配置 B 同有 LACA→props_latter，官方 GRU 吃到的稠密梯度同款）。本臂定位按 **(a) 公平性对照优先** 执行。
 
 ## 2. 设计（已核可行性）
 
@@ -44,7 +45,7 @@
 ## 4. Phase 1 — 冒烟门（单 batch GPU，先过再发射）
 
 - 单 batch（或 40 帧×2 epoch 小样）Stage A 前向+反向：loss 有限、无 NaN/Inf。
-- **RSSM 真吃到梯度**：断言 RSSM 参数 grad_norm>0（recon/KL + 稠密 aux 反传到位）；`loss_rssm_recon`/KL 非零。
+- **RSSM 真吃到梯度**：断言 RSSM 参数 grad_norm>0（recon/KL + fw + props_latter 反传到位）；`loss_rssm_recon`/KL 非零。逐 loss 幅度入档（recon/fw/props_latter 各自非零值）。
 - **无框损失**：断言 box cls/reg/dir loss 不出现在 losses（`use_box3d_supervision=False` 生效）。
 - **稠密 aux 在场**：props/bev_seg、msk2d、depth loss 非零。
 - fw/sgcb loss 状态记录（非零或按 fallback 关闭）。
@@ -60,9 +61,10 @@
 
 ## 6. Phase 3 — Stage B 检测发射（需用户批准）
 
-- trunk n3pkg 配置原样（开框），`load_from=pretrained_rssm.pth`（RSSM 热），18e，**协议与 trunk 逐项对齐**：seq_len=3、BPTT0、bs2×GA6=eff12、5706 iter/epoch、AdamW lr2e-4 cosine、deterministic seed0、eval 每 epoch。
-- GPU6 同卡、保护性启动五件套同上、快照同流程。
-- 每 epoch val 出 Overall_3D_moderate；存逐 epoch 曲线。
+- **两段闸门（§327 勘误后新增，先 pilot 后全量）**：Stage A 完成后**先跑 Stage B 2-epoch pilot**（协议与 Stage B 逐项一致，仅 runner.max_epochs=2）。判据 = pilot ep1–2 AP 对照 **trunk 同 GPU6 同期 ep1=25.2021 / ep2=30.6563**（trunk_laca_sgcb_dkp_fwn3pkg_18e_seed0_20261209 日志实取）：pilot ep2 ≤ 29.66（trunk ep2 −1.0）且无升势 → 预热无早期收敛信号，**停在 pilot**，全量 Stage B 不发（损失上限 ~14h 而非 3 天）；pilot 达到或超过 trunk 同期 → 出具 pilot 证据，请用户批准全量 18e。
+- pilot 停止本身 = 机制证据："代理 recon + fw + props_latter 的预热无可测 AP 信号"→ (b) grounded 时序自监督（挂起未立项）的输入。
+
+- 过 pilot 闸门后：trunk n3pkg 配置原样（开框），`load_from=pretrained_rssm.pth`（RSSM 热），18e，**协议与 trunk 逐项对齐**：seq_len=3、BPTT0、bs2×GA6=eff12、5706 iter/epoch、AdamW lr2e-4 cosine、deterministic seed0、eval 每 epoch。pilot 配置 = 同款仅 `runner.max_epochs=2`。
 
 ## 7. 判定门（预注册，发射前冻结，不得按结果改）
 
@@ -78,7 +80,7 @@
 
 ## 8. 算力与卡位
 
-- Stage A ~2 epoch ≈ 7h；Stage B 18e ≈ 2.6 天。合计 ~3 天，GPU6。
+- Stage A ~2 epoch ≈ 7h；Stage B pilot 2e ≈ 7h；过闸后全量 18e ≈ 2.6 天。未过闸损失上限 ~14h，过闸全程 ~3 天，GPU6。
 - GPU6 现 EMA ep18 已结束（待确认空）；GPU5 depthfreeze、GPU7 A1+A4 在训，不动。
 - 与 A1+A4（数据侧）正交：本臂模型侧预热，A1+A4 数据侧增广，两者结论独立。
 
