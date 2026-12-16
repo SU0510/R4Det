@@ -42072,3 +42072,31 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - recal 前向的 train-mode 分叉盘点：mixed-validity BN 排除逻辑复用同一路径 ✓；模型无 dropout ✓；bg_drop 仅计数器无行为态（其专用 RNG 流被 recal 推进=流移位无偏）✓
 - **新坑（写入未来臂模板）：raw 侧 BN stats 不入 checkpoint**——top-level BN buffers 在 save 时是 EMA-matched 的，ema_* buffers 只含参数不含 BN。**从最终 ckpt 离线评测 raw 权重前必须先以 raw 权重重校准 BN（swap 回 raw + 跑 300 批 recal），否则错配 ≈−1~−4 AP（E1 反向）**；训练中段的自然 raw 评测不受影响（训练逐 iter 重估 BN）。双评择优流程执行时按此办理。
 - 既有协议锁定不变：--deterministic --seed 0、eval bs=1、use_old_version、CUDA IoU 核。
+
+## §323（2026-12-16）：训练→val 全过程逐环节审计（用户令，n3pkg-EMA 臂实际配置为准）
+
+**结论：训练与 val 全链路无新伤；一处死代码陷阱已标注。** 按环节：
+
+**A. 启动与环境**
+- `run_arm_systemd_nondist.sh`：`--seed 0 --deterministic --detect-anomaly off`，resume 从 `latest.pth` 条件化（Restart 不会从头烧卡）✓
+- wrapper `train_vod_runtime.py`：`use_old_version()` 父进程设置 + spawn worker 经 `__mp_main__` 重执行覆盖（104.20.10 坑的防复发机制在位）✓
+- PYTHONPATH 快照解析（egg-link 坑）launcher 内 export ✓
+
+**B. 数据层（train）**
+- `RepeatDataset(times=2)` × TJ4DDataset(5706) = 11412 样本，bs=2 → 5706 iter/epoch（与日志口径核对一致）✓
+- 随机性清单：ImageAug3D2（resize/rot/flip）、GlobalRotScaleTransFlipAll（rot ±0.3925rad/scale 0.95-1.05/flip_dy 0.5）、PointShuffle。**无 GT 库采样（ObjectSample 不在管线）**——少一类随机源 ✓
+- seq_len=3 多帧组装、外部依赖（/data/yanzexin VLSAM 注释、depth_npy_predict）均在位 ✓
+
+**C. 训练循环**
+- AdamW lr=2e-4 betas(0.95,0.99) wd=0.01，cosine min_lr_ratio=1e-5（尾段→~2e-9，与 LR 锁定论证一致）✓
+- fp16 无（全 fp32）；train_cfg=None → **无梯度裁剪**（全系协议一致，臂间可比不受影响，记档防误读）
+- mixed-validity 帧 BN 排除逻辑复用同路径；NaN guard hook 在 imports 列表 ✓
+
+**D. val 协议（本次审计最重要的确认）**
+- **train_vod.py:246-256 的"val 复用 train pipeline"是死代码**：仅 `len(cfg.workflow)==2` 触发，实际 workflow=[('train',1)] → 从未构建。实际 eval 数据集由 mmdet `train_detector` 现建：`cfg.data.val` + `test_mode=True`，pipeline 全 `is_train=False`（零随机增广）✓
+- val loader：`samples_per_gpu=1, shuffle=False` 默认值未被覆盖 → 与"日志数必须 bs=1"口径吻合 ✓
+- `evaluation.pipeline` kwarg 仅作 `show` 可视化参数传递，不参与计算，无害 ✓
+- `kitti_eval`（mmdet3d.core）= 官方 CUDA rotate_iou 核（CPU numba 变体不在该路径）✓
+- 指标：AP40 三档，门指标 Overall_3D_moderate 从 ap_dict 直读 ✓
+
+**E. 残余误差源汇总（不可修/已量化）**：(a) 训练 BN 统计随 shuffle 漂移 ±0.2-0.3（固有）；(b) recal 抽样差——确定性 recal 已消大头，增广重抽残差归 3-窗口探针；(c) GPU 前向 atomicAdd 位级非确定 → 评测核 ±0.1（固有）；(d) 单臂重跑散布 ~1.4（同配置同卡历史实测，单点差 <1 不作归因）。
