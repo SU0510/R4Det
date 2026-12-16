@@ -42060,3 +42060,15 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **边界如实**：train 管线随机增广逐次重抽，recal 输入字节级仍不同——确定性目标是"同子集同顺序"；增广内容残差归入既定 3-窗口方差探针（GPU6 空后一并做）。
 - **生效范围**：主仓 commit `16546a1`，已同步三快照（emabnfix/fwfreeze/a1a4，diff 校验逐一致 + py_compile 全绿）。**在跑三进程不受影响**（模块已加载）；若 watchdog 重启则新代码生效——固定子集=同分布另一次抽签，无系统偏差，对 ep17/18 门判读无方向性影响。
 - 既有待办不变：GPU6 空出后 ①recal bs=4 峰值探针 ②150@bs4 等价性验证 ③3-窗口方差量化，一次会话合并。
+
+### §322 补遗2（2026-12-16）：确定性 recal 影响判定 + 训练→val 全链路误差审计（用户令逐步查）
+
+**影响判定**：训练零影响（recal 在 after_train_epoch、no_grad、只动 BN buffer；raw 轨迹逐 iter 不变，RNG 流移位同分布无偏）。val/AP 潜力无系统影响：BN 统计期望不变，纯减方差。三项已标风险：①固定 600 帧类配比为冻结抽签（偏置可量化，并入 GPU6 等价性验证：同 ckpt 固定子集 recal 评一次 vs 该臂日志 random-recal 值）；②边界样本若入固定子集则故障逐 epoch 复现——**下次带 hook 臂预检加整轮 recal 干跑（600 帧全走一遍）**；③增广内容逐次重抽残差归 3-窗口探针。
+
+**全链路核对（实证/源码双验）**：
+- hook 顺序：日志行序实证 recal→save ckpt→val，val 见 EMA 权重+EMA 匹配 BN ✓
+- mmcv EMAHook `_swap_ema_parameters` 只换 named_parameters，BN stats(buffer) 不换——recal 必要性病根确认 ✓
+- resume 语义安全：mmcv 无 after_load_checkpoint，checkpoint 以 swapped 态保存（top=EMA, ema_*=raw），resume 后 before_train_epoch 的对称 swap 使训练从 raw 续、EMA buffer 从 ckpt EMA 续——轨迹连续无跳变；ep12–16 配对健康为实证 ✓
+- recal 前向的 train-mode 分叉盘点：mixed-validity BN 排除逻辑复用同一路径 ✓；模型无 dropout ✓；bg_drop 仅计数器无行为态（其专用 RNG 流被 recal 推进=流移位无偏）✓
+- **新坑（写入未来臂模板）：raw 侧 BN stats 不入 checkpoint**——top-level BN buffers 在 save 时是 EMA-matched 的，ema_* buffers 只含参数不含 BN。**从最终 ckpt 离线评测 raw 权重前必须先以 raw 权重重校准 BN（swap 回 raw + 跑 300 批 recal），否则错配 ≈−1~−4 AP（E1 反向）**；训练中段的自然 raw 评测不受影响（训练逐 iter 重估 BN）。双评择优流程执行时按此办理。
+- 既有协议锁定不变：--deterministic --seed 0、eval bs=1、use_old_version、CUDA IoU 核。
