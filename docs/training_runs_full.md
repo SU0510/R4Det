@@ -42051,3 +42051,12 @@ n3 的写头目标**不是二元存在性**：同类 GT 最近邻贪心匹配（
 - **依据**：① 修复版 EMA 同轮配对 6 轮 5 正、均值 +1.1（§320 补遗7）——同轮不亏有实证；② hook 近零成本（平均不耗算力、recal ~30s/epoch）；③ 混杂区风险（尖峰被平滑）由"双评择优"对冲，不需要额外臂。
 - **对比口径附注**：既有锚（dkpdet 45.07 / fwv1 46.62 / trunk 曲线）均为 raw 训练——未来带 hook 臂与它们的段级对比带"配方混杂"注记，或按同轮配对差值法解读；hook 内 raw 轨迹本身不受 EMA 影响（EMA 是旁路副本），同一臂内 raw vs EMA 的 A/B 随时可做。
 - 判决来源臂（GPU6 续训）继续跑到 ep18 按原门收官，不再追加 EMA 臂（混杂区不 gate-shopping）。
+
+### §322 补遗（2026-12-16）：确定性 recal 落地（用户"开始改"授权）
+
+`ema_bnfix_hook.py` 增 `deterministic_recal=True`（默认开）：recal loader 改为 `np.random.default_rng(0)` 固定 600 帧子集 + `shuffle=False` 固定顺序——recal 从"每 epoch 重洗牌的随机抽签"变成权重的确定函数，消掉 hook 自加的每 epoch 校准随机差（val 抖动 ±0.5 的最大可消项），跨 epoch val 曲线可比、未来门分辨率变利。`deterministic_recal=False` 回退旧行为。
+
+- **smoke 证据**：`docs/evidence/recal_loader_smoke_20261216.py/.keylines.txt`——两次独立构建 loader，首 batch 帧 meta 身份逐一致（040059/040060/040061/430061）。
+- **边界如实**：train 管线随机增广逐次重抽，recal 输入字节级仍不同——确定性目标是"同子集同顺序"；增广内容残差归入既定 3-窗口方差探针（GPU6 空后一并做）。
+- **生效范围**：主仓 commit `16546a1`，已同步三快照（emabnfix/fwfreeze/a1a4，diff 校验逐一致 + py_compile 全绿）。**在跑三进程不受影响**（模块已加载）；若 watchdog 重启则新代码生效——固定子集=同分布另一次抽签，无系统偏差，对 ep17/18 门判读无方向性影响。
+- 既有待办不变：GPU6 空出后 ①recal bs=4 峰值探针 ②150@bs4 等价性验证 ③3-窗口方差量化，一次会话合并。
