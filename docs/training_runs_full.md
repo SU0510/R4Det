@@ -42210,3 +42210,5 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **执行决定**：(a) 照跑但定位 = 公平性对照；Stage A（~7h）后接 **Stage B 2-epoch pilot（~7h）中段闸门**——pilot ep1–2 AP 对照 trunk 同期，无提前收敛信号即停（损失上限 ~14h 而非 3 天）；(b) grounded 时序自监督不注销、挂起，pilot 无信号本身即其机制证据。发射仍待用户显式批准。
 
 **监督对比精确化（同日追认，ckpt meta 实读）**：官方 GRU 第2层在时序位置的梯度通路**只有 props_latter**（0.1 BEV seg）——depth/msk2d/props_former 当年也在融合前、同样没暖到 GRU；recon/KL/fw 是官方没有的 RSSM 专属机制。Stage A = 官方 GRU 通路的**严格超集**（props_latter 同款 + 三个自家信号）→ 公平性上不劣势反占优。**归因口径**：若 pilot 判负，结论应写"recon/KL/fw 增量信号无 AP 价值"，不能写"官方预热配方无效"（官方配方本就只有 props_latter）。
+
+**梯度拓扑核验（同日，temporal_r4det_fusion.py 实读）**：官方 GRU `detach_state=True` 每步 detach prev_feat（:171,:177）→ 其第2层预训练同样**无跨帧梯度回传**，props_latter 梯度只进当前步。最终精确口径：**下游监督/梯度拓扑两边严格同款（props_latter 单通路、当前步梯度、无跨帧回传）；RSSM 额外的 recon/KL/fw 全部是官方没有的模块内部自监督**。pilot 判负的合法归因 = "RSSM 内部自监督增量无 AP 价值"。
