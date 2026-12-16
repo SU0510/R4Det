@@ -61,9 +61,28 @@ class EMABNFixHook(EMAHook):
             ds = ds.dataset
         assert len(ds) == 5706, f'unexpected recal dataset len {len(ds)}'
         from mmdet3d.datasets import build_dataloader
-        self._recal_loader = build_dataloader(
-            ds, samples_per_gpu=self.recal_bs,
-            workers_per_gpu=self.recal_workers, dist=False, shuffle=True)
+        if getattr(self, 'deterministic_recal', True):
+            # 2026-12-16 (S322 template): a shuffled loader re-permutes every
+            # epoch, so the recal'd BN stats are a per-epoch random draw ->
+            # val AP wobbles ~+-0.5 at frozen weights. Fix: a FIXED random
+            # subset in FIXED order makes recal a deterministic function of
+            # the weights (same subset every epoch -> cross-epoch val curves
+            # comparable).
+            import numpy as np
+            from torch.utils.data import Subset
+            g = np.random.default_rng(0)
+            take = g.permutation(len(ds))[:self.recal_batches * self.recal_bs]
+            ds = Subset(ds, take.tolist())
+            self._recal_loader = build_dataloader(
+                ds, samples_per_gpu=self.recal_bs,
+                workers_per_gpu=self.recal_workers, dist=False, shuffle=False)
+            runner.logger.info(
+                f'EMABNFixHook: DETERMINISTIC recal loader '
+                f'({len(ds)} frames fixed subset/order, bs={self.recal_bs})')
+        else:
+            self._recal_loader = build_dataloader(
+                ds, samples_per_gpu=self.recal_bs,
+                workers_per_gpu=self.recal_workers, dist=False, shuffle=True)
         runner.logger.info(
             f'EMABNFixHook: recal loader built ({len(ds)} frames, '
             f'bs={self.recal_bs}, {self.recal_batches} batches/epoch)')

@@ -528,7 +528,6 @@ class R4Det(MVXFasterRCNN):
         # purpose: holds no learnable/stateful parameters, and must not
         # appear in checkpoints or EMA.
         from mmdet3d.models.utils.bg_drop import BackgroundDrop
-        from mmdet3d.models.utils.bev_rasterize import rasterize_boxes_torch
         if pts_background_drop is not None and pts_background_drop.get('enabled', True):
             self.bg_drop = BackgroundDrop(
                 prob=pts_background_drop.get('prob', 0.5),
@@ -3034,6 +3033,8 @@ class R4Det(MVXFasterRCNN):
                 # within 2e-3 of the occ_threshold boundary, unbiased — see
                 # §320 补遗4). ~200x faster, removes the GT-count-scaled CPU
                 # stall that capped GPU7 at ~50% util.
+                from mmdet3d.models.utils.bev_rasterize import (
+                    rasterize_boxes_torch)
                 bev_mask = rasterize_boxes_torch(
                     bbox_corners, grid_min, grid_max, self.bev_grid_shape,
                     occ_threshold)
