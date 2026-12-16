@@ -42218,3 +42218,11 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **Stage A 升级为 bptt2 + fw 关（同日用户裁决）**："bptt 才是 RSSM 厉害的地方，而不是用 fw 假装动力学监督——bptt rollout 才是我们和 GRU 不同的地方。"代码级依据：bptt2+fw 同开时（same_target N=3）每个历史帧都带 write target → no_grad + fw 内部 checkpoint → **fw 扛全部跨帧梯度、稠密 aux 流不过 rollout**（恰是被否定的形态）；fw 关掉后折叠窗历史帧全图 in-graph（R4Det.py:2291-2317），recon/KL/props_latter 梯度真实穿过 2 步状态链 → transition/prior 被稠密监督实际训练。Stage A 配置更新为 `rssm_bptt_steps=2 + future_write=None`（Config 断言复验过）；Stage B 不动（trunk 协议 bptt0+fw，对照单变量仍成立）；smoke 新增 rollout 梯度断言（历史步入链 transition/prior grad_norm>0 + fw 键缺席）与显存实测（3 帧全在图无 fw checkpoint 保护，OOM 则 bs1×GA12）。§194 叙事升级："官方两段式预热 GRU 吃不到的东西"——稠密预热经 rollout 塑造动力学本身演示 RSSM-vs-GRU 机制差异。
 
 **KL/recon 诊断读数（同日，双臂 log.json 实取）**：trunk(bptt0,fn=1.0) kl_raw 稳定 0.42-0.47（地板下惰性区）、recon 0.249→0.00138 死透（复制任务：posterior 直看 x_t，无预测间隙）；fwbptt2(bptt2,fn=0.1) kl_raw 0.233→0.025→0.084、recon 不死 0.56→0.247（fw write 覆写状态使重建非平凡——依赖 fw）。**跨臂 KL 比较此前被地板混杂污染**（fwbptt2 用 0.1，trunk 用 1.0）。Stage A 合并配置实测 free_nats=1.0 已就位（继承 trunk 链），bptt2+fn1.0+fw关 = 首个无混杂组合，读数 = stat_kl_raw_mean。fw 关后 Stage A 的 recon 预期重演复制任务死亡——保留当无害热身（选项 a）；"下一帧特征预测"式 recon = (b) 线候选设计，pilot 判负后再立项。
+
+### §326 补遗：EMA 四件套首轮 2h 算力事故（2026-12-16 晚，用户令记档）
+
+**事故**：ema_suite_20261216.py 四趟评测（fixed0 300@bs2 / fixed0 150@bs4 / fixed1 / fixed2）各完整跑完 recal+全量 val 前向（~26min/趟），在最后写 json 时撞 `dict(..., **recal_info)` 重复键崩溃——**四趟结果全丢，~2h GPU 白烧**。根因：40 分钟前 mem-probe 分支崩过同款重复键、修了 mem-probe，**没扫同文件里同模式的 eval 分支**（`recal_info` 同一个 splat 出现在两处）。同日第二例同根：后台 run() 包装日志名 `$5` 传错，四趟日志互相覆盖（copy-paste 包装未逐参数核）。
+
+**定谳的规则（用户原话："不能每次都道歉，道歉没有任何意义"）**：修 bug 的同一动作必须全文 grep 同模式一次修完——同分支复制的序列化代码、同函数返回值的多处 splat、复制的调用包装都是同款雷的窝；长任务在最后一步崩 = 前面同源分支大概率有雷，先扫完再重跑。已入用户级记忆（fix-one-grep-all），作为"改完=新实体，全文重读"（AGENTS.md 第 5 条）的具体化。
+
+**现状**：修复 + 每趟独立日志后四趟已重发，预计 ~21:30+8 出数。
