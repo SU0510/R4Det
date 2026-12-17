@@ -42378,3 +42378,17 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **Stage B 无涉**：trunk 无 posterior_occ 键 → 无此头；Stage B 加载 Stage A 产物时 posterior_occ_head.* 落 unexpected 丢弃（与 occ_pred_head 同款，协议内 fresh）。
 
 **状态**：发射重跑按用户序列执行（见下一条记录）。
+
+### §333 补遗 6-修复：vel/SNR 通道接反（验收揪出，19cc58f）
+
+**验收发现（属实，双重库内实锤钉死通道序）**：`RadarStaticDynamicScore` 文档串 "velocity_dim defaults to **3** (after use_dim=[0,1,2,3,5])" + `pillar_encoder` "soft mask over the **velocity channel** (SNR left untouched)"（col3 被动态门控、col4 不动）→ **模型内 col3=Doppler velocity、col4=SNR/RCS**。`_build_radar_bev_targets` 原写 vel=col4/rcs=col3 = **接反**——"动力学锚"实际在重建静态 SNR，升级的核心设计意图落空。已换回 vel=col3/rcs=col4，docstring+config 注释钉死依据。**教训**：会话外提供的"col3=intensity、col4=velocity"通道表未经库内核实就被采信；本仓库通道语义以 `RadarStaticDynamicScore.velocity_dim` + `pillar_encoder` 门控为准。
+
+**值域交叉验证（换向后）**：col3 归一 0.017–0.034（原始 ~0.35–0.67 m/s）**双符号都有** = Doppler 径向速度行为（ego 补偿后残差）；col4 ~13 = SNR/dB 量级（若是速度则平均 13 m/s 径向速度不可信）。
+
+**连带标定修正**：rcs_scale 1.0→15.0（原始 SNR ~13 使 rcs L1 独占四通道损失 post_recon=14.66；归 O(1) 后 =2.50，构成 occ~0.7+vel~0.02+z+rcs~0.87 合理）。
+
+**冒烟补断言（验收要求）**：posterior_occ_head 梯度 302–353（活）；**posterior_logstd 梯度 15–45（采样态金丝雀——logstd 只经采样 z 吃任务梯度）**；post_recon 进 summary；目标值域探针常驻。v4/v5 ALL_PASS 入档。
+
+**keylines 澄清**：`phase1_bs2_postrecon.keylines.txt` 主仓磁盘 499B 有内容（验收方查的副本不同步，非缺失）。
+
+**状态**：修复已推送+快照同步（19cc58f FRESH_OK）。发射待用户批准。
