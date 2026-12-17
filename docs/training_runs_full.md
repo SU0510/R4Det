@@ -42357,3 +42357,24 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 - 证据：`docs/evidence/kl_wiring_smoke_20261217/`（smoke_v2_perframe.json + phase1_bs2_after_perframe.keylines.txt）。
 
 **重跑后预期读数（防误读为回归）**：Stage A 总 loss ~2.0+（KL ≥1.0 计入，修复生效非变差）；`stat_kl_raw_mean` 应保持低位（prior 被 KL 实训）；Stage B 继承后 raw KL 应从 177 量级落至个位。**残留与 V1 的已记档差异（非缺陷）**：BPTT 深度 2 vs V1 的 50（显存算术，lit 04 卡②）；恒 posterior mean vs V1 采样；forecast 用 h_{t-1} 对齐前状态（比 V1 的 decoder(h_t,z_t) 更真预测间隙）；free_nats 1.0 vs V1 的 3（保 trunk 单变量）；初始态 zeros vs V1 可学习初始态。
+
+### §333 补遗 6：忠实 RSSM 预热定稿——采样核实 + posterior 4ch raw-radar 重建 + 3 epoch（12-17 午后，3de0ed4）
+
+**用户决断矩阵（本项目目标=机制主张站得住，非 AP 赌注）**：①采样开（Stage A）；②BPTT 保持 N=3/bptt2（显存已验、机制主张只需"跨帧梯度"之质）；③KL 聚合保持 trunk 口径（per-element clamp 1.0 + kl_scale=1.0，per-frame 已把 prior 训练相对 trunk 加强）；④posterior recon 加 grounded 锚；⑤horizon 3 epoch。
+
+**采样纠偏（重要）**：核实 R4Det.py:1462 `rssm_deterministic = not self.training` ——**训练态本就采样**（历史 checkpoint 路径与现帧都走 sample()，checkpoint 的 RNG 快照机制正为此设）；lit 04 卡"采样 z → 恒 posterior mean"的差异**只在 eval/部署成立**。零代码改动，纠偏文档。V1 对齐至此：每步损失 ✓、训练采样 ✓、BPTT 深度/free nats/初始态仍为已记档刻意差异。
+
+**posterior recon 定稿（用户复审升级）**：1ch 占据偏弱（静态二值 0.24% 占用，梯度 mostly 背景）→ 升级为 **4ch raw-radar BEV 重建**，从 (h_t, z_t) 解码 [occ logit, Doppler velocity, z height, intensity]：
+- occ = fg 加权 BCE（fg_alpha=5）；vel/z/RCS = **occupied 格 masked L1**（`_build_radar_bev_targets` scatter-mean + 归一化：vel/20 m/s、z/(range 高差)、rcs/raw）；
+- **速度通道把后验锚从静态 presence 升级为动力学锚**——逼 posterior 编码当前运动状态；与 forecast 形成语义分工：后验管"现在怎么动"（速度），先验 forecast 管"将来在哪"（占据）——世界模型语义闭环，论文 Analysis 素材；
+- 连续值 masked 回归梯度比二值 BCE 密；GT-free 复用同款投影，非学习特征（避开死 copy-recon 坑）；
+- 头 = ConvModule(h+z→64)→Conv 4ch；仅当前帧（历史帧经 checkpoint 已有 per-frame forecast+KL，对称）。
+- forward 顶部清 `_post_recon_logits`：checkpoint 早退路径不刷新该 stash，不清会让上一步的带图张量跨窗滞留（Phase-1 注释警告过的假 OOM 形态）。
+
+**horizon 2→3**：采样梯度方差大，多一轮让 prior 收敛再交 Stage B（用户裁决 a）。配置文件名仍 `_2e`（改名会波及 unit/链/探针参数，保留；内容 = 3e，链脚本 epoch_2.pth→epoch_3.pth 已同步改）。
+
+**验证（GPU6）**：接线 smoke 8 扫 6 有效 ALL_PASS——`loss_rssm_post_recon=2.69`（四通道和，>0 有限）、kl 1.13、hist_kl/hist_forecast 活、prior 梯度 67；Phase-1 bs2 训练态 ALL_PASS，**G6=21.24G**（显存链 20.37→20.96→21.24，余量 ~2.8G）。证据 `docs/evidence/kl_wiring_smoke_20261217/`（smoke_v3_postrecon.json、phase1_bs2_postrecon.keylines.txt）。
+
+**Stage B 无涉**：trunk 无 posterior_occ 键 → 无此头；Stage B 加载 Stage A 产物时 posterior_occ_head.* 落 unexpected 丢弃（与 occ_pred_head 同款，协议内 fresh）。
+
+**状态**：发射重跑按用户序列执行（见下一条记录）。
