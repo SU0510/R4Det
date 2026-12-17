@@ -42429,3 +42429,18 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 1. **门探针三处修正（主仓 5c468e9，已同步快照 tools/，sha256=1318e948…）**：① 原顺序扫描前 40 帧全落在第一个 clip（285 帧），只测了一个场景 → 改固定种子全数据集置换抽样；② 模型 `loss_rssm_forecast` 自 per-frame 改造后 = 历史帧(t=N-2) 与当前帧两项等权均值，原静态复制基线只算当前一对 → 按历史帧 validity 配对同均值（两 history 帧都 valid 才加第二项）；③ 固定 random/numpy/torch 种子。GPU5 init 权重冒烟：6 扫描/6 计分，跨 clip occ_frac 0.0092（首 clip 旧值 0.0024），17s 跑通（FAIL 属 init 预期）。证据写新文件名 `staticcopy_stageA_product_rerun20261217.json`，保留旧 poisonedKL 证据不动。
 2. **交班链加固（`/data/lurui/scripts/predpretrain_chain.sh`）**：① 发现 epoch_3 后先等 Stage A unit 真正退出（≤300s）再跑探针，避免残留 ~21G 显存导致探针 OOM；② 探针判定改为同时核 rc 与报告 JSON verdict（未捕获 Python 异常 rc=1 不再被误判成 GATE_FAIL；运行前删除同名旧 json 防陈旧 PASS 被读）；③ `cp` 失败与 `mkdir -p` B 工作目录显式处理；④ `predpretrainB-gpu6.service` 加 `ExecStartPre=/bin/mkdir -p <B_DIR>`（原 StandardOutput=append 的父目录不存在；已 daemon-reload）。
 3. **已记档不阻塞项**：① mixed-validity 批（约 0.58% 样本有部分历史帧无效）的 per-frame 历史 losses 未按 `is_valid_mask` 掩码（legacy 历史路径会 mask）；量级小，记录待下一轮修；② 快照 config `load_from` 为绝对路径 `/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth`（快照排除了 checkpoints，仅 fresh start 使用；watchdog resume 走 latest.pth 不受影响）；③ 文档漂移：`docs/rssm_predictive_pretrain_spec.md` 仍写 2e/三载体、Stage A 配置名保留 `_2e`（内容已 3e）、Stage B config 头部注释仍写 2e/d7b9c0f；④ 无关噪声：watchdog 仍在每 30min 尝试重启已判死的 `fwfrzdepth-gpu5`（无 TRAINING_DONE 标记，10s 失败退出，GPU5 空闲）。**风险提示**：Stage B unit 的 `require_snapshot_fresh` 会拦截快照 base 3cb9b26 之后 `me_rssm/mmdet3d` 的新提交；在 Stage B 发射（预计 12-18 03:30+8）前不要在主线提交这两目录的改动，或先同步快照。
+
+## §336 A1+A4 ep10 BEV 背景扰动中途探针（12-17 16:15–17:13 UTC+8，GPU5，只读）
+
+**目的**：在 A1+A4 臂最终 val 结算前，用 §315 同款背景扰动（wrap `pts_bbox_head.forward`，GT 框投影+膨胀 1m 之外置零/同 split 池置换）提前查 A1 BG-Drop 是否真的降低了头对 BEV 背景的记忆依赖。快照=`r4det_a1a4_20261215`（base 81b0697），ckpt=`a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_10.pth`，val 2040 帧，bs2 单卡官方 CUDA eval。
+
+| 臂 | 工具 | val Overall_3D_moderate | Δ vs clean | 相对 clean |
+|---|---|---|---|---|
+| A1+A4 ep10 clean（`none`） | 本探针同管线 | **37.4813**（parity vs 训练日志 ep10 37.1170：+0.364 ≤ 0.60 PASS） | — | — |
+| A1+A4 ep10 zero 背景 | " | **40.9951** | **+3.5138** | **+9.38%** |
+| A1+A4 ep10 swap 背景 | " | **22.1197** | **−15.3616** | 保留率 0.5902（−40.98%） |
+| 对照：trunk ep13 clean/zero/swap（§315，单卡同管线口径 46.8579 / 49.5580 / 28.2942） | " | — | zero +2.7001；swap −18.5637 | zero +5.76%；swap 保留率 0.6038（−39.62%） |
+
+**读数/初步结论**：ep10 看不到 A1 降低背景依赖的迹象——zero 的 oracle 收益绝对 +3.51（相对 +9.38%）反而比 trunk +5.76% 更大，swap 敏感性保留率 0.590 略低于 trunk 0.604（即置换掉 AP 的比例略大）。需保留口径注记：A1+A4 ep10 val 只有 37.48（比 trunk ep13 低 9.4 AP，且其训练中段 ep8–10 均值 36.66 已低于预登记止损门 41.30），低 AP 水平下扰动绝对量可比性有限；若机制晚发需在 ep15 复测。**当前证据不支持"A1 机制已生效"**；未见 swap 敏感性收缩。
+
+**证据**：`docs/evidence/bgp_a1a4_20261217/`（三臂 meta json、适配探针脚本、runner、keylines）；完整 res.pkl 与日志在 `/data/lurui/work_dirs/bgp_a1a4_20261217/`。unit `bgp-a1a4-ep10-gpu5` 09:13:32 UTC 结束（DONE），GPU5 已释放。

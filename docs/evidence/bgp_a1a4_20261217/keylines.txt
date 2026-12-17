@@ -1,0 +1,14 @@
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_10.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1087s, 1.88 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_20261217/bgp_a1a4_ep10_none_meta.json 1124s
+[parity-gate] clean Overall=37.4813 train-log ref=37.1170 diff=+0.3643 tol=0.60
+[parity-gate] PASS
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_10.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1084s, 1.88 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_20261217/bgp_a1a4_ep10_zero_meta.json 1120s
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_10.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1174s, 1.74 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_20261217/bgp_a1a4_ep10_swap_meta.json 1211s
