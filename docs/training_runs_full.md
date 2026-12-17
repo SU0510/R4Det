@@ -42494,3 +42494,42 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 | 按 occ 密度四分位 | forecast 相对改善 0.656–0.732；forecast IoU 均 > static（Q1 稀疏 0.315 vs 0.166；Q4 密 0.412 vs 0.349） |
 
 **结论**：ep1 的预测优势不只是 weighted-BCE 数值——二值占据 IoU/F1 也全面优于 static-copy，且四个密度分位都成立；posterior 速度通道确实学到当前 Doppler（头 R² 0.895、MAE 0.86 m/s，pred std 未塌），冻结 latent 线性可解（R² 0.989）。**支持“后验编码当前运动、先验预测未来占据”机制链**。局限：① 线性探针按帧奇偶切分，同 clip 相邻帧分处 train/test，可能高估跨场景可解性，需按 clip 切分复核；② 探针测的是 posterior latent，不证明先验在**预测未来**时也用速度；③ 不证明 Stage B AP；④ epoch_1 中间态，ep2/ep3 需复跑。**证据**：`docs/evidence/stageA_valdiag2_20261217/`（epoch1_val2.json 2028 条逐帧记录含 IoU/4ch/Doppler 指标、脚本、runner、keylines）；GPU5 已释放。
+
+## §342 Stage A ep1 动态预测拆解 + clip 切分探针 + history-h 速度探针（12-17 22:29–22:52 UTC+8，GPU5，只读）
+
+**口径**：同 §338/§339（epoch_1，val 2040→scored 2028，eval deterministic/no_grad；val 按 `image_idx` 跳变识别 **11 clips**，sizes `[123,174,194,145,177,214,211,188,247,177,190]`）；每帧最多 32 个占据格采集 latent，岭回归 λ=10，按帧奇偶与 clip 奇偶两种切分。
+
+**1) 预测增益来源（forecast occupancy 二值 0.5 阈值，micro 全量聚合）**
+
+| 格子类别 | 数量 | forecast 指标 | static-copy 指标 |
+|---|---:|---|---|
+| enter（上一帧空→当前占据） | 561,391（占目标正格 56.1%） | recall **0.5371** | recall 0（恒预测空） |
+| exit（上一帧占据→当前空） | 561,563 | FP rate **0.4605** | FP rate 1.0 |
+| persist（都占据） | 439,023 | recall **0.9090** | recall 1.0 |
+| background | 107,073,927 | FP rate **0.00527** | FP rate 0 |
+
+weighted-BCE 按类别贡献（每帧每格均值；model 0.04882 vs static 0.42832）：**降幅份额 enter 87.99%**、exit 17.34%、persist −1.11%、bg −4.22%。→ 预测头的主要增益来自**预测新进入占据/提前清空离开占据**，不是静态背景；代价是 persist 漏召回与 bg 少量误报。
+
+**2) 按目标 Doppler 速度分档的 recall**（目标占据格；speed = |vel_norm|×vel_scale，m/s）
+
+| 速度档 | 格数 | forecast recall | static recall |
+|---|---:|---:|---:|
+| `[0,2)` | 108,476 | 0.8256 | **0.9534** |
+| `[2,6)` | 3,959 | **0.4100** | 0.2637 |
+| `[6,12)` | 1,166 | **0.1424** | 0.1244 |
+| `[12,∞)` | 63 | 0.0794 | 0.2540（小样本） |
+
+低速（多数径向低速/静止）static 复制更好；中高速（2–12 m/s）forecast 超过 static 但绝对 recall 仍低（0.41/0.14）；≥12 m/s 只有 63 格不可下结论。
+
+**3) latent 线性探针（测试集）**
+
+| 特征 | 帧奇偶 R² / r / MAE | clip 奇偶 R² / r / MAE |
+|---|---|---|
+| `post_hz`（512） | 0.9888 / 0.9944 / 0.237 m/s | **0.9769 / 0.9886 / 0.296 m/s** |
+| `post_h`（256） | 0.9606 / 0.9801 / 0.429 | 0.9219 / 0.9605 / 0.523 |
+| `post_z`（256） | 0.9831 / 0.9915 / 0.287 | 0.9730 / 0.9869 / 0.334 |
+| `hist_h`（256，history-only `h_{t-1}`，**当前帧观测之前**喂给 forecast head 的状态） | 0.9042 / 0.9510 / 0.595 | **0.7842 / 0.8899 / 0.797** |
+
+zero-predictor MAE：parity 6.89 m/s / clip 7.86 m/s。→ 严格按未见 clip 切分后，posterior `h+z` 仍 R² 0.977；**history-only `h_{t-1}` 在未见 clip 上也线性可解当前速度 R² 0.784 / r 0.890**，支持“历史状态携带可预测未来运动的信息”，弱于 posterior（grounded）符合预期；注意 `h_{t-1}` 是 history posterior 状态（非独立 prior `z_prior` 采样），且可能部分来自运动持续性，需 prior 头单独探针再证。
+
+**结论**：Stage A ep1 的预测增益来源明确是动态占据变化（enter 占降幅 88%），不是静态复制器；未见 clip 上后验与 history 状态均线性能解码运动，中高速目标 forecast 优于 static（但绝对 recall 仍低）。局限：雷达径向速度导致 12+ m/s 格极少；high-speed 类别仅 63 格；hist_h 非 prior `z_prior`；仍不证 Stage B AP。**证据**：`docs/evidence/stageA_valdiag3_20261217/`（epoch1_val3.json 4.3MB、脚本、runner、keylines）；GPU5 已释放。
