@@ -42340,3 +42340,20 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **损失账**：带 bug 的 Stage A 2 epoch（~5.2h GPU6）作废；Stage B ~1.6h（ep1 前段）作废。合计 ~6.8 GPU 时。防复发：今后新目标函数的 smoke 必须断言**spec 损失清单全量**（存在性+值有限），不许只断言"新增的"。
 
 **状态**：修复已提交主仓（5f8c34b），快照盘同步与重跑待发射指令（用户明示"先别正式开训"）。
+
+### §333 补遗 5：DreamerV1 对齐改造——per-frame KL+forecast 过 checkpoint（12-17 午后，fa5d469）
+
+**用户定调**：V1 世界模型训练每个时间步都有损失（lit 04 卡实读：batch=50 序列×50 步 BPTT，recon+KL 逐步计算，free nats=3、β=1、无 balancing）——我们只在窗口最后一帧算 KL+forecast 是与 V1 的实质差异。核实确认：checkpoint 路径 `_FutureStateCheckpoint` 只回 (h_t, z_t)，历史帧 t=0/1 的 KL、forecast 都没算。
+
+**改造（forecast 模式专属；trunk/Stage B 协议分毫未动）**：
+1. `_future_state_path` 加 `want_latents` 开关暴露 (mu_q, logstd_q, mu_p, logstd_p)；prior 头改无条件计算（无 RNG、无 in-place，fw 写路径位等价，仅 +2 个小卷积的死算力）。
+2. `_FutureStateCheckpoint` 扩展：forward（no_grad）额外算 per-frame KL（kl_loss×kl_scale）与 per-frame forecast（occ_pred_head(h_{t-1} 原始态, alignment 前) 对**本帧**占据目标），以真实标量值返回（dummy×0 技巧挂接图）；backward 重算时对 [h_t, z_t, kl_t, fc_t] 联合反传——梯度穿状态链回 prior/后验/occ 头。t=0 帧只挂 KL（无 h_{t-1}，forecast 跳过）。
+3. `fusion.forward` 加 `forecast_target` kwarg（仅 checkpoint 路径消费）；checkpoint 分支先清 `_last_kl_per_sample/_last_latent_loss_per_sample`（防上一帧 stale 值泄入 legacy 收集块——该块在 forecast 模式已被 elif 短路，双保险）；`_hist_frame_*` 侧信道传给 extract_feat 收集 4 元组 ('forecast_frame', fc_t, kl_t, stats)。
+4. forward_train forecast 入口：per-frame 项与当前帧**平均**（仓库折叠窗先例；V1 是逐步求和，均值差一个 1/n 的 lr 耦合标度，按仓库先例取均值保持损失标度与当前帧校准一致）。
+
+**验证（GPU6）**：
+- **隐患①收口（bs2 训练态显存）**：Phase-1 smoke 重跑 ALL_PASS，**G6 峰值 20.96G**（基线 20.37G = KL 被丢弃时测的，+0.59G = KL 活 + per-frame 项），24G 限内余量 ~3G。G2 transition 梯度 252 活；`prior_grad_from_forecast=0.0` 属正确（forecast 读 h_{t-1} 不碰 prior，prior 只归 KL 训）。
+- **隐患②收口（smoke 工具自身）**：list 型 loss 的求和镜像 trainer `_parse_losses_fused` 语义（逐元素 mean 后求和，此前裸 sum 会高估多元素项）；接线 smoke 8 扫 6 有效 ALL_PASS——hist_kl 1.03–1.07、hist_forecast 0.712、prior_mu 梯度 22–35、transition 145–165、combined kl≈1.03–1.07（三帧平均后仍 ≥floor 1.0）。
+- 证据：`docs/evidence/kl_wiring_smoke_20261217/`（smoke_v2_perframe.json + phase1_bs2_after_perframe.keylines.txt）。
+
+**重跑后预期读数（防误读为回归）**：Stage A 总 loss ~2.0+（KL ≥1.0 计入，修复生效非变差）；`stat_kl_raw_mean` 应保持低位（prior 被 KL 实训）；Stage B 继承后 raw KL 应从 177 量级落至个位。**残留与 V1 的已记档差异（非缺陷）**：BPTT 深度 2 vs V1 的 50（显存算术，lit 04 卡②）；恒 posterior mean vs V1 采样；forecast 用 h_{t-1} 对齐前状态（比 V1 的 decoder(h_t,z_t) 更真预测间隙）；free_nats 1.0 vs V1 的 3（保 trunk 单变量）；初始态 zeros vs V1 可学习初始态。
