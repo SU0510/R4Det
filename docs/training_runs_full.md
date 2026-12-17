@@ -42392,3 +42392,13 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **keylines 澄清**：`phase1_bs2_postrecon.keylines.txt` 主仓磁盘 499B 有内容（验收方查的副本不同步，非缺失）。
 
 **状态**：修复已推送+快照同步（19cc58f FRESH_OK）。发射待用户批准。
+
+### §333 补遗 7：posterior recon 每帧化（12-17 午后，a9e50ae）
+
+**用户裁决**：per-frame 的真正价值不是训头（头共享），是**给每一帧的 posterior 状态直接的观测锚定 + 方差任务梯度**——current-only 时历史帧 posterior 只被 KL（拉向 prior）+ forecast（经 transition）塑造，没有自己帧的 recon 直接锚，V1 对齐残缺（V1 每步都有 recon）。应然 = 塞进 checkpoint，与 forecast 对称。
+
+**实现（checkpoint 对称扩展）**：`_FutureStateCheckpoint` 的 `frame_targets=(occ,vel,z,rcs,mask)` 打包传入（save_for_backward 平铺）；forward 在 no_grad 下对每帧算 `posterior_occ_head(cat[h_t,z_t])` 4ch 解码 + 多通道损失**真值**；输出 6→7（+post_out，dummy×0 挂图）；backward 重算时对 [h_t, z_t, kl, fc, post] 联合反传，梯度穿状态链 + 落 posterior/occ 头参数。**t=0 语义**：forecast 跳过（无 h_{t-1}），posterior recon 照算（V1 语义：每步 recon 不依赖 h_{t-1}）。`fusion.forward` 加 `frame_targets` kwarg，旧 `forecast_target`（occ-only）保留给无 posterior 配置，非预训练配置零行为变化。forward_train 把 per-frame post 与当前帧平均（同仓库折叠窗先例）。
+
+**验证（GPU6）**：接线 smoke 8 扫 6 有效 ALL_PASS——**hist_post=2.03 真值活**（每帧 posterior 锚通道工作）、post_recon 2.01、prior 梯度 66 / post_recon 头 316 / **posterior_logstd 15（采样态金丝雀）**；Phase-1 bs2 ALL_PASS **G6=21.21G**（显存链 20.37→20.96→21.24→21.21，余量 ~2.8G——每帧化后反而略降属 run 间波动，无结构性上涨）。
+
+**发射门四件全过**：①通道接反修复 ✓（19cc58f）②posterior recon 每帧 ✓（本条）③冒烟断言补齐（post_recon/头梯度/logstd/值域探针）✓ ④bs2 训练态 G1–G6+显存 <24G ✓。快照 a9e50ae FRESH_OK + import 验证（max_epochs=3）。**待用户"发"**。
