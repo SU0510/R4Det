@@ -1177,13 +1177,16 @@ class R4Det(MVXFasterRCNN):
         """GT-free raw-radar BEV targets for the posterior recon (§333 补遗 6).
 
         Same grid/projection as _build_bev_occupancy; additionally
-        scatter-MEANS the continuous channels over each occupied cell:
-        velocity (col4, Doppler radial), z height (col2), intensity/RCS
-        (col3). Returns normalized targets + occupied mask:
+        scatter-MEANS the continuous channels over each occupied cell.
+        Channel semantics PINNED by the repo (RadarStaticDynamicScore
+        "velocity_dim defaults to 3 (after use_dim=[0,1,2,3,5])" +
+        pillar_encoder "soft mask over the velocity channel (SNR left
+        untouched)"): col3 = Doppler radial velocity, col4 = SNR/RCS.
+        Returns normalized targets + occupied mask:
           occ  (B,1,H,W) {0,1}
-          vel  (B,1,H,W) vel_mean / vel_scale      (radial velocity, signed)
-          z    (B,1,H,W) (z_mean - z_min)/(z_max - z_min)
-          rcs  (B,1,H,W) rcs_mean / rcs_scale
+          vel  (B,1,H,W) col3 mean / vel_scale     (radial velocity, signed)
+          z    (B,1,H,W) (col2 mean - z_min)/(z_max - z_min)
+          rcs  (B,1,H,W) col4 mean / rcs_scale     (SNR/RCS, static)
           mask (B,1,H,W) occupied cells (1.0 where the cell holds >=1 point)
         """
         B, _, H, W = ref_shape
@@ -1211,9 +1214,9 @@ class R4Det(MVXFasterRCNN):
             counts = torch.zeros(n_hw, device=device).index_add_(
                 0, flat, torch.ones_like(flat, dtype=vel.dtype))
             for out, col, scale, offset in (
-                    (vel[b, 0], 4, vel_scale, 0.0),
-                    (zt[b, 0], 2, z_span, z_min),
-                    (rcs[b, 0], 3, rcs_scale, 0.0)):
+                    (vel[b, 0], 3, vel_scale, 0.0),      # col3 = Doppler vel
+                    (zt[b, 0], 2, z_span, z_min),        # col2 = z height
+                    (rcs[b, 0], 4, rcs_scale, 0.0)):     # col4 = SNR/RCS
                 vals = pts[:, col].to(device)
                 sums = torch.zeros(n_hw, device=device).index_add_(
                     0, flat, vals[m])

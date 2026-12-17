@@ -183,9 +183,34 @@ def main():
         rec['grad_prior_mu'] = _gnorm(fusion.prior_mu.weight)
         rec['grad_posterior_mu'] = _gnorm(fusion.posterior_mu.weight)
         rec['grad_transition'] = _gnorm(fusion.transition.candidate_conv.weight)
-        rec['C_pass'] = all(g is not None and g > 0 for g in
-                            (rec['grad_prior_mu'], rec['grad_posterior_mu'],
-                             rec['grad_transition']))
+        # posterior-recon head + posterior LOGSTD (the sampling-state canary:
+        # logstd only gets task gradient through sampled z -- §333 补遗 6)
+        rec['grad_post_recon_head'] = _gnorm(
+            fusion.posterior_occ_head[-1].weight)
+        rec['grad_posterior_logstd'] = _gnorm(fusion.posterior_logstd.weight)
+        rec['C_pass'] = all(
+            g is not None and g > 0 for g in
+            (rec['grad_prior_mu'], rec['grad_posterior_mu'],
+             rec['grad_transition'], rec['grad_post_recon_head'],
+             rec['grad_posterior_logstd']))
+        # record normalized-target value ranges for the channel-semantics
+        # cross-check (col3=vel should be SIGNED; col4=SNR positive-static)
+        try:
+            _dev2 = next(model.parameters()).device
+            (_t_occ, _t_vel, _t_z, _t_rcs,
+             _t_mask) = model._build_radar_bev_targets(
+                pts_all, (len(pts_all), 1, model.bev_h_, model.bev_w_),
+                _dev2)
+            rec['tgt_vel_absmean'] = float(_t_vel[_t_mask > 0.5].abs().mean()) \
+                if bool((_t_mask > 0.5).any()) else None
+            rec['tgt_vel_signed'] = bool(
+                (float(_t_vel[_t_mask > 0.5].min()) < 0
+                 and float(_t_vel[_t_mask > 0.5].max()) > 0)) \
+                if bool((_t_mask > 0.5).any()) else None
+            rec['tgt_rcs_absmean'] = float(_t_rcs[_t_mask > 0.5].mean()) \
+                if bool((_t_mask > 0.5).any()) else None
+        except Exception as e:  # noqa: BLE001
+            rec['tgt_probe_error'] = repr(e)[:120]
         # -- check E: per-frame history terms (§333 DreamerV1 alignment) ----
         # the checkpointed history frames stash real-valued per-frame KL /
         # forecast on the fusion; the last history frame (t=N-2) always has
@@ -209,9 +234,14 @@ def main():
         report['summary'] = {
             'forecast_mean': float(np.mean([b['forecast'] for b in scored])),
             'kl_mean': float(np.mean([b['kl'] for b in scored])),
+            'post_recon_mean': float(np.mean([b['post_recon'] for b in scored])),
             'kl_raw_mean': float(np.mean([b['kl_raw_stat'] for b in scored])),
             'grad_prior_mu_mean': float(np.mean(
                 [b['grad_prior_mu'] for b in scored])),
+            'grad_post_recon_head_mean': float(np.mean(
+                [b['grad_post_recon_head'] for b in scored])),
+            'grad_posterior_logstd_mean': float(np.mean(
+                [b['grad_posterior_logstd'] for b in scored])),
         }
     report['verdict'] = ('ALL_PASS' if (okA and ok_cfg and okB_all and okC_all
                                         and okE_all)

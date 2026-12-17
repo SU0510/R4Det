@@ -48,18 +48,23 @@ model = dict(
         # §333 补遗 6 (user ruling): grounded posterior reconstruction --
         # decode the CURRENT frame's raw-radar BEV statistics from (h_t,
         # z_t): 4ch = [occ logit (fg-weighted BCE), Doppler velocity / z
-        # height / intensity (masked L1 on occupied cells)]. The velocity
+        # height / SNR-RCS (masked L1 on occupied cells)]. The velocity
         # channel turns the posterior anchor from static presence into a
-        # DYNAMICS anchor. Scales: vel_scale normalizes radial velocity
-        # (m/s), rcs_scale normalizes intensity (raw); z is normalized by
-        # the point-cloud-range height inside the target builder.
+        # DYNAMICS anchor. Channel order PINNED by the repo
+        # (RadarStaticDynamicScore velocity_dim=3 + pillar_encoder SNR
+        # gating): in-model col3 = Doppler velocity, col4 = SNR/RCS.
+        # Scales: vel_scale normalizes radial velocity (m/s), rcs_scale
+        # normalizes SNR (raw); z is normalized by the point-cloud-range
+        # height inside the target builder.
         posterior_occ=dict(
             enabled=True,
             loss_weight=1.0,
             fg_alpha=5.0,
             head_hidden_dim=64,
             vel_scale=20.0,
-            rcs_scale=1.0,
+            # smoke probe: raw SNR mean ~13 -> normalize to O(1) so the rcs
+            # L1 term does not dominate the 4ch loss
+            rcs_scale=15.0,
             vel_weight=1.0,
             z_weight=1.0,
             rcs_weight=1.0,
