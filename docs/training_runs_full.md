@@ -42408,3 +42408,13 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 - **掐掉依据（判词先锁死，跑完不改变任何决策）**：Peak-3=45.86（45.96@ep12 / 45.83@ep16 / 45.79@ep13）∈ 混杂带 [45.22,47.12)=不采纳不否决；成立门 ≥47.12 需 ep17/18 双双 ≥47.7（家族历史最高单点 46.73，物理不可能）；判负门 <44.62 需 Peak-3 回落（只升不降，不可能）。剩余 ep17/18 唯一价值=Best Val 彩票+曲线完整，决策价值零，省 ~9h GPU5。
 - **终账**：val 曲线 ep1–16 全（24.45→…→45.96@ep12 峰→45.03–45.83 平台抖动）；Best Val=45.96@ep12；Peak-3=45.86 混杂带。机制签名（§332）：train-AP −2.59 配对差=双刃剑实锤（depth_net 记忆/能力各半），压制主体 Car，V4"稀疏类共址"半证伪；val 端天花板由几何误差机制决定，对症治疗=A1+A4。
 - **权重与快照**：现存 ep10–15+latest（peak-trim 口径外多留，处置待清理单）；fwfreeze 快照盘仍是混血态（R4Det 新 + rssm_fusion/部分 me_rssm 旧，future_write 已补）——**重启/复用前必须整盘对账**（§332 记档）。
+
+### §333 补遗 8：刨根检查揪出 fw 写路径两处旧签名调用（Stage B 必炸雷，68482cd/3cb9b26）
+
+**用户令"不要自信，刨根问底的查"→ 全 grep 实证揪出**：`_FutureStateCheckpoint.apply` 在仓里有**三个**调用点——补遗 5-7 只改了 forecast 分支那个，`_forward_future_write_impl` 的两处（:1433 burn-in、:1449 折叠）仍是旧签名：①传参 8 个 vs 新 10 个 → TypeError；②fw 路径 `h_t, z_t, ... = apply(...)` 解包 4 元组 vs 新 7 输出 → ValueError。**trunk/Stage B/fw 家族一上即崩**——Stage B 发射后第一次 burn-in 带 write target 就死。冒烟没抓到的根因：此前所有冒烟都在 fw-OFF 配置，**新 wheel 的每个消费方都必须有自己的回归冒烟**（本条已立为纪律）。
+
+**修复**：两处调用点改新签名（`None, False` 占位 frame_targets/state_fresh）+ 7 元组解包；backward 加 None 梯度过滤（fw 路径只消费 h_t/z_t，kl_out/fc_out/post_out 未消费时 grads=None，autograd.backward 不收 None 项）。
+
+**新回归冒烟 `tools/smoke_fw_path_20261217.py`（fw 路径专属，两配置双路径）**：trunk n3pkg（bptt0 → burn-in 路径）+ fwv2ab freenats01 bptt2（→ 折叠路径）。工程点：`model.train()` 过 fw 的 training-only 门 + `depth_net.eval()` 局部化防 bs1 BN1d 崩（§210.1）+ depth loss stub。结果：bptt0 前 2 样本 fw loss=0（无有效 write edge，head 零梯度属正常语义）→ 40 样本扫描出活跃样本 **fw=0.0169、fw_head 梯度 0.32、transition 6099 ALL_PASS**；bptt2 折叠路径 **fw=0.0070、head 0.19、transition 7856 ALL_PASS**；forecast 路径回归 v7 ALL_PASS（hist_post 2.62 活）。证据 4 json 入 `docs/evidence/kl_wiring_smoke_20261217/`。
+
+**快照**：base=3cb9b26（fw 修复）FRESH_OK；并发会话的 §334（fwfrzdepth 收官账）为纯 docs 提交，代码零 diff，不影响快照有效性。**发射门扩为五件全过**，待用户"发"。
