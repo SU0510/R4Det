@@ -42477,3 +42477,20 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **结论**：ep1 在跨场景 val 上 forecast 大幅优于 static-copy（+68.8%，90.7% 帧优于复制），不是只在 train 40 样本门抽样上好；KL 活跃但未漂移（对比 poisonedKL ~220 nats），posterior 4ch 重建 loss 稳定。**为 Stage A 机制成立的预检正信号**；不能替代 Stage B AP 与最终 epoch_3 门。局限：中间态 epoch_1；eval deterministic 口径；未单独拆 Doppler velocity 通道（需通道拆解/线性探针）；forecast 相对改善按逐帧 loss 计算，绝对值随 val 帧密度（static 0.428 vs 旧 train 单 clip 0.044）不可跨口径直接比。
 
 **证据**：`docs/evidence/stageA_valdiag_20261217/`（epoch1_val.json 含 2028 条逐帧记录、脚本、runner、keylines）；完整日志在 `/data/lurui/work_dirs/stageA_valdiag_20261217/`。GPU5 已释放；ep2/ep3 落盘后可用同一脚本复跑。
+
+## §339 Stage A ep1 val 二阶机制诊断：占据 IoU/F1、4ch 拆解、Doppler 可解、latent 线性探针（12-17 20:14–20:36 UTC+8，GPU5，只读）
+
+**口径**：同 §338（epoch_1，val 2040→scored 2028，eval deterministic/no_grad，val test pipeline，2D mask 占位）；同一前向 pass 追加测量。探针每帧最多 64 个占据格，按帧 idx 奇偶切 train/test，岭回归 λ=10。
+
+| 指标 | 读数 |
+|---|---|
+| forecast occupancy IoU / F1 | **0.3765 / 0.5415**（static-copy 0.2899 / 0.4144；+29.9% / +30.7%） |
+| forecast loss vs static-copy | 0.13379 vs 0.42829（+68.76%，同 §338） |
+| posterior occ 重建 IoU / F1 | **0.4345 / 0.6030** |
+| 4ch 当前帧分量（raw L） | occ 0.0360；vel **0.04265**（零基线 0.3517，8.2×↓）；z 0.06565（0.6381）；rcs 0.10555（0.6818）；加权和 0.2498 ≈ 总 post loss 0.2548（差值=历史帧项） |
+| Doppler 速度头（占据格 global，n=1,000,414） | Pearson **0.9539**，R² **0.8948**，MAE **0.855 m/s**（norm 0.0428 vs 零基线 0.3487）；pred_std 0.1499 vs tgt_std 0.1797；逐帧 Pearson median 0.725 |
+| 冻结 (h_t,z_t) 线性探针（512 维；train 1015 帧/64,960 格 → test 1013 帧/64,832 格） | test Pearson **0.9944**，R² **0.9889**，MAE **0.236 m/s**（norm 0.0118），test_y_std 0.1481 |
+| KL | effective 1.0020 / raw 0.6372，clamp 0.993；posterior_std 0.3366 / prior_std 0.7817 |
+| 按 occ 密度四分位 | forecast 相对改善 0.656–0.732；forecast IoU 均 > static（Q1 稀疏 0.315 vs 0.166；Q4 密 0.412 vs 0.349） |
+
+**结论**：ep1 的预测优势不只是 weighted-BCE 数值——二值占据 IoU/F1 也全面优于 static-copy，且四个密度分位都成立；posterior 速度通道确实学到当前 Doppler（头 R² 0.895、MAE 0.86 m/s，pred std 未塌），冻结 latent 线性可解（R² 0.989）。**支持“后验编码当前运动、先验预测未来占据”机制链**。局限：① 线性探针按帧奇偶切分，同 clip 相邻帧分处 train/test，可能高估跨场景可解性，需按 clip 切分复核；② 探针测的是 posterior latent，不证明先验在**预测未来**时也用速度；③ 不证明 Stage B AP；④ epoch_1 中间态，ep2/ep3 需复跑。**证据**：`docs/evidence/stageA_valdiag2_20261217/`（epoch1_val2.json 2028 条逐帧记录含 IoU/4ch/Doppler 指标、脚本、runner、keylines）；GPU5 已释放。
