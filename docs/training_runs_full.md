@@ -42312,3 +42312,9 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **归因（py-spy 双进程差分 + KL 轨迹）**：Stage B 独有状态 = **KL 反传分支活**——trunk/a1a4 的 kl_raw 贴死 1.0 地板（loss 恒值、反传跳过），Stage B raw 146-192 nats 持续（~10% 活格子携巨量 KL）→ 真实梯度穿过 align(deformable 反传,大头)→transition→encoder→posterior。**这是 RSSM 消费者破产定谳以来 KL 通路首次真实训练**——慢的 0.7s/iter 即其算力代价。可证伪预测：kl_raw 落回地板后速率应回落 ~2.2。
 
 **行为级新事实**：预热核心（Stage A 只训了 forecast，KL 惰性）带大 prior/posterior 分歧进入检测段 → 检测段 KL 通道被激活。ep1 val（~14:45+8）起观察"KL 收敛税"：ep1 显著低于 trunk 同期 25.20 而后追上=收敛税；持续软=KL 扰动暖核心的警示。ETA 修正：~4.7h/epoch → ep8 止损窗 ~12-19 凌晨，判终 ~12-20 深夜。
+
+### §331 补遗 2：撤回"KL 活跃致慢"归因（同日更正，读者可见的推理错误）
+
+**撤回**：上节"KL 激活=慢因"归因**错误**。新证据：`mmdet3d/kl_hook.py` 的 KLScaleSchedulerHook 按 epoch 缩放 KL 损失，**ep1 scale=0.0 → loss_rssm_kl=0.0000 → 零梯度**；trunk 的 KL loss 前 20 条日志同为 0.0000（ep2-3 才 ramp）。**ep1 里两臂 KL 都无梯度，KL 不是速率差原因**，+0.7 s/iter 归因回到未决（今晚 GPU5 受控 A/B 钉死）。教训：把 detached 统计量（stat_kl_raw_mean）当成了活跃梯度证据，没先核 loss 项本身的值与缩放链。
+
+**保留的行为级事实**：① Stage B raw 150 nats 不落的机制 = trunk 的 raw 崩塌靠 recon/fw/检测梯度顺带塑形，暖核心的大分歧对这些梯度顽固；ep3 scale 爬起后 KL 才开始真正压它。② **iter1500 同窗检测损失对比：Stage B loss_bbox 0.754 vs trunk 0.286（2.6×）、loss_cls 0.341 vs 0.143（2.4×）**——暖核心 BEV 特征分布变化，检测头重新适配中。ep1 val（~14:45+8）= 分水岭：接近 trunk 25.20 = 正常适配；<15 = 预热-检测头冲突警示，届时重议（候选处置 = kl_scale 置 0 重发或停臂）。
