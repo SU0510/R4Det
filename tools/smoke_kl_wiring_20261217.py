@@ -144,15 +144,18 @@ def main():
         # -- check B: forecast AND kl both present, finite, kl > 0 ----------
         f_loss = losses.get('loss_rssm_forecast')
         k_loss = losses.get('loss_rssm_kl')
-        if f_loss is None or k_loss is None:
+        p_loss = losses.get('loss_rssm_post_recon')
+        if f_loss is None or k_loss is None or p_loss is None:
             # sequence-start sample: no forecast this step (same skip rule as
             # the static-copy gate); missing kl here would be a real failure
             batches.append({'skipped': True,
                             'has_kl': k_loss is not None,
-                            'has_forecast': f_loss is not None})
+                            'has_forecast': f_loss is not None,
+                            'has_post_recon': p_loss is not None})
             continue
         okB = (torch.isfinite(f_loss).item()
-               and torch.isfinite(k_loss).item() and float(k_loss) > 0)
+               and torch.isfinite(k_loss).item() and float(k_loss) > 0
+               and torch.isfinite(p_loss).item() and float(p_loss) > 0)
         kl_raw = None
         for key in ('stat_kl_raw_mean', 'stat_kl_effective_mean'):
             if key in losses:
@@ -160,6 +163,7 @@ def main():
                 break
         rec = {'forecast': None if f_loss is None else float(f_loss),
                'kl': None if k_loss is None else float(k_loss),
+               'post_recon': float(p_loss),
                'kl_raw_stat': kl_raw, 'B_pass': okB}
         if not okB:
             rec['loss_keys'] = sorted(losses.keys())

@@ -45,8 +45,31 @@ model = dict(
             fg_alpha=5.0,
             head_hidden_dim=64,
         ),
+        # §333 补遗 6 (user ruling): grounded posterior reconstruction --
+        # decode the CURRENT frame's raw-radar BEV statistics from (h_t,
+        # z_t): 4ch = [occ logit (fg-weighted BCE), Doppler velocity / z
+        # height / intensity (masked L1 on occupied cells)]. The velocity
+        # channel turns the posterior anchor from static presence into a
+        # DYNAMICS anchor. Scales: vel_scale normalizes radial velocity
+        # (m/s), rcs_scale normalizes intensity (raw); z is normalized by
+        # the point-cloud-range height inside the target builder.
+        posterior_occ=dict(
+            enabled=True,
+            loss_weight=1.0,
+            fg_alpha=5.0,
+            head_hidden_dim=64,
+            vel_scale=20.0,
+            rcs_scale=1.0,
+            vel_weight=1.0,
+            z_weight=1.0,
+            rcs_weight=1.0,
+        ),
     ),
 )
+
+# §333 补遗 6: sampling adds gradient variance and the user ruled 3 epochs
+# (was 2) so the prior settles before the warm core is handed to Stage B.
+runner = dict(type='EpochBasedRunner', max_epochs=3)
 
 # ---- Memory: fw-OFF bptt2 uses GRADIENT CHECKPOINTING, not a smaller batch --
 # bs1 is NOT an option: it breaks BatchNorm ("Expected more than 1 value per

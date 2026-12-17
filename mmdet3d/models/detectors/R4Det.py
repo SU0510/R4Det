@@ -1172,6 +1172,59 @@ class R4Det(MVXFasterRCNN):
                 occ[b, 0, i[m], j[m]] = 1.0
         return occ
 
+    def _build_radar_bev_targets(self, points, ref_shape, device,
+                                 vel_scale=20.0, rcs_scale=1.0):
+        """GT-free raw-radar BEV targets for the posterior recon (§333 补遗 6).
+
+        Same grid/projection as _build_bev_occupancy; additionally
+        scatter-MEANS the continuous channels over each occupied cell:
+        velocity (col4, Doppler radial), z height (col2), intensity/RCS
+        (col3). Returns normalized targets + occupied mask:
+          occ  (B,1,H,W) {0,1}
+          vel  (B,1,H,W) vel_mean / vel_scale      (radial velocity, signed)
+          z    (B,1,H,W) (z_mean - z_min)/(z_max - z_min)
+          rcs  (B,1,H,W) rcs_mean / rcs_scale
+          mask (B,1,H,W) occupied cells (1.0 where the cell holds >=1 point)
+        """
+        B, _, H, W = ref_shape
+        x_min, y_min, z_min, x_max, y_max, z_max = self.point_cloud_range
+        z_span = max(float(z_max - z_min), 1e-6)
+        vx = (x_max - x_min) / float(H)
+        vy = (y_max - y_min) / float(W)
+        occ = torch.zeros(B, 1, H, W, device=device)
+        vel = torch.zeros(B, 1, H, W, device=device)
+        zt = torch.zeros(B, 1, H, W, device=device)
+        rcs = torch.zeros(B, 1, H, W, device=device)
+        for b in range(min(B, len(points))):
+            pts = points[b]
+            if pts is None or pts.shape[0] == 0:
+                continue
+            x = pts[:, 0].to(device)
+            y = pts[:, 1].to(device)
+            i = torch.floor((x - x_min) / vx).long()
+            j = torch.floor((y - y_min) / vy).long()
+            m = (i >= 0) & (i < H) & (j >= 0) & (j < W)
+            if not bool(m.any()):
+                continue
+            flat = i[m] * W + j[m]
+            n_hw = H * W
+            counts = torch.zeros(n_hw, device=device).index_add_(
+                0, flat, torch.ones_like(flat, dtype=vel.dtype))
+            for out, col, scale, offset in (
+                    (vel[b, 0], 4, vel_scale, 0.0),
+                    (zt[b, 0], 2, z_span, z_min),
+                    (rcs[b, 0], 3, rcs_scale, 0.0)):
+                vals = pts[:, col].to(device)
+                sums = torch.zeros(n_hw, device=device).index_add_(
+                    0, flat, vals[m])
+                mean = sums / counts.clamp(min=1.0)
+                out.view(-1)[:] = (mean - offset) / scale
+            occ[b, 0, i[m], j[m]] = 1.0
+        # occupied mask == occupancy by construction (occ is 1.0 exactly on
+        # cells that received >= 1 point)
+        mask = (occ > 0.5).float()
+        return occ, vel, zt, rcs, mask
+
     def extract_img_feat(self, img, img_metas):
         self.instance_feature_cache = {}
         """Extract features of images."""
@@ -1435,6 +1488,7 @@ class R4Det(MVXFasterRCNN):
         rssm_kl = None
         rssm_recon_loss = None
         rssm_forecast_loss = None
+        rssm_post_recon_loss = None
         rssm_latent_loss = None
         rssm_stats = None
         if self.temporal_fusion is not None:
@@ -1595,6 +1649,23 @@ class R4Det(MVXFasterRCNN):
                         rssm_forecast_loss = \
                             self.temporal_fusion.forecast_loss(
                                 _pred_occ, _occ_tgt)
+                # grounded posterior recon (§333 补遗 6): 4ch raw-radar
+                # targets (occ BCE + velocity/z/RCS masked L1) scored on the
+                # posterior (h_t, z_t) decode -- current frame only
+                if getattr(self.temporal_fusion, 'posterior_occ_cfg',
+                           None) is not None:
+                    _post_logits = getattr(self.temporal_fusion,
+                                           '_post_recon_logits', None)
+                    if _post_logits is not None:
+                        (_po_occ, _po_vel, _po_z, _po_rcs,
+                         _po_mask) = self._build_radar_bev_targets(
+                            points, _post_logits.shape, _post_logits.device,
+                            vel_scale=self.temporal_fusion.posterior_vel_scale,
+                            rcs_scale=self.temporal_fusion.posterior_rcs_scale)
+                        rssm_post_recon_loss = \
+                            self.temporal_fusion.posterior_occ_loss(
+                                _post_logits, _po_occ, _po_vel, _po_z,
+                                _po_rcs, _po_mask)
                 if is_valid_mask is not None:
                     is_valid_mask_dev = is_valid_mask.to(bev_feats.device)
                     mask_expanded = is_valid_mask_dev[:, None, None, None]
@@ -1744,6 +1815,7 @@ class R4Det(MVXFasterRCNN):
                     rssm_kl=rssm_kl,
                     rssm_recon_loss=rssm_recon_loss,
                     rssm_forecast_loss=rssm_forecast_loss,
+                    rssm_post_recon_loss=rssm_post_recon_loss,
                     rssm_latent_loss=rssm_latent_loss,
                     rssm_stats=rssm_stats,
                     rssm_cls_logit_residual=rssm_cls_logit_residual,
@@ -2498,6 +2570,7 @@ class R4Det(MVXFasterRCNN):
         rssm_kl = feature_dict.get('rssm_kl')
         rssm_recon_loss = feature_dict.get('rssm_recon_loss')
         rssm_forecast_loss = feature_dict.get('rssm_forecast_loss')
+        rssm_post_recon_loss = feature_dict.get('rssm_post_recon_loss')
         rssm_latent_loss = feature_dict.get('rssm_latent_loss')
         rssm_stats = feature_dict.get('rssm_stats')
         rssm_future_write_loss = feature_dict.get('rssm_future_write_loss')
@@ -2594,6 +2667,10 @@ class R4Det(MVXFasterRCNN):
         # Real gradient term -> loss_ prefix so the runner sums it.
         if rssm_forecast_loss is not None:
             losses['loss_rssm_forecast'] = rssm_forecast_loss
+        # grounded posterior recon (§333 补遗 6): geometric anchor for the
+        # posterior z_t. Real gradient term, same runner-sum rule.
+        if rssm_post_recon_loss is not None:
+            losses['loss_rssm_post_recon'] = rssm_post_recon_loss
         # Candidate A: the z-semantic supervision term. Unlike the stat_*
         # diagnostics this is a real gradient term, hence the `loss_` prefix so
         # the runner sums it (docs/rssm_candidate_A_prereg_20261010.md §4).

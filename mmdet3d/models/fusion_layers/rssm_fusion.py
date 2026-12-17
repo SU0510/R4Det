@@ -769,7 +769,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         init_cfg=None,
         h_dim=None,
         future_write=None,
-        forecast_occ=None
+        forecast_occ=None,
+        posterior_occ=None
     ):
         self.future_write_cfg = dict(future_write) if future_write else None
         self.accepts_future_write = self.future_write_cfg is not None
@@ -836,6 +837,43 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             )
             # zero-init the output bias so the initial logit is neutral (0.5)
             nn.init.zeros_(self.occ_pred_head[-1].bias)
+
+        # ---- grounded posterior reconstruction (§333 补遗 6, user ruling) --
+        # decode the CURRENT frame's raw-radar BEV statistics from
+        # (h_t, z_t): 4 channels = [occupancy logit, Doppler velocity, z
+        # height, intensity/RCS]. Gives the posterior a DYNAMICS anchor
+        # (velocity) and geometric anchors, so its variance is trained by a
+        # task, not only by the KL match. Raw-sensor targets (GT-free, same
+        # projection family as the forecast) -- NOT learned features, so the
+        # dead copy-recon failure mode does not apply. Occupied cells only
+        # ~0.24% -> the continuous channels are masked-L1 on occupied cells.
+        self.posterior_occ_cfg = dict(posterior_occ) if posterior_occ else None
+        self._post_recon_logits = None
+        if self.posterior_occ_cfg is not None:
+            self.posterior_occ_loss_weight = float(
+                self.posterior_occ_cfg.get('loss_weight', 1.0))
+            self.posterior_occ_fg_alpha = float(
+                self.posterior_occ_cfg.get('fg_alpha',
+                                           self.forecast_fg_alpha
+                                           if self.forecast_cfg is not None
+                                           else 5.0))
+            self.posterior_vel_scale = float(
+                self.posterior_occ_cfg.get('vel_scale', 20.0))
+            self.posterior_rcs_scale = float(
+                self.posterior_occ_cfg.get('rcs_scale', 1.0))
+            self.posterior_vel_weight = float(
+                self.posterior_occ_cfg.get('vel_weight', 1.0))
+            self.posterior_z_weight = float(
+                self.posterior_occ_cfg.get('z_weight', 1.0))
+            self.posterior_rcs_weight = float(
+                self.posterior_occ_cfg.get('rcs_weight', 1.0))
+            _po_hidden = int(self.posterior_occ_cfg.get('head_hidden_dim', 64))
+            self.posterior_occ_head = nn.Sequential(
+                ConvModule(self.h_dim + self.latent_dim, _po_hidden, 3,
+                           padding=1, norm_cfg=norm_cfg, act_cfg=act_cfg),
+                nn.Conv2d(_po_hidden, 4, 3, padding=1),
+            )
+            nn.init.zeros_(self.posterior_occ_head[-1].bias)
 
         k2 = align_kernel_size * align_kernel_size
         align_offset_channels = 3 * align_deform_groups * k2
@@ -1053,6 +1091,10 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 feat, velocity, use_posterior, deterministic,
                 detach_state, future_write_target)
         B, C, H, W = feat.shape
+        # drop the previous step's graph-carrying stash BEFORE anything else
+        # (the checkpoint history path returns early -- without this clear a
+        # stale posterior-recon graph would be held across the whole window)
+        self._post_recon_logits = None
 
         # ---- velocity (skipped when use_action is False) ---------------
         if self.use_action:
@@ -1170,6 +1212,14 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             reconstruction = None
         else:
             reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+        # grounded posterior recon (§333 补遗 6): 4ch raw-radar decode from
+        # (h_t, z_t) -- current frame only (history frames carry their
+        # per-frame forecast instead). Stashed for R4Det, which owns the
+        # raw-radar target construction (same projection as the forecast).
+        self._post_recon_logits = None
+        if self.posterior_occ_cfg is not None:
+            self._post_recon_logits = self.posterior_occ_head(
+                torch.cat([h_t, z_t], dim=1))
 
         # ---- 8. Output --------------------------------------------------
         output = self.output_proj(z_t)
@@ -1204,6 +1254,36 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         loss = F.binary_cross_entropy_with_logits(
             pred_occ, target, weight=weight, reduction='mean')
         return loss * self.forecast_loss_weight
+
+    def posterior_occ_loss(self, logits, occ, vel, z, rcs, mask):
+        """Grounded posterior reconstruction loss (§333 补遗 6, 4-channel).
+
+        logits: (B,4,H,W) = [occ_logit, vel, z, rcs] decodes from (h_t, z_t).
+        occ/vel/z/rcs: (B,1,H,W) NORMALIZED raw-radar BEV targets built by
+        R4Det._build_radar_bev_targets (vel/vel_scale, z/range-height,
+        rcs/rcs_scale). mask: (B,1,H,W) occupied cells.
+        occ -> fg-weighted BCE; the continuous channels -> masked L1 over
+        occupied cells (background zero-targets must not dominate).
+        """
+        weight = torch.where(
+            occ > 0.5,
+            torch.full_like(occ, self.posterior_occ_fg_alpha),
+            torch.ones_like(occ))
+        l_occ = F.binary_cross_entropy_with_logits(
+            logits[:, 0:1], occ, weight=weight, reduction='mean')
+
+        def _masked_l1(pred, tgt):
+            diff = (pred - tgt).abs() * mask
+            return diff.sum() / mask.sum().clamp(min=1.0)
+
+        l_vel = _masked_l1(logits[:, 1:2], vel)
+        l_z = _masked_l1(logits[:, 2:3], z)
+        l_rcs = _masked_l1(logits[:, 3:4], rcs)
+        return self.posterior_occ_loss_weight * (
+            l_occ
+            + self.posterior_vel_weight * l_vel
+            + self.posterior_z_weight * l_z
+            + self.posterior_rcs_weight * l_rcs)
 
     def _future_state_path(self, feat, h_state, z_state, velocity,
                            use_posterior, deterministic, want_latents=False):
