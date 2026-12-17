@@ -25,6 +25,7 @@ Exit code: 0 PASS, 1 FAIL, 2 ERROR.
 import argparse
 import json
 import os
+import random
 import sys
 
 sys.path.insert(0, os.getcwd())
@@ -52,6 +53,11 @@ def main():
     args = parse_args()
     report = {'config': args.config, 'ckpt': args.ckpt,
               'batches_requested': args.batches, 'threshold': args.threshold}
+    # Reproducible sample set + pipeline augmentation (dataset __getitem__
+    # reseeds numpy/random from the global random module state).
+    random.seed(0)
+    np.random.seed(0)
+    torch.manual_seed(0)
 
     from mmcv import Config
     from mmcv.runner import load_checkpoint
@@ -147,10 +153,18 @@ def main():
 
     f_vals, s_vals, occ_fracs = [], [], []
     scanned = 0
-    idx = 0
-    while len(f_vals) < args.batches and idx < len(ds):
+    # Scene-diverse deterministic order: the old sequential scan only visited
+    # the first clip (indices 0..~42 of a 285-frame clip), so the gate measured
+    # one scene. A fixed-seed permutation over the dataset spreads samples
+    # across all clips.
+    order = np.random.RandomState(0).permutation(len(ds))
+    order_pos = 0
+    max_scan = min(len(ds), max(args.batches * 20, 200))
+    while len(f_vals) < args.batches and order_pos < len(order) \
+            and scanned < max_scan:
+        idx = int(order[order_pos])
+        order_pos += 1
         item = ds[idx]
-        idx += 1
         scanned += 1
         data = {k: _to_cuda(_unwrap(v)) for k, v in item.items()
                 if k != 'img_metas'}
@@ -166,6 +180,22 @@ def main():
         if float((pre_t > 0.5).float().mean()) == 0.0 and \
                 float((pre_p > 0.5).float().mean()) == 0.0:
             continue
+        # Model-side loss_rssm_forecast is the EQUAL-WEIGHT MEAN of the
+        # history-frame forecast (frame N-2 predicted from h_{N-3}, only when
+        # the folded checkpoints actually ran for both history frames: both
+        # their validity flags true) and the current-frame forecast (R4Det
+        # forward_train forecast branch). The static-copy baseline must cover
+        # the SAME pairs, otherwise the gate compares a 2-term average against
+        # a 1-term baseline.
+        metas = data['img_metas']
+        hist_ok = (
+            N >= 3 and len(metas) >= N
+            and bool(metas[N - 3].get('is_prev_frame_valid', False))
+            and bool(metas[N - 2].get('is_prev_frame_valid', False)))
+        static_terms = [static_copy_loss(pre_p, pre_t)]
+        if hist_ok:
+            pre_pp = occ_of([pts_all[N - 3]])
+            static_terms.append(static_copy_loss(pre_pp, pre_p))
         # batch-of-1 for forward_train: img (B,N,C,H,W); everything else
         # wrapped one level to satisfy the per-sample list contract
         img_b = data['img'].unsqueeze(0)    # (N,C,H,W) -> (1,N,C,H,W)
@@ -188,7 +218,7 @@ def main():
         if f_loss is None:
             continue  # sequence-start sample: no forecast this step
         f_vals.append(float(f_loss))
-        s_vals.append(static_copy_loss(pre_p, pre_t))
+        s_vals.append(float(np.mean(static_terms)))
         occ_fracs.append(float((pre_t > 0.5).float().mean()))
 
     report['batches_scored'] = len(f_vals)
