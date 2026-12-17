@@ -348,6 +348,8 @@ class BEVRSSMTemporalFusion(BaseModule):
         action_dim=2,
         kl_scale=1.0,
         free_nats=0.0,
+        kl_beta_dyn=None,
+        kl_beta_rep=None,
         min_std=0.1,
         init_std=0.2,
         norm_cfg=dict(type='BN', requires_grad=True),
@@ -372,6 +374,15 @@ class BEVRSSMTemporalFusion(BaseModule):
         self.kernel_size = kernel_size
         self.kl_scale = kl_scale
         self.free_nats = free_nats
+        # Optional Dreamer-style split KL (stop-grad prior branch + smaller
+        # posterior-representation branch). None keeps the legacy single-branch
+        # KL bit-identical for every existing arm.
+        self.kl_beta_dyn = (None if kl_beta_dyn is None
+                            else float(kl_beta_dyn))
+        self.kl_beta_rep = (None if kl_beta_rep is None
+                            else float(kl_beta_rep))
+        self.kl_balance_enabled = (self.kl_beta_dyn is not None
+                                   or self.kl_beta_rep is not None)
         self.min_std = min_std
         self.min_logstd = math.log(min_std)
         self.init_std = init_std
@@ -596,21 +607,71 @@ class BEVRSSMTemporalFusion(BaseModule):
         )
 
         # Free-bits: clamp per-element KL to at least `free_nats`.
-        if self.free_nats > 0:
-            kl_clamped = torch.clamp(kl_raw, min=self.free_nats)
-        else:
-            kl_clamped = kl_raw
+        # Optional Dreamer-style split: L_dyn = KL(sg(q) || p) sends the
+        # clamped KL gradient to prior only; L_rep = KL(q || sg(p)) sends a
+        # (typically much smaller) share to posterior.  Both branches use the
+        # same per-element free-nats floor; the numeric floor stays in nats.
+        if self.kl_balance_enabled:
+            beta_dyn = (1.0 if self.kl_beta_dyn is None
+                        else self.kl_beta_dyn)
+            beta_rep = (0.0 if self.kl_beta_rep is None
+                        else self.kl_beta_rep)
 
-        # Debug statistics (all detached — no graph retained)
-        stats = dict(
-            stat_kl_raw_mean=kl_raw.mean().detach(),
-            stat_kl_effective_mean=kl_clamped.mean().detach(),
-            stat_clamped_ratio=(kl_raw < self.free_nats).float().mean().detach() if self.free_nats > 0 else
-                torch.zeros((), device=kl_raw.device),
-            stat_mu_diff_sq=(mu_q - mu_p).square().mean().detach(),
-            stat_posterior_std=std_q.mean().detach(),
-            stat_prior_std=std_p.mean().detach(),
-        )
+            def _kl_elem(mq, lq, mp, lp):
+                vq = torch.exp(2.0 * lq)
+                vp = torch.exp(2.0 * lp)
+                return (lp - lq + (vq + (mq - mp) ** 2) / (2.0 * vp)
+                        - 0.5)
+
+            kl_dyn = _kl_elem(mu_q.detach(), logstd_q.detach(),
+                              mu_p, logstd_p)
+            kl_rep = _kl_elem(mu_q, logstd_q,
+                              mu_p.detach(), logstd_p.detach())
+            if self.free_nats > 0:
+                kl_dyn_clamped = torch.clamp(kl_dyn, min=self.free_nats)
+                kl_rep_clamped = torch.clamp(kl_rep, min=self.free_nats)
+            else:
+                kl_dyn_clamped = kl_dyn
+                kl_rep_clamped = kl_rep
+            kl_clamped = (beta_dyn * kl_dyn_clamped
+                          + beta_rep * kl_rep_clamped)
+            _zeros = torch.zeros((), device=kl_raw.device)
+            stats = dict(
+                stat_kl_raw_mean=kl_raw.mean().detach(),
+                stat_kl_effective_mean=kl_clamped.mean().detach(),
+                stat_clamped_ratio=(
+                    (kl_raw < self.free_nats).float().mean().detach()
+                    if self.free_nats > 0 else _zeros),
+                stat_mu_diff_sq=(mu_q - mu_p).square().mean().detach(),
+                stat_posterior_std=std_q.mean().detach(),
+                stat_prior_std=std_p.mean().detach(),
+                stat_kl_dyn_mean=kl_dyn_clamped.mean().detach(),
+                stat_kl_rep_mean=kl_rep_clamped.mean().detach(),
+                stat_kl_dyn_raw_mean=kl_dyn.mean().detach(),
+                stat_kl_rep_raw_mean=kl_rep.mean().detach(),
+                stat_kl_dyn_clamped_ratio=(
+                    (kl_dyn < self.free_nats).float().mean().detach()
+                    if self.free_nats > 0 else _zeros),
+                stat_kl_rep_clamped_ratio=(
+                    (kl_rep < self.free_nats).float().mean().detach()
+                    if self.free_nats > 0 else _zeros),
+            )
+        else:
+            if self.free_nats > 0:
+                kl_clamped = torch.clamp(kl_raw, min=self.free_nats)
+            else:
+                kl_clamped = kl_raw
+
+            # Debug statistics (all detached — no graph retained)
+            stats = dict(
+                stat_kl_raw_mean=kl_raw.mean().detach(),
+                stat_kl_effective_mean=kl_clamped.mean().detach(),
+                stat_clamped_ratio=(kl_raw < self.free_nats).float().mean().detach() if self.free_nats > 0 else
+                    torch.zeros((), device=kl_raw.device),
+                stat_mu_diff_sq=(mu_q - mu_p).square().mean().detach(),
+                stat_posterior_std=std_q.mean().detach(),
+                stat_prior_std=std_p.mean().detach(),
+            )
 
         # Keep a differentiable per-sample view for the folded-history loss.
         # The current-frame API still returns the batch scalar unchanged.
@@ -791,6 +852,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         action_dim=2,
         kl_scale=1.0,
         free_nats=0.0,
+        kl_beta_dyn=None,
+        kl_beta_rep=None,
         min_std=0.1,
         init_std=0.2,
         norm_cfg=dict(type='BN', requires_grad=True),
@@ -837,6 +900,8 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
             action_dim=action_dim,
             kl_scale=kl_scale,
             free_nats=free_nats,
+            kl_beta_dyn=kl_beta_dyn,
+            kl_beta_rep=kl_beta_rep,
             min_std=min_std,
             init_std=init_std,
             norm_cfg=norm_cfg,
