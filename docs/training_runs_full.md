@@ -42444,3 +42444,19 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **读数/初步结论**：ep10 看不到 A1 降低背景依赖的迹象——zero 的 oracle 收益绝对 +3.51（相对 +9.38%）反而比 trunk +5.76% 更大，swap 敏感性保留率 0.590 略低于 trunk 0.604（即置换掉 AP 的比例略大）。需保留口径注记：A1+A4 ep10 val 只有 37.48（比 trunk ep13 低 9.4 AP，且其训练中段 ep8–10 均值 36.66 已低于预登记止损门 41.30），低 AP 水平下扰动绝对量可比性有限；若机制晚发需在 ep15 复测。**当前证据不支持"A1 机制已生效"**；未见 swap 敏感性收缩。
 
 **证据**：`docs/evidence/bgp_a1a4_20261217/`（三臂 meta json、适配探针脚本、runner、keylines）；完整 res.pkl 与日志在 `/data/lurui/work_dirs/bgp_a1a4_20261217/`。unit `bgp-a1a4-ep10-gpu5` 09:13:32 UTC 结束（DONE），GPU5 已释放。
+
+## §337 可部署 mask 转换率探针：GT-oracle zero +2.70 无法用雷达/预测框 mask 兑现（12-17 18:03–18:59 UTC+8，GPU5，只读）
+
+**问题**：§315 的 GT-box oracle zero（clean 46.8579 → 49.5580，+2.7001）推理时不可得。换成两种可部署 mask 能拿回多少？
+**口径**：trunk ep13（`trunk_laca_sgcb_dkp_fwn3pkg_18e_seed0_20261209/epoch_13.pth`，workspace 当前主干代码，config `...decodedkp_fw_n3pkg.py`），val 2040 帧，bs2 单卡官方 eval；扰动=wrap `pts_bbox_head.forward` 把 mask 背景格置零。clean 复现 §315 单卡同管线值 **46.8579（diff +0.0000）**，parity 门 PASS。
+
+| 臂 | mask 来源（全可部署，无 GT） | Overall_3D_moderate | Δ vs clean | oracle gain 兑现率 |
+|---|---|---:|---:|---:|
+| `none` | clean（同管线） | **46.8579** | — | — |
+| `radar` | 当前帧原始雷达点投影 BEV 格 + 1.0m 膨胀（keep mean 6.87%） | **45.1456** | **−1.7123** | −63.4% |
+| `predbox` | clean 预测框（score≥0.10）+ 1.0m 膨胀（keep mean 2.74%，5 帧 fallback 不置零） | **46.7304** | **−0.1275** | −4.7% |
+| 对照 §315 | GT 框 + 1.0m 膨胀（oracle） | 49.5580 | +2.7001 | 100% |
+
+**结论**：两条可部署 mask 都没有兑现 oracle gain——雷达 mask 因点稀疏/杂波（只覆盖 ~39% GT 前景区）还倒亏 −1.71；clean 预测框 mask 在 score 0.1 下接近持平（−0.13，略伤已召回目标），转换率 −4.7%。**把“背景置零”做成丢 GT 框的部署方法的路线判死**（至少此两种 mask 形态；若阈值/融合仅能到 oracle 增益的一小部分且要调参，性价比低）。机制含义：§315 的 +2.70 依赖**精确 GT 前景边界**（只清纯背景、一格不误伤物体），预测/雷达 mask 的边界误差（误删物体格或保留背景杂波）立刻抵消收益——说明 oracle 上限不代表可部署方案，之前“A1 能否把 clean 拉到 oracle”的讨论也只保留机制价值。
+
+**证据**：`docs/evidence/bgp_deploy_20261217/`（三臂 meta、SUMMARY.json、探针脚本、runner、keylines）；res.pkl 与日志在 `/data/lurui/work_dirs/bgp_deploy_20261217/`。unit `bgp-deploy-trunk-gpu5` 10:59:41 UTC 结束，GPU5 已释放。
