@@ -42324,3 +42324,19 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **更正**：补遗 2 的"iter1500 检测损失 Stage B 2.6×于 trunk"是**方法错误**——trunk 的 log.json 横跨 18 epoch（含断点续跑多文件），我聚合时未过滤 epoch 字段，把后期已收敛读数混入了"ep1 同期"桶。**严格 epoch==1 过滤后（iter50/1000/2000/3000 全窗口）：Stage B 总 loss 与 bbox/cls/dir/recon 逐项均低于 trunk ep1**（如 iter2000: total 1.488 vs 1.749、bbox 0.673 vs 0.753）——**预热臂 ep1 学得比冷启动快，符合预训练预期，健康警报解除**。
 
 **仍保留的观察项**：Stage B ep1 的 stat_kl_raw_mean ~220 不落（trunk ep1 靠共享编码器梯度顺带崩到 0.43，暖核心的大分歧对之顽固）——ep2-3 KL scale ramp（0.125→0.25）将从 220 起步开始真实压 KL，ep2 val 是下一个观察点（KL 首次真实训练对暖核心的扰动程度）。教训入档：跨 run 的 loss 对比必须 epoch-matched（多 epoch 日志按 iter 聚合必然混桶——[[arm-status-pull-script]] 同款坑的新变体）。
+
+## §333 Stage A KL 静默丢失：定谳、止损、修复、重验（12-17）
+
+**发现（12-17 午，用户提供另一会话的调查）**：forecast 模式（option-b）把 `reconstruction=None`（rssm_fusion.py:1126），`R4Det.py` forward_train 的损失入口链是 `latent-primary → recon-primary` 两个 elif，KL 入口嵌在 recon 分支内（:2495）→ forecast 模式 recon=None 使该分支整体跳过，**KL 算了但从未进 losses dict**。spec 承诺的 Stage A 载体 = forecast + KL + props_latter，实际只有 forecast + props_latter 在训；先验/后验完全无约束，`stat_kl_raw_mean` 从 ~0.1 漂到 **~220 nats**（detached 统计有记录，损失里没有——这就是"看得见却没在训"的原因）。**为何漏检（追责如实记）**：① Phase-1 smoke 只断言了新增 loss（forecast）存在，从未对照 spec 断言损失清单齐全；② 我自己在对比 KL 轨迹时看到"Stage A 无 KL 记录"也没对照 spec 揪出来，误读成 forecast 模式固有。两条都是"抽查式审查"老病（用户级纪律 #1）。
+
+**止损（12:50+8）**：`systemctl --user stop predpretrainB-gpu6` → inactive / 进程 0 / GPU6 释放；B 工作目录落 `TRAINING_DONE` 标记防看门狗拉起；链状态 `STOPPED_GATE_BUG`（链日志留痕）。带毒预热训出来的 Stage B 继续烧没有意义——它在测一个 KL 未训练的 init。
+
+**修复（commit 5f8c34b）**：
+1. **接线**：R4Det.py 新增 KL-only elif（`latent_loss` 与 `recon_loss` 均为 None 且 `rssm_kl` 非空 → `loss_rssm_kl` 入 dict + stats 更新）。legacy 配置（recon 非空）永远走原分支，结构上位等价；键名走 `rssm_index2_loss_key` 回退 `loss_rssm_kl`——Stage A 的 fusion 是 MotionAlignedRSSMFusion 本体（不设该属性），落键正确。
+2. **钩子**：合并后的 Stage A 运行时配置里唯一的 custom hook 就是继承的 KLScaleSchedulerHook（0→1 over ep0–8）——就算接线修好，2 epoch 预训练里 scale=0/0.125，KL 仍近乎没训。配置覆写钉 `start_value=end_value=1.0`（mmcv list 整体替换语义，合并链仅此一 hook，重声明即完整）。free_nats=1.0 继承，iter 1 起即有真梯度（floor 之上）。
+
+**重验（GPU6 smoke，tools/smoke_kl_wiring_20261217.py，8 扫 6 有效，ALL_PASS）**：合并配置钩子=1.0 钉死 ✓；`loss_rssm_kl=1.185`（>0，raw 0.306）✓；**prior_mu 梯度 119.2**——prior 只从 KL 拿梯度，bug 存活时它恒零，这是本 bug 的金丝雀 ✓；posterior_mu 852.9 / transition 442.1 ✓；forecast 0.712 仍在 ✓。证据 `docs/evidence/kl_wiring_smoke_20261217/`。smoke 开发插曲：losses 某些条目是 list（rpn 系），直加 TypeError——按 runner 的 `_parse_losses_fused` 语义递归展平后过。
+
+**损失账**：带 bug 的 Stage A 2 epoch（~5.2h GPU6）作废；Stage B ~1.6h（ep1 前段）作废。合计 ~6.8 GPU 时。防复发：今后新目标函数的 smoke 必须断言**spec 损失清单全量**（存在性+值有限），不许只断言"新增的"。
+
+**状态**：修复已提交主仓（5f8c34b），快照盘同步与重跑待发射指令（用户明示"先别正式开训"）。
