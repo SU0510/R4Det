@@ -1094,13 +1094,15 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         # detach_state=False marks a bptt2 folded-history frame; its state chain
         # stays LIVE so the current-frame forecast gradient traverses the rollout
         # and trains transition/prior dynamics (the GRU's no_grad history cannot).
-        # No history recon/KL (R4Det passes rssm_history_losses=None): KL/recon
-        # are current-frame only, the forecast is the active RSSM signal.
+        # Since §333 补遗 5 (DreamerV1 alignment) this frame ALSO carries its own
+        # per-frame KL + forecast: the Function computes real scalar values in
+        # forward (occ target arrives via forecast_target) and manufactures their
+        # gradients in backward; R4Det collects them from the _hist_frame_* stash.
         if self.forecast_cfg is not None and not detach_state:
             # clear the per-sample per-frame KL views BEFORE the call so a
-            # stale value from
-            # the previous frame can never leak into the history-loss
-            # collection in R4Det (the checkpoint path does not refresh them)
+            # stale value from the previous frame can never leak into the
+            # history-loss collection in R4Det (the checkpoint path does not
+            # refresh them)
             self._last_kl_per_sample = None
             self._last_latent_loss_per_sample = None
             with torch.enable_grad():
