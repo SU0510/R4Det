@@ -24,6 +24,18 @@
 # stage's product; single variable vs trunk = the predictive pretrain stage.
 _base_ = './TJ4D-R4Det_rssmpretrain_stageA_dense_2e.py'
 
+# KL must TRAIN during the pretrain: the inherited KLScaleSchedulerHook ramps
+# 0->1 over ep0-8 (detection warm-up semantics), which in a 2-epoch pretrain
+# means scale=0 (ep1) and 0.125 (ep2) -- KL would be near-inert even with the
+# R4Det.py wiring fixed. Pin it at 1.0 for the whole pretrain (free_nats=1.0
+# inherited: loss = clamp(raw, min=1.0), real gradient from iter 1). mmcv list
+# merge REPLACES custom_hooks wholesale; the merged base list contains only
+# this hook, so redeclaring it alone is complete.
+custom_hooks = [
+    dict(type='KLScaleSchedulerHook',
+         start_epoch=0, end_epoch=8, start_value=1.0, end_value=1.0),
+]
+
 model = dict(
     temporal_fusion=dict(
         forecast_occ=dict(

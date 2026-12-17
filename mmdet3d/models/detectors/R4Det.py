@@ -2517,6 +2517,17 @@ class R4Det(MVXFasterRCNN):
             if rssm_stats is not None:
                 # stat_* keys: logged by logger but not summed into total loss
                 losses.update(rssm_stats)
+        elif self.temporal_fusion is not None and rssm_kl is not None:
+            # forecast (option-b) mode: reconstruction is removed by design,
+            # but the KL term computed at fusion_out[2] must still enter the
+            # loss -- the recon-primary elif above skipped this branch
+            # entirely and silently dropped KL from the pretrain objective
+            # (spec promised forecast + KL; found 2026-12-17, §331 补遗 4).
+            # Legacy configs never reach this branch (recon is not None).
+            losses[getattr(self.temporal_fusion, 'rssm_index2_loss_key',
+                           'loss_rssm_kl')] = rssm_kl
+            if rssm_stats is not None:
+                losses.update(rssm_stats)
         if rssm_future_write_loss is not None:
             losses['loss_rssm_future_write'] = rssm_future_write_loss
             if rssm_future_write_stats is not None:
