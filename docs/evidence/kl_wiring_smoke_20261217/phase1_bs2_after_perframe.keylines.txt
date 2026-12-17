@@ -1,0 +1,10 @@
+# Phase-1 bs2 train-mode smoke AFTER KL wiring + per-frame DreamerV1 alignment
+# (tools/rssm_predictive_gpu_smoke_20261216.py, GPU6, 2026-12-17 ~13:15+8)
+# Baseline (12-16, KL dropped): peak 20.37 GiB, forecast 0.83->0.50 over 8 iters
+ALL_PASS = true
+G1_forecast_alive = true            # 0.6996 -> 0.6089 over 6 iters (learnable)
+G2_forecast_trains_transition = true  # transition grad 252.24, occ_head 98.00
+G2 prior_grad_from_forecast = 0.0   # CORRECT: forecast reads h_{t-1} directly; prior is KL-trained only
+G3_fw_box_absent = true
+G5_occ_sparse_nonzero = true        # occ_frac 0.00230
+G6_peak_gib = 20.960                # vs 20.37 baseline: +0.59 GiB from KL live + per-frame terms; ~3 GiB headroom at 24G

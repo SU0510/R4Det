@@ -166,13 +166,13 @@ def main():
             batches.append(rec)
             break
         # -- check C: gradients reach prior/posterior/transition ------------
-        # total exactly as the runner sums it ('loss' substring, base.py:167;
-        # some entries are lists of per-level tensors -> flatten like the
-        # runner does)
+        # total exactly as the runner sums it (base.py:161-168: scalar tensor
+        # -> .mean(); list -> sum of per-element .mean(); then 'loss'
+        # substring over log_vars)
         def _flat(v):
             if isinstance(v, (list, tuple)):
                 return sum(_flat(x) for x in v)
-            return v
+            return v.mean()
 
         total = sum(_flat(v) for k, v in losses.items() if 'loss' in k)
         total.backward()
@@ -182,6 +182,17 @@ def main():
         rec['C_pass'] = all(g is not None and g > 0 for g in
                             (rec['grad_prior_mu'], rec['grad_posterior_mu'],
                              rec['grad_transition']))
+        # -- check E: per-frame history terms (§333 DreamerV1 alignment) ----
+        # the checkpointed history frames stash real-valued per-frame KL /
+        # forecast on the fusion; the last history frame (t=N-2) always has
+        # an h_{t-1}, so BOTH must be present after a full window forward
+        _hkl = getattr(fusion, '_hist_frame_kl', None)
+        _hfc = getattr(fusion, '_hist_frame_forecast', None)
+        rec['hist_kl'] = None if _hkl is None else float(_hkl)
+        rec['hist_forecast'] = None if _hfc is None else float(_hfc)
+        rec['E_pass'] = (_hkl is not None and _hfc is not None
+                         and torch.isfinite(_hkl).item()
+                         and torch.isfinite(_hfc).item())
         batches.append(rec)
 
     report['batches'] = batches
@@ -189,6 +200,7 @@ def main():
     report['batches_scored'] = len(scored)
     okB_all = len(scored) >= 1 and all(b['B_pass'] for b in scored)
     okC_all = len(scored) >= 1 and all(b.get('C_pass') for b in scored)
+    okE_all = len(scored) >= 1 and all(b.get('E_pass') for b in scored)
     if scored:
         report['summary'] = {
             'forecast_mean': float(np.mean([b['forecast'] for b in scored])),
@@ -197,7 +209,8 @@ def main():
             'grad_prior_mu_mean': float(np.mean(
                 [b['grad_prior_mu'] for b in scored])),
         }
-    report['verdict'] = ('ALL_PASS' if (okA and ok_cfg and okB_all and okC_all)
+    report['verdict'] = ('ALL_PASS' if (okA and ok_cfg and okB_all and okC_all
+                                        and okE_all)
                          else 'FAIL')
     os.makedirs(os.path.dirname(args.out) or '.', exist_ok=True)
     with open(args.out, 'w') as f:

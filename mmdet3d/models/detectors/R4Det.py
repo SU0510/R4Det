@@ -1489,6 +1489,20 @@ class R4Det(MVXFasterRCNN):
                             'future_write enabled')
                     history_fusion_kwargs['future_write_target'] = \
                         rssm_future_write_target
+                # Per-frame history forecast (§333 DreamerV1 alignment): the
+                # checkpointed bptt2 history path consumes THIS frame's
+                # occupancy target inside the checkpoint. Only forecast-mode
+                # folded frames (detach_state=False) take this route; the
+                # kwarg stays conditional like future_write_target.
+                _forecast_history = (
+                    getattr(self.temporal_fusion, 'forecast_cfg', None)
+                    is not None and not rssm_detach_state)
+                if _forecast_history:
+                    history_fusion_kwargs['forecast_target'] = \
+                        self._build_bev_occupancy(
+                            points,
+                            (len(points), 1, self.bev_h_, self.bev_w_),
+                            bev_feats.device)
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
@@ -1500,7 +1514,24 @@ class R4Det(MVXFasterRCNN):
                 else:
                     rssm_kl = fusion_out[2]
                 rssm_stats = fusion_out[5]
-                if rssm_history_losses is not None:
+                if _forecast_history:
+                    # V1-style per-frame history terms from the checkpoint
+                    # side channel: ('forecast_frame', forecast_t, kl_t,
+                    # stats). Forward values are real; gradients come back
+                    # through the checkpoint recompute. The legacy block
+                    # below must NOT run here: its per-sample KL views are
+                    # deliberately cleared by the checkpoint branch.
+                    if rssm_history_losses is not None:
+                        _hkl = getattr(self.temporal_fusion,
+                                       '_hist_frame_kl', None)
+                        _hfc = getattr(self.temporal_fusion,
+                                       '_hist_frame_forecast', None)
+                        if _hkl is not None or _hfc is not None:
+                            rssm_history_losses.append((
+                                'forecast_frame', _hfc, _hkl,
+                                getattr(self.temporal_fusion,
+                                        '_hist_frame_kl_stats', None)))
+                elif rssm_history_losses is not None:
                     history_recon = None
                     history_kl = None
                     if not uses_latent_loss and rssm_recon is not None:
@@ -2367,14 +2398,17 @@ class R4Det(MVXFasterRCNN):
                             # wheel) so the 3-frame window fits at bs2. The
                             # state chain stays LIVE (detach_state=False); the
                             # current-frame forecast gradient traverses it to
-                            # train transition/prior dynamics. No history
-                            # recon/KL (forecast is the active RSSM signal).
+                            # train transition/prior dynamics. History frames
+                            # now ALSO carry their own per-frame KL + forecast
+                            # through the checkpoint (§333 DreamerV1 alignment:
+                            # V1 trains the world model at every timestep).
                             with torch.no_grad():
                                 self.extract_feat(
                                     frame_points[t], frame_img[t],
                                     frame_img_metas[t],
                                     is_valid_mask=valid_t, feat_or_dict=0,
                                     rssm_detach_state=False,
+                                    rssm_history_losses=history_rssm_losses,
                                     curr_frame_supervision=False)
                         else:
                             # Keep the recurrent h/z in the graph for this
@@ -2524,6 +2558,30 @@ class R4Det(MVXFasterRCNN):
             # entirely and silently dropped KL from the pretrain objective
             # (spec promised forecast + KL; found 2026-12-17, §331 补遗 4).
             # Legacy configs never reach this branch (recon is not None).
+            if history_rssm_losses:
+                # V1-style per-frame history terms (checkpoint route, §333
+                # DreamerV1 alignment): each entry is
+                # ('forecast_frame', forecast_t, kl_t, stats). Averaged with
+                # the current frame (repo folded-window precedent), so the
+                # per-frame gradient weight stays comparable to the
+                # current-only calibration.
+                hist_kl = [l[2] for l in history_rssm_losses
+                           if l[2] is not None]
+                hist_fc = [l[1] for l in history_rssm_losses
+                           if l[1] is not None]
+                if hist_kl:
+                    rssm_kl = (sum(hist_kl) + rssm_kl) / (len(hist_kl) + 1)
+                if hist_fc and rssm_forecast_loss is not None:
+                    rssm_forecast_loss = (
+                        sum(hist_fc) + rssm_forecast_loss) \
+                        / (len(hist_fc) + 1)
+                _hist_stats = [l[3] for l in history_rssm_losses
+                               if l[3] is not None]
+                if _hist_stats and rssm_stats is not None:
+                    rssm_stats = _average_rssm_stats(
+                        _hist_stats + [rssm_stats])
+                elif _hist_stats:
+                    rssm_stats = _average_rssm_stats(_hist_stats)
             losses[getattr(self.temporal_fusion, 'rssm_index2_loss_key',
                            'loss_rssm_kl')] = rssm_kl
             if rssm_stats is not None:

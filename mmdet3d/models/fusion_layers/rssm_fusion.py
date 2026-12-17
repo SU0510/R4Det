@@ -123,7 +123,8 @@ def _swap_stateful_restore_objects(pairs):
 class _FutureStateCheckpoint(torch.autograd.Function):
     @staticmethod
     def forward(ctx, fusion, feat, h_state, z_state, velocity,
-                use_posterior, deterministic, dummy):
+                use_posterior, deterministic, occ_target, state_fresh,
+                dummy):
         ctx.fusion = fusion
         # Recompute leaves: detached copies of the incoming tensors.  In
         # the BPTT folded window h_state/z_state arrive LIVE (the previous
@@ -140,21 +141,40 @@ class _FutureStateCheckpoint(torch.autograd.Function):
         # inputs are already grad-free, so their contract is unchanged.
         h_in = h_state.detach().requires_grad_(h_state.requires_grad)
         z_in = z_state.detach().requires_grad_(z_state.requires_grad)
-        ctx.save_for_backward(feat_in, h_in, z_in)
+        ctx.save_for_backward(feat_in, h_in, z_in, occ_target)
         ctx.velocity = velocity
         ctx.use_posterior = use_posterior
         ctx.deterministic = deterministic
+        ctx.state_fresh = state_fresh
         ctx.forward_rng = _snapshot_rng()
         with torch.no_grad():
-            h_t, z_t, h_aligned, z_aligned = fusion._future_state_path(
+            (h_t, z_t, h_aligned, z_aligned,
+             mu_q, logstd_q, mu_p, logstd_p) = fusion._future_state_path(
                 feat_in, h_in, z_in, velocity,
-                use_posterior, deterministic)
+                use_posterior, deterministic, want_latents=True)
+            # Per-frame losses (§333 DreamerV1 alignment): REAL scalar values
+            # computed in forward; their gradients are manufactured in
+            # backward() through the recompute, so the outer graph sees the
+            # true loss value while the state chain carries the gradient.
+            kl_val, kl_stats = fusion.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+            kl_val = kl_val * fusion.kl_scale
+            fusion._hist_frame_kl_stats = kl_stats
+            fc_val = None
+            if occ_target is not None and not state_fresh:
+                # predict THIS frame's occupancy from the raw h_{t-1}
+                # (pre-alignment) -- same 1-step prediction gap as the
+                # current-frame forecast
+                pred_occ = fusion.occ_pred_head(h_in)
+                fc_val = fusion.forecast_loss(pred_occ, occ_target)
         ctx.mark_non_differentiable(h_aligned, z_aligned)
-        return h_t, z_t, h_aligned, z_aligned
+        kl_out = kl_val + dummy * 0.0
+        fc_out = (fc_val + dummy * 0.0) if fc_val is not None else None
+        return h_t, z_t, h_aligned, z_aligned, kl_out, fc_out
 
     @staticmethod
-    def backward(ctx, grad_h, grad_z, grad_h_aligned, grad_z_aligned):
-        feat, h_state, z_state = ctx.saved_tensors
+    def backward(ctx, grad_h, grad_z, grad_h_aligned, grad_z_aligned,
+                 grad_kl, grad_fc):
+        feat, h_state, z_state, occ_target = ctx.saved_tensors
         # Content+object snapshot: `_swap_bn_to_clones` swaps in fresh buffer
         # objects so the recompute's in-place running-stat updates bump only
         # clones, and `_swap_bn_restore_objects` reinstates the original
@@ -167,18 +187,22 @@ class _FutureStateCheckpoint(torch.autograd.Function):
             _restore_rng(ctx.forward_rng)
             _swap_bn_to_clones(ctx.fusion)
             with torch.enable_grad():
-                h_t, z_t, _, _ = ctx.fusion._future_state_path(
-                    feat, h_state, z_state, ctx.velocity,
-                    ctx.use_posterior, ctx.deterministic)
-                outputs, gradients = [], []
-                if grad_h is not None:
-                    outputs.append(h_t)
-                    gradients.append(grad_h)
-                if grad_z is not None:
-                    outputs.append(z_t)
-                    gradients.append(grad_z)
-                if outputs:
-                    torch.autograd.backward(outputs, gradients)
+                (h_t, z_t, _, _,
+                 mu_q, logstd_q, mu_p, logstd_p) = \
+                    ctx.fusion._future_state_path(
+                        feat, h_state, z_state, ctx.velocity,
+                        ctx.use_posterior, ctx.deterministic,
+                        want_latents=True)
+                kl, _ = ctx.fusion.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+                kl = kl * ctx.fusion.kl_scale
+                outputs, gradients = [h_t, z_t, kl], [grad_h, grad_z, grad_kl]
+                if (occ_target is not None and not ctx.state_fresh
+                        and grad_fc is not None):
+                    pred_occ = ctx.fusion.occ_pred_head(h_state)
+                    fc = ctx.fusion.forecast_loss(pred_occ, occ_target)
+                    outputs.append(fc)
+                    gradients.append(grad_fc)
+                torch.autograd.backward(outputs, gradients)
         finally:
             _restore_rng(rng_state)
             _swap_bn_restore_objects(ctx.fusion, bn_saved)
@@ -189,7 +213,8 @@ class _FutureStateCheckpoint(torch.autograd.Function):
         # gradient continues through the previous frame's checkpoint.
         h_grad = h_state.grad if h_state.grad is not None else None
         z_grad = z_state.grad if z_state.grad is not None else None
-        return (None, None, h_grad, z_grad, None, None, None, None)
+        return (None, None, h_grad, z_grad, None, None, None, None,
+                None, None)
 
 
 class ConvGRUCell(nn.Module):
@@ -1008,12 +1033,17 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
     @auto_fp16(apply_to=['feat', 'velocity'])
     def forward(self, feat, velocity=None, use_posterior=True,
                 deterministic=True, detach_state=True,
-                future_write_target=None):
+                future_write_target=None, forecast_target=None):
         """Process ONE frame through the motion-aligned RSSM.
 
         Same interface as BEVRSSMTemporalFusion.forward().
         The only difference: h_{t-1} and z_{t-1} are deformably aligned
         to the current feat before the ConvGRU transition.
+
+        forecast_target: (B,1,H,W) occupancy tensor for THIS frame -- only
+        consumed by the checkpointed bptt2 history path (detach_state=False,
+        forecast_cfg on) to attach the per-frame forecast loss (§333
+        DreamerV1 alignment). Ignored everywhere else.
 
         Returns:
             output, reconstruction, kl, h_t, z_t, stats
@@ -1067,11 +1097,22 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         # No history recon/KL (R4Det passes rssm_history_losses=None): KL/recon
         # are current-frame only, the forecast is the active RSSM signal.
         if self.forecast_cfg is not None and not detach_state:
+            # clear the per-sample per-frame KL views BEFORE the call so a
+            # stale value from
+            # the previous frame can never leak into the history-loss
+            # collection in R4Det (the checkpoint path does not refresh them)
+            self._last_kl_per_sample = None
+            self._last_latent_loss_per_sample = None
             with torch.enable_grad():
-                h_t, z_t, _h_al, _z_al = _FutureStateCheckpoint.apply(
-                    self, feat.detach(), self.h_state, self.z_state,
-                    velocity, use_posterior, deterministic,
-                    feat.new_zeros((), requires_grad=True))
+                h_t, z_t, _h_al, _z_al, _kl_t, _fc_t = \
+                    _FutureStateCheckpoint.apply(
+                        self, feat.detach(), self.h_state, self.z_state,
+                        velocity, use_posterior, deterministic,
+                        forecast_target, _fresh_state,
+                        feat.new_zeros((), requires_grad=True))
+            # side channel for R4Det's per-frame history collection
+            self._hist_frame_kl = _kl_t
+            self._hist_frame_forecast = _fc_t
             self.h_state = h_t
             self.z_state = z_t
             output = self.output_proj(z_t) + feat
@@ -1163,7 +1204,7 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         return loss * self.forecast_loss_weight
 
     def _future_state_path(self, feat, h_state, z_state, velocity,
-                           use_posterior, deterministic):
+                           use_posterior, deterministic, want_latents=False):
         B, C, H, W = feat.shape
         if self.use_action:
             if velocity is None:
@@ -1189,12 +1230,19 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
         posterior_input = torch.cat((h_t, e_t), dim=1)
         mu_q = self.posterior_mu(posterior_input)
         logstd_q = self.posterior_logstd(posterior_input)
+        # Prior heads computed unconditionally: the per-frame history KL
+        # (§333 DreamerV1 alignment) needs (mu_p, logstd_p) even when the
+        # frame samples from the posterior. No RNG and no in-place state is
+        # touched, so existing call sites are numerically unchanged.
+        mu_p = self.prior_mu(h_t)
+        logstd_p = self.prior_logstd(h_t)
         if use_posterior:
             z_t = mu_q if deterministic else self.sample(mu_q, logstd_q)
         else:
-            mu_p = self.prior_mu(h_t)
-            logstd_p = self.prior_logstd(h_t)
             z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+        if want_latents:
+            return (h_t, z_t, h_aligned, z_aligned,
+                    mu_q, logstd_q, mu_p, logstd_p)
         return h_t, z_t, h_aligned, z_aligned
 
     def _forward_future_write(self, feat, velocity, use_posterior,
