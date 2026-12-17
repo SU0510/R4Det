@@ -42460,3 +42460,20 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **结论**：两条可部署 mask 都没有兑现 oracle gain——雷达 mask 因点稀疏/杂波（只覆盖 ~39% GT 前景区）还倒亏 −1.71；clean 预测框 mask 在 score 0.1 下接近持平（−0.13，略伤已召回目标），转换率 −4.7%。**把“背景置零”做成丢 GT 框的部署方法的路线判死**（至少此两种 mask 形态；若阈值/融合仅能到 oracle 增益的一小部分且要调参，性价比低）。机制含义：§315 的 +2.70 依赖**精确 GT 前景边界**（只清纯背景、一格不误伤物体），预测/雷达 mask 的边界误差（误删物体格或保留背景杂波）立刻抵消收益——说明 oracle 上限不代表可部署方案，之前“A1 能否把 clean 拉到 oracle”的讨论也只保留机制价值。
 
 **证据**：`docs/evidence/bgp_deploy_20261217/`（三臂 meta、SUMMARY.json、探针脚本、runner、keylines）；res.pkl 与日志在 `/data/lurui/work_dirs/bgp_deploy_20261217/`。unit `bgp-deploy-trunk-gpu5` 10:59:41 UTC 结束，GPU5 已释放。
+
+## §338 Stage A epoch_1 val 侧机制诊断（12-17 19:32–19:56 UTC+8，GPU5，只读）
+
+**目的**：Stage A（3e，GPU6 在跑）ep1 产物 `epoch_1.pth` 上，用 TJ4D val 2040 帧检查预测头是否学到可泛化动力学（而非复制器）、KL 是否活跃、posterior 4ch 重建是否正常。口径：快照 `r4det_predpretrain_20261217`（base 3cb9b26），eval 模式 deterministic + no_grad；val test pipeline；2D mask 分支用全零占位 mask（无 VLSAM mask 文件，不参与 RSSM 目标）；forecast 与 static-copy 用同一配对公式（history 帧有效时 2 项均，与门探针一致）。
+
+| 指标 | 读数（scored=2028 / scanned=2040；skip 12） |
+|---|---|
+| forecast loss mean | **0.13379** |
+| static-copy loss mean（同帧配对） | **0.42829** |
+| 相对改善 mean | **+68.76%**（逐帧：median 72.5%，p10 55.2%，p90 75.3%；**90.7% 帧 forecast < static**） |
+| posterior 4ch recon loss mean | **0.25480**（p10/50/90 = 0.215/0.247/0.309） |
+| KL effective / raw mean | **1.0020 / 0.6372**；clamped_ratio 0.9929；posterior_std 0.3366 / prior_std 0.7817 |
+| occ_frac mean / hist_ok frac | 0.00921 / 0.9951 |
+
+**结论**：ep1 在跨场景 val 上 forecast 大幅优于 static-copy（+68.8%，90.7% 帧优于复制），不是只在 train 40 样本门抽样上好；KL 活跃但未漂移（对比 poisonedKL ~220 nats），posterior 4ch 重建 loss 稳定。**为 Stage A 机制成立的预检正信号**；不能替代 Stage B AP 与最终 epoch_3 门。局限：中间态 epoch_1；eval deterministic 口径；未单独拆 Doppler velocity 通道（需通道拆解/线性探针）；forecast 相对改善按逐帧 loss 计算，绝对值随 val 帧密度（static 0.428 vs 旧 train 单 clip 0.044）不可跨口径直接比。
+
+**证据**：`docs/evidence/stageA_valdiag_20261217/`（epoch1_val.json 含 2028 条逐帧记录、脚本、runner、keylines）；完整日志在 `/data/lurui/work_dirs/stageA_valdiag_20261217/`。GPU5 已释放；ep2/ep3 落盘后可用同一脚本复跑。
