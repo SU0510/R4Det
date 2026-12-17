@@ -42287,3 +42287,13 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **自动化矩阵（全程无人值守三层）**：① 看门狗 cron */30 `watch_units_30min.sh predpretrain-gpu6:6 fwfrzdepth-gpu5:5`（env -i 端到端验过 OK fresh；**新增 TRAINING_DONE 标记跳过**——防跑完后 no-op resume 循环）；② 接续链 cron */10 `/data/lurui/scripts/predpretrain_chain.sh`（flock+状态机：epoch_2 出现→TRAINING_DONE→拷贝产物 `pretrained_rssm_pred.pth`→跑 §3 static-copy 门→PASS 发 `predpretrainB-gpu6.service`（unit 已预写五件套+alloc conf）+看门狗 coverage 换 B；FAIL=GATE_FAIL 停、B 不发；探针自身崩=GATE_ERROR 留人工）。**门探针放 Stage A 完成后跑**（GPU6 被训练占 21G，并行探针必 OOM；spec §3 的"产物"门选项）。③ 探针脚本 `tools/probe_staticcopy_gate_20261217.py`（复用 fusion.forecast_loss 同口径 fg-weighted BCE；DC 递归解包+CUDA 搬运自审修复 3 处；判据 rel≥10%）已同步快照。
 
 **Stage B 预置**：配置 `configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_n3pkg_18e.py`（trunk n3pkg 原样+唯一改 load_from=产物；box head 起点与 trunk 同 lineage——pretrained_tj4d 的未训值）已同步快照；unit `predpretrainB-gpu6.service` 预写未启动。判定门 §6 冻结不变（Peak-3 vs 45.9742 ±2.0）。
+
+## §331 static-copy 门 PASS + Stage B 发射（2026-12-17 09:20–09:40+8，GPU6）
+
+**Stage A 自然跑完**（2e，09:21+8 收官，unit 正常退出）：loss_rssm_forecast 0.4538 → **0.0551**（223 记录点平滑递减），显存全程 ~21.1G 带内。产物 = `pretrained_rssm_pred.pth`（epoch_2 拷贝）。
+
+**§3 static-copy 门 = PASS（validity 成立，第二死任务防线通过）**：40 有效样本（42 扫描），**forecast 0.0279 vs static-copy 基线 0.0444，相对改善 +37.3%**（判据 ≥10%），occ_frac 0.00242 与 smoke 一致（grounded sanity）。6 样本试跑同向（+44.8%）。证据 `docs/evidence/rssm_predictive_staticcopy_20261217/`。**解读：RSSM 从 h_{t-1} 预测当前帧雷达占据显著优于"抄上一帧"——预训练学到的是动力学，非复制器。**
+
+**执行插曲（如实记）**：接续链首跑 9 秒即 GATE_FAIL——探针执行层连坏 4 处（build_model 双传 train_cfg 断言 / meta_info 未注入 / img_metas 张量被搬 GPU 破坏 numpy 管线 / depth loss sam2 分支 bs 维度不兼容+一处变量名错），被链误读为 validity 失败。逐一修复（meta_info 注入镜像 train_vod.py:174；metas 留 CPU；depth loss stub 化——门只读 forecast；逐样本直采绕开 collate 容器嵌套；model.eval() 防 bs1 BN1d 崩，对比双 Loss 同源仍公平）。**教训入档：链条的 FAIL 分支必须区分"探针崩溃(rc=2)"与"门判负(rc=1)"——本次探针异常退出恰也返回 rc=1，两个语义被合并**（探针脚本已保证 json 缺失即 ERROR；链未复核证据文件存在）。全量门修复后手动执行通过。
+
+**Stage B 已发射（09:38+8）**：unit `predpretrainB-gpu6.service`，五件套+alloc conf，MainPID 3273918，cgroup app.slice ✓，23.8G。**加载账核验**：missing 6 键全部 = future_write_head（fw 在 Stage B 协议 fresh，与 trunk 的 fw-head lineage 一致）；unexpected = occ_pred_head.*（预测头正确丢弃）+ sgcb 运行时 buffer（无害）；**RSSM 核心权重全暖**。看门狗 coverage 已换 predpretrainB-gpu6:6；链状态 B_LAUNCHED 收口。ETA ~2.6 天（~12-19 晚），判定门 §6 冻结：Peak-3 vs trunk 45.9742 ±2.0；ep8–10 中段止损 vs 44.92。

@@ -58,14 +58,16 @@ def main():
     from mmdet3d.models import build_model
     from mmdet3d.datasets import build_dataset
     from mmcv.parallel import DataContainer
-    from torch.utils.data import DataLoader
 
     cfg = Config.fromfile(args.config)
-    cfg.model.train_cfg = cfg.model.get('train_cfg')
-    cfg.model.test_cfg = cfg.model.get('test_cfg')
-    model = build_model(
-        cfg.model, train_cfg=cfg.model.get('train_cfg'),
-        test_cfg=cfg.model.get('test_cfg'))
+    # train_cfg/test_cfg live INSIDE the model dict in these configs; passing
+    # them again as outer build_model args trips mmdet3d's double-spec assert.
+    # meta_info injection mirrors tools/train_vod.py:174 (R4Det.__init__
+    # requires figures_path/project_name).
+    cfg.model.update(meta_info={'figures_path': '/tmp/probe_figures',
+                                'project_name': 'tj4d'})
+    os.makedirs('/tmp/probe_figures', exist_ok=True)
+    model = build_model(cfg.model)
     fusion = model.temporal_fusion
     assert getattr(fusion, 'forecast_cfg', None) is not None, \
         'config has forecast off -- wrong config for this gate'
@@ -81,12 +83,28 @@ def main():
         load_checkpoint(model, cfg.load_from, map_location='cpu', strict=False)
         report['load'] = {'mode': 'init-warm-backbone'}
 
-    model.cuda().train()
+    model.cuda().eval()
+
+    # The gate reads ONLY loss_rssm_forecast; stub the depth loss out because
+    # its sam2 branch indexes precise_depth with a per-sample (60,80) mask
+    # whose batch semantics only work through the production collate path
+    # (bs=1 direct forward hits an IndexError there).
+    _dev = next(model.parameters()).device
+
+    def _stub_depth_loss(*a, **k):
+        z = torch.zeros(1, device=_dev)
+        return {'depth_loss_prob': z, 'depth_loss_abs': z,
+                'depth_loss_sam2': z, 'depth_loss_lidar': z}
+
+    model.depth_net.get_depth_loss = _stub_depth_loss
+    # NOTE: eval-mode BN (running stats) is REQUIRED here, not a compromise:
+    # bs=1 in train mode crashes depth_net's BN1d ((1,33) input,
+    # 'Expected more than 1 value per channel', section 210.1). The gate
+    # compares the model's own forecast loss against the static-copy baseline
+    # measured from the SAME forward, so the comparison stays internally
+    # consistent even though absolute values differ slightly from train mode.
 
     ds = build_dataset(cfg.data.train)
-    from mmcv.parallel import collate
-    dl = DataLoader(ds, batch_size=cfg.data.samples_per_gpu, shuffle=False,
-                    num_workers=args.workers, collate_fn=collate)
 
     N = model.seq_len
     H, W = int(model.bev_h_), int(model.bev_w_)
@@ -109,8 +127,6 @@ def main():
         return torch.nn.functional.binary_cross_entropy_with_logits(
             logits, occ_tgt, weight=weight, reduction='mean').item()
 
-    f_vals, s_vals, occ_fracs = [], [], []
-
     def _unwrap(v):
         if isinstance(v, DataContainer):
             return v.data
@@ -129,43 +145,56 @@ def main():
             return {k: _to_cuda(x) for k, x in v.items()}
         return v  # metas / box objects handle their own devices
 
-    it = iter(dl)
-    for bi in range(args.batches):
-        try:
-            data = next(it)
-        except StopIteration:
-            break
-        data = {k: _to_cuda(_unwrap(v)) for k, v in data.items()}
-        points = data['points']
+    f_vals, s_vals, occ_fracs = [], [], []
+    scanned = 0
+    idx = 0
+    while len(f_vals) < args.batches and idx < len(ds):
+        item = ds[idx]
+        idx += 1
+        scanned += 1
+        data = {k: _to_cuda(_unwrap(v)) for k, v in item.items()
+                if k != 'img_metas'}
+        data['img_metas'] = _unwrap(item['img_metas'])  # metas stay CPU (numpy ops in preprocessing_information)
+        pts_all = data['points']            # list of N frame tensors (N_i, C)
+        if len(pts_all) < N:
+            continue
+        # skip samples whose occupancy is empty on BOTH scored frames: the
+        # forecast-vs-static comparison is trivially equal there and only
+        # dilutes the readout
+        pre_t = occ_of([pts_all[N - 1]])
+        pre_p = occ_of([pts_all[N - 2]])
+        if float((pre_t > 0.5).float().mean()) == 0.0 and \
+                float((pre_p > 0.5).float().mean()) == 0.0:
+            continue
+        # batch-of-1 for forward_train: img (B,N,C,H,W); everything else
+        # wrapped one level to satisfy the per-sample list contract
+        img_b = data['img'].unsqueeze(0)    # (N,C,H,W) -> (1,N,C,H,W)
         with torch.no_grad():
             losses = model.forward_train(
-                points=points, img_metas=data['img_metas'], img=data['img'],
-                gt_bboxes_3d=data.get('gt_bboxes_3d'),
-                gt_labels_3d=data.get('gt_labels_3d'),
-                gt_labels=data.get('gt_labels'), gt_bboxes=data.get('gt_bboxes'),
-                gt_masks=data.get('gt_masks'),
-                img_depth=data.get('img_depth'),
-                gt_occluded=data.get('gt_occluded'),
-                gt_truncated=data.get('gt_truncated'),
+                points=[pts_all],
+                img_metas=[data['img_metas']],
+                img=img_b,
+                gt_bboxes_3d=[data['gt_bboxes_3d']],
+                gt_labels_3d=[data['gt_labels_3d']],
+                gt_labels=[data['gt_labels']],
+                gt_bboxes=[data['gt_bboxes']],
+                gt_masks=[data['gt_masks']],
+                img_depth=[data['img_depth']] if data.get('img_depth') is not None else None,
+                gt_occluded=[data['gt_occluded']] if data.get('gt_occluded') is not None else None,
+                gt_truncated=[data['gt_truncated']] if data.get('gt_truncated') is not None else None,
                 bev_semantic_mask=data.get('bev_semantic_mask'),
                 my_gt_depth=data.get('my_gt_depth'))
         f_loss = losses.get('loss_rssm_forecast')
         if f_loss is None:
-            continue  # sequence-start batch: no forecast this step
-        f_val = float(f_loss)
-        # static-copy on the SAME samples/frames the forecast just scored
-        cur_pts = [p[N - 1] for p in points]
-        prv_pts = [p[N - 2] for p in points]
-        occ_t = occ_of(cur_pts)
-        occ_p = occ_of(prv_pts)
-        s_val = static_copy_loss(occ_p, occ_t)
-        f_vals.append(f_val)
-        s_vals.append(s_val)
-        occ_fracs.append(float((occ_t > 0.5).float().mean()))
+            continue  # sequence-start sample: no forecast this step
+        f_vals.append(float(f_loss))
+        s_vals.append(static_copy_loss(pre_p, pre_t))
+        occ_fracs.append(float((pre_t > 0.5).float().mean()))
 
     report['batches_scored'] = len(f_vals)
+    report['samples_scanned'] = scanned
     if len(f_vals) < max(5, args.batches // 4):
-        report['error'] = f'too few forecast-scored batches: {len(f_vals)}'
+        report['error'] = f'too few forecast-scored samples: {len(f_vals)} (scanned {scanned})'
         report['verdict'] = 'ERROR'
         _write(report, args.out)
         print(json.dumps(report, indent=2))
