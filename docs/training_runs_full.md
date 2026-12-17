@@ -42304,3 +42304,11 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 - **判读**：①冻结臂签名成立但温和——train-AP 被压 ~2.6、过拟合间隙 30.4→28.8（收窄 ~5%）；②压制主体是多数类 Car，稀疏类几乎未动——V4"depth_net 稀疏类能力记忆共址"假设的签名方向**不符**（预期稀疏类记忆被伤）；③混杂注记：fwfrz(fwv1 系) vs trunk(n3pkg) 血统混杂，−2.59 含血统差；本读数是机制归因，**不替代 Peak-3 判负门**。
 - **执行事故（如实记）**：①烟测抓出子集 pkl 用系统 python3(numpy2) 序列化、r4det 环境 numpy1 读不了（numpy._core）——重存后过；②**fwfreeze 快照盘处于坏盘态**：12-15 的 fw 修复只同步了 R4Det.py、漏 me_rssm/future_write.py（快照内该文件还是已删 laca_sgcb 快照血统的 v2a+c 版，缺 build_consecutive_future_write_edges）——GPU5 训练进程 12-14 19:14 启动后未重启故存活，但任何 systemd 重启将 import 崩溃熔断。已按中途同步规范补主仓 future_write.py（旧版备份 .bak_stale_20261217）并 import 验证；进一步发现快照 rssm_fusion.py 同样旧血统（缺 pop_pending_future_write）——f13/f15 改用 emabnfix 快照评测（12-14 一致态、含全 fw 代码、kl_hook/sgcb 依赖齐），fwfreeze 快照遗留混杂状态待后续整盘对账（R4Det 新 + fusion/旧 me_rssm 混血，重启前必须处理）。教训=中途同步单文件不验 import 完整性=埋雷。
 - **证据**：docs/evidence/train_ap_signature_20261217/（launcher + 4 份 metrics json + keylines）；work_dirs/train_ap_signature_20261217/（run_*.log、res_*.pkl）。
+
+### §331 补遗：Stage B 速率归因闭合 = KL 通道激活的算力代价（2026-12-17 11:30+8）
+
+**现象**：Stage B 2.88 s/iter vs trunk 2.17（配置逐位 diff 实锤只差路径；±2.0 判定门不受影响，纯墙钟）。**排查排除**：GPU6 硬件（时钟/PCIe gen4/ECC/温度）、NUMA（钉核实验 2.88→2.88 无效果，已还原）、系统争抢（fwfrzdepth 同期稳定 2.07-2.12）、数据/IO/周期事件、慢版 bev_mask（差分对照：fwdepth 15.5% vs Stage B 0.1% 向量化版）。
+
+**归因（py-spy 双进程差分 + KL 轨迹）**：Stage B 独有状态 = **KL 反传分支活**——trunk/a1a4 的 kl_raw 贴死 1.0 地板（loss 恒值、反传跳过），Stage B raw 146-192 nats 持续（~10% 活格子携巨量 KL）→ 真实梯度穿过 align(deformable 反传,大头)→transition→encoder→posterior。**这是 RSSM 消费者破产定谳以来 KL 通路首次真实训练**——慢的 0.7s/iter 即其算力代价。可证伪预测：kl_raw 落回地板后速率应回落 ~2.2。
+
+**行为级新事实**：预热核心（Stage A 只训了 forecast，KL 惰性）带大 prior/posterior 分歧进入检测段 → 检测段 KL 通道被激活。ep1 val（~14:45+8）起观察"KL 收敛税"：ep1 显著低于 trunk 同期 25.20 而后追上=收敛税；持续软=KL 扰动暖核心的警示。ETA 修正：~4.7h/epoch → ep8 止损窗 ~12-19 凌晨，判终 ~12-20 深夜。
