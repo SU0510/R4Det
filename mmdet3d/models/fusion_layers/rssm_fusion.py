@@ -228,7 +228,14 @@ class _FutureStateCheckpoint(torch.autograd.Function):
                         _p_logits, t_occ, t_vel, t_z, t_rcs, t_mask)
                     outputs.append(post)
                     gradients.append(grad_post)
-                torch.autograd.backward(outputs, gradients)
+                # filter None grads: the fw write paths consume ONLY h_t/z_t
+                # (kl_out/fc_out/post_out unused -> their grads arrive None);
+                # autograd.backward must not receive None entries
+                pairs = [(o, g) for o, g in zip(outputs, gradients)
+                         if g is not None]
+                if pairs:
+                    torch.autograd.backward([o for o, _ in pairs],
+                                            [g for _, g in pairs])
         finally:
             _restore_rng(rng_state)
             _swap_bn_restore_objects(ctx.fusion, bn_saved)
@@ -1429,11 +1436,11 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 # inputs.  Its backward returns NO input gradients by
                 # contract, so it cannot carry a live temporal chain.
                 dummy = feat.new_zeros((), requires_grad=True)
-                h_t, z_t, h_aligned, z_aligned = \
+                h_t, z_t, h_aligned, z_aligned, _, _, _ = \
                     _FutureStateCheckpoint.apply(
                         self, feat.detach(), self.h_state.detach(),
                         self.z_state.detach(), velocity, use_posterior,
-                        deterministic, dummy)
+                        deterministic, None, False, dummy)
             else:
                 # BPTT folded-window path (R4Det.py folded loop passes
                 # rssm_detach_state=False): the incoming state is LIVE
@@ -1446,10 +1453,12 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 # (two folded segments + the current frame must coexist in
                 # 23.5 GB; the un-checkpointed variant OOM'd, 2026-12-11
                 # smoke).
-                h_t, z_t, h_aligned, z_aligned = _FutureStateCheckpoint.apply(
-                    self, feat.detach(), self.h_state, self.z_state,
-                    velocity, use_posterior, deterministic,
-                    feat.new_zeros((), requires_grad=True))
+                h_t, z_t, h_aligned, z_aligned, _, _, _ = \
+                    _FutureStateCheckpoint.apply(
+                        self, feat.detach(), self.h_state, self.z_state,
+                        velocity, use_posterior, deterministic,
+                        None, False,
+                        feat.new_zeros((), requires_grad=True))
             state_rows, valid = sample_object_states(
                 h_t, z_t, target, target['point_cloud_range'],
                 context_radius=self.future_write_context_radius)
