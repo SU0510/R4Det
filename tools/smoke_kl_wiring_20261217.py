@@ -213,15 +213,19 @@ def main():
             rec['tgt_probe_error'] = repr(e)[:120]
         # -- check E: per-frame history terms (§333 DreamerV1 alignment) ----
         # the checkpointed history frames stash real-valued per-frame KL /
-        # forecast on the fusion; the last history frame (t=N-2) always has
-        # an h_{t-1}, so BOTH must be present after a full window forward
+        # forecast / posterior-recon on the fusion; the last history frame
+        # (t=N-2) always has an h_{t-1}, so ALL THREE must be present
         _hkl = getattr(fusion, '_hist_frame_kl', None)
         _hfc = getattr(fusion, '_hist_frame_forecast', None)
+        _hpo = getattr(fusion, '_hist_frame_post', None)
         rec['hist_kl'] = None if _hkl is None else float(_hkl)
         rec['hist_forecast'] = None if _hfc is None else float(_hfc)
+        rec['hist_post'] = None if _hpo is None else float(_hpo)
         rec['E_pass'] = (_hkl is not None and _hfc is not None
+                         and _hpo is not None
                          and torch.isfinite(_hkl).item()
-                         and torch.isfinite(_hfc).item())
+                         and torch.isfinite(_hfc).item()
+                         and torch.isfinite(_hpo).item())
         batches.append(rec)
 
     report['batches'] = batches

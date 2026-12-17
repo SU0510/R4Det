@@ -1546,20 +1546,28 @@ class R4Det(MVXFasterRCNN):
                             'future_write enabled')
                     history_fusion_kwargs['future_write_target'] = \
                         rssm_future_write_target
-                # Per-frame history forecast (§333 DreamerV1 alignment): the
-                # checkpointed bptt2 history path consumes THIS frame's
-                # occupancy target inside the checkpoint. Only forecast-mode
-                # folded frames (detach_state=False) take this route; the
-                # kwarg stays conditional like future_write_target.
+                # Per-frame history losses (§333 DreamerV1 alignment + 补遗 6):
+                # the checkpointed bptt2 history path consumes THIS frame's
+                # raw-radar targets inside the checkpoint (forecast for every
+                # frame; posterior recon for every frame when enabled). Only
+                # forecast-mode folded frames (detach_state=False) take this
+                # route; the kwarg stays conditional like future_write_target.
                 _forecast_history = (
                     getattr(self.temporal_fusion, 'forecast_cfg', None)
                     is not None and not rssm_detach_state)
                 if _forecast_history:
-                    history_fusion_kwargs['forecast_target'] = \
-                        self._build_bev_occupancy(
-                            points,
-                            (len(points), 1, self.bev_h_, self.bev_w_),
-                            bev_feats.device)
+                    _tgt_shape = (len(points), 1, self.bev_h_, self.bev_w_)
+                    if getattr(self.temporal_fusion, 'posterior_occ_cfg',
+                               None) is not None:
+                        history_fusion_kwargs['frame_targets'] = \
+                            self._build_radar_bev_targets(
+                                points, _tgt_shape, bev_feats.device,
+                                vel_scale=self.temporal_fusion.posterior_vel_scale,
+                                rcs_scale=self.temporal_fusion.posterior_rcs_scale)
+                    else:
+                        history_fusion_kwargs['forecast_target'] = \
+                            self._build_bev_occupancy(
+                                points, _tgt_shape, bev_feats.device)
                 fusion_out = self.temporal_fusion(
                     bev_feats, use_posterior=True,
                     deterministic=rssm_deterministic,
@@ -1574,10 +1582,11 @@ class R4Det(MVXFasterRCNN):
                 if _forecast_history:
                     # V1-style per-frame history terms from the checkpoint
                     # side channel: ('forecast_frame', forecast_t, kl_t,
-                    # stats). Forward values are real; gradients come back
-                    # through the checkpoint recompute. The legacy block
-                    # below must NOT run here: its per-sample KL views are
-                    # deliberately cleared by the checkpoint branch.
+                    # stats, post_recon_t). Forward values are real;
+                    # gradients come back through the checkpoint recompute.
+                    # The legacy block below must NOT run here: its
+                    # per-sample KL views are deliberately cleared by the
+                    # checkpoint branch.
                     if rssm_history_losses is not None:
                         _hkl = getattr(self.temporal_fusion,
                                        '_hist_frame_kl', None)
@@ -1587,7 +1596,9 @@ class R4Det(MVXFasterRCNN):
                             rssm_history_losses.append((
                                 'forecast_frame', _hfc, _hkl,
                                 getattr(self.temporal_fusion,
-                                        '_hist_frame_kl_stats', None)))
+                                        '_hist_frame_kl_stats', None),
+                                getattr(self.temporal_fusion,
+                                        '_hist_frame_post', None)))
                 elif rssm_history_losses is not None:
                     history_recon = None
                     history_kl = None
@@ -2636,21 +2647,27 @@ class R4Det(MVXFasterRCNN):
             # Legacy configs never reach this branch (recon is not None).
             if history_rssm_losses:
                 # V1-style per-frame history terms (checkpoint route, §333
-                # DreamerV1 alignment): each entry is
-                # ('forecast_frame', forecast_t, kl_t, stats). Averaged with
-                # the current frame (repo folded-window precedent), so the
-                # per-frame gradient weight stays comparable to the
-                # current-only calibration.
+                # DreamerV1 alignment + 补遗 6): each entry is
+                # ('forecast_frame', forecast_t, kl_t, stats, post_recon_t).
+                # Averaged with the current frame (repo folded-window
+                # precedent), so the per-frame gradient weight stays
+                # comparable to the current-only calibration.
                 hist_kl = [l[2] for l in history_rssm_losses
                            if l[2] is not None]
                 hist_fc = [l[1] for l in history_rssm_losses
                            if l[1] is not None]
+                hist_post = [l[4] for l in history_rssm_losses
+                             if len(l) > 4 and l[4] is not None]
                 if hist_kl:
                     rssm_kl = (sum(hist_kl) + rssm_kl) / (len(hist_kl) + 1)
                 if hist_fc and rssm_forecast_loss is not None:
                     rssm_forecast_loss = (
                         sum(hist_fc) + rssm_forecast_loss) \
                         / (len(hist_fc) + 1)
+                if hist_post and rssm_post_recon_loss is not None:
+                    rssm_post_recon_loss = (
+                        sum(hist_post) + rssm_post_recon_loss) \
+                        / (len(hist_post) + 1)
                 _hist_stats = [l[3] for l in history_rssm_losses
                                if l[3] is not None]
                 if _hist_stats and rssm_stats is not None:
