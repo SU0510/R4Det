@@ -42318,3 +42318,9 @@ ep17 lr=6.03e-6 / ep18=1.52e-6：ep17=45.4034（+1.29）、ep18=44.7584（+0.17�
 **撤回**：上节"KL 激活=慢因"归因**错误**。新证据：`mmdet3d/kl_hook.py` 的 KLScaleSchedulerHook 按 epoch 缩放 KL 损失，**ep1 scale=0.0 → loss_rssm_kl=0.0000 → 零梯度**；trunk 的 KL loss 前 20 条日志同为 0.0000（ep2-3 才 ramp）。**ep1 里两臂 KL 都无梯度，KL 不是速率差原因**，+0.7 s/iter 归因回到未决（今晚 GPU5 受控 A/B 钉死）。教训：把 detached 统计量（stat_kl_raw_mean）当成了活跃梯度证据，没先核 loss 项本身的值与缩放链。
 
 **保留的行为级事实**：① Stage B raw 150 nats 不落的机制 = trunk 的 raw 崩塌靠 recon/fw/检测梯度顺带塑形，暖核心的大分歧对这些梯度顽固；ep3 scale 爬起后 KL 才开始真正压它。② **iter1500 同窗检测损失对比：Stage B loss_bbox 0.754 vs trunk 0.286（2.6×）、loss_cls 0.341 vs 0.143（2.4×）**——暖核心 BEV 特征分布变化，检测头重新适配中。ep1 val（~14:45+8）= 分水岭：接近 trunk 25.20 = 正常适配；<15 = 预热-检测头冲突警示，届时重议（候选处置 = kl_scale 置 0 重发或停臂）。
+
+### §331 补遗 3：撤回"检测损失 2.6×偏高"警报（用户抓出，epoch 未过滤的分析错误）
+
+**更正**：补遗 2 的"iter1500 检测损失 Stage B 2.6×于 trunk"是**方法错误**——trunk 的 log.json 横跨 18 epoch（含断点续跑多文件），我聚合时未过滤 epoch 字段，把后期已收敛读数混入了"ep1 同期"桶。**严格 epoch==1 过滤后（iter50/1000/2000/3000 全窗口）：Stage B 总 loss 与 bbox/cls/dir/recon 逐项均低于 trunk ep1**（如 iter2000: total 1.488 vs 1.749、bbox 0.673 vs 0.753）——**预热臂 ep1 学得比冷启动快，符合预训练预期，健康警报解除**。
+
+**仍保留的观察项**：Stage B ep1 的 stat_kl_raw_mean ~220 不落（trunk ep1 靠共享编码器梯度顺带崩到 0.43，暖核心的大分歧对之顽固）——ep2-3 KL scale ramp（0.125→0.25）将从 220 起步开始真实压 KL，ep2 val 是下一个观察点（KL 首次真实训练对暖核心的扰动程度）。教训入档：跨 run 的 loss 对比必须 epoch-matched（多 epoch 日志按 iter 聚合必然混桶——[[arm-status-pull-script]] 同款坑的新变体）。
