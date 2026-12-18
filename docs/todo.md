@@ -2509,3 +2509,7 @@
 
 **EMA 双动量升级（近零成本，下个带 hook 臂默认）**：0.0002+0.001 双 EMA 并行维护，收官三评取 max——修 §327 定位的尾段滞后缺陷（ep18 raw 反超 −0.70 机制）。
 - [ ] **RSSM 预测式预训练臂在跑（§329/§330，2026-12-17 发射）**：Stage A（forecast/bptt2/fw关/2e，GPU6，ETA ~12-17 09:15+8）→ static-copy 门（自动）→ Stage B 18e（自动，过门才发）。判定门冻结：Peak-3 vs trunk 45.9742 ±2.0。自动化三层：watchdog(predpretrain-gpu6) + 接续链 cron */10 + B unit 预写。门败=GATE_FAIL 停报根因。
+
+- [x] **Step-0 RSSM 输入契约 + 历史依赖基线（§341，2026-12-17，GPU5，只读完成）**：24 val 样本 `O=B+S` 校验通过；`||S||/||B||` 中位 7.102、cos(S,B) 0.045、S 正交残差 0.999，B 通道共模 0.893/rank1 0.929 vs S spatial-DC 0.500/channel-common 0.00115，证实无配平 B-only 不可作状态内容 ablation。normal_repeat 全 delta=0；reset/transplant head-input rel-L2 0.667/0.232、pred abs score-sum delta 3.851/7.034（子集非全 val AP）；全 val 仍引 §326 A/B/B′ 46.6452/35.3343/1.9751。证据 `docs/evidence/rssm_input_contract_20261217/`；工具 `tools/probe_rssm_input_contract_20261217.py`；GPU5 已释放。
+
+- [x] **P0 history-only RSSM 短探针（§344，2026-12-17，GPU5，只读完成）**：strict 原型 `S_hist=output_proj(prior_mu(transition(z_prev,h_prev)))`（identity，无当前 feat）。P0-1：current_feat_perturb 普通 B 变化修 1.378 rel-L2 而 S_hist 8/8 rel-L2=0（无泄漏 PASS），normal_repeat rel=0；reset/transplant S_hist rel-L2 2.771/0.734。P0-3：aux 梯度到 prior_mu/transition/output_proj（norm 40/65/57 等），encoder/posterior/align/prior_logstd 全 0（图路径 PASS；dummy 目标非目标质量证据）。P0-4：`||S_hist||/||B||` 中位 9.658、cos 0.018、chan RMS 8.26×；需独立归一化。next: P0-2 对象级目标历史增量探针。证据 `docs/evidence/history_only_p0_20261217/`；GPU5 已释放。
