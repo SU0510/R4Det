@@ -42534,6 +42534,45 @@ zero-predictor MAE：parity 6.89 m/s / clip 7.86 m/s。→ 严格按未见 clip 
 
 **结论**：Stage A ep1 的预测增益来源明确是动态占据变化（enter 占降幅 88%），不是静态复制器；未见 clip 上后验与 history 状态均线性能解码运动，中高速目标 forecast 优于 static（但绝对 recall 仍低）。局限：雷达径向速度导致 12+ m/s 格极少；high-speed 类别仅 63 格；hist_h 非 prior `z_prior`；仍不证 Stage B AP。**证据**：`docs/evidence/stageA_valdiag3_20261217/`（epoch1_val3.json 4.3MB、脚本、runner、keylines）；GPU5 已释放。
 
+## §340 RSSM 逐 loss 梯度归属探针（2026-12-17，GPU5，训练态只读）
+
+**目的**：验证“检测压力是否到达 RSSM 动力学”与“prior 是否被 KL/free-nats 实际训练”，先于下一条 readout 臂定位梯度瓶颈。工具 `tools/probe_rssm_grad_attribution_20261217.py`，8 batch×bs2=16 样本固定置换 seed0，train 模式真实训练 pipeline（depth-loss 计算 stub 为 `{}`，只移除 RSSM 前向不经过的辅助项图；BN 状态恢复；不写 ckpt）；逐项隔离 loss 各自 fresh forward+backward 读 `p.grad`（`retain_graph` 跨项 OOM，且 Stage A `_FutureStateCheckpoint` 的参数梯度是 backward 副作用，必须读 `.grad`）；KL raw 对照 = 同 batch/seed 改 `free_nats=0` 重跑。
+
+**探针点**：trunk `epoch_13.pth`（config `...fw_n3pkg.py`，bptt0/fw on/3D box on，kl_scale=1.0，主仓当前代码；n3v4 旧快照已不在盘）；Stage A `epoch_1.pth`（config `...stageA_predictive_2e.py`，bptt2/fw off/forecast+posterior recon on/3D box off；探针时训练在 ep2）。
+
+**模块梯度 L2 范数中位数（8 batch）**：
+
+| 配置/项 | output_proj | post_mu | post_logstd | encoder | transition | prior_mu | prior_logstd | 头 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| trunk `L_det` | 0.2762 | 0.3359 | 0.01562 | 0.3471 | 0.2064 | **0** | **0** | — |
+| trunk `L_det_box` | 0.1821 | 0.2270 | 0.00881 | 0.2154 | 0.1217 | **0** | **0** | — |
+| trunk `L_det_sgcb` | 0.1518 | 0.1874 | 0.00896 | 0.1903 | 0.1034 | **0** | **0** | — |
+| trunk `L_KL` (clamped) | 0 | 0.04603 | 0.000406 | 0.00628 | 0.000930 | 0.000997 | 4.23e-5 | — |
+| trunk `L_recon` | 0 | 0.01296 | 0.00132 | 0.00348 | 0.000219 | 0 | 0 | — |
+| trunk `L_props_latter` | 0.00651 | 0.00789 | 0.000471 | 0.00670 | 0.00508 | 0 | 0 | — |
+| StageA `L_forecast` | 0 | 0.02747 | 0.000644 | 0.01520 | 0.02406 | **0** | **0** | occ 0.06346 |
+| StageA `L_post_recon` | 0 | 0.5573 | 0.00769 | 0.4977 | 0.03202 | **0** | **0** | postocc 4.053 |
+| StageA `L_KL` (clamped) | 0 | 0.1580 | 0.004335 | 0.02920 | 0.002617 | 0.001561 | 0.000568 | — |
+| StageA `L_props_latter` | 0.05341 | 0.1668 | 0.001622 | 0.1033 | 0.02709 | 0 | 0 | — |
+
+`L_props_former` 两配置全模块严格 0（前融合 sanity 通过）。trunk `L_fw` 仅 3/8 batch 有有效 edge（其余 5 batch loss=0）：有效 batch encoder 0.0285/0.0464/0.0219、transition 0.0139/0.0315/0.0109、output_proj=0、prior=0。
+
+**关键比值**：
+- trunk `L_det`：`transition/output_proj` **0.841** [0.546, 0.913]；`posterior_mu/output_proj` 1.240；`encoder/output_proj` 1.305；`posterior_logstd/output_proj` 0.060；`prior_mu`/`prior_logstd` **恒 0**。`L_det_box` 0.831、`L_det_sgcb` 0.757（transition/output_proj），prior 均 0。
+- KL free-nats 截断（clamped/raw 梯度范数比，中位数）：trunk `prior_mu` **0.00828**（0.83%）、`prior_logstd` **0.000234**（0.023%）、transition 0.00306、encoder 0.0188、post_mu 0.160；`stat_clamped_ratio` **0.99914**、raw 0.4544 / effective 1.0003。Stage A `prior_mu` **0.01687**（1.69%）、`prior_logstd` **0.00506**（0.51%）、transition 0.00361、encoder 0.0819、post_mu 0.2681；`stat_clamped_ratio` **0.99201**、raw 0.6277 / effective 1.0023。
+
+**结论**：① prior_mu/logstd 除 KL 外所有项恒 0（结构上不在 readout/forecast/post_recon 路径）；② KL 实为 prior 唯一梯度源，但逐元素 free-nats=1.0 砍掉 99.9%（trunk）/99.2%（Stage A）元素，prior_mu 只剩未截断尾部的 0.83%/1.69% 梯度；③ trunk bptt0 下 `L_det` 确实进到当前帧 transition（比值 0.84，非“很小”），但只是 `h_t→posterior concat` 的帧内梯度、无跨帧信用，且 prior=0；④ Stage A `L_forecast` 真实训练 transition（0.0241，与 post_mu 0.0275 同量级）但不碰 prior，`L_post_recon` 主要锚 posterior/encoder（post_mu 0.557/enc 0.498，transition 小 17×），全体 prior_mu 仅 0.00156（≈forecast transition 的 1/15、post_recon post_mu 的 1/357）；⑤ 结论指向 prior 监督（free-nats 口径/KL 结构/prior 耦合预测），而不是继续调 readout。
+
+**局限**：梯度范数 ≠ Adam 步长/AP 贡献；仅 8 batch（16 样本）单置换；Stage A 为 epoch_1 中间态；trunk 用当前主仓代码（配置分支关闭，旧快照不可用）。**证据**：`docs/evidence/rssm_grad_attribution_20261217/`（`summary.md`、`trunk_ep13_grad_attr.json`、`stageA_ep1_grad_attr.json`、两份 `*.log`）；GPU5 已释放。
+
+## §341 Step-0 RSSM 输入契约 + 历史依赖基线探针（2026-12-17，GPU5，只读）
+
+工具 `tools/probe_rssm_input_contract_20261217.py`；trunk ep13，24 个固定 rng(0) val 样本（bs=1，eval，不评 AP）。场景：normal / normal_repeat / history_reset（当前帧 fusion 前清零 h/z）/ state_transplant（注入 donor 样本 0 的 pre-current h/z；donor 样本不计入 transplant 特征比较 n=23）。`O = B + S` 校验 `o_minus_b_minus_s_rel≈1e-8`，normal_repeat 特征/预测/Fusion 全 delta=0（探针确定性 PASS）。
+
+**输入契约（中位数，p10–p90）**：`||S||/||B||` **7.102**（4.689–13.631）；`cos(S,B)` **0.0452**；`||S-proj_B(S)||/||S||` **0.9990**；B channel-common 能量占比 **0.893**、B rank-1 **0.929**、B spatial-DC 0.0327；S spatial-DC 能量占比 **0.500**、S channel-common 0.00115、S rank-1 0.540；B/S 通道 RMS 中位 0.543/3.610。S 约 7×B、与 B 近乎正交且共模结构不同 ⇒ 无配平 B-only vs B+S 不能作为状态内容 ablation。
+
+**历史基线（head input `pts_feats[0]`，非全 val AP）**：normal_repeat 全 0；history_reset head-input rel-L2 中位 **0.667**、cos 0.772、pred abs score-sum delta 均值 3.851、abs n-box delta 7.75；state_transplant rel-L2 **0.232**、cos 0.973、abs score-sum delta 7.034、abs n-box delta 7.75。reset 状态：h_norm −354.2、z_norm −1053.4、SGCB aligned h/z→0；transplant：h +36.6、z −15.9、SGCB z +329.1。全 val AP 基线仍引用 §326：A 46.6452 / B 35.3343 / B′ 1.9751。**局限**：24 样本子集、无 full-val AP；`pts_feats` 只覆盖主通道，SGCB 旁路需另测（其 aligned state 范数已记录）。证据 `docs/evidence/rssm_input_contract_20261217/`（`summary.md`、`trunk_ep13_contract_probe.json`、`smoke_2samples.json`、logs）。
+
 ## §343 Stage A ep2 val 侧复测：posterior/速度/探针全面更好，但 forecast loss 与快速目标 recall 退化（12-17 22:57–23:18 UTC+8，GPU5，只读）
 
 **口径**：同 §342（val 2040→scored 2028；clip=11；eval deterministic/no_grad；probe cap 32 cells/frame；epoch_2.pth 22:56+8 落盘）。ep1→ep2 对照：
@@ -42553,6 +42592,16 @@ zero-predictor MAE：parity 6.89 m/s / clip 7.86 m/s。→ 严格按未见 clip 
 | 速度分档 recall `[2,6)/[6,12)/[12,∞)` | .410/.142/.079 | **.212/.031/.000** | 大幅变差（forecast） |
 
 **关键观察/解读**：ep2 在 posterior/速度重建与 latent 表示上全面变强（post_occ、Doppler、clip 探针、history probe 全部提升），但 **forecast head 对快速移动/新进入占格的召回在 val 上明显退化**，训练日志 ep2 末尾 `loss_rssm_forecast=0.0894` 却更低 → 存在 train/val forecast 分化或 eval-deterministic 口径差异；需 ep2 static-copy gate + 梯度归属探针定位（prior 是否因 KL 梯度被截断而未跟上，或 forecast head 过拟合训练场景）。最终以 ep3 产物 gate + Stage B 为准。**证据**：`docs/evidence/stageA_valdiag3_20261217/`（`epoch2_val3_summary.json`、`keylines_ep2.txt`、runner、脚本；逐帧 epoch2_val3.json 4.4MB 在 workdir）；GPU5 已释放。
+
+## §344 P0 history-only RSSM 短探针（2026-12-17，GPU5，只读；smoke 2 + full 8 样本）
+
+工具 `tools/probe_history_only_p0_20261217.py`、launcher `tools/run_history_only_p0_gpu5_20261217.sh`；GPU5 UUID `GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745`；trunk ep13；8 个固定 val 样本（smoke 2 + full 8，合计 39.45s，GPU5 已释放；missing 0，unexpected 仅 `sgcb_refiner._kpt_units`）。严格 history-only 原型（probe-only）：`h_next = transition(z_{t-1}, h_{t-1})`（identity 对齐、不接当前 feat）→ `prior_mu` → `output_proj = S_hist`。
+
+**P0-1 泄漏/确定性 PASS**：normal_repeat 8/8 S_hist rel-L2=0；current_feat_perturb 当前 feat flip 使普通 B 扰动 1.378 rel-L2，但 S_hist 8/8 rel-L2=**0**（cos≈0.999994 仅 float 点积）⇒ 无当前 feat 泄漏。历史敏感性：history_reset rel-L2 中位 **2.771**（cos .464、norm .324）；transplant rel-L2 **0.734**（cos .736；donor 排除 n=7）。
+
+**P0-3 梯度路径 PASS（仅图路径，不代表目标质量/AP）**：probe-only Conv1x1 + MSE→0，autograd.grad 不更新权重（2 样本）。sample0/1 的 norm(RMS)：prior_mu 40.14/.0523、35.87/.0467；transition 65.64/.0349、59.41/.0316；output_proj 56.54/.0736、48.58/.0632；aux_head 196.7/12.27、169.7/10.59；`prior_logstd / encoder / posterior_mu / posterior_logstd / align_h,z_offset_mask / align_h,z_deform_conv` 全部 **0**。⇒ aux 压力能到 transition/prior_mu/output_proj，不经 encoder/posterior/alignment/prior_logstd。
+
+**P0-4 输入契约（8 样本中位）**：`||S_hist||/||B||` **9.658**（mean 8.831，p10–p90 6.046–11.029）；cos 0.0182；orth-over-S 0.9998；B channel-common 0.896 / rank1 0.934 / spatial-DC 0.0309；S_hist spatial-DC 0.529 / rank1 0.584 / channel-common 0.00093；chan RMS 4.833 vs B 0.560（8.26×）；自身 per-channel RMS 归一化后 norm/B 中位 1.761。⇒ 严格分支仍需独立归一化。**局限**：P0-3 为 dummy 目标；原型 identity 对齐且沿用 trunk prior；8 样本子集无 full-val AP。下一步 P0-2 对象级目标历史增量探针。证据 `docs/evidence/history_only_p0_20261217/`（`summary.md`、`smoke_2samples.json`、`full_8samples.json`、日志）。
 
 ## §345 Stage A ep2 补测：static-copy gate PASS（+55.7%），梯度归属显示 forecast 梯度变弱、prior_logstd 梯度再塌（12-17 23:36–23:39 UTC+8，GPU5，只读）
 
@@ -42685,3 +42734,13 @@ KL 细节：prior_mu grad 0.001145→**0.004363（3.81×）**；prior_logstd 0.0
 - forecast loss 1.23284→0.31042（v3 props=.1: 1.23271→0.31091）；weighted post_recon 0.79975→0.04563（前 .05003）；KL raw 8.07389→0.60747（前 .61856），mu_diff² .63401→.09797（前 .11147），post_std .2118→.1946（前 .2055），prior_std .2000→.2429（前 .2525）。
 - 末步梯度：prior_mu .0297（前 .0355）、prior_logstd .00737（前 .00894）、transition .0352（前 .0498，均值 .0961 vs .0987 基本一致）、encoder .1117（前 .1337）、posterior_mu .1649（前 .2275）、posterior_occ_head .1174（前 .1211）、occ_pred_head .6417（前 .6457）。
 - 结论：降低 props_latter 权重后 fresh-init 短训无 NaN、KL 未 clamp、prior 梯度仍活，核心 forecast/post 指标与前一版一致；未验证 velocity/Doppler 原始精度（需正式 valdiag），但数值上通过短训门。GPU1 已释放。
+
+## §354 A1+A4 臂用户掐停收官（12-18 11:52+8，15/18）
+
+**执行**：用户令"ep15 出来，先把 GPU7 的 a1a4 和 unit 看门狗全掐干净"。`systemctl --user stop a1a4-gpu7.service`（transient unit，SIGTERM 优雅停）→ 三连验死：unit gone / 无残留进程（torch.distributed.launch 1359872 及子进程清零）/ GPU7 = 1 MiB 无 ghost context。**看门狗本就无 a1a4 条目**（crontab 仅 predpretrainB-gpu6:6），无重启路径残留。
+
+**终账（15/18）**：完整曲线 14.44→**40.25@ep12**（Best Val），平台带 ep11–15 = 39.23/40.25/38.74/39.80/39.98；**Peak-3 = 40.01**（40.25/39.98/39.80）。**判负数学锁死**：预登记门 = Peak-3 对照 45.9742±2.0（成立线 ≥43.97），缺口 −5.96；对 dkpdet 基座锚（离线 bs=1 重评 ep15=45.54/ep18=45.05，桥目录落盘）同样差 ~5.5——干净判负，非混杂带。配对口径注：dkpdet 为已量化的脏锚（+0.20/+0.22），不影响 −5 量级结论。
+
+**机制遗产（待验尸，未跑）**：train-AP 配对 = a1a4 ep15 vs dkpdet ep15 = 79.32（§332）——判据：train-AP 大降+val 降幅更小 = BG-Drop 压记忆机制在工作（方向活，值换强度/时长重试）；train-AP 不降 = 配方连背景记忆都没压住（方向死）。ep15 ckpt 已存，GPU7 已空（短任务），**待用户裁决是否跑这笔验尸**。增广族结论待此数。
+
+**AP 臂结论**：A1+A4 配方（BG-Drop + 增广包，dkpdet 基座）在本协议下 AP 判负——增广使任务变难（loss 成分如实记录）但 15 epoch 未能追平基座，与"数据墙 34 序列下增广换不来 val 提升"的担忧一致。
