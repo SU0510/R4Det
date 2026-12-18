@@ -28,6 +28,7 @@ parser.add_argument('--snap', required=True)
 parser.add_argument('--config', required=True)
 parser.add_argument('--ckpt', required=True)
 parser.add_argument('--mode', choices=('mem-probe', 'eval'), required=True)
+parser.add_argument('--weights', choices=('ema', 'raw'), default='ema')
 parser.add_argument('--recal-bs', type=int, default=2)
 parser.add_argument('--recal-batches', type=int, default=300)
 parser.add_argument('--window', default='fixed0',
@@ -79,11 +80,31 @@ def sha256(path):
     return h.hexdigest()
 
 
-def load_ema_weights(model, ckpt_path):
-    """Top-level = EMA params (in-run eval state); strip ema_* buffers."""
+def load_ema_weights(model, ckpt_path, weights='ema'):
+    """weights='ema': top-level = EMA params (in-run eval state).
+    weights='raw': restore raw params from ema_* buffers (mmcv EMAHook naming
+    ema_<param with dots->underscores>) -- the S314-prereg same-run raw side;
+    BN stats are recal'd under these weights afterwards (S322 raw-eval rule)."""
     ck = torch.load(ckpt_path, map_location='cpu')
     sd = ck['state_dict'] if 'state_dict' in ck else ck
-    base_sd = {k: v for k, v in sd.items() if not k.startswith('ema_')}
+    if weights == 'raw':
+        model_sd = model.state_dict()
+        base_sd, no_src = {}, []
+        for k in model_sd:
+            src = 'ema_' + k.replace('.', '_')
+            if src in sd:
+                base_sd[k] = sd[src]
+            elif k in sd and not k.startswith('ema_'):
+                base_sd[k] = sd[k]
+            else:
+                no_src.append(k)
+        assert not no_src, f'raw restore missing {no_src[:5]}'
+        n_from_ema = sum(1 for k in base_sd
+                         if ('ema_' + k.replace('.', '_')) in sd)
+        print(f'[load] raw restore: {n_from_ema}/{len(base_sd)} params from '
+              f'ema_* buffers', flush=True)
+    else:
+        base_sd = {k: v for k, v in sd.items() if not k.startswith('ema_')}
     model_sd = model.state_dict()
     unexpected = [k for k in base_sd if k not in model_sd]
     for k in unexpected:
@@ -146,7 +167,7 @@ def main():
         figures_path=os.path.join('/tmp', 'ema_suite_fig_' + args.tag),
         project_name='TJ4D-R4Det_ema_suite'))
     model = build_model(cfg.model, test_cfg=cfg.get('test_cfg'))
-    load_ema_weights(model, args.ckpt)
+    load_ema_weights(model, args.ckpt, weights=args.weights)
     model = MMDataParallel(model.cuda(), device_ids=[0])
 
     loader, n_frames = build_recal_loader(
@@ -180,10 +201,10 @@ def main():
     t_fwd = time.monotonic() - t1
     eval_res = dataset.evaluate(results, logger='print')
 
-    out = dict(tag=args.tag, mode='eval',
+    out = dict(tag=args.tag, mode='eval', weights=args.weights,
                ckpt=args.ckpt, ckpt_sha256=sha256(args.ckpt),
-               recal=dict(bs=args.recal_bs, batches=args.recal_batches,
-                          window=args.window, frames=n_frames, **recal_info),
+               recal=dict(bs=args.recal_bs, window=args.window,
+                          frames=n_frames, **recal_info),
                val_forward_minutes=round(t_fwd / 60, 1),
                total_minutes=round((time.monotonic() - t0) / 60, 1),
                eval={k: float(v) for k, v in eval_res.items()
