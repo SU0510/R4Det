@@ -965,6 +965,21 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
                 self.posterior_occ_cfg.get('z_weight', 1.0))
             self.posterior_rcs_weight = float(
                 self.posterior_occ_cfg.get('rcs_weight', 1.0))
+            # Normalisation denominator for vel/z/rcs masked L1:
+            #   'occupied' (legacy): divide by mask.sum() -> mean per
+            #       occupied cell; sparse masks (~0.9% of BEV) amplify the
+            #       per-cell gradient ~1/occ_frac (~109x) vs a global mean.
+            #   'global': divide by total BEV elements -> gradient density
+            #       matches global BCE; recalibrate channel weights.
+            self.posterior_masked_l1_norm = str(
+                self.posterior_occ_cfg.get('masked_l1_norm',
+                                           'occupied')).lower()
+            if self.posterior_masked_l1_norm not in (
+                    'occupied', 'global'):
+                raise ValueError(
+                    'posterior_occ.masked_l1_norm must be '
+                    "'occupied' or 'global', got "
+                    f'{self.posterior_masked_l1_norm!r}')
             _po_hidden = int(self.posterior_occ_cfg.get('head_hidden_dim', 64))
             self.posterior_occ_head = nn.Sequential(
                 ConvModule(self.h_dim + self.latent_dim, _po_hidden, 3,
@@ -1379,6 +1394,12 @@ class MotionAlignedRSSMFusion(BEVRSSMTemporalFusion):
 
         def _masked_l1(pred, tgt):
             diff = (pred - tgt).abs() * mask
+            if self.posterior_masked_l1_norm == 'global':
+                # Global-grid denominator: same normalisation as the
+                # occupancy BCE, so sparse occupied cells do not amplify the
+                # gradient by ~1/occ_frac. Channel weights must be calibrated
+                # via gradient attribution before use.
+                return diff.sum() / diff.numel()
             return diff.sum() / mask.sum().clamp(min=1.0)
 
         l_vel = _masked_l1(logits[:, 1:2], vel)
