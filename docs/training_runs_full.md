@@ -42533,3 +42533,155 @@ weighted-BCE 按类别贡献（每帧每格均值；model 0.04882 vs static 0.42
 zero-predictor MAE：parity 6.89 m/s / clip 7.86 m/s。→ 严格按未见 clip 切分后，posterior `h+z` 仍 R² 0.977；**history-only `h_{t-1}` 在未见 clip 上也线性可解当前速度 R² 0.784 / r 0.890**，支持“历史状态携带可预测未来运动的信息”，弱于 posterior（grounded）符合预期；注意 `h_{t-1}` 是 history posterior 状态（非独立 prior `z_prior` 采样），且可能部分来自运动持续性，需 prior 头单独探针再证。
 
 **结论**：Stage A ep1 的预测增益来源明确是动态占据变化（enter 占降幅 88%），不是静态复制器；未见 clip 上后验与 history 状态均线性能解码运动，中高速目标 forecast 优于 static（但绝对 recall 仍低）。局限：雷达径向速度导致 12+ m/s 格极少；high-speed 类别仅 63 格；hist_h 非 prior `z_prior`；仍不证 Stage B AP。**证据**：`docs/evidence/stageA_valdiag3_20261217/`（epoch1_val3.json 4.3MB、脚本、runner、keylines）；GPU5 已释放。
+
+## §343 Stage A ep2 val 侧复测：posterior/速度/探针全面更好，但 forecast loss 与快速目标 recall 退化（12-17 22:57–23:18 UTC+8，GPU5，只读）
+
+**口径**：同 §342（val 2040→scored 2028；clip=11；eval deterministic/no_grad；probe cap 32 cells/frame；epoch_2.pth 22:56+8 落盘）。ep1→ep2 对照：
+
+| 指标 | ep1 | ep2 | 方向 |
+|---|---:|---:|---|
+| forecast loss | **0.1338** | **0.1721** | 变差（相对改善 68.8%→59.8%） |
+| forecast occ IoU / F1 | 0.3765 / 0.5415 | **0.3892 / 0.5529** | 略好 |
+| post_occ IoU | 0.4344 | **0.5415** | 明显好 |
+| post_recon loss | 0.2548 | **0.2091** | 好 |
+| Doppler head R² / MAE | 0.895 / 0.855 m/s | **0.941 / 0.644 m/s** | 好 |
+| latent post_hz clip R² / MAE | 0.977 / 0.296 | **0.990 / 0.223** | 好 |
+| latent hist_h clip R² / MAE | 0.784 / 0.797 | **0.860 / 0.686** | 好 |
+| KL effective/raw；post/prior std | 1.002/0.637；0.337/0.782 | 1.001/0.522；0.493/0.895 | KL raw 降，std 升 |
+| enter recall；exit FP rate；persist recall；bg FP | .537/.461/.909/.0053 | .524/.460/.875/.0041 | forecast 动态项略差、bg 误报略低 |
+| BCE 降幅份额 enter/exit/persist/bg | 88.0/17.3/−1.1/−4.2% | 87.4/17.3/−1.4/−3.3% | 来源结构不变 |
+| 速度分档 recall `[2,6)/[6,12)/[12,∞)` | .410/.142/.079 | **.212/.031/.000** | 大幅变差（forecast） |
+
+**关键观察/解读**：ep2 在 posterior/速度重建与 latent 表示上全面变强（post_occ、Doppler、clip 探针、history probe 全部提升），但 **forecast head 对快速移动/新进入占格的召回在 val 上明显退化**，训练日志 ep2 末尾 `loss_rssm_forecast=0.0894` 却更低 → 存在 train/val forecast 分化或 eval-deterministic 口径差异；需 ep2 static-copy gate + 梯度归属探针定位（prior 是否因 KL 梯度被截断而未跟上，或 forecast head 过拟合训练场景）。最终以 ep3 产物 gate + Stage B 为准。**证据**：`docs/evidence/stageA_valdiag3_20261217/`（`epoch2_val3_summary.json`、`keylines_ep2.txt`、runner、脚本；逐帧 epoch2_val3.json 4.4MB 在 workdir）；GPU5 已释放。
+
+## §345 Stage A ep2 补测：static-copy gate PASS（+55.7%），梯度归属显示 forecast 梯度变弱、prior_logstd 梯度再塌（12-17 23:36–23:39 UTC+8，GPU5，只读）
+
+**工具/口径**：`tools/probe_staticcopy_gate_20261217.py --batches 40`（与自动交班门同口径，train 40 batches，ep2 ckpt）与 `tools/probe_rssm_grad_attribution_20261217.py --batches 8 --seed 0`（§340 同一工具/同 8 batch/同 config sha256 `866f4fa9`/同 GPU5，ep1→ep2 单变量对照）。两工具 rc=0，GPU5 已释放。
+
+**1) static-copy gate ep2**：`verdict=PASS`（threshold >10%）；forecast_mean 0.17459 vs static_copy_mean 0.39408，relative_improvement **+55.70%**，batches_scored 40，occ_frac 0.00917，load missing=0/unexpected=1(`sgcb_refiner._kpt_units`)。ep1 未跑同门，不能与 val 口径（68.8%→59.8%）直接合并；ep2 仍明显过门，但相对改善低于 ep1 val。
+
+**2) 梯度归属 ep1→ep2（grad_norm median，8 batch）**：
+
+| 项/模块 | ep1 | ep2 | 比值 |
+|---|---:|---:|---:|
+| `L_forecast`·rssm_all | 0.10679 | 0.07941 | 0.744 |
+| `L_forecast`·transition | 0.02407 | 0.01459 | **0.606** |
+| `L_forecast`·encoder | 0.01520 | 0.01234 | 0.812 |
+| `L_forecast`·occ_pred_head | 0.06346 | 0.05073 | 0.799 |
+| `L_post_recon`·rssm_all | 4.1386 | 4.2290 | 1.022 |
+| `L_post_recon`·posterior_occ_head | 4.0500 | 4.1950 | 1.036 |
+| `L_KL`·prior_mu | 0.001561 | 0.001145 | 0.734 |
+| `L_KL`·prior_logstd | 5.679e-4 | **1.321e-4** | **0.233** |
+| `L_KL`·transition | 0.002617 | 0.003451 | 1.319 |
+| KL clamp 比 prior_mu / prior_logstd | 0.0169 / 0.00506 | 0.0130 / **0.00218** | 0.771 / 0.43 |
+| KL stats raw / eff / clamp | 0.6277 / 1.0023 / 0.9920 | 0.5223 / 1.0015 / 0.9942 | — |
+| post_std / prior_std / mu_diff_sq | 0.345 / 0.794 / 0.194 | 0.503 / 0.911 / 0.279 | — |
+
+**解读**：ep2 forecast 向 RSSM 动力学的梯度整体降约 26%（transition 降 39%），而 posterior 侧重建梯度持平/略增（posterior_occ_head 4.2 主导）；KL 仍被 per-element free-nats 截掉 98.7% prior_mu、99.8% prior_logstd 梯度（clamp 比再降），prior_logstd 几乎学不动，posterior/prior std 同时变大、raw KL 变小。与 val 侧“posterior/速度/探针变好、forecast 快速目标 recall 退化”一致：**优化被 posterior 重建主导，forecast + prior 梯度通道相对变弱**。需在 ep3 / Stage B 前决定是否仍以 ep3 产物自动进 Stage B（gate PASS 机械上会放行）。**证据**：`docs/evidence/stageA_ep2_probes_20261217/`（`staticcopy_gate_ep2.json`、`stageA_ep2_grad_attr.json`、runner/日志在 `/data/lurui/work_dirs/stageA_valdiag_20261217/ep2_probes.log`）。
+
+## §346 Stage A v2 目标函数 rebalance 梯度探针（12-18 00:15–00:40 UTC+8，GPU5，未提交代码/未发射）
+
+**改动**（workspace 未 commit，避免 Stage B freshness；配置 `configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_v2_balanced.py`）：`forecast_occ.loss_weight 1.0→2.0`；`posterior_occ.vel/z/rcs_weight 1.0→0.05`（occ 保持 1.0）；`rssm_fusion.py` 增加可选 `kl_beta_dyn/kl_beta_rep`，`L_dyn=KL(sg(q)‖p)`、`L_rep=KL(q‖sg(p))` 各逐元素 free_nats clamp；最终 `free_nats=0.5, kl_beta_dyn=0.1, kl_beta_rep=0.01, kl_scale=1.0`。探针：`tools/probe_rssm_grad_attribution_20261217.py --batches 8`，ep2 ckpt，GPU5，同 config 哈希一致（probe 会强制 `kl_scale=1.0`，最终配置实际也是 1.0）。
+
+**free-nats 下探扫描（ep2 weights，同 8 batch；`beta_dyn=1.0, beta_rep=0.1, kl_scale(probe)=1.0`）**：
+
+| free_nats | clamped_ratio | prior_mu grad | prior_logstd grad | KL/forecast (rssm_all) |
+|---:|---:|---:|---:|---:|
+| 1.0 | 0.994 | 0.001145 | 0.000132 | 0.382 |
+| 0.5 | 0.418 | 0.04363 (38×) | 0.05442 (~412×) | 7.31× |
+| 0.25 | 0.117 | 0.07701 | 0.06085 | 8.19× |
+
+→ balance-only（floor1.0）prior 梯度完全不变；核心开关是 floor。floor 0.5 激活 prior 但 KL 份额过大，故把 KL 支整体乘 0.1（beta_dyn=0.1, beta_rep=0.01）。
+
+**最终 v2 探针（floor 0.5 + beta_dyn .1/beta_rep .01/kl_scale1 + forecast2 + post .05）**：
+
+| term（共享 RSSM grad 中位） | ep2 base | v2 final | 相对 forecast |
+|---|---:|---:|---|
+| L_forecast | 0.0794 | **0.1588** | 1.00 |
+| L_post_recon | 4.229 | **0.2224** | 1.40 |
+| L_KL | 0.1154 | **0.1161** | 0.73 |
+| L_props_latter | 0.1703 | 0.1703 | 1.07 |
+
+KL 细节：prior_mu grad 0.001145→**0.004363（3.81×）**；prior_logstd 0.000132→**0.005442（41.2×）**；prior_mu/prior_logstd clamped/raw 0.0130/0.00218→**0.501/0.881**；clamped_ratio 0.994→**0.418**；有效 KL 0.0656（分支加权后）。all target ratios hit: forecast≈posterior(1.4×)>KL(0.73×)≈props(1.07×). 仍需短训门（raw KL 不滑向 0.5 地板、mu_diff²/std 不塌）后再完整 3e。**证据**：`docs/evidence/stageA_v2_gradprobe_20261217/`（`stageA_ep2_v2_final_grad.json`、fn050/fn025 JSON）；GPU5 已释放。
+
+## §347 Stage A v2 短训检查（ep2 续训 FAIL / fresh-init 120-iter 暂未塌）（12-18 00:46–01:07 UTC+8，GPU5，固定 LR 120 iter）
+
+**工具/口径**：`/data/lurui/work_dirs/stageA_valdiag_20261217/v2_short_train_check.py`（真实 train-pipeline forward/backward/optimizer step，bs2，固定 base LR≈1.5e-4，无 LR scheduler/checkpoint 写入；每步记录 loss/stat/关键模块梯度；GPU5 21.05G 峰值，finite=True，无 NaN）。
+- ep2 续训起点（压力测试，不是生产起点）：`epoch_2.pth`；120 iter，385s。
+- fresh-init 起点（生产起点）：`checkpoints/pretrained_tj4d.pth`（RSSM 新初始化）；120 iter，385s。
+
+| 指标 | ep2 续训 first→last（mean） | fresh-init first→last（mean） |
+|---|---:|---:|
+| kl_raw | 0.611→**0.289** (0.291) | 8.074→**0.775** (2.494) |
+| clamped_ratio | 0.270→**0.910** (0.899) | 0.529→**0.728** (0.545) |
+| mu_diff_sq | 0.489→0.230 (0.226) | 0.634→0.127 (0.411) |
+| posterior_std / prior_std | .559→.604 / .995→.841 | .212→.202 / .200→.336 |
+| forecast / post_recon | .091→.081 / .019→.018 | 1.235→.343 / 1.007→.066 |
+| prior_mu grad | 0.00595→**0.00123** (0.00203) | 0.0109→**0.0187** (0.0797) |
+| prior_logstd grad | 0.000615→**0.000147** (0.000521) | 0.1034→**0.00722** (0.0717) |
+
+**结论**：
+1) ep2 续训失败：`free_nats=0.5` 下 raw KL 10–20 iter 内滑到地板以下，clamped_ratio 回 0.91，prior_mu/logstd 梯度回到旧死值量级（原 0.001145/0.000132）；说明 **v2 从旧 ep2 状态续训会再次把 KL 夹死**，生产 v2 **必须从 fresh init** 开始，不能 warm-start ep2。
+2) fresh-init 120 iter 目前健康：KL 从 8.07 降到 0.775 仍高于地板，prior 梯度保持活跃（last .0187/.00722），mu_diff/post_std/prior_std 未合并成塌缩（.127/.202/.336），forecast/post recon 正常下降；**但 clamped_ratio 已从 .53 升到 .73 且 raw KL 仍在下降，120 iter 不足以证明全 3 epoch 不会后续滑向地板**。下一步建议：生产起点使用 fresh init；延长 fresh 短训到 300–500 iter 观察是否穿过地板，或若再现滑落趋势，则把 prior 支 dyn 的 free-nats 截断取消（保留低权 posterior rep 支），而不是继续降 floor。**证据**：workdir `v2_shortcheck_ep2.json`、`v2_shortcheck_fresh.json`、日志 `v2_shortcheck*.log`；GPU5 已释放。
+
+## §348 Stage A v2 no-free 健康确认 + 保护性正式 3ep 发射（GPU5，12-18 01:25–01:34 UTC+8）
+
+**健康配置**：`configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_v2_nofree.py`（继承 v2_balanced，`free_nats=0.0` 取消 prior KL floor）：forecast_loss_weight 2.0；posterior_occ vel/z/rcs 0.05（occ 1.0）；KL `L_dyn=KL(sg(q)||p)` + `L_rep=KL(q||sg(p))`，`kl_beta_dyn=0.1, kl_beta_rep=0.01, kl_scale=1.0`，per-element free_nats=0（不夹）；纯 fresh init（`checkpoints/pretrained_tj4d.pth`，RSSM 新初始化）。代码/配置 commit `ba971136b0d6b3ab38c619a02b16aa35d43e68d0`。
+
+**free_nats=0 fresh-init 150-iter 短训健康读数**：finite=True，NaN 无；`stat_clamped_ratio=0` 全程；`kl_raw` first 8.074 / min .5348 / last .8303；`mu_diff_sq` .634→.153（min .098）；post_std .212→.227，prior_std .200→.280；forecast loss 1.235→.308，post_recon 1.007→.070；prior_mu 梯度 min .0094/last .0523，prior_logstd min .00624/last .0121（全程活跃）；transition grad .0347→.0648。GPU5 峰值 20.91G，477.8s。
+**梯度份额（free_nats=0，ep2 权重 8-batch）**：forecast 0.1588 : post_recon 0.2224（1.40×）: KL 0.1337（0.84×）: props 0.1703（1.07×）；prior_mu grad .00875、prior_logstd .00617；clamped_ratio 0.0。
+
+**正式发射验收**：
+- snapshot `/data/lurui/source/r4det_predpretrain_v2_20261218`（= commit `ba971136b0` 纯 `git archive` 拷贝，无 `.git`；`SNAPSHOT_BASE` 写入；补拷工作区未跟踪的 `data/` 数据软链目录；`require_snapshot_fresh` fresh）。
+- 旧 GPU6 v1 snapshot (`r4det_predpretrain_20261217`, base `3cb9b26`) 的 Stage A/B unit `ExecStartPre` 加 `--allow-stale ba971136b0d6b3ab38c619a02b16aa35d43e68d0`（本 commit 仅 v2 新代码/配置，未同步旧 v1，豁免已记录；旧 Stage A ep3 运行中不受影响；旧 Stage B 仍可用旧快照发射）。
+- 新 unit `/home/lurui/.config/systemd/user/predpretrain-v2-gpu5.service`：WorkingDirectory snapshot，GPU UUID `GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745`，TMPDIR `/data/lurui/tmp`，OMP/MKL 4，Restart=on-failure/RestartSec=30/StartLimit 3600s×5；work_dir `/data/lurui/work_dirs/predpretrain_stageA_v2_nofree_seed0_gpu5_20261218`。
+- 首启失败修复：git archive 快照缺未跟踪 `data` 软链目录 → 报 `TJ4D_infos_train.pkl` 不存在；补 `cp -a workspace/data snapshot/data` 后重启成功（失败 receipt `rank_0_pid_290876.json` 保留可见）。
+- 当前验收（17:32 UTC）：ActiveState=active/SubState=running，MainPID=291423，`/proc/291423/cgroup = /user.slice/user-1001.slice/user@1001.service/app.slice/predpretrain-v2-gpu5.service`；receipt `rank_0_pid_291423.json status=running`，`detect_anomaly_effective=false`；`--deterministic --seed 0`；GPU5 显存 23470 MiB；首条有限训练日志 `Epoch[1][50/5706] lr=2.000e-04 loss_rssm_kl=0.8356 stat_kl_raw_mean=7.5960 stat_clamped_ratio=0.0000 post_std=0.2092 prior_std=0.2054 time=3.075s/iter eta≈14:35`（全程无 NaN；`--detect-anomaly off`）。ETA 约 12-18 16:05+8。
+
+## §349 v1 ep3 与 v2 ep1 valdiag3 诊断（12-18 09:01–09:33 UTC+8，GPU0/GPU1，只读）
+
+证据：workdir `stageA_valdiag_20261217/epoch{1,2,3}_val3.json`、`stageA_v2_valdiag_20261218/v2_epoch1_val3.json`。
+- 口径：val 2040（scored 2028），eval/deterministic/no_grad，与 ep1/ep2 同一 valdiag3（动态拆解 + clip 切分探针 + history-h 探针）；v2 用 v2 snapshot/config，post_recon 为加权口径、各通道原值可比。
+- **v1 ep1→ep2→ep3**：forecast 0.1338→0.1721→**0.1213**（相对改善 68.8%→59.8%→**71.7%**）；fore IoU 0.3765→0.3892→**0.4120**，fore F1 0.5415→0.5529→**0.5761**；post IoU 0.4344→0.5415→**0.5642**；post_recon 0.2548→0.2091→**0.1984**；Doppler R² 0.895→0.941→**0.941**（MAE 0.855→0.644→**0.591 m/s**）；clip post_hz R² 0.977→0.990→**0.989**（MAE 0.296→0.223→**0.215**），clip hist_h R² 0.784→0.860→**0.868**（MAE 0.797→0.686→**0.575 m/s**）；ep3 enter recall 0.519 / exit FP 0.407 / persist 0.872 / bg FP 0.0035。高速速度档仍弱于 static：[2,6) 0.231 vs 0.264，[6,12) 0.100 vs 0.124，[12,∞) 0 vs 0.254。
+- **v2 ep1（nofree balanced，fresh init）**：forecast loss（两帧均值）**0.2487** vs static 0.4283（rel **41.9%**），但当前帧 occupancy IoU/F1 **0.4071/0.5725**（v1 ep1 .3765/.5415，接近 v1 ep3 .412/.576），enter recall **0.643**（v1 ep1 .537），exit FP .467，persist .944，bg FP .0057；post_occ IoU/F1 **0.6216/0.7658**（v1 ep1 .4344/.6030，胜过 v1 ep3 .564/.720），但 raw 通道 vel/z/rcs 0.0715/0.0883/0.1620 均差于 v1 ep1 0.0427/0.0656/0.1056；Doppler 头 R² 0.703、MAE 1.409 m/s（v1 ep1 .895/.855）；clip 探针 post_hz .943 / hist_h .705（v1 ep1 .977/.784）；KL raw **0.1376**、clamped 0、post_std .682/prior_std .727、mu_diff .109（v1 ep1 .637/.337/.782/.186）；speed bins [2,6) .354（static .264），[6,12) .105（static .124），[12,∞) 0。
+- 判读：v2 的 occupancy 几何/recall 与 posterior occ 重建已明显优于 v1 ep1，但预测概率/背景 FP、连续通道速度重建、latent 速度可解性变弱；无 floor KL balancing 让 raw KL/μ差继续缩小（ep2 训练日志 kl_raw≈0.099、mu_diff≈0.077、post_std≈.877/prior_std≈.918），需持续监控先验-后验是否进一步合并。v2 ep1 为中间态，不能替代完整 3ep。
+
+## §350 v2 ep1 梯度归属复测：post_recon 梯度再次主导（12-18 09:42–09:45 UTC+8，GPU1，8 batch，只读）
+
+证据：`docs/evidence/stageA_v2_gradprobe_20261218/v2_ep1_grad.json`（v2 ep1 ckpt，v2_nofree config，8 batches）。
+- 8-batch 隔离损失均值：forecast 0.24571、post_recon 0.03603、KL 0.01475、props_latter 0.02731；损失比（对 forecast）1 : 0.147 : 0.060 : 0.111。
+- 共享梯度范数中位数（rssm_all）：forecast 0.12305、post_recon **0.72204**、KL 0.02632、props_latter 0.10717；梯度比 1 : **5.87** : 0.214 : 0.871；grad/loss 比 forecast 0.501、post_recon **20.04**、KL 1.78、props 3.93。
+- 模块：posterior_occ_head grad 0.71558（grad/loss 19.86）；occ_pred_head 0.08015；KL prior_mu 0.00208 / prior_logstd 0.00130（相比 v1 ep2 初始探针 0.00875/0.00617 下降约 4.2–4.7×，因 raw KL 0.1315、mu_diff² 0.0933、post_std .719/prior_std .743 已收窄）；clamped_ratio=0，prior_mu/logstd clamped/raw=1.0。
+- 训练 ep2 iter 4150 日志：loss_rssm_forecast 0.20517、post_recon 0.02385、KL 0.01061；KL raw 0.0964、mu_diff² 0.0762、post_std .8841/prior_std .9178。
+- 判读：权重 0.05 的 masked L1 仍因占据格归一化导致 posterior_occ_head 的 grad/loss ≈20（forecast head 0.33），v2 ep1 权重下梯度比从旧探针的 1.40× 升至 5.87×；KL 份额因分布间距继续收窄降至 0.21×；如继续 v3，需进一步降 masked L1 权重/改为全格归一化，并避免 KL 无 floor 下继续合并。
+
+## §351 Stage A v3 修复版：posterior masked-L1 全格归一化 + 诊断口径修正（12-18 10:20–10:50 UTC+8，GPU1，未提交/未发射）
+
+**改动**：
+- `mmdet3d/models/fusion_layers/rssm_fusion.py`：`posterior_occ.masked_l1_norm` 新增可配置 `'occupied'`（默认，历史行为）| `'global'`；global 用 `diff.sum() / diff.numel()` 替代 `mask.sum()`，避免占据格 ~0.9% 导致的 ~109× 单格梯度放大。非法值直接 `ValueError`。
+- 新配置 `configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_v3_global_l1.py`（继承 v2_nofree）：仅改 `masked_l1_norm='global'` + vel/z/rcs 权重 `.05 -> .75`；free_nats=0、KL balancing、forecast 2.0、数据/seed/协议全部不变。
+- 修 `stageA_val_diag3.py`：`forecast_mean` 改为 raw（除以 `forecast_loss_weight`），新增 `forecast_mean_weighted`、`forecast_loss_weight`、`post_recon_mean_weighted`、`kl_raw_mean`；旧 v2 `forecast_mean 0.2487` 的真实 raw 为 `0.1244`（相对 static 改善约 71.0%，与 v1 ep3 71.7% 基本一致，此前 41.9% 是权重口径错误）。
+
+**验证**：
+- GPU1 8-batch 梯度探针（v2 ep1 ckpt，v3 config，rc=0）：`L_forecast loss .2457 grad .12305`；`L_post_recon loss .02279 grad .12214`（**0.993× forecast**，此前 5.87×）；`L_KL .01475/.02632`（0.214×）；`L_props_latter .02731/.10717`（0.871×）；posterior_occ_head grad `.7156 -> .1132`；`gl/occ-only` 之前确认 masked L1 为原主导源。证据 `docs/evidence/stageA_v3_gradprobe_20261218/v3_ep1_grad.json`。
+- GPU1 fresh-init 150-iter 短训（`v3_shortcheck_fresh.json`，519.2s，峰值 20.91G）：finite=True；无 NaN；`clamped_ratio=0`；kl_raw 8.074→0.619（min .388），mu_diff .634→.111（min .062），post_std .212→.205，prior_std .200→.252；forecast loss 1.233→0.311，weighted post_recon 0.800→0.050；prior_mu/prior_logstd/transition grads 全程非零（last .0355/.00894/.0498）。未验证东方速度精度（需正式 valdiag）。
+- 修后诊断 smoke（GPU1，8 样本，v3 config + 补丁脚本，rc=0）：`forecast_loss_weight=2.0`，raw `forecast_mean=0.1255`、weighted `0.2510`、static `0.4048`、raw relative improvement `0.6900`，`kl_raw_mean=0.1444`，post_occ IoU .627。
+- 未动：depth_Net 等继承的 masked 归一化损失（保持既有 pretrain 协议以免混变量）、history mixed-validity mask、KL nofloor 配置（观察）；尚未 commit / 裁快照 / 发正式训练。
+
+## §352 Stage A v3 props_latter 权重微调 + 梯度探针验证（12-18 11:00–11:04 UTC+8，GPU1，未提交/未发射）
+
+改动：`configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_v3_global_l1.py` 增加 `proposal_layer=dict(loss_weight=0.05)`（FRPN BEV-mask loss 0.1→0.05；former/latter 共用配置），其余与 v3 global-L1 一致。
+探针（8 batch，v2 ep1 ckpt，GPU1，rc=0，`docs/evidence/stageA_v3_gradprobe_20261218/v3_propslow_ep1_grad.json`）：
+- `L_forecast` grad 0.123048（1.000×）、`L_post_recon` 0.122138（0.993×）、`L_KL` 0.026317（0.214×）不变；
+- `L_props_latter` grad **0.107172 → 0.053586**（share **0.871 → 0.435× forecast**，loss .02731→.01365）；
+- `L_props_former` grad 0.000（sanity）。
+结论：props_latter 回到目标 0.3–0.5× 区间（~0.44），核心三路份额不变；未动 KL/history mixed-validity/depth 等其它项。GPU1 已释放。
+
+## §353 Stage A v3 props_latter=0.05 fresh-init 150-iter 短训验证（12-18 11:08–11:17 UTC+8，GPU1，只读）
+
+配置：`configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_v3_global_l1.py`（含 `proposal_layer.loss_weight=0.05`；masked_l1_norm='global' vel/z/rcs=0.75；其余同 v3）。
+证据：`/data/lurui/work_dirs/stageA_v2_valdiag_20261218/v3_propslow_shortcheck_fresh.json`；与前一轮 props=0.1 短训 `v3_shortcheck_fresh.json` 对照：
+- finite=True、无 NaN、peak 20.908G、耗时 517.3s、n_missing_forecast=1（仅 step0 未收敛，与 v3 props=.1 相同）；clamped_ratio=0 全程。
+- forecast loss 1.23284→0.31042（v3 props=.1: 1.23271→0.31091）；weighted post_recon 0.79975→0.04563（前 .05003）；KL raw 8.07389→0.60747（前 .61856），mu_diff² .63401→.09797（前 .11147），post_std .2118→.1946（前 .2055），prior_std .2000→.2429（前 .2525）。
+- 末步梯度：prior_mu .0297（前 .0355）、prior_logstd .00737（前 .00894）、transition .0352（前 .0498，均值 .0961 vs .0987 基本一致）、encoder .1117（前 .1337）、posterior_mu .1649（前 .2275）、posterior_occ_head .1174（前 .1211）、occ_pred_head .6417（前 .6457）。
+- 结论：降低 props_latter 权重后 fresh-init 短训无 NaN、KL 未 clamp、prior 梯度仍活，核心 forecast/post 指标与前一版一致；未验证 velocity/Doppler 原始精度（需正式 valdiag），但数值上通过短训门。GPU1 已释放。
