@@ -1,0 +1,13 @@
+# key lines of run_trunk_ep13_train.log (full log stays in /data/lurui/work_dirs/generalization_gap_20261212)
+3794:Converting prediction to KITTI format
+3800:3d   AP:31.7783, 24.9666, 24.8697
+3805:3d   AP:55.5379, 44.0077, 43.8605
+3810:3d   AP:59.5482, 53.8101, 52.4982
+3815:3d   AP:78.7741, 73.1757, 71.4178
+3820:3d   AP:94.0233, 93.8720, 88.8450
+3825:3d   AP:97.5427, 97.7023, 92.7071
+3830:3d   AP:96.3363, 97.3959, 91.6688
+3835:3d   AP:96.7339, 97.3839, 92.5202
+3838:Overall AP40@easy, moderate, hard:
+3841:3d   AP:81.1679, 77.1129, 73.9480
+3870:Overall AP40@easy, moderate, hard:

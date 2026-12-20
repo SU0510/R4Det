@@ -1,0 +1,4 @@
+# rejected first offline evaluation (CPU port, WITHOUT training_old_version): same pkl -> 45.0429
+cpu_port_no_legacy {"Overall_3D_moderate": 45.0429, "Pedestrian_3D_moderate_loose": 29.6165, "Cyclist_3D_moderate_loose": 55.458, "Car_3D_moderate_strict": 61.0114, "Truck_3D_moderate_strict": 34.0859}
+cuda_no_legacy {"Overall_3D_moderate": 45.0429, "Pedestrian_3D_moderate_loose": 29.6165, "Cyclist_3D_moderate_loose": 55.458, "Car_3D_moderate_strict": 61.0114, "Truck_3D_moderate_strict": 34.0859}
+cuda+legacy(official) {"Overall_3D_moderate": 46.8185, "Pedestrian_3D_moderate_loose": 29.2327, "Cyclist_3D_moderate_loose": 55.6622, "Car_3D_moderate_strict": 64.0908, "Truck_3D_moderate_strict": 38.2884}
