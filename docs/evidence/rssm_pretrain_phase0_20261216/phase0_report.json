@@ -1,0 +1,49 @@
+{
+  "ckpt": "checkpoints/pretrained_tj4d.pth",
+  "checks": {
+    "official_regime_matches_design": true,
+    "stageA_five_asserts": true,
+    "model_diff_only_box_flag": true,
+    "ckpt_account_matches_trunk_warmstart": true
+  },
+  "official_layer2_flags": {
+    "use_box3d_supervision": false,
+    "use_depth_supervision": true,
+    "use_props_supervision": true,
+    "use_msk2d_supervision": true,
+    "freeze_images": true
+  },
+  "model_dict_diff_vs_trunk": {
+    "use_box3d_supervision": {
+      "stageA": false,
+      "trunk": true
+    }
+  },
+  "non_model_diff_vs_trunk": {
+    "runner": {
+      "stageA": "{'type': 'EpochBasedRunner', 'max_epochs': 2}",
+      "trunk": "{'type': 'EpochBasedRunner', 'max_epochs': 18}"
+    },
+    "evaluation": {
+      "stageA": "{'interval': 1000000, 'pipeline': [{'type': 'LoadPointsFromFile', 'coord_type': 'LIDAR', 'load_dim': 8, 'use_dim': [0, 1, 2, 3, 5]}, {'type': 'LoadImageFromFile', 'to_float32': True}, {'type': 'loadSegmentation', 'data_root': 'data/TJ4D/', 'dataset': 'TJ4D', 'seg_type': 'detectron2'}, {'type': 'LoadAnnotations3D', 'with_bbox_3d': True, 'with_label_3d': True, 'with_bbox': True, 'with_label': True}, {'type': 'ImageAug3D2', 'data_aug_conf': {'resize_lim': (0.4, 0.5), 'final_dim': (480, 640), 'final_dim_test': (480, 640), 'bot_pct_lim': (0.0, 0.0), 'top_pct_lim': (0.0, 0.1), 'rot_lim': (-2.7, 2.7), 'rand_flip': True}, 'is_train': False}, {'type': 'GlobalRotScaleTransFlipAll', 'bda_aug_conf': {'rot_range': (-0.3925, 0.3925), 'scale_ratio_range': (0.95, 1.05), 'translation_std': (1.0, 1.0, 0.0), 'flip_dx_ratio': 0.0, 'flip_dy_ratio': 0.5}, 'is_train': False}, {'type': 'PointsRangeFilter', 'point_cloud_range': [0, -39.68, -4, 69.12, 39.68, 2]}, {'type': 'Normalize', 'mean': [103.53, 116.28, 123.675], 'std': [1.0, 1.0, 1.0], 'to_rgb': False}, {'type': 'Pad', 'size_divisor': 32}, {'type': 'CreateDepthFromRaDAR', 'filter_min': 0.0, 'filter_max': 80.0}, {'type': 'gen2DMask', 'use_seg': False, 'use_softlabel': False, 'is_train': False}, {'type': 'DefaultFormatBundle3D', 'class_names': ['Pedestrian', 'Cyclist', 'Car', 'Truck'], 'with_label': False}, {'type': 'CustomCollect3D2', 'keys': ['points', 'img', 'gt_bboxes_3d', 'gt_labels_3d', 'gt_bboxes', 'gt_labels'], 'meta_keys': ('filename', 'ori_shape', 'img_shape', 'lidar2img', 'depth2img', 'cam2img', 'pad_shape', 'scale_factor', 'flip', 'pcd_horizontal_flip', 'pcd_vertical_flip', 'box_mode_3d', 'box_type_3d', 'img_norm_cfg', 'pcd_trans', 'sample_idx', 'pcd_scale_factor', 'pcd_rotation', 'pts_filename', 'transformation_3d_flow', 'img_aug_matrix', 'lidar_aug_matrix', 'lidar2cam', 'gt_depths', 'cam_aware', 'bda_rot', 'segmentation', 'depth_comple', 'bbox_Mask', 'radar_depth')}]}",
+      "trunk": "{'interval': 1, 'pipeline': [{'type': 'LoadPointsFromFile', 'coord_type': 'LIDAR', 'load_dim': 8, 'use_dim': [0, 1, 2, 3, 5]}, {'type': 'LoadImageFromFile', 'to_float32': True}, {'type': 'loadSegmentation', 'data_root': 'data/TJ4D/', 'dataset': 'TJ4D', 'seg_type': 'detectron2'}, {'type': 'LoadAnnotations3D', 'with_bbox_3d': True, 'with_label_3d': True, 'with_bbox': True, 'with_label': True}, {'type': 'ImageAug3D2', 'data_aug_conf': {'resize_lim': (0.4, 0.5), 'final_dim': (480, 640), 'final_dim_test': (480, 640), 'bot_pct_lim': (0.0, 0.0), 'top_pct_lim': (0.0, 0.1), 'rot_lim': (-2.7, 2.7), 'rand_flip': True}, 'is_train': False}, {'type': 'GlobalRotScaleTransFlipAll', 'bda_aug_conf': {'rot_range': (-0.3925, 0.3925), 'scale_ratio_range': (0.95, 1.05), 'translation_std': (1.0, 1.0, 0.0), 'flip_dx_ratio': 0.0, 'flip_dy_ratio': 0.5}, 'is_train': False}, {'type': 'PointsRangeFilter', 'point_cloud_range': [0, -39.68, -4, 69.12, 39.68, 2]}, {'type': 'Normalize', 'mean': [103.53, 116.28, 123.675], 'std': [1.0, 1.0, 1.0], 'to_rgb': False}, {'type': 'Pad', 'size_divisor': 32}, {'type': 'CreateDepthFromRaDAR', 'filter_min': 0.0, 'filter_max': 80.0}, {'type': 'gen2DMask', 'use_seg': False, 'use_softlabel': False, 'is_train': False}, {'type': 'DefaultFormatBundle3D', 'class_names': ['Pedestrian', 'Cyclist', 'Car', 'Truck'], 'with_label': False}, {'type': 'CustomCollect3D2', 'keys': ['points', 'img', 'gt_bboxes_3d', 'gt_labels_3d', 'gt_bboxes', 'gt_labels'], 'meta_keys': ('filename', 'ori_shape', 'img_shape', 'lidar2img', 'depth2img', 'cam2img', 'pad_shape', 'scale_factor', 'flip', 'pcd_horizontal_flip', 'pcd_vertical_flip', 'box_mode_3d', 'box_type_3d', 'img_norm_cfg', 'pcd_trans', 'sample_idx', 'pcd_scale_factor', 'pcd_rotation', 'pts_filename', 'transformation_3d_flow', 'img_aug_matrix', 'lidar_aug_matrix', 'lidar2cam', 'gt_depths', 'cam_aware', 'bda_rot', 'segmentation', 'depth_comple', 'bbox_Mask', 'radar_depth')}]}"
+    }
+  },
+  "ckpt_account": {
+    "total_keys": 1421,
+    "temporal_fusion_keys": 27,
+    "temporal_fusion_sample": [
+      "temporal_fusion.offset_mask_generator.weight",
+      "temporal_fusion.offset_mask_generator.bias",
+      "temporal_fusion.deform_conv.weight",
+      "temporal_fusion.conv_z.conv.weight",
+      "temporal_fusion.conv_z.bn.weight",
+      "temporal_fusion.conv_z.bn.bias",
+      "temporal_fusion.conv_z.bn.running_mean",
+      "temporal_fusion.conv_z.bn.running_var"
+    ],
+    "rssm_named_keys": 0,
+    "sgcb_named_keys": 0
+  },
+  "ALL_PASS": true
+}

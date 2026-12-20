@@ -1,0 +1,81 @@
+{
+  "title": "CPU-prepared training speed candidate for writeback concat",
+  "date_utc8": "2026-11-25 19:41:58",
+  "status": "implemented and CPU-tested; no GPU training or GPU allocation performed",
+  "baseline": "/data/lurui/source/r4det_e271dbe_writeback_20261113",
+  "candidate": "/data/lurui/source/r4det_e271dbe_writeback_20261113_speedcpu_20261125",
+  "candidate_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py",
+  "patch": "docs/evidence/speedcpu_20261125.patch",
+  "changes": [
+    "No-grad burn-in history calls MotionAlignedRSSMFusion with state_only=True: h/z update is preserved, unused prior/KL/decoder/readout are skipped.",
+    "Frozen eval-mode ResNet backbone is batched across all sequence frames; FPN remains per-frame so its BatchNorm update schedule is unchanged.",
+    "Frozen ResNet backbone uses bf16 autocast and casts outputs back to fp32; FPN stays fp32 because this PyTorch build lacks bf16 nearest2d.",
+    "R4Det._parse_losses stacks scalar log values for one host transfer instead of one .item() per value."
+  ],
+  "behavioral_differences": [
+    "state_only skips decoder BatchNorm updates on history frames; h/z are CPU-test identical to the full path for both stochastic and deterministic sampling.",
+    "bf16 changes feature numerics.",
+    "Batching can change convolution algorithm selection and therefore numerics even in fp32; the CPU ResNet smoke measured non-zero differences, so AP equivalence is not claimed."
+  ],
+  "cpu_tests": {
+    "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python -m pytest -q tests/test_speedcpu_history_state.py tests/test_speedcpu_frontend.py tests/test_speedcpu_loss_parse.py",
+    "result": "6 passed",
+    "coverage": [
+      "state_only h/z equality and skipped prior/decoder/output hooks",
+      "deterministic posterior and prior state paths",
+      "dummy backbone batching equality and per-frame neck call count",
+      "bf16 output dtype and tolerance",
+      "batched loss log values and gradients vs mmdet BaseDetector"
+    ]
+  },
+  "full_model_cpu_build": {
+    "result": "PASS",
+    "parameter_count_M": 95.245851,
+    "flags": {
+      "rssm_history_state_only": true,
+      "batch_frozen_image_frontend": true,
+      "frozen_image_frontend_bf16": true
+    },
+    "backbone_norm_eval": true,
+    "fusion": "MotionAlignedWritebackConcatRSSMFusion",
+    "cuda_initialized": false
+  },
+  "actual_resnet_cpu_smoke": {
+    "input": "3 frames x 1 sample x 3 x 64 x 64",
+    "purpose": "separate batching numerics from bf16 numerics",
+    "fp32_batch_vs_sequential": {
+      "C2_max_abs_diff": 0.0,
+      "C3_max_abs_diff": 0.5339131355285645,
+      "C4_max_abs_diff": 1.2980213165283203,
+      "C5_max_abs_diff": 1.723541259765625,
+      "C5_mean_abs_diff": 0.22555631399154663,
+      "C5_mean_abs_feature": 0.43442660570144653
+    },
+    "bf16_batch_vs_sequential": {
+      "C5_max_abs_diff": 1.7265625,
+      "C5_mean_abs_diff": 0.2255520224571228
+    },
+    "interpretation": "The large CPU difference is dominated by batch-shape convolution algorithm selection, not bf16. GPU cuDNN must be measured separately before any AP claim."
+  },
+  "sha256": {
+    "mmdet3d/models/detectors/R4Det.py": "15081f3fd44b58d658d6aa1f2399eaacedcaa323033162c329769eed5b7a4611",
+    "mmdet3d/models/fusion_layers/rssm_fusion.py": "eb0a3cfa064216f25d81954955dc584820e1fc7897361a2a4d62ca33cb320184",
+    "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py": "b41ca602f4ccc7afcd9b38c0f950b8590cf1696735616561994dd7ef670ad0dc",
+    "tests/test_speedcpu_history_state.py": "6b1072c16bbee620106f8b8ed3201d34a8a4a85000bc594e8dab2e42070df852",
+    "tests/test_speedcpu_frontend.py": "6a794df613dea5c58f662aed508c1ffed9e5f24bcc0bdae535715e20e74541e3",
+    "tests/test_speedcpu_loss_parse.py": "05cd968b88fcdc7f1caea7aed3bf607c0988f2a63f01e17c26875cba013932c7"
+  },
+  "gpu_short_ab": {
+    "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2",
+    "combined_time_median_s": 0.951190453954041,
+    "same_length_baseline_time_median_s": 0.9528022995218635,
+    "combined_peak_allocated_GiB": 16.771981716156006,
+    "same_length_baseline_peak_allocated_GiB": 16.772083282470703,
+    "stateonly_time_median_s": 0.9609411377459764,
+    "batch_time_median_s": 0.9632885288447142,
+    "bf16_backbone_time_median_s": 0.9628540752455592,
+    "baseline_repeat_time_median_s": 0.9603136498481035,
+    "result": "No measurable speed or peak-memory benefit; no 12e screen launched.",
+    "summary": "docs/evidence/speed_arm_ab_20261125_summary.json"
+  }
+}

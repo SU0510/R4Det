@@ -1,0 +1,33 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fw_n3pkg.py",
+  "batches": [
+    {
+      "future_write": 0.0,
+      "fw_finite": true,
+      "kl_present": true,
+      "kl_value": 11.03994083404541,
+      "recon_present": true,
+      "F1": true,
+      "F2": true,
+      "grad_transition": 5532.9453125,
+      "grad_fw_head": 0.0,
+      "F3": false,
+      "pass": false
+    },
+    {
+      "future_write": 0.0,
+      "fw_finite": true,
+      "kl_present": true,
+      "kl_value": 10.94498062133789,
+      "recon_present": true,
+      "F1": true,
+      "F2": true,
+      "grad_transition": 5565.8984375,
+      "grad_fw_head": 0.0,
+      "F3": false,
+      "pass": false
+    }
+  ],
+  "batches_scored": 2,
+  "verdict": "FAIL"
+}

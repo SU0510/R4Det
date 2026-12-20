@@ -1,0 +1,87 @@
+=== v3 validation metrics ep1 -> ep2 ===
+forecast_mean                    ep1=0.119959     ep2=0.134497     delta=+0.014538
+static_copy_mean                 ep1=0.428293     ep2=0.428293     delta=+0
+relative_improvement             ep1=0.719913     ep2=0.685969     delta=-0.033944
+forecast_occ_iou_mean            ep1=0.4116       ep2=0.455518     delta=+0.0439182
+forecast_occ_f1_mean             ep1=0.574925     ep2=0.615472     delta=+0.0405475
+static_occ_iou_mean              ep1=0.289881     ep2=0.289881     delta=+0
+static_occ_f1_mean               ep1=0.414372     ep2=0.414372     delta=+0
+post_occ_iou_mean                ep1=0.762216     ep2=0.888789     delta=+0.126573
+post_occ_f1_mean                 ep1=0.864508     ep2=0.940554     delta=+0.0760461
+post_recon_mean                  ep1=0.423141     ep2=0.3235       delta=-0.0996406
+post_recon_mean_weighted         ep1=0.0139895    ep2=0.00672501   delta=-0.0072645
+kl_mean                          ep1=0.00990905   ep2=0.00845701   delta=-0.00145203
+kl_raw_mean                      ep1=0.0900822    ep2=0.0768819    delta=-0.0132003
+occ_frac_mean                    ep1=0.00920887   ep2=0.00920887   delta=+0
+vel_occ_frame_pearson_median     ep1=0.313382     ep2=0.469615     delta=+0.156233
+
+-- stats
+stat_clamped_ratio           ep1=0            ep2=0           
+stat_kl_dyn_clamped_ratio    ep1=0            ep2=0           
+stat_kl_dyn_mean             ep1=0.0900822    ep2=0.0768819   
+stat_kl_dyn_raw_mean         ep1=0.0900822    ep2=0.0768819   
+stat_kl_effective_mean       ep1=0.00990905   ep2=0.00845701  
+stat_kl_raw_mean             ep1=0.0900822    ep2=0.0768819   
+stat_kl_rep_clamped_ratio    ep1=0            ep2=0           
+stat_kl_rep_mean             ep1=0.0900822    ep2=0.0768819   
+stat_kl_rep_raw_mean         ep1=0.0900822    ep2=0.0768819   
+stat_mu_diff_sq              ep1=0.0952759    ep2=0.107249    
+stat_posterior_std           ep1=0.759273     ep2=0.951252    
+stat_prior_std               ep1=0.796936     ep2=0.971677    
+
+-- forecast_dynamic
+bg_fp_rate_model             ep1=0.00478281   ep2=0.00416153  
+bg_fp_rate_static            ep1=0            ep2=0           
+bg_total                     ep1=1.07074e+08  ep2=1.07074e+08 
+enter_fraction_of_target_pos ep1=0.561159     ep2=0.561159    
+enter_recall_model           ep1=0.571479     ep2=0.611608    
+enter_recall_static          ep1=0            ep2=0           
+enter_total                  ep1=561391       ep2=561391      
+exit_fp_rate_model           ep1=0.402197     ep2=0.338699    
+exit_fp_rate_static          ep1=1            ep2=1           
+exit_total                   ep1=561563       ep2=561563      
+frames                       ep1=2028         ep2=2028        
+persist_recall_model         ep1=0.925127     ep2=0.927692    
+persist_recall_static        ep1=1            ep2=1           
+persist_total                ep1=439023       ep2=439023      
+
+-- forecast_speed_bins
+ep1: {"[0,2)": {"total": 108476, "model_recall": 0.922996791917106, "static_recall": 0.9533721744902098}, "[2,6)": {"total": 3959, "model_recall": 0.3066430916898207, "static_recall": 0.2637029552917403}, "[6,12)": {"total": 1166, "model_recall": 0.11578044596912522, "static_recall": 0.12435677530017153}, "[12,1e+09)": {"total": 63, "model_recall": 0.015873015873015872, "static_recall": 0.25396825396825395}}
+ep2: {"[0,2)": {"total": 108476, "model_recall": 0.9439138611305726, "static_recall": 0.9533721744902098}, "[2,6)": {"total": 3959, "model_recall": 0.314978529931801, "static_recall": 0.2637029552917403}, "[6,12)": {"total": 1166, "model_recall": 0.14751286449399656, "static_recall": 0.12435677530017153}, "[12,1e+09)": {"total": 63, "model_recall": 0.15873015873015872, "static_recall": 0.25396825396825395}}
+
+-- post_cur_components
+ep1: {"occ": 0.011018422693891278, "vel": 0.1003754013796618, "z": 0.11805066098578465, "rcs": 0.19369630593461162, "total_weighted": 0.32011019903615384, "zero_baseline_vel": 0.3516716623867024, "zero_baseline_z": 0.6380794898292722, "zero_baseline_rcs": 0.6818246497263805}
+ep2: {"occ": 0.0044131460406580305, "vel": 0.08814408635459767, "z": 0.08787120258182111, "rcs": 0.1430717795293712, "total_weighted": 0.24372844711769026, "zero_baseline_vel": 0.3516716623940788, "zero_baseline_z": 0.6380794898733585, "zero_baseline_rcs": 0.6818246497557714}
+
+-- vel_occ_global
+ep1: {"cells": 1000414, "mae_norm": 0.09988255798816681, "mae_ms": 1.9976511597633362, "pearson": 0.696674427868789, "r2": 0.4513792883232205, "pred_std": 0.15810629725456238, "tgt_std": 0.17967331409454346, "tgt_absmean": 0.348710834980011, "zero_predictor_mae_norm": 0.348710834980011, "n_frames_with_occ": 2028}
+ep2: {"cells": 1000414, "mae_norm": 0.08797061443328857, "mae_ms": 1.7594122886657715, "pearson": 0.8034408114567699, "r2": 0.6176326922151175, "pred_std": 0.15451928973197937, "tgt_std": 0.17967331409454346, "tgt_absmean": 0.348710834980011, "zero_predictor_mae_norm": 0.348710834980011, "n_frames_with_occ": 2028}
+
+-- forecast_bce_terms
+  by_cat ep1= {"enter": {"model": 0.01999193585487419, "static": 0.3569677747898359, "reduction": 0.3369758389349617, "share_of_reduction": 0.8778441930910275}, "exit": {"model": 0.005419465000612544, "static": 0.07134723568566533, "reduction": 0.06592777068505278, "share_of_reduction": 0.17174617278860912}, "persist": {"model": 0.003092941356284398, "static": 2.1678852639241115e-08, "reduction": -0.0030929196774317587, "share_of_reduction": -0.008057258903521786}, "bg": {"model": 0.015944149106793412, "static": 9.399621604555366e-07, "reduction": -0.015943209144632958, "share_of_reduction": -0.041533106976 ep2= {"enter": {"model": 0.021292848533508504, "static": 0.3569677747898359, "reduction": 0.3356749262563274, "share_of_reduction": 0.8701297290850531}, "exit": {"model": 0.004888944210711187, "static": 0.07134723568566533, "reduction": 0.06645829147495413, "share_of_reduction": 0.17227183394806006}, "persist": {"model": 0.003028455659602417, "static": 2.1678852639241115e-08, "reduction": -0.003028433980749778, "share_of_reduction": -0.007850245082677223}, "bg": {"model": 0.013329999661415784, "static": 9.399621604555366e-07, "reduction": -0.013329059699255328, "share_of_reduction": -0.034551317950
+frames                       ep1=2028         ep2=2028        
+model_mean                   ep1=0.0444485    ep2=0.0425402   
+static_mean                  ep1=0.428316     ep2=0.428316    
+
+-- latent probe parity
+post_hz    ep1 R2=0.8895   MAE=0.04013  | ep2 R2=0.9205   MAE=0.03297 
+post_h     ep1 R2=0.8097   MAE=0.05223  | ep2 R2=0.871    MAE=0.04126 
+post_z     ep1 R2=0.8725   MAE=0.04326  | ep2 R2=0.9054   MAE=0.03595 
+hist_h     ep1 R2=0.7238   MAE=0.06225  | ep2 R2=0.7862   MAE=0.05162 
+
+-- latent probe clip
+post_hz    ep1 R2=0.831    MAE=0.03978  | ep2 R2=0.8458   MAE=0.03452 
+post_h     ep1 R2=0.6854   MAE=0.05324  | ep2 R2=0.7388   MAE=0.04368 
+post_z     ep1 R2=0.8024   MAE=0.04315  | ep2 R2=0.8125   MAE=0.03776 
+hist_h     ep1 R2=0.5349   MAE=0.06457  | ep2 R2=0.5545   MAE=0.05579 
+
+=== v3 gradient channel probe ep1 -> ep2 (8-batch median) ===
+term                  g_ep1      g_ep2   sh_ep1   sh_ep2 loss_ep1 loss_ep2    g_ratio   sh_ratio
+L_forecast         0.051731   0.038168   1.0000   1.0000  0.24499  0.23962     0.7378     1.0000
+L_post_occ         0.027121    0.02467   0.5626   0.6196 0.011537 0.0044438     0.9096     1.1014
+L_post_vel        0.0075447  0.0072119   0.1451   0.1835 0.00075217 0.00055878     0.9559     1.2641
+L_post_z          0.0058854    0.00416   0.1303   0.0991 0.00097127 0.00073987     0.7068     0.7611
+L_post_rcs         0.012367  0.0047515   0.2479   0.1322 0.0013258 0.0010207     0.3842     0.5333
+L_post_recon       0.034748   0.028114   0.6705   0.7115 0.014842 0.0067896     0.8091     1.0611
+L_KL               0.011838  0.0066491   0.2326   0.1648 0.0095338 0.006474     0.5617     0.7084
+L_props_latter     0.036867   0.034332   0.7267   0.8463 0.014511 0.012059     0.9312     1.1645

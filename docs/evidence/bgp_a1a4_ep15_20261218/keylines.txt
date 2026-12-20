@@ -1,0 +1,33 @@
+=== autopsy start 2026-12-18 04:02:13 UTC CVD=GPU-a29849fe-add2-351c-878e-b6b103bb091e ===
+=== [1] BGP smoke 40f zero 2026-12-18 04:02:13 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+=== autopsy start 2026-12-18 04:03:07 UTC CVD=GPU-a29849fe-add2-351c-878e-b6b103bb091e ===
+=== [1] BGP smoke 40f zero 2026-12-18 04:03:07 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+=== autopsy start 2026-12-18 04:05:11 UTC CVD=GPU-a29849fe-add2-351c-878e-b6b103bb091e ===
+=== [1] BGP smoke 40f zero 2026-12-18 04:05:11 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[done] /data/lurui/work_dirs/bgp_a1a4_ep15_20261218/smoke_ep15_zero_meta.json 41s
+=== [2] BGP none 2026-12-18 04:05:53 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1086s, 1.88 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_ep15_20261218/bgp_a1a4_ep15_none_meta.json 1123s
+[parity-gate] clean Overall=40.1378 train-log ep15 ref=39.9796 diff=+0.1582 tol=0.60
+[parity-gate] PASS
+=== [3] BGP zero 2026-12-18 04:24:37 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1094s, 1.86 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_ep15_20261218/bgp_a1a4_ep15_zero_meta.json 1131s
+=== [4] BGP swap 2026-12-18 04:43:29 UTC ===
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0)
+[infer] 2040/2040 frames (1159s, 1.76 f/s)
+[done] /data/lurui/work_dirs/bgp_a1a4_ep15_20261218/bgp_a1a4_ep15_swap_meta.json 1196s
+=== [5] train-AP smoke 40f 2026-12-18 05:03:42 UTC ===
+=== [6] train-AP full 5706f 2026-12-18 05:04:29 UTC ===
+=== all done 2026-12-18 06:02:51 UTC ===
