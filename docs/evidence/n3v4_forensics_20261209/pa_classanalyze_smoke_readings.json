@@ -1,0 +1,398 @@
+{
+  "arms": [
+    {
+      "alignment_bad": 0,
+      "ckpt": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206/epoch_18.pth",
+      "flags_src": "payload",
+      "flags_unknown_samples": 0,
+      "n_batches_used": 1,
+      "pb": {
+        "old": {
+          "auc_overall": null,
+          "auc_per_class": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "n_per_class": {
+            "Car": 0,
+            "Cyclist": 0,
+            "Pedestrian": 0,
+            "Truck": 0
+          },
+          "n_pos_per_class": {
+            "Car": 0,
+            "Cyclist": 0,
+            "Pedestrian": 0,
+            "Truck": 0
+          }
+        },
+        "recent": {
+          "auc_overall": null,
+          "auc_per_class": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "n_per_class": {
+            "Car": 0,
+            "Cyclist": 0,
+            "Pedestrian": 0,
+            "Truck": 0
+          },
+          "n_pos_per_class": {
+            "Car": 0,
+            "Cyclist": 0,
+            "Pedestrian": 0,
+            "Truck": 0
+          }
+        }
+      },
+      "pc": {
+        "old": {
+          "logit_std_mean": null,
+          "n_calls": 0,
+          "per_class_bce_mean": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "per_class_bce_share": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "pos_weight_mean": null,
+          "total_posweighted_bce_sum": 0.0
+        },
+        "recent": {
+          "logit_std_mean": null,
+          "n_calls": 0,
+          "per_class_bce_mean": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "per_class_bce_share": {
+            "Car": null,
+            "Cyclist": null,
+            "Pedestrian": null,
+            "Truck": null
+          },
+          "pos_weight_mean": null,
+          "total_posweighted_bce_sum": 0.0
+        }
+      },
+      "per_edge": {
+        "old": {
+          "disp_bands_pos": {
+            "Car": {
+              "0-1m": 2,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Cyclist": {
+              "0-1m": 4,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Pedestrian": {
+              "0-1m": 0,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Truck": {
+              "0-1m": 0,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            }
+          },
+          "per_class": {
+            "Car": {
+              "disp_matched": {
+                "mean": 0.20262618659621426,
+                "n": 2,
+                "p25": 0.15694317768255955,
+                "p5": 0.12039677055163577,
+                "p50": 0.20262618659621426,
+                "p75": 0.24830919550986896,
+                "p90": 0.27571900085806184,
+                "p95": 0.28485560264079274,
+                "p99": 0.2921648840669775
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 2,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 2,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Cyclist": {
+              "disp_matched": {
+                "mean": 0.22696410533060923,
+                "n": 4,
+                "p25": 0.14201919943019542,
+                "p5": 0.11984100073620486,
+                "p50": 0.16769612183288707,
+                "p75": 0.2526410277333009,
+                "p90": 0.37595704704969374,
+                "p95": 0.41706238682182456,
+                "p99": 0.4499466586395293
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 4,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 4,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Pedestrian": {
+              "disp_matched": {},
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 0,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 0,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Truck": {
+              "disp_matched": {},
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 0,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 0,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            }
+          }
+        },
+        "recent": {
+          "disp_bands_pos": {
+            "Car": {
+              "0-1m": 2,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Cyclist": {
+              "0-1m": 4,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Pedestrian": {
+              "0-1m": 0,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            },
+            "Truck": {
+              "0-1m": 0,
+              "1-2m": 0,
+              "2-3m": 0,
+              "3-4m": 0,
+              "4-6m": 0,
+              "6-100m": 0
+            }
+          },
+          "per_class": {
+            "Car": {
+              "disp_matched": {
+                "mean": 0.25390220863304536,
+                "n": 2,
+                "p25": 0.2338572107378062,
+                "p5": 0.21782121242161484,
+                "p50": 0.25390220863304536,
+                "p75": 0.2739472065282845,
+                "p90": 0.28597420526542805,
+                "p95": 0.2899832048444759,
+                "p99": 0.2931904045077141
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 2,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 2,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Cyclist": {
+              "disp_matched": {
+                "mean": 0.22812049962802278,
+                "n": 4,
+                "p25": 0.14201919943019542,
+                "p5": 0.11984100073620486,
+                "p50": 0.23445376243652033,
+                "p75": 0.3205550626343477,
+                "p90": 0.32578883859954505,
+                "p95": 0.32753343058794415,
+                "p99": 0.3289291041786635
+              },
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 4,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 4,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Pedestrian": {
+              "disp_matched": {},
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 0,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 0,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            },
+            "Truck": {
+              "disp_matched": {},
+              "drop_cause": {
+                "boundary": 0,
+                "occ": 0,
+                "trunc": 0
+              },
+              "n": 0,
+              "n_near_boundary": 0,
+              "n_neg_dropped_v2a": 0,
+              "n_neg_survived": 0,
+              "n_pos": 0,
+              "neg_min_samecls_dist_bands": {
+                "0-1m": 0,
+                "1-2m": 0,
+                "2-3m": 0,
+                "3-4m": 0,
+                "4-6m": 0,
+                "6-100m": 0
+              },
+              "neg_nearmiss_2to4m": 0,
+              "neg_nearmiss_frac": 0.0
+            }
+          }
+        }
+      },
+      "schema": "n3v4_forensics_classanalyze_v1",
+      "tag": "p1n3_n3v4_ep18_val_smoke"
+    }
+  ],
+  "schema": "n3v4_forensics_classanalyze_set_v1"
+}

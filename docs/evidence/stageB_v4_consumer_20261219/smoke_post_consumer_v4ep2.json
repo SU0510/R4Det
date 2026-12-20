@@ -1,0 +1,82 @@
+{
+  "tool": "tools/probe_stageB_v4_consumer_20261219.py",
+  "mode": "smoke",
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_v4_strong_18e.py",
+  "ckpt": "/data/lurui/work_dirs/predpretrain_stageA_v4_global_l1_weighted_seed0_gpu5_20261218/epoch_2.pth",
+  "history_consumer_override": "config",
+  "config_sha256": "6a30c764018567fe300df49cd17df0472a33fef3ad8fe2b26da14f5021b6bb8c",
+  "ckpt_sha256": "198cdc57a4aceb20b4a50ad6fada7ddfda3b2dadae167dc5c79953e7e421fc1e",
+  "load": {
+    "missing": [
+      "temporal_fusion.history_gate.weight",
+      "temporal_fusion.history_gate.bias"
+    ],
+    "n_missing": 2,
+    "missing_disallowed": [],
+    "n_missing_disallowed": 0,
+    "unexpected": [
+      "pts_bbox_head.sgcb_refiner._kpt_units"
+    ],
+    "n_unexpected": 1
+  },
+  "env": {
+    "python": "3.8.20",
+    "torch": "2.0.1+cu118",
+    "cuda_device": "NVIDIA GeForce RTX 4090 D",
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e"
+  },
+  "model": {
+    "fusion_class": "MotionAlignedRSSMFusion",
+    "seq_len": 3,
+    "rssm_bptt_steps": 2,
+    "use_box3d_supervision": true,
+    "use_depth_supervision": true,
+    "free_nats": 0.0,
+    "kl_scale": 1.0,
+    "kl_beta_dyn": 0.125,
+    "kl_beta_rep": 0.0125,
+    "future_write": false,
+    "has_forecast": true,
+    "has_posterior_recon": true,
+    "history_consumer_enabled": true,
+    "history_gate_params": 65792
+  },
+  "depth_loss_stubbed": false,
+  "scanned": 2,
+  "n_batches": 1,
+  "smoke": {
+    "sample_indices": [
+      10188,
+      5281
+    ],
+    "losses": {
+      "loss_rssm_kl": 0.007726187817752361,
+      "loss_rssm_forecast": 0.23726502060890198,
+      "loss_rssm_post_recon": 0.00789206475019455,
+      "loss_mask": 0.15011171996593475,
+      "loss_sgcb_gate": 0.00017960921104531735,
+      "depth_loss_prob": 0.09357842803001404,
+      "depth_loss_abs": 0.03694364055991173,
+      "bev_mask_ce_loss_former": 0.0012470954097807407,
+      "bev_mask_dc_loss_former": 0.027244573459029198,
+      "bev_mask_ce_loss_latter": 0.001082572853192687,
+      "bev_mask_dc_loss_latter": 0.02677319385111332,
+      "range_loss_box": 0.011556778103113174,
+      "range_loss_seg": 0.0141837727278471
+    },
+    "total_loss": 4.558269023895264,
+    "all_finite": true,
+    "peak_memory_gib": 21.20908784866333,
+    "seconds": 3.2436940670013428,
+    "history_consumer_stats": {
+      "s_raw_norm": 14403.0634765625,
+      "s_norm_norm": 5237.06201171875,
+      "gate_abs_mean": 0.0,
+      "gate_abs_max": 0.0,
+      "residual_norm": 0.0
+    },
+    "history_gate_grad_norm": 0.8808090716558061,
+    "history_gate_n_grad_params": 2,
+    "depth_loss_stubbed": false
+  }
+}

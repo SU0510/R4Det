@@ -1,0 +1,68 @@
+{
+  "schema": "n3v3_autopsy_g5_exist_shuffle_v1",
+  "probe": "existence_head_shuffle_causal_gate",
+  "generated": "2026-12-06T13:12:05+0000",
+  "snapshot_root": "/data/lurui/source/r4det_n3v3_20261204",
+  "config": "/data/lurui/source/r4det_n3v3_20261204/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "checkpoint": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_14.pth",
+  "split": "train",
+  "batches_scanned": 4,
+  "n_valid_calls": 0,
+  "n_single_class_calls": 6,
+  "mean_aligned": null,
+  "mean_shuffled": null,
+  "ratio": null,
+  "per_edge": {},
+  "per_call": [
+    {
+      "edge": "old",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    },
+    {
+      "edge": "recent",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    },
+    {
+      "edge": "old",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    },
+    {
+      "edge": "recent",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    },
+    {
+      "edge": "old",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    },
+    {
+      "edge": "recent",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null
+    }
+  ],
+  "gate_note": "G5-analog: trained head must show aligned << shuffled (ratio >> 1). ratio ~ 1 at late epochs = head output label-independent (shortcut/regression of head health). Longitudinal anchor: ep8 P1n3 AUC 0.8591.",
+  "elapsed_sec": 19.0
+}

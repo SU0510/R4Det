@@ -1,0 +1,56 @@
+{
+  "schema": "n3_autopsy_p1n3_trend_v1",
+  "trend": [
+    {
+      "auc_overall": 0.5700271097514783,
+      "epoch": 12,
+      "per_edge": {
+        "old": {
+          "auc": 0.5745551767491046,
+          "n": 7822,
+          "n_pos": 3989
+        },
+        "recent": {
+          "auc": 0.5653153956272774,
+          "n": 7842,
+          "n_pos": 4000
+        }
+      },
+      "source": "midterm p1n3"
+    },
+    {
+      "auc_overall": 0.5562637551715042,
+      "epoch": 16,
+      "per_edge": {
+        "old": {
+          "auc": 0.5539495286967415,
+          "n": 7822,
+          "n_pos": 3989
+        },
+        "recent": {
+          "auc": 0.5586426991150443,
+          "n": 7842,
+          "n_pos": 4000
+        }
+      },
+      "source": "final capture"
+    },
+    {
+      "auc_overall": 0.5658480492109875,
+      "epoch": 18,
+      "per_edge": {
+        "old": {
+          "auc": 0.5629836995646192,
+          "n": 7822,
+          "n_pos": 3989
+        },
+        "recent": {
+          "auc": 0.5688837519521083,
+          "n": 7842,
+          "n_pos": 4000
+        }
+      },
+      "source": "final capture"
+    }
+  ]
+}
