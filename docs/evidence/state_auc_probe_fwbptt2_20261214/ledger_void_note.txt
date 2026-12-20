@@ -1,0 +1,4 @@
+102 RECON FAIL (100% of processed batches)
+[ledger] batch 35: RECON FAIL rel_err=2.31e-02 -> batch dropped
+[ledger] batch 36: RECON FAIL rel_err=2.85e-02 -> batch dropped
+[ledger] batch 37: RECON FAIL rel_err=2.71e-02 -> batch dropped

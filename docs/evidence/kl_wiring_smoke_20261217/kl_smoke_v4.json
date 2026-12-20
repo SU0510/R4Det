@@ -1,0 +1,159 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_predictive_2e.py",
+  "checks": {
+    "A_hook_pinned": {
+      "pass": true,
+      "merged_hook": {
+        "type": "KLScaleSchedulerHook",
+        "start_epoch": 0,
+        "end_epoch": 8,
+        "start_value": 1.0,
+        "end_value": 1.0
+      }
+    },
+    "A_model_scale": {
+      "pass": true,
+      "kl_scale": 1.0,
+      "free_nats": 1.0
+    }
+  },
+  "batches": [
+    {
+      "skipped": true,
+      "has_kl": true,
+      "has_forecast": false,
+      "has_post_recon": true
+    },
+    {
+      "skipped": true,
+      "has_kl": true,
+      "has_forecast": false,
+      "has_post_recon": true
+    },
+    {
+      "forecast": 0.6808336973190308,
+      "kl": 1.3616664409637451,
+      "post_recon": 15.198505401611328,
+      "kl_raw_stat": 0.46254023909568787,
+      "B_pass": true,
+      "grad_prior_mu": 163.15728759765625,
+      "grad_posterior_mu": 10435.734375,
+      "grad_transition": 5271.75830078125,
+      "grad_post_recon_head": 301.3194580078125,
+      "grad_posterior_logstd": 41.14008712768555,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.017401110380887985,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 13.718194961547852,
+      "hist_kl": 1.3661656379699707,
+      "hist_forecast": 0.6786479353904724,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.6826614737510681,
+      "kl": 1.3350255489349365,
+      "post_recon": 14.350399017333984,
+      "kl_raw_stat": 0.4406619071960449,
+      "B_pass": true,
+      "grad_prior_mu": 170.8715057373047,
+      "grad_posterior_mu": 10540.111328125,
+      "grad_transition": 5280.12353515625,
+      "grad_post_recon_head": 305.8526611328125,
+      "grad_posterior_logstd": 43.70256805419922,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.019526982679963112,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 13.131967544555664,
+      "hist_kl": 1.3388805389404297,
+      "hist_forecast": 0.6800580024719238,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.681409478187561,
+      "kl": 1.334396243095398,
+      "post_recon": 14.543514251708984,
+      "kl_raw_stat": 0.432280957698822,
+      "B_pass": true,
+      "grad_prior_mu": 145.82757568359375,
+      "grad_posterior_mu": 10842.98046875,
+      "grad_transition": 5518.5390625,
+      "grad_post_recon_head": 306.0483703613281,
+      "grad_posterior_logstd": 36.34844970703125,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.028280925005674362,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 13.262529373168945,
+      "hist_kl": 1.336638331413269,
+      "hist_forecast": 0.6790837645530701,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.6820056438446045,
+      "kl": 1.2635549306869507,
+      "post_recon": 14.597805976867676,
+      "kl_raw_stat": 0.3605174720287323,
+      "B_pass": true,
+      "grad_prior_mu": 137.739501953125,
+      "grad_posterior_mu": 10192.4765625,
+      "grad_transition": 5032.0712890625,
+      "grad_post_recon_head": 289.7862548828125,
+      "grad_posterior_logstd": 35.6678466796875,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.028108738362789154,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 12.96471118927002,
+      "hist_kl": 1.2646498680114746,
+      "hist_forecast": 0.6791920065879822,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.6814975738525391,
+      "kl": 1.3867634534835815,
+      "post_recon": 14.780089378356934,
+      "kl_raw_stat": 0.4901754856109619,
+      "B_pass": true,
+      "grad_prior_mu": 176.10052490234375,
+      "grad_posterior_mu": 10773.81640625,
+      "grad_transition": 5399.048828125,
+      "grad_post_recon_head": 314.85040283203125,
+      "grad_posterior_logstd": 45.22568893432617,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.0327666774392128,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 13.085284233093262,
+      "hist_kl": 1.3915005922317505,
+      "hist_forecast": 0.6789212822914124,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.6821941137313843,
+      "kl": 1.316209316253662,
+      "post_recon": 14.508577346801758,
+      "kl_raw_stat": 0.41487714648246765,
+      "B_pass": true,
+      "grad_prior_mu": 143.29708862304688,
+      "grad_posterior_mu": 10407.873046875,
+      "grad_transition": 5235.18115234375,
+      "grad_post_recon_head": 297.6575927734375,
+      "grad_posterior_logstd": 36.17193603515625,
+      "C_pass": true,
+      "tgt_vel_absmean": 0.03350578993558884,
+      "tgt_vel_signed": true,
+      "tgt_rcs_absmean": 13.105445861816406,
+      "hist_kl": 1.319183349609375,
+      "hist_forecast": 0.6796790957450867,
+      "E_pass": true
+    }
+  ],
+  "batches_scored": 6,
+  "summary": {
+    "forecast_mean": 0.6817669967810313,
+    "kl_mean": 1.3329359889030457,
+    "post_recon_mean": 14.663148562113443,
+    "kl_raw_mean": 0.43350886801878613,
+    "grad_prior_mu_mean": 156.16558074951172,
+    "grad_post_recon_head_mean": 302.5857899983724,
+    "grad_posterior_logstd_mean": 39.70942942301432
+  },
+  "verdict": "ALL_PASS"
+}
