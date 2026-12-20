@@ -1,0 +1,49 @@
+# python
+__pycache__/
+*.pyc
+
+# env
+venv/
+env/
+*.conda
+
+# logs
+logs/
+*.log
+
+# checkpoints
+*.pth
+*.ckpt
+
+# datasets
+data/
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# internal tools
+.memsearch/
+.tokensave/
+.agents/
+
+# generated slide previews
+slides/preview/
+slides/gm_preview/
+
+# tools/test_vod.py dumps its eval outputs into CWD unconditionally
+/outputs.pkl
+# official radar2depth temporary dumps
+/lidar2img.npy
+/pts_hom.npy
+docs/evidence/basq_q_anatomy_ep16_20261201/
+docs/evidence/feature_state_480_20261124/
+# codegraph index
+.codegraph/
+# probe dumps (regenerable, too large for git)
+docs/evidence/feature_state_480_20261124/feature_state_dump.npz
+# 大体积原始 dump 不入 git（规则见 training_runs_full §266）：只留本地磁盘，git 内只放汇总/结论 json
+
