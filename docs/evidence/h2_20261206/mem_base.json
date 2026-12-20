@@ -1,0 +1,20 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+  "steps": [
+    {
+      "step": 1,
+      "loss": 21.535808563232422,
+      "peak_mib": 19780.81201171875,
+      "reserved_mib": 23196.0
+    },
+    {
+      "step": 2,
+      "loss": 21.59027862548828,
+      "peak_mib": 19834.99462890625,
+      "reserved_mib": 23196.0
+    }
+  ],
+  "peak_mib": 19834.99462890625,
+  "reserved_mib": 23196.0,
+  "finished_at": "2026-12-06T10:42:48+0000"
+}
