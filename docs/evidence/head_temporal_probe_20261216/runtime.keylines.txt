@@ -1,0 +1,16 @@
+Runtime environment record (added 2026-12-16 evening, post-hoc per acceptance review gap)
+GPU: CUDA_VISIBLE_DEVICES=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2 (physical GPU6, 24.5GB)
+probe window: 2026-12-16 16:44-17:45+8 (smoke 3-frame on GPU0 GPU-8cf6856d...; full A/B/B' on GPU6)
+GPU6 state during probe: emabnfix arm had finished (16:30+8), card otherwise idle;
+  fwfrzdepth (GPU5) and a1a4 (GPU7) untouched throughout
+nvidia-smi snapshot below taken at record time (probe already ended -> GPU6 shows the
+  follow-on EMA suite, NOT the probe; probe peak was bs=1 eval-class footprint)
+2026-12-16 17:56 CST
+0, GPU-8cf6856d-5bb8-c925-aff5-d958d84f7100, 1 MiB
+1, GPU-b28f81eb-66f2-b5c2-8250-58f93a3da380, 1 MiB
+2, GPU-cd0d2e3f-8511-a2a2-371d-035368a6c4cb, 1 MiB
+3, GPU-c2e369ef-161e-9a60-9bda-eca345b2726e, 1 MiB
+4, GPU-32761a59-dbcc-57cf-84ec-491732474163, 1 MiB
+5, GPU-31776cd7-2c41-cc9f-9c2b-5261c893f745, 19784 MiB
+6, GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2, 9246 MiB
+7, GPU-a29849fe-add2-351c-878e-b6b103bb091e, 23484 MiB

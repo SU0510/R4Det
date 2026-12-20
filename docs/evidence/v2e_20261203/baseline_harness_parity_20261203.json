@@ -1,0 +1,57 @@
+{
+  "note": "baseline arm = probe harness, bs1/workers4/mmdet3d single_gpu_test; training log = in-training EvalHook (mmdet single_gpu_test). Same-ckpt re-eval harness drift is a known class in this stack (s256 bs4 +0.099; hz64 valbench vs trainlog +0.135).",
+  "v1_ep18_trainlog_Overall_3D_moderate": 45.8541,
+  "probe_baseline_Overall_3D_moderate": 45.6823,
+  "offset_vs_trainlog": -0.1718,
+  "hz64_drift_reference": {
+    "hz64 valbench(s256)": 44.1313,
+    "hz64 trainlog": 43.9966
+  },
+  "per_class_moderate": {
+    "pts_bbox/KITTI/Car_3D_moderate_loose": {
+      "trainlog": 77.6425,
+      "probe": 77.4906,
+      "delta": -0.1519
+    },
+    "pts_bbox/KITTI/Car_3D_moderate_strict": {
+      "trainlog": 61.184,
+      "probe": 61.0084,
+      "delta": -0.1756
+    },
+    "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+      "trainlog": 59.5657,
+      "probe": 59.5819,
+      "delta": 0.0162
+    },
+    "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+      "trainlog": 30.7339,
+      "probe": 30.6967,
+      "delta": -0.0372
+    },
+    "pts_bbox/KITTI/Overall_3D_moderate": {
+      "trainlog": 45.8541,
+      "probe": 45.6823,
+      "delta": -0.1718
+    },
+    "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+      "trainlog": 28.6308,
+      "probe": 28.1287,
+      "delta": -0.5021
+    },
+    "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+      "trainlog": 0.1459,
+      "probe": 0.145,
+      "delta": -0.0009
+    },
+    "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+      "trainlog": 51.9944,
+      "probe": 52.009,
+      "delta": 0.0146
+    },
+    "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+      "trainlog": 34.0359,
+      "probe": 34.0103,
+      "delta": -0.0256
+    }
+  }
+}
