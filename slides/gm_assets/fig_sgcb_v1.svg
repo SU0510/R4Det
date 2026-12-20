@@ -1,0 +1,240 @@
+<svg width="1680" height="1030" viewBox="0 0 1680 1030" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans CJK SC">
+  <defs>
+    <marker id="aS" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4E7A68"/></marker>
+    <marker id="aG" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8A9A94"/></marker>
+    <marker id="aO" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#D97E36"/></marker>
+    <marker id="aR" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C97B7B"/></marker>
+    <marker id="aD" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#444444"/></marker>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1030" fill="#FFFFFF"/>
+
+  <!-- ================= 标题 ================= -->
+  <text x="840" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#222222">SGCB v1：候选级状态接地几何读出（State-Grounded Candidate geometry Belief）</text>
+  <text x="840" y="68" text-anchor="middle" font-size="14" fill="#666666">Sparse4D 式关键点采样 × RSSM 概率时序状态 —— 为每个候选框读出：几何残差 Δa ＋ 校准方差 σa ＋ 软融合权重 wa</text>
+
+  <!-- ================= 冻结主线（顶部） ================= -->
+  <rect x="30" y="88" width="1620" height="108" rx="10" fill="none" stroke="#4E7A68" stroke-width="1.5" stroke-dasharray="7,5"/>
+  <text x="50" y="114" font-size="15" font-weight="bold" fill="#3D6354">主线（pretrain 热启动、端到端联训；BPTT0 流式）—— SGCB 经 detach 旁路读取上下文</text>
+
+  <g font-size="14" fill="#23453A">
+    <rect x="50" y="124" width="155" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="127" y="149" text-anchor="middle" font-size="13.5">多帧传感器输入</text>
+    <text x="127" y="170" text-anchor="middle" font-size="12">（radar + camera）</text>
+
+    <rect x="235" y="124" width="150" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="310" y="149" text-anchor="middle" font-size="13.5">BEV 编码</text>
+    <text x="310" y="170" text-anchor="middle" font-size="12">（RCFusion 雷达+相机）</text>
+
+    <rect x="415" y="124" width="160" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="495" y="149" text-anchor="middle" font-size="13.5">LACA 反向投影</text>
+    <text x="495" y="170" text-anchor="middle" font-size="12">（DFA3D，官方 9418d1）</text>
+
+    <rect x="605" y="124" width="210" height="60" rx="8" fill="#DCE9E2" stroke="#3D6354" stroke-width="2"/>
+    <text x="710" y="149" text-anchor="middle" font-weight="bold" font-size="13.5">MotionAlignedRSSM</text>
+    <text x="710" y="170" text-anchor="middle" font-size="12">时序融合：维护 h_t, z_t</text>
+
+    <rect x="845" y="124" width="140" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="915" y="149" text-anchor="middle" font-size="13.5">1×1 残差写回</text>
+    <text x="915" y="170" text-anchor="middle" font-size="12">proj(z_t) + feat</text>
+
+    <rect x="1015" y="124" width="120" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="1075" y="159" text-anchor="middle" font-size="13.5">精化 BEV</text>
+
+    <rect x="1165" y="124" width="155" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="1242" y="149" text-anchor="middle" font-size="13.5">Anchor3DHead</text>
+    <text x="1242" y="170" text-anchor="middle" font-size="12">（检测头照旧）</text>
+
+    <rect x="1350" y="124" width="180" height="60" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.6"/>
+    <text x="1440" y="149" text-anchor="middle" font-size="13.5">主线候选框</text>
+    <text x="1440" y="170" text-anchor="middle" font-size="12">box_main</text>
+  </g>
+
+  <g stroke="#4E7A68" stroke-width="2">
+    <line x1="205" y1="154" x2="231" y2="154" marker-end="url(#aS)"/>
+    <line x1="385" y1="154" x2="411" y2="154" marker-end="url(#aS)"/>
+    <line x1="575" y1="154" x2="601" y2="154" marker-end="url(#aS)"/>
+    <line x1="815" y1="154" x2="841" y2="154" marker-end="url(#aS)"/>
+    <line x1="985" y1="154" x2="1011" y2="154" marker-end="url(#aS)"/>
+    <line x1="1135" y1="154" x2="1161" y2="154" marker-end="url(#aS)"/>
+    <line x1="1320" y1="154" x2="1346" y2="154" marker-end="url(#aS)"/>
+  </g>
+
+  <!-- ================= 图例 ================= -->
+  <text x="1250" y="222" font-size="13" font-weight="bold" fill="#555555">图例</text>
+  <line x1="1250" y1="240" x2="1285" y2="240" stroke="#4E7A68" stroke-width="2"/>
+  <text x="1293" y="244" font-size="12" fill="#555555">主线前向（端到端联训）</text>
+  <line x1="1250" y1="262" x2="1285" y2="262" stroke="#8A9A94" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <text x="1293" y="266" font-size="12" fill="#555555">detach 旁路（publish）</text>
+  <line x1="1250" y1="284" x2="1285" y2="284" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <text x="1293" y="288" font-size="12" fill="#555555">SGCB 附加损失</text>
+  <line x1="1250" y1="306" x2="1285" y2="306" stroke="#444444" stroke-width="2"/>
+  <text x="1293" y="310" font-size="12" fill="#555555">推理融合路径</text>
+
+  <!-- ================= publish 旁路 ================= -->
+  <line x1="620" y1="198" x2="620" y2="372" stroke="#8A9A94" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#aG)"/>
+  <line x1="690" y1="198" x2="690" y2="372" stroke="#8A9A94" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#aG)"/>
+  <text x="740" y="252" font-size="13" fill="#8A9A94" font-weight="bold">publish（detach 旁路）：</text>
+  <text x="740" y="274" font-size="13" fill="#8A9A94">h_aligned / z_aligned + radar_occ（对齐后状态与雷达占据）</text>
+
+  <!-- ================= SGCB 大容器 ================= -->
+  <rect x="30" y="320" width="1180" height="380" rx="12" fill="#FFF6EE" stroke="#E08A3C" stroke-width="2.5"/>
+  <text x="55" y="352" font-size="17" font-weight="bold" fill="#C0651F">SGCB 头 —— 唯一新增可训练模块（RSSM 外部 · 候选级 per-anchor · &lt;100K 参数）</text>
+
+  <!-- ① 关键点生成 -->
+  <rect x="55" y="380" width="265" height="280" rx="10" fill="#FFFDFB" stroke="#E08A3C" stroke-width="1.6"/>
+  <text x="187" y="410" text-anchor="middle" font-size="16" font-weight="bold" fill="#C0651F">① 候选级关键点生成</text>
+  <g>
+    <rect x="103" y="428" width="168" height="142" fill="#F7FAF8"/>
+    <g stroke="#DCE7E1" stroke-width="1">
+      <line x1="145" y1="428" x2="145" y2="570"/>
+      <line x1="187" y1="428" x2="187" y2="570"/>
+      <line x1="229" y1="428" x2="229" y2="570"/>
+      <line x1="103" y1="464" x2="271" y2="464"/>
+      <line x1="103" y1="500" x2="271" y2="500"/>
+      <line x1="103" y1="536" x2="271" y2="536"/>
+    </g>
+    <rect x="103" y="428" width="168" height="142" fill="none" stroke="#C8D8D0" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(-14 187 499)">
+    <rect x="115" y="458" width="144" height="82" rx="3" fill="#FDE3CE" fill-opacity="0.85" stroke="#D97E36" stroke-width="1.8"/>
+    <g fill="#E07B2A" stroke="#FFFFFF" stroke-width="1.1">
+      <circle cx="187" cy="499" r="4.5"/>
+      <circle cx="115" cy="458" r="4.5"/><circle cx="259" cy="458" r="4.5"/>
+      <circle cx="115" cy="540" r="4.5"/><circle cx="259" cy="540" r="4.5"/>
+      <circle cx="187" cy="458" r="4.5"/><circle cx="187" cy="540" r="4.5"/>
+      <circle cx="115" cy="499" r="4.5"/><circle cx="259" cy="499" r="4.5"/>
+    </g>
+  </g>
+  <text x="187" y="588" text-anchor="middle" font-size="13" fill="#444444">anchor 中心 + 四角 + 四边中点</text>
+  <text x="187" y="610" text-anchor="middle" font-size="13" fill="#444444">共 9 点（BEV 框架，半尺寸倍数）</text>
+  <text x="187" y="636" text-anchor="middle" font-size="12.5" fill="#8A6A50">几何来自主线解码框（无 GT）</text>
+
+  <!-- ① → ② 关键点箭头（扇出线在 ② 框之后绘制） -->
+  <line x1="320" y1="470" x2="344" y2="470" stroke="#D97E36" stroke-width="2" marker-end="url(#aO)"/>
+
+  <!-- ② 三路采样 -->
+  <rect x="350" y="380" width="350" height="280" rx="10" fill="#FFFDFB" stroke="#E08A3C" stroke-width="1.6"/>
+  <text x="525" y="410" text-anchor="middle" font-size="16" font-weight="bold" fill="#C0651F">② 关键点特征采样（双线性池化）</text>
+  <g>
+    <rect x="382" y="432" width="70" height="70" rx="4" fill="#D8EAD9" opacity="0.55"/>
+    <rect x="378" y="428" width="70" height="70" rx="4" fill="#D8EAD9" stroke="#7BA884" stroke-width="1.4"/>
+    <text x="413" y="489" text-anchor="middle" font-size="12" fill="#3A5A44">BEV 特征</text>
+
+    <rect x="472" y="432" width="70" height="70" rx="4" fill="#D6E4F7" opacity="0.55"/>
+    <rect x="468" y="428" width="70" height="70" rx="4" fill="#D6E4F7" stroke="#7A9CC6" stroke-width="1.4"/>
+    <text x="503" y="489" text-anchor="middle" font-size="12" fill="#3A5273">h_aligned</text>
+
+    <rect x="562" y="432" width="70" height="70" rx="4" fill="#E8DFF5" opacity="0.55"/>
+    <rect x="558" y="428" width="70" height="70" rx="4" fill="#E8DFF5" stroke="#A08CC8" stroke-width="1.4"/>
+    <text x="593" y="489" text-anchor="middle" font-size="12" fill="#55447A">z_aligned</text>
+  </g>
+  <g>
+    <g stroke="#D97E36" stroke-width="1" stroke-dasharray="3,2" fill="none">
+      <rect x="391" y="441" width="44" height="30" rx="2"/>
+      <rect x="481" y="441" width="44" height="30" rx="2"/>
+      <rect x="571" y="441" width="44" height="30" rx="2"/>
+    </g>
+    <g fill="#E07B2A">
+      <circle cx="413" cy="456" r="2.2"/><circle cx="391" cy="441" r="2.2"/><circle cx="435" cy="441" r="2.2"/><circle cx="391" cy="471" r="2.2"/><circle cx="435" cy="471" r="2.2"/><circle cx="413" cy="441" r="2.2"/><circle cx="413" cy="471" r="2.2"/><circle cx="391" cy="456" r="2.2"/><circle cx="435" cy="456" r="2.2"/>
+      <circle cx="503" cy="456" r="2.2"/><circle cx="481" cy="441" r="2.2"/><circle cx="525" cy="441" r="2.2"/><circle cx="481" cy="471" r="2.2"/><circle cx="525" cy="471" r="2.2"/><circle cx="503" cy="441" r="2.2"/><circle cx="503" cy="471" r="2.2"/><circle cx="481" cy="456" r="2.2"/><circle cx="525" cy="456" r="2.2"/>
+      <circle cx="593" cy="456" r="2.2"/><circle cx="571" cy="441" r="2.2"/><circle cx="615" cy="441" r="2.2"/><circle cx="571" cy="471" r="2.2"/><circle cx="615" cy="471" r="2.2"/><circle cx="593" cy="441" r="2.2"/><circle cx="593" cy="471" r="2.2"/><circle cx="571" cy="456" r="2.2"/><circle cx="615" cy="456" r="2.2"/>
+    </g>
+  </g>
+  <g stroke="#666666" stroke-width="1.6">
+    <line x1="413" y1="498" x2="413" y2="540" marker-end="url(#aD)"/>
+    <line x1="503" y1="498" x2="503" y2="540" marker-end="url(#aD)"/>
+    <line x1="593" y1="498" x2="593" y2="540" marker-end="url(#aD)"/>
+  </g>
+  <rect x="370" y="545" width="310" height="46" rx="8" fill="#EAF2ED" stroke="#4E7A68" stroke-width="1.5"/>
+  <text x="525" y="574" text-anchor="middle" font-size="14" fill="#23453A" font-weight="bold">Ka：多源关键点特征拼接</text>
+  <rect x="370" y="612" width="310" height="42" rx="8" fill="#FFFFFF" stroke="#9BB0A7" stroke-width="1.4" stroke-dasharray="5,3"/>
+  <text x="525" y="638" text-anchor="middle" font-size="13" fill="#5E756C">radar_occ 雷达占据图（第四路输入）</text>
+  <line x1="525" y1="610" x2="525" y2="596" stroke="#9BB0A7" stroke-width="1.6" marker-end="url(#aD)"/>
+
+  <!-- ② → ③ -->
+  <line x1="700" y1="520" x2="726" y2="520" stroke="#D97E36" stroke-width="2" marker-end="url(#aO)"/>
+
+  <!-- ③ 轻量头 -->
+  <rect x="730" y="380" width="175" height="280" rx="10" fill="#FFFDFB" stroke="#E08A3C" stroke-width="1.6"/>
+  <text x="817" y="428" text-anchor="middle" font-size="16" font-weight="bold" fill="#C0651F">③ 轻量几何头</text>
+  <text x="817" y="472" text-anchor="middle" font-size="13.5" fill="#444444">共享 MLP（Linear ×2）</text>
+  <text x="817" y="496" text-anchor="middle" font-size="13.5" fill="#444444">hidden 256</text>
+  <text x="817" y="522" text-anchor="middle" font-size="13.5" fill="#444444">（&lt; 100K 参数）</text>
+  <text x="817" y="560" text-anchor="middle" font-size="12" fill="#8A6A50">全 anchor 共享</text>
+
+  <!-- ③ → ④ 分发 -->
+  <line x1="905" y1="520" x2="919" y2="520" stroke="#D97E36" stroke-width="2"/>
+  <line x1="919" y1="462" x2="919" y2="632" stroke="#D97E36" stroke-width="2"/>
+  <g stroke="#D97E36" stroke-width="2">
+    <line x1="919" y1="462" x2="931" y2="462" marker-end="url(#aO)"/>
+    <line x1="919" y1="547" x2="931" y2="547" marker-end="url(#aO)"/>
+    <line x1="919" y1="632" x2="931" y2="632" marker-end="url(#aO)"/>
+  </g>
+
+  <!-- ④ 三路输出 -->
+  <text x="935" y="415" font-size="15" font-weight="bold" fill="#C0651F">④ 输出三路</text>
+  <rect x="935" y="430" width="250" height="65" rx="9" fill="#F9D3CD" stroke="#C96F5F" stroke-width="1.6"/>
+  <text x="1060" y="457" text-anchor="middle" font-size="14" font-weight="bold" fill="#7A3A2E">Δa 几何残差（7 维）</text>
+  <text x="1060" y="480" text-anchor="middle" font-size="12.5" fill="#7A3A2E">零初始化；tanh 有界（2m/1m/0.5rad）</text>
+
+  <rect x="935" y="515" width="250" height="65" rx="9" fill="#D9EAD3" stroke="#6FA35C" stroke-width="1.6"/>
+  <text x="1060" y="542" text-anchor="middle" font-size="14" font-weight="bold" fill="#3D5C33">σa 校准方差</text>
+  <text x="1060" y="565" text-anchor="middle" font-size="12.5" fill="#3D5C33">logvar 输出（clamp 界内），异方差</text>
+
+  <rect x="935" y="600" width="250" height="65" rx="9" fill="#FCEFC7" stroke="#C9A23F" stroke-width="1.6"/>
+  <text x="1060" y="627" text-anchor="middle" font-size="14" font-weight="bold" fill="#6E5618">wa 软门控（sigmoid）</text>
+  <text x="1060" y="650" text-anchor="middle" font-size="12.5" fill="#6E5618">初始 ≈0.018（bias −4），identity 起步</text>
+
+  <!-- ================= 右侧融合 ================= -->
+  <g stroke="#444444" stroke-width="2" fill="none">
+    <line x1="1185" y1="462" x2="1250" y2="462" marker-end="url(#aD)"/>
+    <path d="M 1185,632 L 1270,632 L 1270,482" marker-end="url(#aD)"/>
+    <line x1="1286" y1="462" x2="1358" y2="462" marker-end="url(#aD)"/>
+    <line x1="1398" y1="462" x2="1446" y2="462" marker-end="url(#aD)"/>
+  </g>
+  <circle cx="1270" cy="462" r="16" fill="#FFFFFF" stroke="#444444" stroke-width="2"/>
+  <text x="1270" y="469" text-anchor="middle" font-size="16" fill="#444444">×</text>
+  <circle cx="1380" cy="462" r="18" fill="#FFFFFF" stroke="#444444" stroke-width="2"/>
+  <text x="1380" y="470" text-anchor="middle" font-size="19" fill="#444444">+</text>
+
+  <rect x="1450" y="432" width="180" height="60" rx="9" fill="#FDE9D9" stroke="#B85C1E" stroke-width="2"/>
+  <text x="1540" y="458" text-anchor="middle" font-size="15" font-weight="bold" fill="#7A3E10">精化候选框</text>
+  <text x="1540" y="480" text-anchor="middle" font-size="13" fill="#7A3E10">box_final</text>
+
+  <rect x="1450" y="540" width="180" height="56" rx="9" fill="#FFFFFF" stroke="#444444" stroke-width="1.6"/>
+  <text x="1540" y="574" text-anchor="middle" font-size="15" font-weight="bold" fill="#333333">最终 3D 检测结果</text>
+  <line x1="1540" y1="492" x2="1540" y2="536" stroke="#444444" stroke-width="2" marker-end="url(#aD)"/>
+
+  <text x="1345" y="690" text-anchor="middle" font-size="15" fill="#333333" font-style="italic">box_final = box_main + wa·Δa</text>
+  <text x="1345" y="714" text-anchor="middle" font-size="12.5" fill="#777777">（wa·Δa 有界，不破坏主线候选）</text>
+
+  <!-- box_main 下行 -->
+  <path d="M 1440,196 L 1440,380 L 1380,380 L 1380,440" fill="none" stroke="#4E7A68" stroke-width="2.2" marker-end="url(#aS)"/>
+  <text x="1450" y="252" font-size="12.5" fill="#3D6354">box_main（主线回归框）</text>
+
+  <!-- ================= 训练监督 ================= -->
+  <rect x="30" y="745" width="1180" height="170" rx="12" fill="#FDF3F3" stroke="#D98A8A" stroke-width="1.8" stroke-dasharray="8,5"/>
+  <text x="55" y="902" font-size="15" font-weight="bold" fill="#A85555">SGCB 附加损失（上下文 detach，梯度不经旁路回流 RSSM；refined 框同时参与检测头原生损失）</text>
+
+  <line x1="1060" y1="665" x2="1060" y2="770" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <line x1="220" y1="770" x2="1060" y2="770" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <line x1="220" y1="770" x2="220" y2="791" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#aR)"/>
+  <line x1="595" y1="770" x2="595" y2="791" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#aR)"/>
+  <line x1="1060" y1="770" x2="1060" y2="791" stroke="#C97B7B" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#aR)"/>
+
+  <rect x="60" y="795" width="320" height="75" rx="9" fill="#FFFFFF" stroke="#D98A8A" stroke-width="1.5"/>
+  <text x="220" y="824" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#A85555">检测头原生损失（refined 框）</text>
+  <text x="220" y="850" text-anchor="middle" font-size="12.5" fill="#8A5A5A">refined = decoded + gate·Δa 进原分类/回归损失</text>
+
+  <rect x="430" y="795" width="330" height="75" rx="9" fill="#FFFFFF" stroke="#D98A8A" stroke-width="1.5"/>
+  <text x="595" y="824" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#A85555">Gaussian NLL（logvar）</text>
+  <text x="595" y="850" text-anchor="middle" font-size="12.5" fill="#8A5A5A">权重 0.05；异方差方差 σa</text>
+
+  <rect x="920" y="795" width="260" height="75" rx="9" fill="#FFFFFF" stroke="#D98A8A" stroke-width="1.5"/>
+  <text x="1050" y="824" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#A85555">gate 正则（wa）</text>
+  <text x="1050" y="850" text-anchor="middle" font-size="12" fill="#8A5A5A">权重 0.01；有界稀疏，无硬门控</text>
+
+  <!-- ================= 脚注 ================= -->
+  <text x="30" y="1005" font-size="13" fill="#666666">与 Sparse4D 的对应 —— v1 的 4D 关键点采样 → 移植到概率时序状态空间读出；v2 的 O(1) recurrent → RSSM 流式状态承载（无 egomotion / 时间戳依赖）</text>
+</svg>

@@ -1,0 +1,63 @@
+{
+  "entries": [
+    {
+      "arm": "n3",
+      "epoch": 10,
+      "fit_train_auc": 0.8347132480346885,
+      "n_train": 3063,
+      "n_train_pos": 1580,
+      "n_val": 903,
+      "n_val_pos": 459,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep10_train.pt",
+      "val_auc": 0.5281408859840233,
+      "val_auc_per_edge": {},
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep10_val.pt"
+    },
+    {
+      "arm": "n3",
+      "epoch": 8,
+      "fit_train_auc": 0.8248008955973558,
+      "n_train": 3067,
+      "n_train_pos": 1582,
+      "n_val": 903,
+      "n_val_pos": 459,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep8_train.pt",
+      "val_auc": 0.4465691181377455,
+      "val_auc_per_edge": {},
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep8_val.pt"
+    },
+    {
+      "arm": "n3",
+      "epoch": 6,
+      "fit_train_auc": 0.8087248379283777,
+      "n_train": 3067,
+      "n_train_pos": 1582,
+      "n_val": 903,
+      "n_val_pos": 459,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep6_train.pt",
+      "val_auc": 0.5226059392726059,
+      "val_auc_per_edge": {},
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep6_val.pt"
+    },
+    {
+      "arm": "n3",
+      "epoch": 4,
+      "fit_train_auc": 0.7983880098924347,
+      "n_train": 3067,
+      "n_train_pos": 1582,
+      "n_val": 903,
+      "n_val_pos": 459,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep4_train.pt",
+      "val_auc": 0.5872342931166461,
+      "val_auc_per_edge": {},
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/p3_n3_ep4_val.pt"
+    }
+  ],
+  "note": "features pooled across old/recent edges of the same capture; labels = median-split residual classes; cross-card diagnostic (n3/control train on GPU6, capture on GPU5)",
+  "probe": "P3-n3 frozen-feature linear persistence probe (n3 tree)",
+  "schema": "fw_v1_autopsy_p3n3_v1"
+}

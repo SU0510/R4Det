@@ -1,0 +1,523 @@
+{
+  "best_saved_overall_3d_moderate": {
+    "epoch": 14,
+    "note": "checkpoints are saved every 2 epochs",
+    "value": 40.042
+  },
+  "curves": {
+    "a8": {
+      "1": {
+        "cyclist_3d_moderate_loose": 28.7349,
+        "overall_2d_moderate": 25.7848,
+        "overall_3d_moderate": 18.9834,
+        "overall_bev_moderate": 26.2158,
+        "pedestrian_3d_moderate_loose": 10.1717
+      },
+      "10": {
+        "cyclist_3d_moderate_loose": 40.5324,
+        "overall_2d_moderate": 46.7709,
+        "overall_3d_moderate": 39.9397,
+        "overall_bev_moderate": 46.6936,
+        "pedestrian_3d_moderate_loose": 27.8004
+      },
+      "11": {
+        "cyclist_3d_moderate_loose": 43.9644,
+        "overall_2d_moderate": 46.173,
+        "overall_3d_moderate": 37.8327,
+        "overall_bev_moderate": 44.6719,
+        "pedestrian_3d_moderate_loose": 23.3837
+      },
+      "12": {
+        "cyclist_3d_moderate_loose": 40.7189,
+        "overall_2d_moderate": 45.7661,
+        "overall_3d_moderate": 37.7832,
+        "overall_bev_moderate": 45.5263,
+        "pedestrian_3d_moderate_loose": 25.8517
+      },
+      "13": {
+        "cyclist_3d_moderate_loose": 43.9435,
+        "overall_2d_moderate": 46.1823,
+        "overall_3d_moderate": 38.2541,
+        "overall_bev_moderate": 44.4744,
+        "pedestrian_3d_moderate_loose": 28.3859
+      },
+      "14": {
+        "cyclist_3d_moderate_loose": 48.2703,
+        "overall_2d_moderate": 47.517,
+        "overall_3d_moderate": 40.042,
+        "overall_bev_moderate": 48.1328,
+        "pedestrian_3d_moderate_loose": 29.3224
+      },
+      "15": {
+        "cyclist_3d_moderate_loose": 45.1449,
+        "overall_2d_moderate": 47.4575,
+        "overall_3d_moderate": 37.9331,
+        "overall_bev_moderate": 45.1335,
+        "pedestrian_3d_moderate_loose": 25.4984
+      },
+      "16": {
+        "cyclist_3d_moderate_loose": 45.0448,
+        "overall_2d_moderate": 48.5191,
+        "overall_3d_moderate": 38.7518,
+        "overall_bev_moderate": 46.5576,
+        "pedestrian_3d_moderate_loose": 30.0732
+      },
+      "17": {
+        "cyclist_3d_moderate_loose": 43.3534,
+        "overall_2d_moderate": 46.7699,
+        "overall_3d_moderate": 39.6031,
+        "overall_bev_moderate": 46.2894,
+        "pedestrian_3d_moderate_loose": 29.973
+      },
+      "18": {
+        "cyclist_3d_moderate_loose": 46.0881,
+        "overall_2d_moderate": 47.9661,
+        "overall_3d_moderate": 39.8499,
+        "overall_bev_moderate": 46.842,
+        "pedestrian_3d_moderate_loose": 29.6895
+      },
+      "19": {
+        "cyclist_3d_moderate_loose": 45.8865,
+        "overall_2d_moderate": 47.4702,
+        "overall_3d_moderate": 38.9597,
+        "overall_bev_moderate": 46.2697,
+        "pedestrian_3d_moderate_loose": 28.7793
+      },
+      "2": {
+        "cyclist_3d_moderate_loose": 27.9313,
+        "overall_2d_moderate": 32.9457,
+        "overall_3d_moderate": 28.0329,
+        "overall_bev_moderate": 34.5179,
+        "pedestrian_3d_moderate_loose": 16.4534
+      },
+      "20": {
+        "cyclist_3d_moderate_loose": 43.0722,
+        "overall_2d_moderate": 47.0536,
+        "overall_3d_moderate": 38.4014,
+        "overall_bev_moderate": 45.3904,
+        "pedestrian_3d_moderate_loose": 27.3103
+      },
+      "21": {
+        "cyclist_3d_moderate_loose": 43.5337,
+        "overall_2d_moderate": 47.3612,
+        "overall_3d_moderate": 38.3976,
+        "overall_bev_moderate": 45.6218,
+        "pedestrian_3d_moderate_loose": 30.0117
+      },
+      "22": {
+        "cyclist_3d_moderate_loose": 43.7922,
+        "overall_2d_moderate": 47.4158,
+        "overall_3d_moderate": 39.1651,
+        "overall_bev_moderate": 45.73,
+        "pedestrian_3d_moderate_loose": 28.5644
+      },
+      "23": {
+        "cyclist_3d_moderate_loose": 43.3175,
+        "overall_2d_moderate": 47.0346,
+        "overall_3d_moderate": 38.2364,
+        "overall_bev_moderate": 45.6007,
+        "pedestrian_3d_moderate_loose": 27.7464
+      },
+      "24": {
+        "cyclist_3d_moderate_loose": 44.1131,
+        "overall_2d_moderate": 47.4158,
+        "overall_3d_moderate": 38.9558,
+        "overall_bev_moderate": 45.841,
+        "pedestrian_3d_moderate_loose": 29.0249
+      },
+      "3": {
+        "cyclist_3d_moderate_loose": 40.1195,
+        "overall_2d_moderate": 38.8338,
+        "overall_3d_moderate": 34.5775,
+        "overall_bev_moderate": 40.6085,
+        "pedestrian_3d_moderate_loose": 22.1384
+      },
+      "4": {
+        "cyclist_3d_moderate_loose": 32.7318,
+        "overall_2d_moderate": 39.7108,
+        "overall_3d_moderate": 33.269,
+        "overall_bev_moderate": 40.5402,
+        "pedestrian_3d_moderate_loose": 27.2241
+      },
+      "5": {
+        "cyclist_3d_moderate_loose": 43.2533,
+        "overall_2d_moderate": 42.3509,
+        "overall_3d_moderate": 36.2468,
+        "overall_bev_moderate": 42.0639,
+        "pedestrian_3d_moderate_loose": 26.3792
+      },
+      "6": {
+        "cyclist_3d_moderate_loose": 45.0731,
+        "overall_2d_moderate": 43.8083,
+        "overall_3d_moderate": 35.8485,
+        "overall_bev_moderate": 43.2703,
+        "pedestrian_3d_moderate_loose": 28.5365
+      },
+      "7": {
+        "cyclist_3d_moderate_loose": 40.3802,
+        "overall_2d_moderate": 42.4143,
+        "overall_3d_moderate": 36.2485,
+        "overall_bev_moderate": 44.399,
+        "pedestrian_3d_moderate_loose": 28.9447
+      },
+      "8": {
+        "cyclist_3d_moderate_loose": 45.2319,
+        "overall_2d_moderate": 45.9202,
+        "overall_3d_moderate": 37.2275,
+        "overall_bev_moderate": 44.8034,
+        "pedestrian_3d_moderate_loose": 25.9813
+      },
+      "9": {
+        "cyclist_3d_moderate_loose": 50.5634,
+        "overall_2d_moderate": 48.7355,
+        "overall_3d_moderate": 41.4264,
+        "overall_bev_moderate": 49.1672,
+        "pedestrian_3d_moderate_loose": 26.6621
+      }
+    },
+    "matched_mainline": {
+      "1": {
+        "cyclist_3d_moderate_loose": 25.458,
+        "overall_2d_moderate": 26.7903,
+        "overall_3d_moderate": 20.2464,
+        "overall_bev_moderate": 27.7101,
+        "pedestrian_3d_moderate_loose": 16.3352
+      },
+      "10": {
+        "cyclist_3d_moderate_loose": 38.5558,
+        "overall_2d_moderate": 42.7619,
+        "overall_3d_moderate": 34.405,
+        "overall_bev_moderate": 41.0016,
+        "pedestrian_3d_moderate_loose": 25.1524
+      },
+      "11": {
+        "cyclist_3d_moderate_loose": 42.8927,
+        "overall_2d_moderate": 45.6885,
+        "overall_3d_moderate": 36.3896,
+        "overall_bev_moderate": 43.6678,
+        "pedestrian_3d_moderate_loose": 27.7012
+      },
+      "12": {
+        "cyclist_3d_moderate_loose": 43.7233,
+        "overall_2d_moderate": 44.5565,
+        "overall_3d_moderate": 37.6926,
+        "overall_bev_moderate": 44.7194,
+        "pedestrian_3d_moderate_loose": 28.0176
+      },
+      "13": {
+        "cyclist_3d_moderate_loose": 49.7921,
+        "overall_2d_moderate": 47.9176,
+        "overall_3d_moderate": 39.7747,
+        "overall_bev_moderate": 47.6207,
+        "pedestrian_3d_moderate_loose": 28.0863
+      },
+      "14": {
+        "cyclist_3d_moderate_loose": 48.1425,
+        "overall_2d_moderate": 46.9757,
+        "overall_3d_moderate": 37.8114,
+        "overall_bev_moderate": 45.5156,
+        "pedestrian_3d_moderate_loose": 28.5431
+      },
+      "15": {
+        "cyclist_3d_moderate_loose": 48.0712,
+        "overall_2d_moderate": 47.7342,
+        "overall_3d_moderate": 38.6112,
+        "overall_bev_moderate": 45.9079,
+        "pedestrian_3d_moderate_loose": 25.7473
+      },
+      "16": {
+        "cyclist_3d_moderate_loose": 47.4662,
+        "overall_2d_moderate": 48.9624,
+        "overall_3d_moderate": 38.8367,
+        "overall_bev_moderate": 46.1643,
+        "pedestrian_3d_moderate_loose": 24.3598
+      },
+      "17": {
+        "cyclist_3d_moderate_loose": 47.9525,
+        "overall_2d_moderate": 47.7871,
+        "overall_3d_moderate": 40.3418,
+        "overall_bev_moderate": 46.4142,
+        "pedestrian_3d_moderate_loose": 29.6326
+      },
+      "18": {
+        "cyclist_3d_moderate_loose": 50.2688,
+        "overall_2d_moderate": 48.9326,
+        "overall_3d_moderate": 41.39,
+        "overall_bev_moderate": 47.4347,
+        "pedestrian_3d_moderate_loose": 29.0458
+      },
+      "19": {
+        "cyclist_3d_moderate_loose": 45.9339,
+        "overall_2d_moderate": 46.9505,
+        "overall_3d_moderate": 38.835,
+        "overall_bev_moderate": 44.9077,
+        "pedestrian_3d_moderate_loose": 27.5536
+      },
+      "2": {
+        "cyclist_3d_moderate_loose": 34.1717,
+        "overall_2d_moderate": 38.0958,
+        "overall_3d_moderate": 31.559,
+        "overall_bev_moderate": 38.9086,
+        "pedestrian_3d_moderate_loose": 22.9779
+      },
+      "20": {
+        "cyclist_3d_moderate_loose": 45.2789,
+        "overall_2d_moderate": 46.575,
+        "overall_3d_moderate": 38.6305,
+        "overall_bev_moderate": 43.9077,
+        "pedestrian_3d_moderate_loose": 25.101
+      },
+      "21": {
+        "cyclist_3d_moderate_loose": 44.8127,
+        "overall_2d_moderate": 47.11,
+        "overall_3d_moderate": 38.0167,
+        "overall_bev_moderate": 44.3183,
+        "pedestrian_3d_moderate_loose": 26.6412
+      },
+      "22": {
+        "cyclist_3d_moderate_loose": 45.7621,
+        "overall_2d_moderate": 47.2804,
+        "overall_3d_moderate": 38.1065,
+        "overall_bev_moderate": 44.299,
+        "pedestrian_3d_moderate_loose": 24.4258
+      },
+      "23": {
+        "cyclist_3d_moderate_loose": 45.1254,
+        "overall_2d_moderate": 46.7502,
+        "overall_3d_moderate": 37.4593,
+        "overall_bev_moderate": 43.4768,
+        "pedestrian_3d_moderate_loose": 23.2051
+      },
+      "24": {
+        "cyclist_3d_moderate_loose": 45.143,
+        "overall_2d_moderate": 46.5719,
+        "overall_3d_moderate": 37.7956,
+        "overall_bev_moderate": 43.7908,
+        "pedestrian_3d_moderate_loose": 25.1331
+      },
+      "3": {
+        "cyclist_3d_moderate_loose": 42.1445,
+        "overall_2d_moderate": 39.6345,
+        "overall_3d_moderate": 34.5431,
+        "overall_bev_moderate": 41.1151,
+        "pedestrian_3d_moderate_loose": 24.4278
+      },
+      "4": {
+        "cyclist_3d_moderate_loose": 45.517,
+        "overall_2d_moderate": 37.4009,
+        "overall_3d_moderate": 30.1713,
+        "overall_bev_moderate": 36.708,
+        "pedestrian_3d_moderate_loose": 11.7918
+      },
+      "5": {
+        "cyclist_3d_moderate_loose": 54.7042,
+        "overall_2d_moderate": 49.1824,
+        "overall_3d_moderate": 39.825,
+        "overall_bev_moderate": 47.1508,
+        "pedestrian_3d_moderate_loose": 27.5044
+      },
+      "6": {
+        "cyclist_3d_moderate_loose": 51.8003,
+        "overall_2d_moderate": 49.2273,
+        "overall_3d_moderate": 40.2301,
+        "overall_bev_moderate": 47.5694,
+        "pedestrian_3d_moderate_loose": 26.6321
+      },
+      "7": {
+        "cyclist_3d_moderate_loose": 45.2332,
+        "overall_2d_moderate": 45.2547,
+        "overall_3d_moderate": 38.6983,
+        "overall_bev_moderate": 45.7184,
+        "pedestrian_3d_moderate_loose": 31.0712
+      },
+      "8": {
+        "cyclist_3d_moderate_loose": 43.764,
+        "overall_2d_moderate": 45.7081,
+        "overall_3d_moderate": 36.7229,
+        "overall_bev_moderate": 43.2792,
+        "pedestrian_3d_moderate_loose": 29.8229
+      },
+      "9": {
+        "cyclist_3d_moderate_loose": 52.232,
+        "overall_2d_moderate": 49.8405,
+        "overall_3d_moderate": 42.1409,
+        "overall_bev_moderate": 49.0178,
+        "pedestrian_3d_moderate_loose": 26.2508
+      }
+    }
+  },
+  "date": "2026-11-01",
+  "experiment": "Geometry A8 z/height code-weight 24e seed0",
+  "full_peak_overall_3d_moderate": {
+    "epoch": 9,
+    "value": 41.4264
+  },
+  "gates": {
+    "ap_go_both_windows_ge_plus_1_0": false,
+    "protection_by_metric": {
+      "cyclist_3d_moderate_loose": {
+        "ep12_16": false,
+        "ep12_18": false
+      },
+      "overall_2d_moderate": {
+        "ep12_16": true,
+        "ep12_18": true
+      },
+      "overall_bev_moderate": {
+        "ep12_16": true,
+        "ep12_18": true
+      },
+      "pedestrian_3d_moderate_loose": {
+        "ep12_16": true,
+        "ep12_18": true
+      }
+    },
+    "protection_ge_minus_1_0_both_windows": false
+  },
+  "next": "Main AP windows are +0.0075 and -0.3202 vs matched mainline, far below +1.0; Cyclist loose protection also fails in both windows. Do not expand seeds or tune code weights. The preregistered near-miss geometry audit remains explanatory only and cannot change the AP fail.",
+  "run": {
+    "checkpoint_interval": 2,
+    "config_sha256": "ffccedce04b2211843d9340b7499585efa8fb0e8ebe1472ea9595dff4dca2641",
+    "ended_at": "2026-11-01T14:39:11Z",
+    "epoch_24_present": true,
+    "log_json": "/data/lurui/work_dirs/a8_code_weight_z_h_seed0_20261101/20261101_001933.log.json",
+    "matched_mainline_log_json": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/20261022_181000.log.json",
+    "matched_mainline_work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022",
+    "runtime": "14:19:50",
+    "source_commit": "e3263f3097228fca5ab50e4ef31a685116320e60",
+    "source_tree": "094e34bab3df5d9cf733ad4074b9fc82bb176ded",
+    "started_at": "2026-11-01T00:19:21Z",
+    "work_dir": "/data/lurui/work_dirs/a8_code_weight_z_h_seed0_20261101"
+  },
+  "run_checks": {
+    "all_912_training_loss_bbox_rows_finite": true,
+    "all_ap_finite": true,
+    "ap_metrics_per_epoch": 81,
+    "val_epoch_range": [
+      1,
+      24
+    ],
+    "val_epochs": 24
+  },
+  "schema": 1,
+  "status": "training_complete",
+  "training_loss_bbox_epoch_mean": {
+    "1": 1.3179257894736844,
+    "10": 0.39663052631578943,
+    "11": 0.3717494736842106,
+    "12": 0.35166499999999995,
+    "13": 0.3332121052631579,
+    "14": 0.3154718421052632,
+    "15": 0.3011744736842105,
+    "16": 0.2853586842105263,
+    "17": 0.2736176315789473,
+    "18": 0.2636876315789473,
+    "19": 0.2520568421052632,
+    "2": 0.8648402631578944,
+    "20": 0.24372947368421044,
+    "21": 0.23812184210526313,
+    "22": 0.23383868421052634,
+    "23": 0.22886026315789465,
+    "24": 0.22789973684210527,
+    "3": 0.723827105263158,
+    "4": 0.624633157894737,
+    "5": 0.5603639473684211,
+    "6": 0.5120355263157894,
+    "7": 0.48008552631578955,
+    "8": 0.44672815789473697,
+    "9": 0.4194402631578948
+  },
+  "verdict": "AP_GO_FAIL",
+  "windows": {
+    "ep12_16": {
+      "metrics": {
+        "cyclist_3d_moderate_loose": {
+          "a8": 44.62448,
+          "delta": -2.8145799999999994,
+          "matched_mainline": 47.43906
+        },
+        "overall_2d_moderate": {
+          "a8": 47.0884,
+          "delta": -0.14087999999999568,
+          "matched_mainline": 47.229279999999996
+        },
+        "overall_3d_moderate": {
+          "a8": 38.55284,
+          "delta": 0.0075200000000066325,
+          "matched_mainline": 38.54532
+        },
+        "overall_bev_moderate": {
+          "a8": 45.96492,
+          "delta": -0.020659999999999457,
+          "matched_mainline": 45.98558
+        },
+        "pedestrian_3d_moderate_loose": {
+          "a8": 27.82632,
+          "delta": 0.8754999999999988,
+          "matched_mainline": 26.95082
+        }
+      },
+      "n": 5
+    },
+    "ep12_18": {
+      "metrics": {
+        "cyclist_3d_moderate_loose": {
+          "a8": 44.651985714285715,
+          "delta": -3.2646714285714253,
+          "matched_mainline": 47.91665714285714
+        },
+        "overall_2d_moderate": {
+          "a8": 47.168285714285716,
+          "delta": -0.3840142857142794,
+          "matched_mainline": 47.552299999999995
+        },
+        "overall_3d_moderate": {
+          "a8": 38.888171428571425,
+          "delta": -0.32017142857142744,
+          "matched_mainline": 39.20834285714285
+        },
+        "overall_bev_moderate": {
+          "a8": 46.13657142857143,
+          "delta": -0.11725714285714872,
+          "matched_mainline": 46.25382857142858
+        },
+        "pedestrian_3d_moderate_loose": {
+          "a8": 28.399157142857145,
+          "delta": 0.7659428571428606,
+          "matched_mainline": 27.633214285714285
+        }
+      },
+      "n": 7
+    },
+    "ep20_24": {
+      "metrics": {
+        "cyclist_3d_moderate_loose": {
+          "a8": 43.56574,
+          "delta": -1.658680000000004,
+          "matched_mainline": 45.22442
+        },
+        "overall_2d_moderate": {
+          "a8": 47.2562,
+          "delta": 0.39869999999999806,
+          "matched_mainline": 46.8575
+        },
+        "overall_3d_moderate": {
+          "a8": 38.631260000000005,
+          "delta": 0.6295400000000058,
+          "matched_mainline": 38.00172
+        },
+        "overall_bev_moderate": {
+          "a8": 45.63678,
+          "delta": 1.6782600000000016,
+          "matched_mainline": 43.95852
+        },
+        "pedestrian_3d_moderate_loose": {
+          "a8": 28.53154,
+          "delta": 3.630300000000002,
+          "matched_mainline": 24.901239999999998
+        }
+      },
+      "n": 5
+    }
+  }
+}
