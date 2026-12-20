@@ -1,0 +1,25 @@
+{
+  "verdict_gate": "d <= -0.15 -> HARMFUL",
+  "delta_Overall_3D_moderate": -0.3871,
+  "baseline_probe": 45.6823,
+  "v2e_probe": 45.2952,
+  "v1_trainlog_reference": 45.8541,
+  "gate_note": "gate applied on same-harness paired delta (both arms share every path except the score adjustment); training-log number is an external anchor only (known harness drift class, see baseline_harness_parity_20261203.json)",
+  "mechanism_reading": {
+    "match_rate": 0.2089,
+    "s_matched_median": 0.4443,
+    "delta_median": -0.0111,
+    "delta_p25": -0.0587,
+    "reading": "at predicted prev-box centers the v1 write head outputs s with median 0.44 < 0.5, so 2s-1 < 0 for most matched boxes: the adjustment systematically DEMOTES matched (near-true) boxes relative to unmatched ones; net effect harmful across classes (only Ped-strict +2.42 from a ~0.15 base and Truck-strict +0.09 move up). The head trained at GT centers does not transfer its calibration to predicted centers."
+  },
+  "per_class_moderate_delta": {
+    "Car_loose": -0.5067,
+    "Car_strict": -0.4866,
+    "Cyclist_loose": -0.6262,
+    "Cyclist_strict": -0.2378,
+    "Pedestrian_loose": -0.5283,
+    "Pedestrian_strict": 2.4182,
+    "Truck_loose": -0.3137,
+    "Truck_strict": 0.0927
+  }
+}

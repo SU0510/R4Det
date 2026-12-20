@@ -1,0 +1,48 @@
+{
+  "ann_file": "data/TJ4D/TJ4D_infos_train.pkl",
+  "elapsed_sec": 0.1,
+  "n_neg": 330,
+  "n_pairs": 50,
+  "neg_mode_x_class": {
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 145,
+      "Cyclist": 0,
+      "Pedestrian": 80,
+      "Truck": 0
+    },
+    "true_disappear": {
+      "Car": 13,
+      "Cyclist": 20,
+      "Pedestrian": 71,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 1,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "note": "labels = median-split residual on matched pairs; vanished = kept source GT unmatched within match_dist",
+  "pos_per_class": {
+    "Car": 159,
+    "Cyclist": 180,
+    "Pedestrian": 23,
+    "Truck": 0
+  },
+  "precedence": "near_range_edge > occluded_ge2 > truncated_ge08",
+  "probe": "P4-n3 writeback-tree trainset negative census",
+  "schema": "fw_v1_autopsy_p4n3_v1",
+  "vanished_source_gt_per_class": {
+    "Car": 2,
+    "Cyclist": 3,
+    "Pedestrian": 5,
+    "Truck": 0
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "boundary_band_m": 3.0,
+  "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_16.pth",
+  "flag_overlap_per_class": {
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "n_candidates": 217,
+  "n_neg": 0,
+  "neg_mode_x_class": {
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "true_disappear": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "note": "out-of-FOV proxy = prev GT bottom-center xy within 3 m of point_cloud_range edge (builder pre-filters in-range, so the original out-of-range class is empty by construction); flags from raw annos of the prev frame via image_idx join",
+  "pc_range": [
+    0,
+    -39.68,
+    -4,
+    69.12,
+    39.68,
+    2
+  ],
+  "pos_per_class": {
+    "Car": 93,
+    "Cyclist": 124,
+    "Pedestrian": 0,
+    "Truck": 0
+  },
+  "precedence": "near_range_edge > occluded_ge2 > truncated_ge08 > true_disappear",
+  "probe": "P2_negative_autopsy",
+  "schema": "fw_v1_autopsy_p2_v1"
+}
