@@ -1,0 +1,90 @@
+{
+ "experiment_id": "dpx_postnms_dualhead_v1_20261201",
+ "created": "2026-12-01",
+ "status": "preregistered_awaiting_gpu_window",
+ "name": "DPx：post-NMS 决策点双头模块（Head-Q 重打分 + Head-G 几何残差）",
+ "hypothesis": "在 frozen base（DKP ep16）之上，对 NMS 幸存框（≤300/帧）用独家输入（radar_occ/SGCB logvar/RSSM h/z 池化 + 几何量）训练双头——Head-Q（分箱软目标 q∈[0,1]，sqrt(s·q) 融合）吃排序 headroom（oracle +8.9），Head-G（canonical 残差，正例-only L1）吃几何转换 headroom（近阈带 8-15% GT）——screen（缓存式 frozen 训练）判定门：ranking AUC 逐类>0.5、逐输入 shuffle 非冗余、Overall_3D_moderate ≥ producer+1.0 且四类降幅 ≤0.5。",
+ "error_budget_targeting": {
+  "ranking": "oracle +8.93(ep16)/+8.76(ep14)，Head-Q 目标",
+  "geometry_conversion": "几何 oracle 实测（ep16，官方口径，det-kernel）：geo-full +6.11（42.55→48.66，IoU≥0.15 全转换）、geo-near +4.46（仅 [0.15,阈) 近阈转换）；逐类 strict 为主：Ped +17.20/Truck +16.01/Cyc +9.55/Car +6.35。与排序 oracle（+8.93）协同超加性：单独和 +15.03，同时施加 +28.20（42.55→70.76）——几何修正抬 IoU 过阈后重排空间才被打开，双头单管线设计由此定案",
+  "out_of_scope": "召回缺口（Ped 42.5%/Truck 37.5% 远带）——pre-NMS 线，明确不在射程"
+ },
+ "design_locked": {
+  "producer": "DKP ep16（C1：性能优先；base 权重加载后全冻结，无 resume lineage）",
+  "structure": "refine → Head-Q 消费精修后框出 q → sqrt(s·q) 融合 → 不二次 NMS（配精修后两两 IoU 探针）",
+  "head_Q": "分箱软目标 B1（PartA2 血统：阈上=1/阈下=0/模糊带=iou*2-0.5；垃圾=0，容量留给模糊带）；连续 real-IoU B2 作单变量消融",
+  "head_G": "canonical 相对编码 + L1，正例-only（IoU≥0.1 或 GT 近距，方案 a：正例定义对准可救带）；unmatched reg 权重 0，行为进 ep2 判据；零初始化残差头（起点 identity）；无激活路径 clamp，物理 clamp 只作远处保险丝；无 gate",
+  "inputs": [
+   "radar_occ@框位置",
+   "SGCB logvar@框位置",
+   "RSSM h/z@框位置",
+   "box 几何量（精修前）",
+   "cls score"
+  ],
+  "excluded_inputs": [
+   "gate（四臂实测近常数 p95=0.016，无信息）"
+  ],
+  "per_class_gating": "Ped 2D loose oracle 为负 ⇒ 逐类融合开关验证",
+  "training_protocol": "缓存式 frozen 训练：base 全冻结 ⇒ 1 次全量前向 dump 候选+池化特征+IoU target（~4h GPU 一次）→ 头训练在缓存张量上（分钟级，超参迭代免费）→ 离线 eval（CPU，确定性 kernel 口径）",
+  "schedule": "screen = 缓存 1 次 + 头训练等价 4-6e 的监督量；通过后续正式训练另议",
+  "gradient_policy": "frozen base（§171：训练耦合 −1.4~−2.6 是死因）；头只吃 detached 特征"
+ },
+ "falsification_gates": {
+  "smoke": "CPU 单测（规则 8）：head 形状/零初始化 identity/编码往返/目标编码/融合复用 fuse_iou3d_scores",
+  "ep2_screen_kill": "① 逐输入 shuffle（radar/logvar/hz 置换后输出不变 ⇒ 冗余判死）；② ranking AUC 逐类 ≤0.5 判死；③ unmatched 残差 wild 且 identity 消融无效判死；④ 精修饱和率异常判死",
+  "primary": "Overall_3D_moderate ≥ producer+1.0（同 checkpoint 配对，确定性 kernel 口径）且四类降幅 ≤0.5",
+  "ceiling_tracking": "ranking oracle +8.93 / geometry oracle +6.11(full)+4.46(near) / 双 oracle 协同 +28.20——报告吃下比例"
+ },
+ "historical_constraints": {
+  "s171": "frozen 部署期融合；缓存式训练连 base 前向梯度都不算",
+  "s196": "不做覆盖修复；召回缺口明确 out-of-scope",
+  "s199": "ep2 判死机制前置，screen 不过关不进正式训练",
+  "s200": "RSSM 残差信号可用性以逐输入 shuffle/偏相关验证，不假设",
+  "s259_5": "gate 剔除输入；Δq 教训=监督集必须等于决策集",
+  "s259_6": "SGCB 惰性=结构论证，本模块不重蹈门控+稀疏矛盾"
+ },
+ "novelty_note": "PartA2 二阶段是仓内机制先例（全候选质量监督+正例残差、canonical 编码）；本设计原创点=决策点介入框架 + radar/RSSM 独家输入 + garbage-heavy 幸存集的适配（宽正例定义对准可救带、分箱目标匹配 80-96% 垃圾分布）+ shuffle/oracle 证伪协议",
+ "execution_rules": "AGENTS 规则 8（先 CPU smoke）、规则 11（主仓 commit→纯拷贝快照）、规则 12（OMP_NUM_THREADS≤8）；GPU 窗口 = BASQ ep18 结束后（GPU7），UUID 锁卡",
+ "head_training_protocol": {
+  "split_discipline": "train_split 缓存（5706 帧）独占训练；val_split 缓存（2040 帧）只在最终 eval 出现一次，禁止任何形式的训练期接触（含早停/调参/模型选择）",
+  "determinism": "torch.manual_seed(0)+deterministic 算法开关，规则 7 精神适用于头训练本身",
+  "schedule": "用户指令（2026-12-01 深夜）：头训练先做多参数/设计探索再定最终配置。泄漏防线调整为：train 缓存再切 train-fit（~5200 帧）/train-holdout（~500 帧，按帧切不按框切）——**超参与设计变体的选择只看 train-holdout 指标**（分箱准确率、ranking AUC@holdout、残差 RMS）；val 缓存仍然只在最终配置定案后 eval 一次（+1.0 门/AUC/校准/shuffle）",
+  "hyperparams_frozen": "lr 1e-3 AdamW、hidden 128、B1 分箱目标、Head-G 正例 IoU≥0.1/中心距≤2m、unmatched reg 权重 0——发射前冻结，val 上调参=泄漏",
+  "ablation_rule": "B2（连续 real-IoU）单变量消融单独成臂各自 eval，报告对比但不据此回选 B1/B2",
+  "baseline_ruler": "+1.0 门的 producer 基线 = 同一离线 eval 管线（det-kernel、CPU numba IoU）对 DKP ep16 原始预测的读数 42.5520，与两个 oracle 同尺——禁止拿训练日志 44.35 当基线",
+  "provenance": "记录：缓存文件 SHA256、dump commit（b12313c/bae7178+修复）、producer=DKP ep16 SHA、头训练 commit、seed、曲线（loss/分箱准确率/残差 RMS/饱和率）",
+  "gate_reporting": "shuffle 门（逐输入）/ranking AUC 逐类/校准/+1.0 门/吃下 oracle 比例——全部与 §259.5/259.8 同口径",
+  "record": "结果写入 docs/evidence/dpx_screen_20261201/ + runs doc 新节",
+  "exploration_matrix": {
+   "lr": [
+    0.0003,
+    "1e-3",
+    "3e-3"
+   ],
+   "hidden": [
+    64,
+    128,
+    256
+   ],
+   "target": [
+    "B1 分箱",
+    "B2 连续 real-IoU"
+   ],
+   "headG_pos定义": [
+    "方案 a（IoU≥0.1 或中心距≤2m）",
+    "严格阈（PartA2 式）"
+   ],
+   "epochs": [
+    4,
+    6,
+    10
+   ],
+   "设计变体": [
+    "共享 trunk vs 分 trunk",
+    "Head-G unmatched 弱权重 identity vs 纯丢弃（ep2 探针判据）"
+   ],
+   "选择规则": "train-holdout 上 ranking AUC 为主判据（对齐最终门），分箱准确率/饱和率辅助；胜出配置在 val 上只 eval 一次",
+   " DKP resume": "推迟至 DPx 探索+定案+val eval 全部结束后由主线程发射（用户指令）"
+  }
+ }
+}
