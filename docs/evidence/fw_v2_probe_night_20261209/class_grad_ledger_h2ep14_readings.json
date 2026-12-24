@@ -1,0 +1,131 @@
+{
+  "ckpt": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_14.pth",
+  "classes": {
+    "Car": {
+      "det_ratio_band": [
+        0.05601271182577793,
+        0.07324739238755576
+      ],
+      "grad_norm_median": 0.1807076409459114,
+      "group_share_median": {
+        "align": NaN,
+        "encoder": NaN,
+        "other": NaN,
+        "posterior": NaN,
+        "transition": NaN
+      },
+      "loss_share_median": 0.018565271981060505,
+      "n_batches": 60,
+      "share_max": 1.3626060384184726,
+      "share_mean": 0.8691274627203629,
+      "share_median": 0.9522161010382248,
+      "share_p90": 1.1014849683482515
+    },
+    "Cyclist": {
+      "det_ratio_band": [
+        0.015820071809751483,
+        0.02068778621275194
+      ],
+      "grad_norm_median": 0.03210222348570824,
+      "group_share_median": {
+        "align": NaN,
+        "encoder": NaN,
+        "other": NaN,
+        "posterior": NaN,
+        "transition": NaN
+      },
+      "loss_share_median": 0.0020598613191396,
+      "n_batches": 60,
+      "share_max": 1.2497005193401096,
+      "share_mean": 0.4154289671500981,
+      "share_median": 0.2689412207657752,
+      "share_p90": 1.0026563303351796
+    },
+    "Pedestrian": {
+      "det_ratio_band": [
+        0.0,
+        0.0
+      ],
+      "grad_norm_median": 0.0,
+      "group_share_median": {
+        "align": NaN,
+        "encoder": NaN,
+        "other": NaN,
+        "posterior": NaN,
+        "transition": NaN
+      },
+      "loss_share_median": 0.0,
+      "n_batches": 60,
+      "share_max": 0.0,
+      "share_mean": 0.0,
+      "share_median": 0.0,
+      "share_p90": 0.0
+    },
+    "Truck": {
+      "det_ratio_band": [
+        0.0062290550955564515,
+        0.008145687432650744
+      ],
+      "grad_norm_median": 0.023018885403871536,
+      "group_share_median": {
+        "align": NaN,
+        "encoder": NaN,
+        "other": NaN,
+        "posterior": NaN,
+        "transition": NaN
+      },
+      "loss_share_median": 0.002979594748467207,
+      "n_batches": 60,
+      "share_max": 0.7546448788736018,
+      "share_mean": 0.16277362244317603,
+      "share_median": 0.10589393662445967,
+      "share_p90": 0.4701787327995991
+    }
+  },
+  "config": "/data/lurui/source/r4det_h2_20261206/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "counters": {
+    "no_calls": 5,
+    "oom": 0,
+    "rebuilds": 5,
+    "recon_fail": 0,
+    "scanned": 513,
+    "used": 60,
+    "zero_write": 448
+  },
+  "det_band_pooled": [
+    0.058823529411764705,
+    0.07692307692307693
+  ],
+  "grad_recon_all_ok": true,
+  "n_batches": 60,
+  "schema": "fw_class_grad_ledger_readings_v2",
+  "tau_calibration": {
+    "health_band": [
+      0.058823529411764705,
+      0.07692307692307693
+    ],
+    "share_ranking": [
+      [
+        "Car",
+        0.9522161010382248
+      ],
+      [
+        "Cyclist",
+        0.2689412207657752
+      ],
+      [
+        "Truck",
+        0.10589393662445967
+      ],
+      [
+        "Pedestrian",
+        0.0
+      ]
+    ],
+    "tau_binds_only_top": [
+      0.015820071809751483,
+      0.07324739238755576
+    ],
+    "top_class": "Car"
+  }
+}

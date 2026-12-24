@@ -1,0 +1,576 @@
+{
+  "ap_echo": null,
+  "by_class": {
+    "Car": {
+      "bev_ok_3d_fail": {
+        "arm_a": 18,
+        "arm_b": 18,
+        "lost_by_b": 0,
+        "repaired_by_b": 0
+      },
+      "by_range": {
+        "20_40m": {
+          "both_pass": 38,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 88,
+          "n_with_det": 88,
+          "tp_to_fn": 0
+        },
+        "gt40m": {
+          "both_pass": 2,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 97,
+          "n_with_det": 97,
+          "tp_to_fn": 0
+        },
+        "lt20m": {
+          "both_pass": 68,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 117,
+          "n_with_det": 117,
+          "tp_to_fn": 0
+        }
+      },
+      "by_support": {
+        "pts0": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 44,
+          "n_with_det": 44,
+          "tp_to_fn": 0
+        },
+        "pts10_29": {
+          "both_pass": 66,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 113,
+          "n_with_det": 113,
+          "tp_to_fn": 0
+        },
+        "pts1_2": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 28,
+          "n_with_det": 28,
+          "tp_to_fn": 0
+        },
+        "pts3_9": {
+          "both_pass": 42,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 117,
+          "n_with_det": 117,
+          "tp_to_fn": 0
+        }
+      },
+      "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+      "err_delta_all": {
+        "improved": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        },
+        "max_abs_delta": 0.0,
+        "mean_abs_a": {
+          "A": 2.1906113328523196,
+          "B": 0.3692367747919449,
+          "h": 0.39933824499711296,
+          "phi": 0.3341225070398766,
+          "z": 0.30761850709157273
+        },
+        "mean_abs_b": {
+          "A": 2.1906113328523196,
+          "B": 0.3692367747919449,
+          "h": 0.39933824499711296,
+          "phi": 0.3341225070398766,
+          "z": 0.30761850709157273
+        },
+        "median_d_abs": {
+          "A": 0.0,
+          "B": 0.0,
+          "h": 0.0,
+          "phi": 0.0,
+          "z": 0.0
+        },
+        "n": 302,
+        "tied": {
+          "A": 302,
+          "B": 302,
+          "h": 302,
+          "phi": 302,
+          "z": 302
+        },
+        "worsened": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        }
+      },
+      "err_delta_near_bev_ok": {
+        "n": 0
+      },
+      "n_key_mismatch": 0,
+      "n_pairs": 302,
+      "switches": {
+        "both_fail": 194,
+        "both_pass": 108,
+        "fn_to_tp": 0,
+        "n": 302,
+        "net": 0,
+        "tp_to_fn": 0
+      },
+      "threshold": 0.5
+    },
+    "Cyclist": {
+      "bev_ok_3d_fail": {
+        "arm_a": 2,
+        "arm_b": 2,
+        "lost_by_b": 0,
+        "repaired_by_b": 0
+      },
+      "by_range": {
+        "20_40m": {
+          "both_pass": 84,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 157,
+          "n_with_det": 157,
+          "tp_to_fn": 0
+        },
+        "gt40m": {
+          "both_pass": 6,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 67,
+          "n_with_det": 67,
+          "tp_to_fn": 0
+        },
+        "lt20m": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 20,
+          "n_with_det": 20,
+          "tp_to_fn": 0
+        }
+      },
+      "by_support": {
+        "pts0": {
+          "both_pass": 1,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 35,
+          "n_with_det": 35,
+          "tp_to_fn": 0
+        },
+        "pts10_29": {
+          "both_pass": 16,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 19,
+          "n_with_det": 19,
+          "tp_to_fn": 0
+        },
+        "pts1_2": {
+          "both_pass": 13,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 55,
+          "n_with_det": 55,
+          "tp_to_fn": 0
+        },
+        "pts3_9": {
+          "both_pass": 60,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 135,
+          "n_with_det": 135,
+          "tp_to_fn": 0
+        }
+      },
+      "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+      "err_delta_all": {
+        "improved": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        },
+        "max_abs_delta": 0.0,
+        "mean_abs_a": {
+          "A": 3.312841690466052,
+          "B": 0.5270910421844388,
+          "h": 0.5700370078204108,
+          "phi": 0.31879620705049866,
+          "z": 0.23776668310165405
+        },
+        "mean_abs_b": {
+          "A": 3.312841690466052,
+          "B": 0.5270910421844388,
+          "h": 0.5700370078204108,
+          "phi": 0.31879620705049866,
+          "z": 0.23776668310165405
+        },
+        "median_d_abs": {
+          "A": 0.0,
+          "B": 0.0,
+          "h": 0.0,
+          "phi": 0.0,
+          "z": 0.0
+        },
+        "n": 244,
+        "tied": {
+          "A": 244,
+          "B": 244,
+          "h": 244,
+          "phi": 244,
+          "z": 244
+        },
+        "worsened": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        }
+      },
+      "err_delta_near_bev_ok": {
+        "improved": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        },
+        "max_abs_delta": 0.0,
+        "mean_abs_a": {
+          "A": 0.19637823104858398,
+          "B": 0.1379925012588501,
+          "h": 0.2060527205467224,
+          "phi": 0.6425631205227713,
+          "z": 0.4358842670917511
+        },
+        "mean_abs_b": {
+          "A": 0.19637823104858398,
+          "B": 0.1379925012588501,
+          "h": 0.2060527205467224,
+          "phi": 0.6425631205227713,
+          "z": 0.4358842670917511
+        },
+        "median_d_abs": {
+          "A": 0.0,
+          "B": 0.0,
+          "h": 0.0,
+          "phi": 0.0,
+          "z": 0.0
+        },
+        "n": 2,
+        "tied": {
+          "A": 2,
+          "B": 2,
+          "h": 2,
+          "phi": 2,
+          "z": 2
+        },
+        "worsened": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        }
+      },
+      "n_key_mismatch": 0,
+      "n_pairs": 244,
+      "switches": {
+        "both_fail": 154,
+        "both_pass": 90,
+        "fn_to_tp": 0,
+        "n": 244,
+        "net": 0,
+        "tp_to_fn": 0
+      },
+      "threshold": 0.25
+    },
+    "Pedestrian": {
+      "bev_ok_3d_fail": {
+        "arm_a": 0,
+        "arm_b": 0,
+        "lost_by_b": 0,
+        "repaired_by_b": 0
+      },
+      "by_range": {},
+      "by_support": {},
+      "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+      "err_delta_all": {
+        "n": 0
+      },
+      "err_delta_near_bev_ok": {
+        "n": 0
+      },
+      "n_key_mismatch": 0,
+      "n_pairs": 0,
+      "switches": {
+        "both_fail": 0,
+        "both_pass": 0,
+        "fn_to_tp": 0,
+        "n": 0,
+        "net": 0,
+        "tp_to_fn": 0
+      },
+      "threshold": 0.25
+    },
+    "Truck": {
+      "bev_ok_3d_fail": {
+        "arm_a": 0,
+        "arm_b": 0,
+        "lost_by_b": 0,
+        "repaired_by_b": 0
+      },
+      "by_range": {
+        "gt40m": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 33,
+          "n_with_det": 33,
+          "tp_to_fn": 0
+        }
+      },
+      "by_support": {
+        "pts0": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 3,
+          "n_with_det": 3,
+          "tp_to_fn": 0
+        },
+        "pts10_29": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 1,
+          "n_with_det": 1,
+          "tp_to_fn": 0
+        },
+        "pts1_2": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 6,
+          "n_with_det": 6,
+          "tp_to_fn": 0
+        },
+        "pts3_9": {
+          "both_pass": 0,
+          "fn_to_tp": 0,
+          "mean_d_abs": {
+            "A": 0.0,
+            "B": 0.0,
+            "h": 0.0,
+            "phi": 0.0,
+            "z": 0.0
+          },
+          "n": 23,
+          "n_with_det": 23,
+          "tp_to_fn": 0
+        }
+      },
+      "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+      "err_delta_all": {
+        "improved": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        },
+        "max_abs_delta": 0.0,
+        "mean_abs_a": {
+          "A": 5.741130106376879,
+          "B": 0.18237833543257279,
+          "h": 0.21156100793318314,
+          "phi": 0.13700824036610978,
+          "z": 0.5740061817747174
+        },
+        "mean_abs_b": {
+          "A": 5.741130106376879,
+          "B": 0.18237833543257279,
+          "h": 0.21156100793318314,
+          "phi": 0.13700824036610978,
+          "z": 0.5740061817747174
+        },
+        "median_d_abs": {
+          "A": 0.0,
+          "B": 0.0,
+          "h": 0.0,
+          "phi": 0.0,
+          "z": 0.0
+        },
+        "n": 33,
+        "tied": {
+          "A": 33,
+          "B": 33,
+          "h": 33,
+          "phi": 33,
+          "z": 33
+        },
+        "worsened": {
+          "A": 0,
+          "B": 0,
+          "h": 0,
+          "phi": 0,
+          "z": 0
+        }
+      },
+      "err_delta_near_bev_ok": {
+        "n": 0
+      },
+      "n_key_mismatch": 0,
+      "n_pairs": 33,
+      "switches": {
+        "both_fail": 33,
+        "both_pass": 0,
+        "fn_to_tp": 0,
+        "n": 33,
+        "net": 0,
+        "tp_to_fn": 0
+      },
+      "threshold": 0.5
+    }
+  },
+  "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+  "identity_self_check": true,
+  "identity_verdict": "PASS",
+  "sources": {
+    "config_a": "/home/lurui/workspace/R4Det/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+    "config_b": "/home/lurui/workspace/R4Det/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+    "limit_frames": 200,
+    "preds_a": "/home/lurui/workspace/R4Det/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/c_failpred_ep14_dump.pkl",
+    "preds_b": "/home/lurui/workspace/R4Det/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/c_failpred_ep14_dump.pkl"
+  },
+  "verify_conversion_replica_max_abs": {
+    "dimensions": 0.0,
+    "location": 0.0,
+    "rotation_y": 0.0
+  }
+}
