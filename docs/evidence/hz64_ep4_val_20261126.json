@@ -1,0 +1,69 @@
+{
+  "date_utc8": "2026-11-26 13:40-13:45",
+  "purpose": "Supplement the missing epoch_4 validation for the hz64 speed18e arm without modifying raw training logs.",
+  "status": "success",
+  "service": {
+    "name": "hz64_ep4_val_gpu0123.service",
+    "unit_file": "/home/lurui/.config/systemd/user/hz64_ep4_val_gpu0123.service",
+    "active_state": "inactive",
+    "sub_state": "dead",
+    "exec_main_status": 0,
+    "result": "success",
+    "restarts": 0,
+    "linger": true
+  },
+  "run": {
+    "work_dir": "/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125",
+    "checkpoint": "/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125/epoch_4.pth",
+    "checkpoint_sha256": "45b58478b9d826efce38368cae2b931565fb14f6849597e3f06568760617d6f8",
+    "config": "/data/lurui/source/r4det_laca_sgcb_20261105/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_hz64_speed18e.py",
+    "config_sha256": "f0cc71a93e67e57620febccf6c88aa062cb0f9bfab1c74b31d9996dca2c62107",
+    "source_root": "/data/lurui/source/r4det_laca_sgcb_20261105",
+    "entrypoint": "tools/test_vod.py",
+    "eval_tool_marker": "USING EVAL TOOLS OF TJ4D DATASET"
+  },
+  "evaluation": {
+    "gpu_uuids": [
+      "GPU-8cf6856d-5bb8-c925-aff5-d958d84f7100",
+      "GPU-b28f81eb-66f2-b5c2-8250-58f93a3da380",
+      "GPU-cd0d2e3f-8511-a2a2-371d-035368a6c4cb",
+      "GPU-c2e369ef-161e-9a60-9bda-eca345b2726e"
+    ],
+    "world_size": 4,
+    "samples_per_gpu": 2,
+    "workers_per_gpu": 4,
+    "full_val_samples": 2040,
+    "deterministic": true,
+    "metric": "bbox",
+    "scope_note": "Inference-only supplement for this run's missing epoch_4 point; not a new training arm and not used for cross-arm causal attribution."
+  },
+  "metrics": {
+    "Overall_3D_moderate": 35.1486,
+    "Overall_BEV_moderate": 43.0531,
+    "Pedestrian_3D_moderate_loose": 17.6923,
+    "Cyclist_3D_moderate_loose": 47.7618,
+    "Car_3D_moderate_strict": 54.2264,
+    "Truck_3D_moderate_strict": 20.9138
+  },
+  "updated_run_summary": {
+    "epochs_with_val": [1, 2, 3, 4],
+    "overall_3d_moderate_by_epoch": {
+      "1": 25.0464,
+      "2": 30.4542,
+      "3": 38.5799,
+      "4": 35.1486
+    },
+    "peak3_mean": 34.7276,
+    "peak3_epochs": [3, 4, 2],
+    "best_val": 38.5799,
+    "best_epoch": 3,
+    "ep12_16_window": "not yet available"
+  },
+  "artifacts": {
+    "metrics_json": "/data/lurui/work_dirs/hz64_ep4_val_gpu0123_20261126/epoch_4_val_metrics.json",
+    "predictions_pkl": "/data/lurui/work_dirs/hz64_ep4_val_gpu0123_20261126/epoch_4_val.pkl",
+    "stdout_log": "/data/lurui/work_dirs/hz64_ep4_val_gpu0123_20261126/systemd_stdout.log",
+    "stderr_log": "/data/lurui/work_dirs/hz64_ep4_val_gpu0123_20261126/systemd_stderr.log"
+  },
+  "load_warning": "load_checkpoint reported one unexpected source state_dict key: pts_bbox_head.sgcb_refiner._kpt_units; no missing-key or traceback line was found, and full validation completed successfully."
+}

@@ -1,0 +1,1327 @@
+{
+  "schema": "fw_h2_exist_shuffle_readings_v1",
+  "probe": "h2 existence_head_batch_level_shuffle_causal_gate",
+  "generated": "2026-12-08T14:54:20+0000",
+  "snapshot_root": "/data/lurui/source/r4det_h2_20261206",
+  "config": "/data/lurui/source/r4det_h2_20261206/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "checkpoint": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_10.pth",
+  "split": "train",
+  "device": "cuda",
+  "batches_requested": 20,
+  "batches_scanned": 44,
+  "n_valid_calls": 20,
+  "n_single_class_calls": 66,
+  "mean_aligned": 0.008316284161992371,
+  "mean_shuffled": 0.013015091209672392,
+  "ratio": 1.565012805737786,
+  "per_edge": {
+    "e1": {
+      "n": 7,
+      "mean_aligned": 0.006829325907996723,
+      "mean_shuffled": 0.013554365640240056,
+      "ratio": 1.9847296530933929
+    },
+    "e2": {
+      "n": 13,
+      "mean_aligned": 0.009116953991066951,
+      "mean_shuffled": 0.012724712670135956,
+      "ratio": 1.3957197417694538
+    }
+  },
+  "per_call": [
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 27,
+      "n_neg": 1,
+      "aligned": 0.006466790568083525,
+      "shuffled": 0.007180213462561369,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 27,
+      "n_neg": 1,
+      "aligned": 0.007243822794407606,
+      "shuffled": 0.00842429231852293,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 27,
+      "n_pos": 26,
+      "n_neg": 1,
+      "aligned": 0.006246172357350588,
+      "shuffled": 0.010940286330878735,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 25,
+      "n_pos": 25,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 25,
+      "n_pos": 25,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 27,
+      "n_pos": 27,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 27,
+      "n_neg": 1,
+      "aligned": 0.008680376224219799,
+      "shuffled": 0.021223489195108414,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 27,
+      "n_neg": 1,
+      "aligned": 0.006719594355672598,
+      "shuffled": 0.014855225570499897,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 27,
+      "n_pos": 26,
+      "n_neg": 1,
+      "aligned": 0.00822004396468401,
+      "shuffled": 0.012475372292101383,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 27,
+      "n_pos": 27,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 29,
+      "n_pos": 27,
+      "n_neg": 2,
+      "aligned": 0.008283577859401703,
+      "shuffled": 0.015352589078247547,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 27,
+      "n_neg": 2,
+      "aligned": 0.006599892862141132,
+      "shuffled": 0.015830019488930702,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 26,
+      "n_neg": 2,
+      "aligned": 0.007712846156209707,
+      "shuffled": 0.01039643120020628,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 26,
+      "n_neg": 3,
+      "aligned": 0.007929054088890553,
+      "shuffled": 0.026566630229353905,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 29,
+      "n_pos": 26,
+      "n_neg": 3,
+      "aligned": 0.011899392120540142,
+      "shuffled": 0.02107565850019455,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 26,
+      "n_pos": 25,
+      "n_neg": 1,
+      "aligned": 0.007167492993175983,
+      "shuffled": 0.012210805900394917,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 26,
+      "n_pos": 26,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 25,
+      "n_pos": 24,
+      "n_neg": 1,
+      "aligned": 0.0075075337663292885,
+      "shuffled": 0.009129713289439678,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 25,
+      "n_pos": 24,
+      "n_neg": 1,
+      "aligned": 0.005803778301924467,
+      "shuffled": 0.007231180556118488,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 25,
+      "n_pos": 24,
+      "n_neg": 1,
+      "aligned": 0.008004407398402691,
+      "shuffled": 0.010246026329696178,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 23,
+      "n_pos": 23,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 25,
+      "n_pos": 25,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 25,
+      "n_pos": 25,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 24,
+      "n_pos": 24,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 24,
+      "n_pos": 23,
+      "n_neg": 1,
+      "aligned": 0.009386974386870861,
+      "shuffled": 0.012093630619347095,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 25,
+      "n_pos": 24,
+      "n_neg": 1,
+      "aligned": 0.0051806322298944,
+      "shuffled": 0.012514764443039894,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 24,
+      "n_pos": 22,
+      "n_neg": 2,
+      "aligned": 0.020942119881510735,
+      "shuffled": 0.012668484821915627,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 24,
+      "n_pos": 23,
+      "n_neg": 1,
+      "aligned": 0.008328506723046303,
+      "shuffled": 0.009458446875214577,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 22,
+      "n_pos": 21,
+      "n_neg": 1,
+      "aligned": 0.008002674207091331,
+      "shuffled": 0.010428563691675663,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 22,
+      "n_pos": 22,
+      "n_neg": 0,
+      "aligned": 0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    }
+  ],
+  "defensive_backwards": 0,
+  "shuffle_caveat": "batch-level label permutation keeps class_ids/neg_class_balance row-fixed (weighting machinery held constant); only the label<->logit correlation is broken",
+  "gate_note": "G5-analog: trained head must show aligned << shuffled (ratio >> 1 = state signal used). ratio ~ 1 at late epochs = head output label-independent (pure-geometry re-read / shortcut). Causal-level companion to the E2 AUC vs 0.884 geometry bound.",
+  "elapsed_sec": 117.0
+}

@@ -1,0 +1,82 @@
+{
+  "tag": "dkp_ep18",
+  "labels": "/home/lurui/workspace/R4Det/docs/evidence/go2_probe_20261205/labels_dkp_ep18.npz",
+  "n": 8305,
+  "gates": {
+    "shaped_increment_min": 0.02
+  },
+  "readouts": {
+    "f_cur": {
+      "n": 8132,
+      "coverage": 0.9791691751956653,
+      "pos_rate": 0.8057058534185932,
+      "auc_C0.05": 0.9471818441755151,
+      "auc_C1.0": 0.9467111211573237
+    },
+    "unshaped_hz": {
+      "n": 8132,
+      "coverage": 0.9791691751956653,
+      "pos_rate": 0.8057058534185932,
+      "auc_C0.05": 0.9177550868610995,
+      "auc_C1.0": 0.9129555088020278
+    },
+    "shaped_hz": {
+      "n": 8132,
+      "coverage": 0.9791691751956653,
+      "pos_rate": 0.8057058534185932,
+      "auc_C0.05": 0.914661674471801,
+      "auc_C1.0": 0.9159198659989799
+    },
+    "control_hz": {
+      "n": 8132,
+      "coverage": 0.9791691751956653,
+      "pos_rate": 0.8057058534185932,
+      "auc_C0.05": 0.9141990657022303,
+      "auc_C1.0": 0.9109710437242082
+    },
+    "f_cur_allframes": {
+      "n": 8132,
+      "auc_C0_05": 0.9471818441755151,
+      "coverage": 0.9791691751956653
+    },
+    "shaped_hz+f_cur_allframes": {
+      "n": 8132,
+      "auc_C0_05": 0.9475624410750992,
+      "increment_vs_f_cur": 0.0003805968995841402
+    },
+    "unshaped_hz+f_cur_allframes": {
+      "n": 8132,
+      "auc_C0_05": 0.9488543453733327,
+      "increment_vs_f_cur": 0.0016725011978175885
+    },
+    "control_hz+f_cur_allframes": {
+      "n": 8132,
+      "auc_C0_05": 0.9475238017959537,
+      "increment_vs_f_cur": 0.00034195762043864875
+    },
+    "f_cur_histvalid": {
+      "n": 8132,
+      "auc_C0_05": 0.9471818441755151,
+      "coverage": 0.9791691751956653
+    },
+    "shaped_hz+f_cur_histvalid": {
+      "n": 8132,
+      "auc_C0_05": 0.9475624410750992,
+      "increment_vs_f_cur": 0.0003805968995841402
+    },
+    "unshaped_hz+f_cur_histvalid": {
+      "n": 8132,
+      "auc_C0_05": 0.9488543453733327,
+      "increment_vs_f_cur": 0.0016725011978175885
+    },
+    "control_hz+f_cur_histvalid": {
+      "n": 8132,
+      "auc_C0_05": 0.9475238017959537,
+      "increment_vs_f_cur": 0.00034195762043864875
+    }
+  },
+  "n_hist_valid": 8132,
+  "gate_shaped": false,
+  "gate_unshaped": false,
+  "gate_shaped_histvalid": false
+}
