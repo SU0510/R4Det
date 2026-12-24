@@ -1,0 +1,58 @@
+{
+  "base_config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+  "checkpoint": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+  "checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+  "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+  "config_diff_paths_outside_treatment_and_hooks": [],
+  "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+  "custom_hooks": [],
+  "elapsed_sec": 2.235,
+  "finite_grad_tensors": 194,
+  "grad_norm": 20.32055153337709,
+  "loss_keys": [
+    "bev_mask_ce_loss_former",
+    "bev_mask_dc_loss_former",
+    "depth_loss_abs",
+    "depth_loss_prob",
+    "depth_loss_sam2",
+    "loss_bbox",
+    "loss_cls",
+    "loss_depth_relative",
+    "loss_dir",
+    "loss_iou",
+    "range_loss_box",
+    "range_loss_seg"
+  ],
+  "loss_shapes": {
+    "loss_bbox": [],
+    "loss_cls": [],
+    "loss_depth_relative": [],
+    "loss_dir": [],
+    "loss_iou": []
+  },
+  "loss_values": {
+    "loss_bbox": 4.872686386108398,
+    "loss_cls": 1.146003246307373,
+    "loss_depth_relative": 0.061798613518476486,
+    "loss_dir": 0.09932341426610947,
+    "loss_iou": 0.2960103452205658
+  },
+  "mmdet3d_file": "/data/lurui/source/r4det_b403963_20261022/mmdet3d/__init__.py",
+  "nonzero_grad_tensors": 194,
+  "peak_memory_gib": 4.14,
+  "rssm_bptt_steps": 0,
+  "seq_len": 3,
+  "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+  "source_root": "/data/lurui/source/r4det_b403963_20261022",
+  "source_tracked_clean": true,
+  "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+  "status": "PREFLIGHT_OK",
+  "temporal_fusion_type": "TemporalDeformableFusionBaseline",
+  "total_loss": 6.4758219718933105,
+  "train_samples": 11412,
+  "val_boxes_per_sample": [
+    300,
+    300
+  ],
+  "val_samples": 2040
+}

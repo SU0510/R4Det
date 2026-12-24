@@ -1,0 +1,209 @@
+{
+  "tool": "alignment_leak_audit_20261219/probe_alignment_leak.py",
+  "snapshot": "/data/lurui/source/r4det_stageB_v5paths_20261220",
+  "ckpt": "/data/lurui/work_dirs/stageB_pathC_v5c_seed0_gpu7_20261220/epoch_4.pth",
+  "ckpt_sha256": "d957d83f7133369a2e719b0fee1ad3c3b77fed6b5c04b1c44d60439c677ce64a",
+  "seed": 0,
+  "strict_deterministic": true,
+  "batch_size": 1,
+  "batch_indices": [
+    10188
+  ],
+  "scanned": 1,
+  "arms": {
+    "TJ4D-R4Det_rssmpretrain_stageB_pathC_v5c_18e.py": {
+      "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_pathC_v5c_18e.py",
+      "config_sha256": "72ac7757b56add6c816631fdca256b9fbc04ae9f7b2e200bff948dbee6ccf96b",
+      "missing_keys_count": 0,
+      "missing_keys_sample": [],
+      "unexpected_keys_count": 1,
+      "unexpected_keys_sample": [
+        "pts_bbox_head.sgcb_refiner._kpt_units"
+      ],
+      "fusion_class": "MotionAlignedRSSMFusion",
+      "history_consumer_enabled": true,
+      "aligned_prior_consumer_enabled": true,
+      "aligned_prior_consumer_mode": "sgcb_readout",
+      "grad_norms": {
+        "align_h_offset_mask": {
+          "grad_norm": 0.2240136589783025,
+          "grad_rms": 0.0006350227196299278,
+          "numel": 124443,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "align_h_deform_conv": {
+          "grad_norm": 0.17279235123523012,
+          "grad_rms": 0.00022499004067087257,
+          "numel": 589824,
+          "n_params": 1,
+          "n_grad_params": 1
+        },
+        "align_z_offset_mask": {
+          "grad_norm": 1.4533460391475568,
+          "grad_rms": 0.004119872683443182,
+          "numel": 124443,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "align_z_deform_conv": {
+          "grad_norm": 0.8409382967440747,
+          "grad_rms": 0.0010949717405521807,
+          "numel": 589824,
+          "n_params": 1,
+          "n_grad_params": 1
+        },
+        "transition": {
+          "grad_norm": 0.8653902917887875,
+          "grad_rms": 0.0004599684616940145,
+          "numel": 3539712,
+          "n_params": 6,
+          "n_grad_params": 6
+        },
+        "prior_mu": {
+          "grad_norm": 0.26050397081877225,
+          "grad_rms": 0.0003391242919726602,
+          "numel": 590080,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "encoder": {
+          "grad_norm": 4.0781614873972485,
+          "grad_rms": 0.005306652375469544,
+          "numel": 590592,
+          "n_params": 6,
+          "n_grad_params": 6
+        },
+        "posterior_mu": {
+          "grad_norm": 1.8753069696478233,
+          "grad_rms": 0.0017264302261242404,
+          "numel": 1179904,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "output_proj": {
+          "grad_norm": 1.0119463712524972,
+          "grad_rms": 0.0013173526514267482,
+          "numel": 590080,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "history_gate": {
+          "grad_norm": 0.7248260944487418,
+          "grad_rms": 0.0028258380957665954,
+          "numel": 65792,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "aligned_prior_readout": {
+          "grad_norm": 1.2551917990178229e-07,
+          "grad_rms": 1.6340097572943974e-10,
+          "numel": 590080,
+          "n_params": 2,
+          "n_grad_params": 2
+        },
+        "aligned_prior_gate": {
+          "grad_norm": 0.0,
+          "grad_rms": 0.0,
+          "numel": 66304,
+          "n_params": 3,
+          "n_grad_params": 0
+        },
+        "pts_bbox_head_prior_readout": {
+          "grad_norm": 0.85425187060486,
+          "grad_rms": 0.00217407009344939,
+          "numel": 154392,
+          "n_params": 4,
+          "n_grad_params": 4
+        }
+      },
+      "grad_error": null,
+      "det_loss_value": 0.4150739908218384,
+      "feat_cur_shape": [
+        1,
+        256,
+        216,
+        248
+      ],
+      "other_source": "first_history_frame",
+      "fusion_calls": 3,
+      "align_base": {
+        "h_offset_norm": 821.9970092773438,
+        "h_mask_mean": 0.15312640368938446,
+        "h_mask_max": 0.5154415965080261,
+        "z_offset_norm": 2195.783203125,
+        "h_aligned_norm": 348.8170166015625,
+        "z_aligned_norm": 1281.0426025390625,
+        "mu_p_norm": 1765.5521240234375
+      },
+      "align_variants": {
+        "zero": {
+          "h_offset_rel_l2": 0.0,
+          "h_offset_max_abs": 0.0,
+          "h_mask_abs_mean_diff": 0.0,
+          "h_mask_abs_max_diff": 0.0,
+          "z_offset_rel_l2": 0.0,
+          "z_mask_abs_max_diff": 0.0,
+          "h_aligned_rel_l2": 0.0,
+          "h_aligned_max_abs": 0.0,
+          "z_aligned_rel_l2": 0.0,
+          "mu_p_rel_l2": 0.0,
+          "mu_p_max_abs": 0.0
+        },
+        "other": {
+          "h_offset_rel_l2": 0.0,
+          "h_offset_max_abs": 0.0,
+          "h_mask_abs_mean_diff": 0.0,
+          "h_mask_abs_max_diff": 0.0,
+          "z_offset_rel_l2": 0.0,
+          "z_mask_abs_max_diff": 0.0,
+          "h_aligned_rel_l2": 0.0,
+          "h_aligned_max_abs": 0.0,
+          "z_aligned_rel_l2": 0.0,
+          "mu_p_rel_l2": 0.0,
+          "mu_p_max_abs": 0.0
+        }
+      },
+      "aligned_prior_mu": {
+        "zero": {
+          "rel_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "other": {
+          "rel_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "aligned_prior_output": {
+        "zero": {
+          "rel_l2": 0.0,
+          "max_abs": 0.0,
+          "shape": [
+            1,
+            258,
+            216,
+            248
+          ]
+        },
+        "other": {
+          "rel_l2": 0.0,
+          "max_abs": 0.0,
+          "shape": [
+            1,
+            258,
+            216,
+            248
+          ]
+        }
+      },
+      "aligned_prior_stats_cur": {
+        "s_raw_norm": 14630.2529296875,
+        "s_norm_norm": 3703.161865234375,
+        "reliability_mean": 0.5779197812080383,
+        "consistency_mean": 0.9999999403953552
+      },
+      "A3_strict_current_feat_swap_max_abs_diff": 0.0,
+      "strict_residual_norm": 2633.425048828125
+    }
+  }
+}
