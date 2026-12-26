@@ -1,0 +1,7 @@
+ckpt /data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_cbm_seed0_20261109/epoch_6.pth
+epoch 6
+emb_proj.weight {'shape': [128, 513], 'absmax': 0.0, 'nonzero': 0}
+emb_proj.bias {'shape': [128], 'absmax': 0.0, 'nonzero': 0}
+ctx_proj.weight.emb_cols[0:128] {'n_elems': 16384, 'absmax': 0.0, 'nonzero': 0}
+ctx_proj.weight.scal_cols[128:133] {'n_elems': 640, 'absmax': 0.06745660305023193, 'nonzero': 640}
+ctx_proj.bias {'absmax': 0.0261413361877203}

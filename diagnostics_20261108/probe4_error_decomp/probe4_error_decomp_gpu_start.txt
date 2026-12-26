@@ -1,0 +1,9 @@
+index, memory.used [MiB]
+0, 20854 MiB
+1, 20896 MiB
+2, 20840 MiB
+3, 20854 MiB
+4, 7 MiB
+5, 23726 MiB
+6, 23826 MiB
+7, 23894 MiB

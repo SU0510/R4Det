@@ -1,0 +1,508 @@
+{
+  "probe": "probe5 death chain",
+  "dump": "/data/lurui/source/r4det_laca_sgcb_20261105/diagnostics_20261108/probe5_death_chain/smoke/probe5_dump.npz",
+  "frames": 3,
+  "sample_idx_first_last": [
+    "0",
+    "410189"
+  ],
+  "iou_thr": 0.1,
+  "nms_bev_thr_for_suppression": 0.5,
+  "bucket_rules": {
+    "nms": "pre-NMS candidate IoU>0.1 and class-c score>0.3, absent from final output",
+    "score": "raw anchor max class-c score >= 0.05 within 3 m",
+    "anchor": "raw anchor max class-c score < 0.05 within 3 m",
+    "priority": "nms > score > anchor"
+  },
+  "self_check": {
+    "Pedestrian": {
+      "n_gt": 2,
+      "n_matched": 2,
+      "match_rate": 1.0,
+      "probe4_full": {
+        "n_gt": 967,
+        "n_matched": 613,
+        "match_rate": 0.634
+      },
+      "delta_vs_probe4": 0.366,
+      "n_pred_final": 254,
+      "mean_pred_per_frame": 84.67
+    },
+    "Cyclist": {
+      "n_gt": 2,
+      "n_matched": 2,
+      "match_rate": 1.0,
+      "probe4_full": {
+        "n_gt": 2051,
+        "n_matched": 1804,
+        "match_rate": 0.88
+      },
+      "delta_vs_probe4": 0.12,
+      "n_pred_final": 503,
+      "mean_pred_per_frame": 167.67
+    },
+    "Car": {
+      "n_gt": 4,
+      "n_matched": 4,
+      "match_rate": 1.0,
+      "probe4_full": {
+        "n_gt": 4308,
+        "n_matched": 3568,
+        "match_rate": 0.828
+      },
+      "delta_vs_probe4": 0.172,
+      "n_pred_final": 104,
+      "mean_pred_per_frame": 34.67
+    },
+    "Truck": {
+      "n_gt": 1,
+      "n_matched": 1,
+      "match_rate": 1.0,
+      "probe4_full": {
+        "n_gt": 1391,
+        "n_matched": 876,
+        "match_rate": 0.63
+      },
+      "delta_vs_probe4": 0.37,
+      "n_pred_final": 39,
+      "mean_pred_per_frame": 13.0
+    }
+  },
+  "final_output": {
+    "frames": 3,
+    "total_pred_mean": 300.0,
+    "frames_at_max_num_300": 3,
+    "mean_pred_per_class": {
+      "Pedestrian": 84.67,
+      "Cyclist": 167.67,
+      "Car": 34.67,
+      "Truck": 13.0
+    }
+  },
+  "death_chain": {
+    "Pedestrian": {
+      "n_gt": 2,
+      "n_matched": 2,
+      "n_missed": 0,
+      "bucket_counts": {
+        "anchor": 0,
+        "score": 0,
+        "nms": 0
+      },
+      "bucket_share": {
+        "anchor": null,
+        "score": null,
+        "nms": null
+      },
+      "by_bucket": {
+        "anchor": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "score": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "nms": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        }
+      },
+      "by_dist": {
+        "<20m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        "20-40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        ">40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        }
+      },
+      "sub": {
+        "anchor_no_anchor_3m": 0,
+        "anchor_anchors_but_low": 0,
+        "score_mid_0p05_0p3": 0,
+        "score_high_ge_0p3": 0,
+        "score_with_pre_overlap": 0,
+        "score_without_pre_overlap": 0,
+        "nms_suppressed_same_class": 0,
+        "nms_other": 0,
+        "nms_pre_best_iou_median": null,
+        "nms_pre_best_score_median": null,
+        "nms_pre_argmax_label_hist": {
+          "Pedestrian": 0,
+          "Cyclist": 0,
+          "Car": 0,
+          "Truck": 0
+        }
+      }
+    },
+    "Cyclist": {
+      "n_gt": 2,
+      "n_matched": 2,
+      "n_missed": 0,
+      "bucket_counts": {
+        "anchor": 0,
+        "score": 0,
+        "nms": 0
+      },
+      "bucket_share": {
+        "anchor": null,
+        "score": null,
+        "nms": null
+      },
+      "by_bucket": {
+        "anchor": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "score": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "nms": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        }
+      },
+      "by_dist": {
+        "<20m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        "20-40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        ">40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        }
+      },
+      "sub": {
+        "anchor_no_anchor_3m": 0,
+        "anchor_anchors_but_low": 0,
+        "score_mid_0p05_0p3": 0,
+        "score_high_ge_0p3": 0,
+        "score_with_pre_overlap": 0,
+        "score_without_pre_overlap": 0,
+        "nms_suppressed_same_class": 0,
+        "nms_other": 0,
+        "nms_pre_best_iou_median": null,
+        "nms_pre_best_score_median": null,
+        "nms_pre_argmax_label_hist": {
+          "Pedestrian": 0,
+          "Cyclist": 0,
+          "Car": 0,
+          "Truck": 0
+        }
+      }
+    },
+    "Car": {
+      "n_gt": 4,
+      "n_matched": 4,
+      "n_missed": 0,
+      "bucket_counts": {
+        "anchor": 0,
+        "score": 0,
+        "nms": 0
+      },
+      "bucket_share": {
+        "anchor": null,
+        "score": null,
+        "nms": null
+      },
+      "by_bucket": {
+        "anchor": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "score": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "nms": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        }
+      },
+      "by_dist": {
+        "<20m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        "20-40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        ">40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        }
+      },
+      "sub": {
+        "anchor_no_anchor_3m": 0,
+        "anchor_anchors_but_low": 0,
+        "score_mid_0p05_0p3": 0,
+        "score_high_ge_0p3": 0,
+        "score_with_pre_overlap": 0,
+        "score_without_pre_overlap": 0,
+        "nms_suppressed_same_class": 0,
+        "nms_other": 0,
+        "nms_pre_best_iou_median": null,
+        "nms_pre_best_score_median": null,
+        "nms_pre_argmax_label_hist": {
+          "Pedestrian": 0,
+          "Cyclist": 0,
+          "Car": 0,
+          "Truck": 0
+        }
+      }
+    },
+    "Truck": {
+      "n_gt": 1,
+      "n_matched": 1,
+      "n_missed": 0,
+      "bucket_counts": {
+        "anchor": 0,
+        "score": 0,
+        "nms": 0
+      },
+      "bucket_share": {
+        "anchor": null,
+        "score": null,
+        "nms": null
+      },
+      "by_bucket": {
+        "anchor": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "score": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        },
+        "nms": {
+          "n": 0,
+          "share": null,
+          "by_dist": {
+            "<20m": 0,
+            "20-40m": 0,
+            ">40m": 0
+          },
+          "raw3_median": null,
+          "raw6_median": null,
+          "n_radar_zero": 0,
+          "n_radar_median": null,
+          "final_best_any_over_0p1": 0
+        }
+      },
+      "by_dist": {
+        "<20m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        "20-40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        },
+        ">40m": {
+          "n_missed": 0,
+          "anchor": 0,
+          "score": 0,
+          "nms": 0,
+          "share_anchor": null,
+          "share_score": null,
+          "share_nms": null
+        }
+      },
+      "sub": {
+        "anchor_no_anchor_3m": 0,
+        "anchor_anchors_but_low": 0,
+        "score_mid_0p05_0p3": 0,
+        "score_high_ge_0p3": 0,
+        "score_with_pre_overlap": 0,
+        "score_without_pre_overlap": 0,
+        "nms_suppressed_same_class": 0,
+        "nms_other": 0,
+        "nms_pre_best_iou_median": null,
+        "nms_pre_best_score_median": null,
+        "nms_pre_argmax_label_hist": {
+          "Pedestrian": 0,
+          "Cyclist": 0,
+          "Car": 0,
+          "Truck": 0
+        }
+      }
+    }
+  }
+}

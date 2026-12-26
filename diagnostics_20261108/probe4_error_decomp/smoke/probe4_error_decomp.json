@@ -1,0 +1,165 @@
+{
+  "checkpoint": "/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth",
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+  "frames": 3,
+  "elapsed_sec": 3.3,
+  "iou_thr": 0.1,
+  "bev_dims": [
+    0,
+    1,
+    3,
+    4,
+    6
+  ],
+  "h_dims": [
+    2,
+    5
+  ],
+  "dim_names": [
+    "cx",
+    "cy",
+    "cz",
+    "w",
+    "l",
+    "h",
+    "yaw"
+  ],
+  "iou_def": "LiDARInstance3DBoxes.overlaps (rotated BEV x height, mmdet3d BaseInstance3DBoxes.overlaps), LiDAR coords",
+  "matching": "per-GT argmax pred, IoU>0.1 (pre-registered)",
+  "classes": {
+    "Pedestrian": {
+      "n_gt_total": 0,
+      "n_pred_total": 149,
+      "n_matched": 0,
+      "match_rate": null,
+      "n_pred_reused": 0
+    },
+    "Cyclist": {
+      "n_gt_total": 6,
+      "n_pred_total": 617,
+      "n_matched": 6,
+      "match_rate": 1.0,
+      "n_pred_reused": 0,
+      "residuals": {
+        "cx": {
+          "abs_mean": 0.11113389581441879,
+          "abs_median": 0.1292710304260254,
+          "abs_p90": 0.16846656799316406,
+          "bias_mean": 0.04971854016184807
+        },
+        "cy": {
+          "abs_mean": 0.09021321684122086,
+          "abs_median": 0.07443177700042725,
+          "abs_p90": 0.17813420295715332,
+          "bias_mean": 0.08364709466695786
+        },
+        "cz": {
+          "abs_mean": 0.06417887657880783,
+          "abs_median": 0.045959264039993286,
+          "abs_p90": 0.14155006408691406,
+          "bias_mean": 0.06038243696093559
+        },
+        "w": {
+          "abs_mean": 1.0338255167007446,
+          "abs_median": 1.043467402458191,
+          "abs_p90": 1.1044273972511292,
+          "bias_mean": -1.0338255167007446
+        },
+        "l": {
+          "abs_mean": 0.9030006527900696,
+          "abs_median": 0.9003049731254578,
+          "abs_p90": 0.9811714291572571,
+          "bias_mean": 0.9030006527900696
+        },
+        "h": {
+          "abs_mean": 0.1145140528678894,
+          "abs_median": 0.10262191295623779,
+          "abs_p90": 0.17834746837615967,
+          "bias_mean": 0.0009947419166564941
+        },
+        "yaw": {
+          "abs_mean": 1.5092273950576782,
+          "abs_median": 1.566603422164917,
+          "abs_p90": 1.6511623859405518,
+          "bias_mean": -1.5092273950576782
+        }
+      },
+      "iou": {
+        "raw_mean": 0.5634700059890747,
+        "oracle_height_mean": 0.6512354016304016,
+        "oracle_bev_mean": 0.8550264835357666,
+        "sanity_all_mean": 1.0,
+        "headroom_height": 0.0877653956413269,
+        "headroom_bev": 0.2915564775466919,
+        "headroom_ratio_bev_over_height": 3.321998099777311
+      }
+    },
+    "Car": {
+      "n_gt_total": 3,
+      "n_pred_total": 120,
+      "n_matched": 3,
+      "match_rate": 1.0,
+      "n_pred_reused": 0,
+      "residuals": {
+        "cx": {
+          "abs_mean": 0.3178316652774811,
+          "abs_median": 0.08456039428710938,
+          "abs_p90": 0.6518486022949219,
+          "bias_mean": -0.3178316652774811
+        },
+        "cy": {
+          "abs_mean": 0.25727859139442444,
+          "abs_median": 0.28187012672424316,
+          "abs_p90": 0.3134180545806885,
+          "bias_mean": 0.14483816921710968
+        },
+        "cz": {
+          "abs_mean": 0.21148265898227692,
+          "abs_median": 0.2206665277481079,
+          "abs_p90": 0.28716857433319093,
+          "bias_mean": 0.21148265898227692
+        },
+        "w": {
+          "abs_mean": 2.4098517894744873,
+          "abs_median": 2.4304518699645996,
+          "abs_p90": 2.4393828392028807,
+          "bias_mean": -2.4098517894744873
+        },
+        "l": {
+          "abs_mean": 2.717717409133911,
+          "abs_median": 2.737856388092041,
+          "abs_p90": 2.7991509437561035,
+          "bias_mean": 2.717717409133911
+        },
+        "h": {
+          "abs_mean": 0.09193889051675797,
+          "abs_median": 0.10065281391143799,
+          "abs_p90": 0.11709082126617432,
+          "bias_mean": -0.024837017059326172
+        },
+        "yaw": {
+          "abs_mean": 1.5666919946670532,
+          "abs_median": 1.5325863361358643,
+          "abs_p90": 1.6653042316436768,
+          "bias_mean": -0.4343694746494293
+        }
+      },
+      "iou": {
+        "raw_mean": 0.5219267010688782,
+        "oracle_height_mean": 0.6582542061805725,
+        "oracle_bev_mean": 0.7708876132965088,
+        "sanity_all_mean": 1.0,
+        "headroom_height": 0.13632750511169434,
+        "headroom_bev": 0.24896091222763062,
+        "headroom_ratio_bev_over_height": 1.8261972301455582
+      }
+    },
+    "Truck": {
+      "n_gt_total": 0,
+      "n_pred_total": 14,
+      "n_matched": 0,
+      "match_rate": null,
+      "n_pred_reused": 0
+    }
+  }
+}

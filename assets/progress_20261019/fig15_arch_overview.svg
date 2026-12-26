@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="930" viewBox="0 0 1800 930">
+<rect width="1800" height="930" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<text x="900" y="46" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">RSSM Variants Tried (2026-09 → 2026-10)</text>
+<text x="900" y="74" font-family="Noto Sans CJK SC" font-size="16" font-weight="normal" fill="#666666" text-anchor="middle">one mechanism per card · detail figures share the mainline visual language</text>
+<rect x="60" y="118" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#4CAF50" stroke-width="2.5"/>
+<circle cx="92" cy="150" r="15" fill="#C9F0DC" stroke="#4CAF50" stroke-width="2"/>
+<text x="92" y="156" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#4CAF50" text-anchor="middle">1</text>
+<text x="120" y="156" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">Motion-Aligned RSSM</text>
+<text x="90" y="184" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">baseline temporal fusion</text>
+<rect x="78" y="210" width="108" height="62" rx="10" fill="#C9F0DC" stroke="#4CAF50" stroke-width="2"/>
+<text x="132.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">h_{t-1}</text>
+<polyline points="187.0,241.0 201.0,241.0" fill="none" stroke="#4CAF50" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="206" y="210" width="108" height="62" rx="10" fill="#C9F0DC" stroke="#4CAF50" stroke-width="2"/>
+<text x="260.0" y="238.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Deform.</text>
+<text x="260.0" y="252.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Align</text>
+<polyline points="315.0,241.0 329.0,241.0" fill="none" stroke="#4CAF50" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="334" y="210" width="108" height="62" rx="10" fill="#C9F0DC" stroke="#4CAF50" stroke-width="2"/>
+<text x="388.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">ConvGRU</text>
+<polyline points="443.0,241.0 457.0,241.0" fill="none" stroke="#4CAF50" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="462" y="210" width="108" height="62" rx="10" fill="#C9F0DC" stroke="#4CAF50" stroke-width="2"/>
+<text x="516.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">z_t / x_t</text>
+<text x="90" y="314" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#4CAF50" text-anchor="start">deformable h/z alignment + ConvGRU</text>
+<text x="90" y="338" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">3-seed window 40.44 ± 1.35</text>
+<text x="570" y="418" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ r4det_rssm_adapted.png</text>
+<rect x="630" y="118" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="2.5"/>
+<circle cx="662" cy="150" r="15" fill="#D9F0EC" stroke="#2A9D8F" stroke-width="2"/>
+<text x="662" y="156" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#2A9D8F" text-anchor="middle">2</text>
+<text x="690" y="156" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">GP-MSF</text>
+<text x="660" y="184" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">geometry-paired multi-scale fusion</text>
+<rect x="648" y="210" width="108" height="62" rx="10" fill="#D9F0EC" stroke="#2A9D8F" stroke-width="2"/>
+<text x="702.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Img P2–P4</text>
+<polyline points="757.0,241.0 771.0,241.0" fill="none" stroke="#2A9D8F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGP)"/>
+<rect x="776" y="210" width="108" height="62" rx="10" fill="#D9F0EC" stroke="#2A9D8F" stroke-width="2"/>
+<text x="830.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">+ Radar R0–R2</text>
+<polyline points="885.0,241.0 899.0,241.0" fill="none" stroke="#2A9D8F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGP)"/>
+<rect x="904" y="210" width="108" height="62" rx="10" fill="#D9F0EC" stroke="#2A9D8F" stroke-width="2"/>
+<text x="958.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">GP-MSF</text>
+<polyline points="1013.0,241.0 1027.0,241.0" fill="none" stroke="#2A9D8F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGP)"/>
+<rect x="1032" y="210" width="108" height="62" rx="10" fill="#D9F0EC" stroke="#2A9D8F" stroke-width="2"/>
+<text x="1086.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">x_t</text>
+<text x="660" y="314" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#2A9D8F" text-anchor="start">C' = C + v_R·W_RtoC(M_R)</text>
+<text x="660" y="338" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">zero-init · step-0 identical</text>
+<text x="1140" y="418" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ fig16_arch_gpmsf</text>
+<rect x="1200" y="118" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#B8860B" stroke-width="2.5"/>
+<circle cx="1232" cy="150" r="15" fill="#FFF2CC" stroke="#B8860B" stroke-width="2"/>
+<text x="1232" y="156" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#B8860B" text-anchor="middle">3</text>
+<text x="1260" y="156" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">MCI-v2</text>
+<text x="1230" y="184" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">measurement-conditioned innovation</text>
+<rect x="1218" y="210" width="108" height="62" rx="10" fill="#FFF2CC" stroke="#B8860B" stroke-width="2"/>
+<text x="1272.0" y="238.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Doppler</text>
+<text x="1272.0" y="252.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">bus</text>
+<polyline points="1327.0,241.0 1341.0,241.0" fill="none" stroke="#B8860B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBus)"/>
+<rect x="1346" y="210" width="108" height="62" rx="10" fill="#FFF2CC" stroke="#B8860B" stroke-width="2"/>
+<text x="1400.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">C1 align</text>
+<polyline points="1455.0,241.0 1469.0,241.0" fill="none" stroke="#B8860B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBus)"/>
+<rect x="1474" y="210" width="108" height="62" rx="10" fill="#FFF2CC" stroke="#B8860B" stroke-width="2"/>
+<text x="1528.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">C2 / C3</text>
+<polyline points="1583.0,241.0 1597.0,241.0" fill="none" stroke="#B8860B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBus)"/>
+<rect x="1602" y="210" width="108" height="62" rx="10" fill="#FFF2CC" stroke="#B8860B" stroke-width="2"/>
+<text x="1656.0" y="245.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">C4 readout</text>
+<text x="1230" y="314" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#B8860B" text-anchor="start">innovation posterior + reliability gates</text>
+<text x="1230" y="338" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">all gates identity at step 0</text>
+<text x="1710" y="418" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ fig17_arch_mci_v2</text>
+<rect x="60" y="468" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#6A4C93" stroke-width="2.5"/>
+<circle cx="92" cy="500" r="15" fill="#EDE7F6" stroke="#6A4C93" stroke-width="2"/>
+<text x="92" y="506" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#6A4C93" text-anchor="middle">4</text>
+<text x="120" y="506" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">MCI-Pred</text>
+<text x="90" y="534" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">next-frame innovation prediction</text>
+<rect x="78" y="560" width="108" height="62" rx="10" fill="#EDE7F6" stroke="#6A4C93" stroke-width="2"/>
+<text x="132.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">MCI-v2</text>
+<polyline points="187.0,591.0 201.0,591.0" fill="none" stroke="#6A4C93" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrPred)"/>
+<rect x="206" y="560" width="108" height="62" rx="10" fill="#EDE7F6" stroke="#6A4C93" stroke-width="2"/>
+<text x="260.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">g(h_t, μ_p)</text>
+<polyline points="315.0,591.0 329.0,591.0" fill="none" stroke="#6A4C93" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrPred)"/>
+<rect x="334" y="560" width="108" height="62" rx="10" fill="#EDE7F6" stroke="#6A4C93" stroke-width="2"/>
+<text x="388.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">e_hat_{t+1}</text>
+<polyline points="443.0,591.0 457.0,591.0" fill="none" stroke="#6A4C93" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrPred)"/>
+<rect x="462" y="560" width="108" height="62" rx="10" fill="#EDE7F6" stroke="#6A4C93" stroke-width="2"/>
+<text x="516.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">L_pred 3.0</text>
+<text x="90" y="664" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#6A4C93" text-anchor="start">predict the next innovation</text>
+<text x="90" y="688" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">KL constant 1.0 · warmup 1000</text>
+<text x="570" y="768" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ fig20_arch_mci_pred</text>
+<rect x="630" y="468" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#E8722C" stroke-width="2.5"/>
+<circle cx="662" cy="500" r="15" fill="#FFE3D3" stroke="#E8722C" stroke-width="2"/>
+<text x="662" y="506" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#E8722C" text-anchor="middle">5</text>
+<text x="690" y="506" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">BalancedPred</text>
+<text x="660" y="534" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">balanced KL + free-bits</text>
+<rect x="648" y="560" width="108" height="62" rx="10" fill="#FFE3D3" stroke="#E8722C" stroke-width="2"/>
+<text x="702.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">q / p</text>
+<polyline points="757.0,591.0 771.0,591.0" fill="none" stroke="#E8722C" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="776" y="560" width="108" height="62" rx="10" fill="#FFE3D3" stroke="#E8722C" stroke-width="2"/>
+<text x="830.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">L_dyn / L_rep</text>
+<polyline points="885.0,591.0 899.0,591.0" fill="none" stroke="#E8722C" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="904" y="560" width="108" height="62" rx="10" fill="#FFE3D3" stroke="#E8722C" stroke-width="2"/>
+<text x="958.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">free-bits</text>
+<polyline points="1013.0,591.0 1027.0,591.0" fill="none" stroke="#E8722C" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="1032" y="560" width="108" height="62" rx="10" fill="#FFE3D3" stroke="#E8722C" stroke-width="2"/>
+<text x="1086.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">predictor</text>
+<text x="660" y="664" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#E8722C" text-anchor="start">β_dyn 1.0 / β_rep 0.1</text>
+<text x="660" y="688" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">v1: pred_w 1.0 + ramp · v2: 3.0 + const</text>
+<text x="1140" y="768" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ fig18_arch_balanced_pred</text>
+<rect x="1200" y="468" width="540" height="320" rx="18" fill="#FFFFFF" stroke="#757575" stroke-width="2.5"/>
+<circle cx="1232" cy="500" r="15" fill="#F0F0F0" stroke="#757575" stroke-width="2"/>
+<text x="1232" y="506" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#757575" text-anchor="middle">6</text>
+<text x="1260" y="506" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1A1A1A" text-anchor="start">Complementary readout</text>
+<text x="1230" y="534" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="start">frozen post-NMS class routing</text>
+<rect x="1218" y="560" width="108" height="62" rx="10" fill="#F0F0F0" stroke="#757575" stroke-width="2"/>
+<text x="1272.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">arm A boxes</text>
+<polyline points="1327.0,591.0 1341.0,591.0" fill="none" stroke="#757575" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)"/>
+<rect x="1346" y="560" width="108" height="62" rx="10" fill="#F0F0F0" stroke="#757575" stroke-width="2"/>
+<text x="1400.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">class routing</text>
+<polyline points="1455.0,591.0 1469.0,591.0" fill="none" stroke="#757575" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)"/>
+<rect x="1474" y="560" width="108" height="62" rx="10" fill="#F0F0F0" stroke="#757575" stroke-width="2"/>
+<text x="1528.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Car / Truck</text>
+<polyline points="1583.0,591.0 1597.0,591.0" fill="none" stroke="#757575" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGray)"/>
+<rect x="1602" y="560" width="108" height="62" rx="10" fill="#F0F0F0" stroke="#757575" stroke-width="2"/>
+<text x="1656.0" y="595.0" font-family="Noto Sans CJK SC" font-size="11.2" font-weight="bold" fill="#1A1A1A" text-anchor="middle">merge</text>
+<text x="1230" y="664" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#757575" text-anchor="start">post-hoc, no NMS / topK rerun</text>
+<text x="1230" y="688" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">+1.139 vs source · gate +2.0</text>
+<text x="1710" y="768" font-family="Noto Sans CJK SC" font-size="10.5" font-weight="normal" fill="#666666" text-anchor="end">→ fig19_arch_readout</text>
+<text x="900" y="846" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">mainline 3-GPU runs use the window mean ep12–16; single-GPU 12e runs are labelled explicitly</text>
+<text x="900" y="870" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">detail figures: fig16/16b GP-MSF · fig17 MCI-v2 · fig18/18b BalancedPred · fig19 readout · fig20 MCI-Pred</text>
+</svg>

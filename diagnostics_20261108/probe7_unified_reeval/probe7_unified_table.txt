@@ -1,0 +1,375 @@
+probe7 unified re-eval (test_vod.py standalone, single GPU; rev2: serial on GPU4 per coordinator decision D after GPU5/6/7 were occupied by the writeback_concat training)
+metric: pts_bbox/KITTI/Overall_3D_moderate; delta = trainer - standalone
+
+| arm | ckpt | trainer-val | unified eval | delta | img_bbox 2D overall (guard) | status | note |
+|---|---|---|---|---|---|---|---|
+| v1 | epoch_14.pth | 46.8774 | 46.9912 | -0.1138 | 60.1984 | OK | requested ep12 missing; closest available is ep14 |
+| v1 | epoch_16.pth | 46.4998 | 46.7876 | -0.2878 | 60.1197 | OK |  |
+| mask_v2 | epoch_12.pth | 44.5340 | 44.9652 | -0.4312 | 60.3442 | OK |  |
+| mask_v2 | epoch_18.pth | 43.9030 | 44.0560 | -0.1530 | 60.2641 | OK | stands in for requested ep16 (ep16 missing, closest ep18); also closest available for ep14 slot (tie 12/18, ep12 taken) |
+| 3card | epoch_18.pth | 43.5668 | 43.8634 | -0.2966 | 59.9557 | OK | ep12/14/16 all missing; only available ckpt is ep18 |
+| cbmfix | epoch_16.pth | 43.8464 | 44.0517 | -0.2053 | 60.1175 | OK | ep12/14 missing; only available ckpt is ep16 |
+
+| 3card (anchor) | epoch_16.pth | 44.0604 | 44.2592 | -0.1988 | OK | probe6 arm A (same test_vod.py standalone path, GPU4, 2026-11-08..15 window) |
+
+## per-arm unified window means (equal weight over measured points)
+
+- v1: n=2 (ep14-ep16) window_mean=46.8894 trainer_mean=46.6886 [3-point span ep12-16 NOT complete; actual measured points only]
+- mask_v2: n=2 (ep12-ep18) window_mean=44.5106 trainer_mean=44.2185 [3-point span ep12-16 NOT complete; actual measured points only]
+- 3card: n=1 (ep18-ep18) window_mean=43.8634 trainer_mean=43.5668 [3-point span ep12-16 NOT complete; actual measured points only]
+- cbmfix: n=1 (ep16-ep16) window_mean=44.0517 trainer_mean=43.8464 [3-point span ep12-16 NOT complete; actual measured points only]
+
+## per-checkpoint detail: headline metrics
+### v1 epoch_14.pth (tag=v1_ep14)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 46.8774 | 46.9912 | -0.1138 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 52.1075 | 52.2523 | -0.1448 |
+| pts_bbox/KITTI/Overall_2D_moderate | 53.0084 | 53.1625 | -0.1541 |
+| pts_bbox/KITTI/Overall_3D_easy | 50.4765 | 50.6295 | -0.1530 |
+| pts_bbox/KITTI/Overall_3D_hard | 45.0266 | 45.1271 | -0.1005 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=62.5200 standalone=62.9947 delta=-0.4747
+  Car 3D easy loose: trainer=77.5570 standalone=78.1652 delta=-0.6082
+  Car BEV easy strict: trainer=70.8603 standalone=71.3902 delta=-0.5299
+  Car BEV easy loose: trainer=78.0626 standalone=78.6761 delta=-0.6135
+  Cyclist 3D easy strict: trainer=31.1691 standalone=31.1611 delta=+0.0080
+  Cyclist 3D easy loose: trainer=67.9455 standalone=67.7871 delta=+0.1584
+  Cyclist BEV easy strict: trainer=42.4910 standalone=42.4350 delta=+0.0560
+  Cyclist BEV easy loose: trainer=69.3942 standalone=69.2233 delta=+0.1709
+  Truck 3D easy strict: trainer=40.1465 standalone=40.4253 delta=-0.2788
+  Truck 3D easy loose: trainer=59.2543 standalone=59.8017 delta=-0.5474
+  Truck BEV easy strict: trainer=51.1003 standalone=51.4882 delta=-0.3879
+  Truck BEV easy loose: trainer=59.6903 standalone=60.2453 delta=-0.5550
+  Pedestrian 3D easy strict: trainer=0.1464 standalone=0.1467 delta=-0.0003
+  Pedestrian 3D easy loose: trainer=31.2940 standalone=31.3110 delta=-0.0170
+  Pedestrian BEV easy strict: trainer=0.3628 standalone=0.3634 delta=-0.0006
+  Pedestrian BEV easy loose: trainer=34.2758 standalone=34.2924 delta=-0.0166
+  Car 3D moderate strict: trainer=62.2975 standalone=62.6074 delta=-0.3099
+  Car 3D moderate loose: trainer=76.2384 standalone=76.6609 delta=-0.4225
+  Car BEV moderate strict: trainer=69.9279 standalone=70.2913 delta=-0.3634
+  Car BEV moderate loose: trainer=76.7244 standalone=77.1519 delta=-0.4275
+  Cyclist 3D moderate strict: trainer=28.3224 standalone=28.3105 delta=+0.0119
+  Cyclist 3D moderate loose: trainer=61.7906 standalone=61.6509 delta=+0.1397
+  Cyclist BEV moderate strict: trainer=38.6433 standalone=38.5574 delta=+0.0859
+  Cyclist BEV moderate loose: trainer=63.1004 standalone=62.9509 delta=+0.1495
+  Truck 3D moderate strict: trainer=35.9851 standalone=36.2561 delta=-0.2710
+  Truck 3D moderate loose: trainer=54.2170 standalone=54.7072 delta=-0.4902
+  Truck BEV moderate strict: trainer=45.3693 standalone=45.7190 delta=-0.3497
+  Truck BEV moderate loose: trainer=54.7220 standalone=55.2175 delta=-0.4955
+  Pedestrian 3D moderate strict: trainer=0.1314 standalone=0.1316 delta=-0.0002
+  Pedestrian 3D moderate loose: trainer=27.4362 standalone=27.4505 delta=-0.0143
+  Pedestrian BEV moderate strict: trainer=0.3500 standalone=0.3506 delta=-0.0006
+  Pedestrian BEV moderate loose: trainer=30.0325 standalone=30.0479 delta=-0.0154
+  Car 3D hard strict: trainer=59.8887 standalone=60.1887 delta=-0.3000
+  Car 3D hard loose: trainer=73.3921 standalone=73.7909 delta=-0.3988
+  Car BEV hard strict: trainer=67.0702 standalone=67.4157 delta=-0.3455
+  Car BEV hard loose: trainer=73.6271 standalone=74.0286 delta=-0.4015
+  Cyclist 3D hard strict: trainer=28.1543 standalone=28.1488 delta=+0.0055
+  Cyclist 3D hard loose: trainer=61.5695 standalone=61.4311 delta=+0.1384
+  Cyclist BEV hard strict: trainer=38.4453 standalone=38.3498 delta=+0.0955
+  Cyclist BEV hard loose: trainer=62.8511 standalone=62.7042 delta=+0.1469
+  Truck 3D hard strict: trainer=31.3904 standalone=31.6168 delta=-0.2264
+  Truck 3D hard loose: trainer=47.6552 standalone=48.0823 delta=-0.4271
+  Truck BEV hard strict: trainer=39.7736 standalone=40.1032 delta=-0.3296
+  Truck BEV hard loose: trainer=48.0810 standalone=48.5123 delta=-0.4313
+  Pedestrian 3D hard strict: trainer=0.1314 standalone=0.1316 delta=-0.0002
+  Pedestrian 3D hard loose: trainer=27.2579 standalone=27.2718 delta=-0.0139
+  Pedestrian BEV hard strict: trainer=0.3497 standalone=0.3503 delta=-0.0006
+  Pedestrian BEV hard loose: trainer=29.9442 standalone=29.9601 delta=-0.0159
+
+### v1 epoch_16.pth (tag=v1_ep16)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 46.4998 | 46.7876 | -0.2878 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 51.4902 | 51.8572 | -0.3670 |
+| pts_bbox/KITTI/Overall_2D_moderate | 52.1299 | 52.4495 | -0.3196 |
+| pts_bbox/KITTI/Overall_3D_easy | 49.8635 | 50.2650 | -0.4015 |
+| pts_bbox/KITTI/Overall_3D_hard | 44.7188 | 44.9942 | -0.2754 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=61.6488 standalone=62.3202 delta=-0.6714
+  Car 3D easy loose: trainer=76.9219 standalone=77.7201 delta=-0.7982
+  Car BEV easy strict: trainer=70.3002 standalone=71.0277 delta=-0.7275
+  Car BEV easy loose: trainer=77.2185 standalone=78.0200 delta=-0.8015
+  Cyclist 3D easy strict: trainer=32.7654 standalone=32.9228 delta=-0.1574
+  Cyclist 3D easy loose: trainer=66.4417 standalone=66.6137 delta=-0.1720
+  Cyclist BEV easy strict: trainer=44.4479 standalone=44.6741 delta=-0.2262
+  Cyclist BEV easy loose: trainer=67.8402 standalone=68.0070 delta=-0.1668
+  Truck 3D easy strict: trainer=38.2934 standalone=39.0372 delta=-0.7438
+  Truck 3D easy loose: trainer=58.5323 standalone=59.8227 delta=-1.2904
+  Truck BEV easy strict: trainer=49.8391 standalone=50.8999 delta=-1.0608
+  Truck BEV easy loose: trainer=58.8224 standalone=60.1171 delta=-1.2947
+  Pedestrian 3D easy strict: trainer=0.2539 standalone=0.2552 delta=-0.0013
+  Pedestrian 3D easy loose: trainer=33.0703 standalone=33.0889 delta=-0.0186
+  Pedestrian BEV easy strict: trainer=0.9980 standalone=1.0008 delta=-0.0028
+  Pedestrian BEV easy loose: trainer=35.4580 standalone=35.4767 delta=-0.0187
+  Car 3D moderate strict: trainer=61.6815 standalone=62.0788 delta=-0.3973
+  Car 3D moderate loose: trainer=74.9904 standalone=75.4912 delta=-0.5008
+  Car BEV moderate strict: trainer=68.9352 standalone=69.3862 delta=-0.4510
+  Car BEV moderate loose: trainer=75.5757 standalone=76.0825 delta=-0.5068
+  Cyclist 3D moderate strict: trainer=29.7418 standalone=29.8994 delta=-0.1576
+  Cyclist 3D moderate loose: trainer=60.7044 standalone=60.8601 delta=-0.1557
+  Cyclist BEV moderate strict: trainer=40.5686 standalone=40.7412 delta=-0.1726
+  Cyclist BEV moderate loose: trainer=61.9700 standalone=62.1261 delta=-0.1561
+  Truck 3D moderate strict: trainer=34.5114 standalone=35.0929 delta=-0.5815
+  Truck 3D moderate loose: trainer=52.6155 standalone=53.6005 delta=-0.9850
+  Truck BEV moderate strict: trainer=44.0070 standalone=44.8501 delta=-0.8431
+  Truck BEV moderate loose: trainer=53.2125 standalone=54.2045 delta=-0.9920
+  Pedestrian 3D moderate strict: trainer=0.2183 standalone=0.2194 delta=-0.0011
+  Pedestrian 3D moderate loose: trainer=29.1020 standalone=29.1187 delta=-0.0167
+  Pedestrian BEV moderate strict: trainer=0.8896 standalone=0.8923 delta=-0.0027
+  Pedestrian BEV moderate loose: trainer=31.0487 standalone=31.0664 delta=-0.0177
+  Car 3D hard strict: trainer=59.3096 standalone=59.6971 delta=-0.3875
+  Car 3D hard loose: trainer=72.1857 standalone=72.6710 delta=-0.4853
+  Car BEV hard strict: trainer=66.3156 standalone=66.7564 delta=-0.4408
+  Car BEV hard loose: trainer=72.4231 standalone=72.9097 delta=-0.4866
+  Cyclist 3D hard strict: trainer=29.6404 standalone=29.7907 delta=-0.1503
+  Cyclist 3D hard loose: trainer=60.4959 standalone=60.6501 delta=-0.1542
+  Cyclist BEV hard strict: trainer=40.3803 standalone=40.5506 delta=-0.1703
+  Cyclist BEV hard loose: trainer=61.6424 standalone=61.7950 delta=-0.1526
+  Truck 3D hard strict: trainer=30.0272 standalone=30.5706 delta=-0.5434
+  Truck 3D hard loose: trainer=46.1629 standalone=47.0324 delta=-0.8695
+  Truck BEV hard strict: trainer=38.4586 standalone=39.1834 delta=-0.7248
+  Truck BEV hard loose: trainer=46.6618 standalone=47.5368 delta=-0.8750
+  Pedestrian 3D hard strict: trainer=0.2183 standalone=0.2194 delta=-0.0011
+  Pedestrian 3D hard loose: trainer=29.0423 standalone=29.0592 delta=-0.0169
+  Pedestrian BEV hard strict: trainer=0.8897 standalone=0.8924 delta=-0.0027
+  Pedestrian BEV hard loose: trainer=30.9165 standalone=30.9339 delta=-0.0174
+
+### mask_v2 epoch_12.pth (tag=maskv2_ep12)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 44.5340 | 44.9652 | -0.4312 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 49.8332 | 50.3128 | -0.4796 |
+| pts_bbox/KITTI/Overall_2D_moderate | 50.4290 | 50.9061 | -0.4771 |
+| pts_bbox/KITTI/Overall_3D_easy | 47.1393 | 47.7163 | -0.5770 |
+| pts_bbox/KITTI/Overall_3D_hard | 42.9426 | 43.3568 | -0.4142 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=63.5240 standalone=64.7032 delta=-1.1792
+  Car 3D easy loose: trainer=78.8277 standalone=80.0007 delta=-1.1730
+  Car BEV easy strict: trainer=73.0551 standalone=74.2365 delta=-1.1814
+  Car BEV easy loose: trainer=79.0201 standalone=80.1958 delta=-1.1757
+  Cyclist 3D easy strict: trainer=30.7294 standalone=30.8269 delta=-0.0975
+  Cyclist 3D easy loose: trainer=59.9247 standalone=59.7966 delta=+0.1281
+  Cyclist BEV easy strict: trainer=39.5047 standalone=39.5466 delta=-0.0419
+  Cyclist BEV easy loose: trainer=61.1830 standalone=61.0446 delta=+0.1384
+  Truck 3D easy strict: trainer=32.4511 standalone=32.6690 delta=-0.2179
+  Truck 3D easy loose: trainer=56.2815 standalone=56.6981 delta=-0.4166
+  Truck BEV easy strict: trainer=44.0299 standalone=44.3514 delta=-0.3215
+  Truck BEV easy loose: trainer=58.0677 standalone=58.4958 delta=-0.4281
+  Pedestrian 3D easy strict: trainer=0.2816 standalone=0.2878 delta=-0.0062
+  Pedestrian 3D easy loose: trainer=32.6576 standalone=33.6963 delta=-1.0387
+  Pedestrian BEV easy strict: trainer=1.0502 standalone=1.0716 delta=-0.0214
+  Pedestrian BEV easy loose: trainer=34.8716 standalone=35.9243 delta=-1.0527
+  Car 3D moderate strict: trainer=63.5778 standalone=64.3493 delta=-0.7715
+  Car 3D moderate loose: trainer=77.0511 standalone=77.8707 delta=-0.8196
+  Car BEV moderate strict: trainer=71.8142 standalone=72.6534 delta=-0.8392
+  Car BEV moderate loose: trainer=77.7090 standalone=78.5321 delta=-0.8231
+  Cyclist 3D moderate strict: trainer=28.2823 standalone=28.3809 delta=-0.0986
+  Cyclist 3D moderate loose: trainer=55.5740 standalone=55.4583 delta=+0.1157
+  Cyclist BEV moderate strict: trainer=36.3805 standalone=36.4202 delta=-0.0397
+  Cyclist BEV moderate loose: trainer=56.8356 standalone=56.7090 delta=+0.1266
+  Truck 3D moderate strict: trainer=30.2581 standalone=30.4620 delta=-0.2039
+  Truck 3D moderate loose: trainer=51.3405 standalone=51.6700 delta=-0.3295
+  Truck BEV moderate strict: trainer=40.0942 standalone=40.3363 delta=-0.2421
+  Truck BEV moderate loose: trainer=53.5438 standalone=53.8859 delta=-0.3421
+  Pedestrian 3D moderate strict: trainer=0.2553 standalone=0.2602 delta=-0.0049
+  Pedestrian 3D moderate loose: trainer=28.7259 standalone=29.5911 delta=-0.8652
+  Pedestrian BEV moderate strict: trainer=0.9877 standalone=1.0128 delta=-0.0251
+  Pedestrian BEV moderate loose: trainer=30.5889 standalone=31.5524 delta=-0.9635
+  Car 3D hard strict: trainer=61.0857 standalone=61.8208 delta=-0.7351
+  Car 3D hard loose: trainer=74.1640 standalone=74.9563 delta=-0.7923
+  Car BEV hard strict: trainer=69.0670 standalone=69.8755 delta=-0.8085
+  Car BEV hard loose: trainer=74.3997 standalone=75.1932 delta=-0.7935
+  Cyclist 3D hard strict: trainer=28.1644 standalone=28.2642 delta=-0.0998
+  Cyclist 3D hard loose: trainer=55.3298 standalone=55.2175 delta=+0.1123
+  Cyclist BEV hard strict: trainer=36.2783 standalone=36.3153 delta=-0.0370
+  Cyclist BEV hard loose: trainer=56.5955 standalone=56.4754 delta=+0.1201
+  Truck 3D hard strict: trainer=26.7016 standalone=26.8756 delta=-0.1740
+  Truck 3D hard loose: trainer=45.3670 standalone=45.6646 delta=-0.2976
+  Truck BEV hard strict: trainer=35.4116 standalone=35.6400 delta=-0.2284
+  Truck BEV hard loose: trainer=47.3640 standalone=47.6727 delta=-0.3087
+  Pedestrian 3D hard strict: trainer=0.2553 standalone=0.2602 delta=-0.0049
+  Pedestrian 3D hard loose: trainer=28.6531 standalone=29.5132 delta=-0.8601
+  Pedestrian BEV hard strict: trainer=0.9873 standalone=1.0124 delta=-0.0251
+  Pedestrian BEV hard loose: trainer=30.5787 standalone=31.5384 delta=-0.9597
+
+### mask_v2 epoch_18.pth (tag=maskv2_ep18)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 43.9030 | 44.0560 | -0.1530 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 49.5725 | 49.7636 | -0.1911 |
+| pts_bbox/KITTI/Overall_2D_moderate | 50.1146 | 50.2976 | -0.1830 |
+| pts_bbox/KITTI/Overall_3D_easy | 46.7242 | 46.9645 | -0.2403 |
+| pts_bbox/KITTI/Overall_3D_hard | 42.4056 | 42.5451 | -0.1395 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=65.2249 standalone=66.1200 delta=-0.8951
+  Car 3D easy loose: trainer=79.9708 standalone=81.0528 delta=-1.0820
+  Car BEV easy strict: trainer=74.2589 standalone=75.2628 delta=-1.0039
+  Car BEV easy loose: trainer=80.2038 standalone=81.2853 delta=-1.0815
+  Cyclist 3D easy strict: trainer=30.2735 standalone=30.1981 delta=+0.0754
+  Cyclist 3D easy loose: trainer=57.5563 standalone=57.4052 delta=+0.1511
+  Cyclist BEV easy strict: trainer=38.2081 standalone=38.0966 delta=+0.1115
+  Cyclist BEV easy loose: trainer=58.8550 standalone=58.7008 delta=+0.1542
+  Truck 3D easy strict: trainer=31.2392 standalone=31.4366 delta=-0.1974
+  Truck 3D easy loose: trainer=55.3897 standalone=55.8206 delta=-0.4309
+  Truck BEV easy strict: trainer=43.2797 standalone=43.5655 delta=-0.2858
+  Truck BEV easy loose: trainer=57.2600 standalone=57.7053 delta=-0.4453
+  Pedestrian 3D easy strict: trainer=0.2038 standalone=0.2046 delta=-0.0008
+  Pedestrian 3D easy loose: trainer=32.8766 standalone=32.8963 delta=-0.0197
+  Pedestrian BEV easy strict: trainer=0.8022 standalone=0.8045 delta=-0.0023
+  Pedestrian BEV easy loose: trainer=35.3163 standalone=35.3370 delta=-0.0207
+  Car 3D moderate strict: trainer=64.3452 standalone=64.8909 delta=-0.5457
+  Car 3D moderate loose: trainer=77.9682 standalone=78.6523 delta=-0.6841
+  Car BEV moderate strict: trainer=72.7322 standalone=73.3620 delta=-0.6298
+  Car BEV moderate loose: trainer=78.3308 standalone=79.0180 delta=-0.6872
+  Cyclist 3D moderate strict: trainer=27.7126 standalone=27.6532 delta=+0.0594
+  Cyclist 3D moderate loose: trainer=53.5300 standalone=53.3906 delta=+0.1394
+  Cyclist BEV moderate strict: trainer=35.3819 standalone=35.2841 delta=+0.0978
+  Cyclist BEV moderate loose: trainer=54.9048 standalone=54.7684 delta=+0.1364
+  Truck 3D moderate strict: trainer=28.9588 standalone=29.1454 delta=-0.1866
+  Truck 3D moderate loose: trainer=50.9785 standalone=51.3146 delta=-0.3361
+  Truck BEV moderate strict: trainer=39.4877 standalone=39.7371 delta=-0.2494
+  Truck BEV moderate loose: trainer=53.1741 standalone=53.5310 delta=-0.3569
+  Pedestrian 3D moderate strict: trainer=0.1846 standalone=0.1852 delta=-0.0006
+  Pedestrian 3D moderate loose: trainer=28.7779 standalone=28.7969 delta=-0.0190
+  Pedestrian BEV moderate strict: trainer=0.7475 standalone=0.7492 delta=-0.0017
+  Pedestrian BEV moderate loose: trainer=31.1651 standalone=31.1870 delta=-0.0219
+  Car 3D hard strict: trainer=61.9090 standalone=62.4276 delta=-0.5186
+  Car 3D hard loose: trainer=74.9581 standalone=75.6094 delta=-0.6513
+  Car BEV hard strict: trainer=69.9533 standalone=70.5555 delta=-0.6022
+  Car BEV hard loose: trainer=75.4237 standalone=76.0782 delta=-0.6545
+  Cyclist 3D hard strict: trainer=27.5847 standalone=27.5300 delta=+0.0547
+  Cyclist 3D hard loose: trainer=53.3369 standalone=53.2002 delta=+0.1367
+  Cyclist BEV hard strict: trainer=35.2292 standalone=35.1266 delta=+0.1026
+  Cyclist BEV hard loose: trainer=54.5783 standalone=54.4382 delta=+0.1401
+  Truck 3D hard strict: trainer=25.6657 standalone=25.8210 delta=-0.1553
+  Truck 3D hard loose: trainer=45.2950 standalone=45.6041 delta=-0.3091
+  Truck BEV hard strict: trainer=34.9483 standalone=35.1746 delta=-0.2263
+  Truck BEV hard loose: trainer=47.3043 standalone=47.6340 delta=-0.3297
+  Pedestrian 3D hard strict: trainer=0.1846 standalone=0.1852 delta=-0.0006
+  Pedestrian 3D hard loose: trainer=28.7109 standalone=28.7315 delta=-0.0206
+  Pedestrian BEV hard strict: trainer=0.7475 standalone=0.7492 delta=-0.0017
+  Pedestrian BEV hard loose: trainer=31.1121 standalone=31.1335 delta=-0.0214
+
+### 3card epoch_18.pth (tag=3card_ep18)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 43.5668 | 43.8634 | -0.2966 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 49.5578 | 49.8816 | -0.3238 |
+| pts_bbox/KITTI/Overall_2D_moderate | 50.8148 | 51.1452 | -0.3304 |
+| pts_bbox/KITTI/Overall_3D_easy | 46.9786 | 47.3251 | -0.3465 |
+| pts_bbox/KITTI/Overall_3D_hard | 41.8509 | 42.1395 | -0.2886 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=58.2482 standalone=58.9520 delta=-0.7038
+  Car 3D easy loose: trainer=78.2137 standalone=79.1201 delta=-0.9064
+  Car BEV easy strict: trainer=70.8869 standalone=71.7263 delta=-0.8394
+  Car BEV easy loose: trainer=78.4134 standalone=79.3274 delta=-0.9140
+  Cyclist 3D easy strict: trainer=31.2291 standalone=31.5137 delta=-0.2846
+  Cyclist 3D easy loose: trainer=58.8307 standalone=59.1143 delta=-0.2836
+  Cyclist BEV easy strict: trainer=40.2856 standalone=40.6336 delta=-0.3480
+  Cyclist BEV easy loose: trainer=60.2817 standalone=60.5702 delta=-0.2885
+  Truck 3D easy strict: trainer=39.4283 standalone=39.6846 delta=-0.2563
+  Truck 3D easy loose: trainer=56.2550 standalone=56.6720 delta=-0.4170
+  Truck BEV easy strict: trainer=49.8370 standalone=50.0673 delta=-0.2303
+  Truck BEV easy loose: trainer=56.7819 standalone=57.2037 delta=-0.4218
+  Pedestrian 3D easy strict: trainer=0.3021 standalone=0.3041 delta=-0.0020
+  Pedestrian 3D easy loose: trainer=31.4070 standalone=31.5493 delta=-0.1423
+  Pedestrian BEV easy strict: trainer=3.4001 standalone=3.4080 delta=-0.0079
+  Pedestrian BEV easy loose: trainer=34.6301 standalone=34.7744 delta=-0.1443
+  Car 3D moderate strict: trainer=58.0406 standalone=58.6015 delta=-0.5609
+  Car 3D moderate loose: trainer=76.5791 standalone=77.3263 delta=-0.7472
+  Car BEV moderate strict: trainer=69.5831 standalone=70.2579 delta=-0.6748
+  Car BEV moderate loose: trainer=76.8558 standalone=77.5986 delta=-0.7428
+  Cyclist 3D moderate strict: trainer=28.1980 standalone=28.5041 delta=-0.3061
+  Cyclist 3D moderate loose: trainer=53.7121 standalone=54.0004 delta=-0.2883
+  Cyclist BEV moderate strict: trainer=36.6580 standalone=37.0192 delta=-0.3612
+  Cyclist BEV moderate loose: trainer=55.0428 standalone=55.3327 delta=-0.2899
+  Truck 3D moderate strict: trainer=34.8728 standalone=35.0834 delta=-0.2106
+  Truck 3D moderate loose: trainer=50.2969 standalone=50.6705 delta=-0.3736
+  Truck BEV moderate strict: trainer=43.3154 standalone=43.5221 delta=-0.2067
+  Truck BEV moderate loose: trainer=50.6695 standalone=51.0618 delta=-0.3923
+  Pedestrian 3D moderate strict: trainer=0.2674 standalone=0.2714 delta=-0.0040
+  Pedestrian 3D moderate loose: trainer=27.6415 standalone=27.7684 delta=-0.1269
+  Pedestrian BEV moderate strict: trainer=3.3235 standalone=3.3305 delta=-0.0070
+  Pedestrian BEV moderate loose: trainer=30.2900 standalone=30.4138 delta=-0.1238
+  Car 3D hard strict: trainer=55.7505 standalone=56.3069 delta=-0.5564
+  Car 3D hard loose: trainer=73.7110 standalone=74.4113 delta=-0.7003
+  Car BEV hard strict: trainer=66.9731 standalone=67.6191 delta=-0.6460
+  Car BEV hard loose: trainer=73.9683 standalone=74.6832 delta=-0.7149
+  Cyclist 3D hard strict: trainer=28.0064 standalone=28.3284 delta=-0.3220
+  Cyclist 3D hard loose: trainer=53.4994 standalone=53.7912 delta=-0.2918
+  Cyclist BEV hard strict: trainer=36.5099 standalone=36.8589 delta=-0.3490
+  Cyclist BEV hard loose: trainer=54.7704 standalone=55.0520 delta=-0.2816
+  Truck 3D hard strict: trainer=30.5803 standalone=30.7618 delta=-0.1815
+  Truck 3D hard loose: trainer=44.2197 standalone=44.5398 delta=-0.3201
+  Truck BEV hard strict: trainer=38.1581 standalone=38.3405 delta=-0.1824
+  Truck BEV hard loose: trainer=44.6040 standalone=44.9321 delta=-0.3281
+  Pedestrian 3D hard strict: trainer=0.2674 standalone=0.2714 delta=-0.0040
+  Pedestrian 3D hard loose: trainer=27.5735 standalone=27.6982 delta=-0.1247
+  Pedestrian BEV hard strict: trainer=3.3220 standalone=3.3289 delta=-0.0069
+  Pedestrian BEV hard loose: trainer=30.2005 standalone=30.3277 delta=-0.1272
+
+### cbmfix epoch_16.pth (tag=cbmfix_ep16)
+| metric | trainer-val | standalone | delta |
+|---|---|---|---|
+| pts_bbox/KITTI/Overall_3D_moderate | 43.8464 | 44.0517 | -0.2053 |
+| pts_bbox/KITTI/Overall_BEV_moderate | 49.5380 | 49.7926 | -0.2546 |
+| pts_bbox/KITTI/Overall_2D_moderate | 49.2875 | 49.5227 | -0.2352 |
+| pts_bbox/KITTI/Overall_3D_easy | 47.1814 | 47.4263 | -0.2449 |
+| pts_bbox/KITTI/Overall_3D_hard | 42.1791 | 42.3837 | -0.2046 |
+
+per-class (3D/BEV, strict+loose, standalone):
+  Car 3D easy strict: trainer=61.6590 standalone=62.2766 delta=-0.6176
+  Car 3D easy loose: trainer=77.7613 standalone=78.5143 delta=-0.7530
+  Car BEV easy strict: trainer=71.4950 standalone=72.1740 delta=-0.6790
+  Car BEV easy loose: trainer=77.9328 standalone=78.6923 delta=-0.7595
+  Cyclist 3D easy strict: trainer=28.1883 standalone=28.2159 delta=-0.0276
+  Cyclist 3D easy loose: trainer=56.2060 standalone=56.1023 delta=+0.1037
+  Cyclist BEV easy strict: trainer=35.8003 standalone=35.7860 delta=+0.0143
+  Cyclist BEV easy loose: trainer=57.3056 standalone=57.1859 delta=+0.1197
+  Truck 3D easy strict: trainer=37.1166 standalone=37.4073 delta=-0.2907
+  Truck 3D easy loose: trainer=56.6566 standalone=57.1528 delta=-0.4962
+  Truck BEV easy strict: trainer=47.4519 standalone=47.8452 delta=-0.3933
+  Truck BEV easy loose: trainer=56.9213 standalone=57.4223 delta=-0.5010
+  Pedestrian 3D easy strict: trainer=0.7376 standalone=0.7301 delta=+0.0075
+  Pedestrian 3D easy loose: trainer=33.7440 standalone=33.9189 delta=-0.1749
+  Pedestrian BEV easy strict: trainer=1.2368 standalone=1.2325 delta=+0.0043
+  Pedestrian BEV easy loose: trainer=37.9198 standalone=38.1846 delta=-0.2648
+  Car 3D moderate strict: trainer=60.6751 standalone=61.1594 delta=-0.4843
+  Car 3D moderate loose: trainer=76.0099 standalone=76.5833 delta=-0.5734
+  Car BEV moderate strict: trainer=70.1059 standalone=70.6571 delta=-0.5512
+  Car BEV moderate loose: trainer=76.2217 standalone=76.7983 delta=-0.5766
+  Cyclist 3D moderate strict: trainer=25.5861 standalone=25.6430 delta=-0.0569
+  Cyclist 3D moderate loose: trainer=51.0920 standalone=50.9887 delta=+0.1033
+  Cyclist BEV moderate strict: trainer=32.5774 standalone=32.5720 delta=+0.0054
+  Cyclist BEV moderate loose: trainer=52.0258 standalone=51.9031 delta=+0.1227
+  Truck 3D moderate strict: trainer=33.8510 standalone=34.1207 delta=-0.2697
+  Truck 3D moderate loose: trainer=51.6798 standalone=52.1471 delta=-0.4673
+  Truck BEV moderate strict: trainer=42.8647 standalone=43.2305 delta=-0.3658
+  Truck BEV moderate loose: trainer=52.1335 standalone=52.6086 delta=-0.4751
+  Pedestrian 3D moderate strict: trainer=0.7146 standalone=0.7001 delta=+0.0145
+  Pedestrian 3D moderate loose: trainer=29.7676 standalone=29.9381 delta=-0.1705
+  Pedestrian BEV moderate strict: trainer=1.1473 standalone=1.1455 delta=+0.0018
+  Pedestrian BEV moderate loose: trainer=33.1556 standalone=33.3797 delta=-0.2241
+  Car 3D hard strict: trainer=58.2973 standalone=58.8117 delta=-0.5144
+  Car 3D hard loose: trainer=73.1398 standalone=73.6937 delta=-0.5539
+  Car BEV hard strict: trainer=67.4078 standalone=67.9284 delta=-0.5206
+  Car BEV hard loose: trainer=73.3373 standalone=73.9137 delta=-0.5764
+  Cyclist 3D hard strict: trainer=25.4579 standalone=25.4940 delta=-0.0361
+  Cyclist 3D hard loose: trainer=50.8712 standalone=50.7764 delta=+0.0948
+  Cyclist BEV hard strict: trainer=32.4138 standalone=32.4297 delta=-0.0159
+  Cyclist BEV hard loose: trainer=51.8238 standalone=51.6834 delta=+0.1404
+  Truck 3D hard strict: trainer=29.8982 standalone=30.1313 delta=-0.2331
+  Truck 3D hard loose: trainer=45.7367 standalone=46.1372 delta=-0.4005
+  Truck BEV hard strict: trainer=37.8185 standalone=38.1408 delta=-0.3223
+  Truck BEV hard loose: trainer=46.1715 standalone=46.5861 delta=-0.4146
+  Pedestrian 3D hard strict: trainer=0.7146 standalone=0.7001 delta=+0.0145
+  Pedestrian 3D hard loose: trainer=29.6499 standalone=29.8154 delta=-0.1655
+  Pedestrian BEV hard strict: trainer=1.1470 standalone=1.1450 delta=+0.0020
+  Pedestrian BEV hard loose: trainer=33.1144 standalone=33.3356 delta=-0.2212

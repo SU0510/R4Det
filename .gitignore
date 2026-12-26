@@ -1,0 +1,41 @@
+# python
+__pycache__/
+*.pyc
+
+# env
+venv/
+env/
+*.conda
+
+# logs
+logs/
+*.log
+
+# checkpoints
+*.pth
+*.ckpt
+
+# datasets
+data/
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# internal tools
+.memsearch/
+.tokensave/
+.agents/
+
+# generated slide previews
+slides/preview/
+slides/gm_preview/
+
+# tools/test_vod.py dumps its eval outputs into CWD unconditionally
+/outputs.pkl
+# official radar2depth temporary dumps
+/lidar2img.npy
+/pts_hom.npy

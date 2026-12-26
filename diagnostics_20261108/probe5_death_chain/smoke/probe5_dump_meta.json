@@ -1,0 +1,42 @@
+{
+  "checkpoint": "/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth",
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+  "frames_requested": 3,
+  "frames_used": 3,
+  "val_len": 2040,
+  "subsample": "uniform linspace(0, L-1, frames_requested), unique",
+  "classes": [
+    "Pedestrian",
+    "Cyclist",
+    "Car",
+    "Truck"
+  ],
+  "test_cfg": {
+    "nms_pre": null,
+    "max_num": null,
+    "score_thr": null,
+    "nms_thr": null,
+    "use_rotate_nms": null
+  },
+  "dir_offset": 0.0,
+  "iou_def": "LiDARInstance3DBoxes.overlaps (rotated BEV x height)",
+  "pre_nms": "decoded topK candidates handed to box3d_multiclass_nms, dir-corrected with the head post-NMS formula",
+  "anchor_stats": "class-c anchors (slots 2c,2c+1), BEV centre distance <=3 m (and <=6 m) from GT centre, sigmoid class-c score",
+  "radar": "points inside GT BEV box (dim3/2, dim4/2 rotated) + |dz|<=h/2+0.3",
+  "elapsed_sec": 5.4,
+  "attempt": 0,
+  "gt_per_class": {
+    "Pedestrian": 2,
+    "Cyclist": 2,
+    "Car": 4,
+    "Truck": 1
+  },
+  "gpu_used_mb_start_end": [
+    7274,
+    [
+      9919,
+      14162
+    ]
+  ],
+  "train_pid_alive_end": true
+}

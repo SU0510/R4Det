@@ -1,0 +1,51 @@
+| metric | trainer-DDP val | standalone 1GPU | trainer-standalone |
+|---|---|---|---|
+
+### headline (moderate)
+| Overall 3D moderate | 44.0604 | 44.2592 | -0.1988 |
+| Overall BEV moderate | 49.7096 | 49.9811 | -0.2715 |
+| Overall 2D moderate | 50.9248 | 51.1276 | -0.2028 |
+| Overall 3D easy | 47.5757 | 47.8013 | -0.2256 |
+| Overall 3D hard | 42.2924 | 42.4618 | -0.1694 |
+
+### per class, easy
+| Car 3D easy strict | 59.1163 | 59.7177 | -0.6014 |
+| Car 3D easy loose | 78.3850 | 79.1917 | -0.8067 |
+| Car BEV easy strict | 70.8949 | 71.6320 | -0.7371 |
+| Cyclist 3D easy strict | 32.1538 | 31.9714 | +0.1824 |
+| Cyclist 3D easy loose | 60.1844 | 59.7450 | +0.4394 |
+| Cyclist BEV easy strict | 41.0255 | 40.8007 | +0.2248 |
+| Truck 3D easy strict | 38.2377 | 38.6467 | -0.4090 |
+| Truck 3D easy loose | 54.4392 | 55.0405 | -0.6013 |
+| Truck BEV easy strict | 47.0120 | 47.4918 | -0.4798 |
+| Pedestrian 3D easy strict |  0.5997 |  0.6043 | -0.0046 |
+| Pedestrian 3D easy loose | 32.7643 | 33.0959 | -0.3316 |
+| Pedestrian BEV easy strict |  1.6306 |  1.6445 | -0.0139 |
+
+### per class, moderate
+| Car 3D moderate strict | 58.6509 | 59.1886 | -0.5377 |
+| Car 3D moderate loose | 76.6564 | 77.2807 | -0.6243 |
+| Car BEV moderate strict | 69.6305 | 70.2078 | -0.5773 |
+| Cyclist 3D moderate strict | 29.1053 | 28.9533 | +0.1520 |
+| Cyclist 3D moderate loose | 54.9508 | 54.5656 | +0.3852 |
+| Cyclist BEV moderate strict | 37.4687 | 37.2375 | +0.2312 |
+| Truck 3D moderate strict | 33.8658 | 34.2188 | -0.3530 |
+| Truck 3D moderate loose | 49.2787 | 49.8078 | -0.5291 |
+| Truck BEV moderate strict | 41.4937 | 41.9565 | -0.4628 |
+| Pedestrian 3D moderate strict |  0.5434 |  0.5472 | -0.0038 |
+| Pedestrian 3D moderate loose | 28.7739 | 29.0639 | -0.2900 |
+| Pedestrian BEV moderate strict |  1.4561 |  1.4685 | -0.0124 |
+
+### per class, hard
+| Car 3D hard strict | 56.2028 | 56.7015 | -0.4987 |
+| Car 3D hard loose | 73.8313 | 74.4325 | -0.6012 |
+| Car BEV hard strict | 67.0384 | 67.5899 | -0.5515 |
+| Cyclist 3D hard strict | 29.0110 | 28.8289 | +0.1821 |
+| Cyclist 3D hard loose | 54.7209 | 54.3199 | +0.4010 |
+| Cyclist BEV hard strict | 37.2772 | 37.0593 | +0.2179 |
+| Truck 3D hard strict | 29.6676 | 29.9541 | -0.2865 |
+| Truck 3D hard loose | 43.5265 | 43.9830 | -0.4565 |
+| Truck BEV hard strict | 36.6177 | 36.9779 | -0.3602 |
+| Pedestrian 3D hard strict |  0.5434 |  0.5472 | -0.0038 |
+| Pedestrian 3D hard loose | 28.5785 | 28.8718 | -0.2933 |
+| Pedestrian BEV hard strict |  1.4533 |  1.4658 | -0.0125 |
