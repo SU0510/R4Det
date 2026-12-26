@@ -1,0 +1,47 @@
+{
+  "deviation_note": "preregistered ep4/9/15 unavailable on disk (v1 interval=2 even epochs; control dir cleaned to ep12/ep18) -> paired set {12,18}, v1 single-arm even-epoch trend (coordinator-approved 2026-12-02)",
+  "entries": [
+    {
+      "arm": "v1",
+      "epoch": 0,
+      "fit_train_auc": null,
+      "n_train": 42,
+      "n_train_pos": 42,
+      "n_val": 42,
+      "n_val_pos": 42,
+      "note": "fit skipped: This solver needs samples of at least 2 classes in the data, but the data contains only one class: 1",
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_v1_full.pt",
+      "val_auc": null,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_v1_full.pt"
+    },
+    {
+      "arm": "base",
+      "epoch": 0,
+      "fit_train_auc": null,
+      "n_train": 217,
+      "n_train_pos": 217,
+      "n_val": 217,
+      "n_val_pos": 217,
+      "note": "fit skipped: This solver needs samples of at least 2 classes in the data, but the data contains only one class: 1",
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_base_full.pt",
+      "val_auc": null,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202_smoke/smoke_base_full.pt"
+    }
+  ],
+  "note": "logistic regression on frozen features (standardized), class_weight=balanced, C=1, lbfgs; fit on train-subset capture, evaluated on val-subset capture of the SAME arm/ckpt",
+  "paired_v1_vs_base": {
+    "0": {
+      "base_val_auc": null,
+      "delta": null,
+      "v1_val_auc": null
+    }
+  },
+  "probe": "P3' frozen-feature linear persistence probe",
+  "schema": "fw_v1_autopsy_p3lin_v1",
+  "v1_single_arm_trend": [
+    {
+      "epoch": 0,
+      "val_auc": null
+    }
+  ]
+}

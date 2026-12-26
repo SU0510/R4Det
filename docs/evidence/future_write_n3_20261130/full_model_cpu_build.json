@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-30",
+  "scope": "full base/treatment CPU build and state comparison; no GPU",
+  "cuda_initialized": false,
+  "seq_len": 3,
+  "rssm_bptt_steps": 0,
+  "accepts_future_write": true,
+  "total_params_treatment": 57406681,
+  "future_head_params": 66049,
+  "shared_state_tensors": 1127,
+  "missing_shared": 0,
+  "mismatched_shared": 0,
+  "extra_state_tensors": 6,
+  "extra_prefix": "temporal_fusion.future_write_head.",
+  "base_has_future_head": false,
+  "passed": true
+}

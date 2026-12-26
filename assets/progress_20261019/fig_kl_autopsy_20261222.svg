@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1150" viewBox="0 0 2000 1150">
+<rect width="2000" height="1150" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<text x="1000.0" y="46" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">KL 之死：消费者全破产 —— RSSM 为何长期空转</text>
+<text x="1000.0" y="76" font-family="Noto Sans CJK SC" font-size="17" font-weight="normal" fill="#666666" text-anchor="middle">DreamerV1 形态 RSSM · 全部读数为只读探针实测（消费者破产审计 / free-nats 臂 M1 / 写图定谳）</text>
+<defs><marker id="arrR" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D98E93"/></marker><marker id="arrG" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6AAE8B"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6C9BD9"/></marker><marker id="arrK" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9AA0A8"/></marker></defs>
+<rect x="130" y="250" width="220" height="120" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3"/>
+<text x="240.0" y="288" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#1A1A1A" text-anchor="middle">h(t−1), z(t−1)</text>
+<text x="240.0" y="322" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">上一步状态</text>
+<rect x="130" y="540" width="220" height="120" rx="14" fill="#FBEEEF" stroke="#D98E93" stroke-width="3"/>
+<text x="240.0" y="578" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#1A1A1A" text-anchor="middle">x(t)</text>
+<text x="240.0" y="612" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">相机+雷达 → BEV</text>
+<text x="240.0" y="644" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">→ encoder</text>
+<rect x="560" y="150" width="680" height="620" rx="18" fill="#FBFDFC" stroke="#6AAE8B" stroke-width="3.5"/>
+<text x="900" y="195" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#3E7A5E" text-anchor="middle">RSSM 单元（DreamerV1 形态）</text>
+<rect x="640" y="240" width="200" height="90" rx="14" fill="#6AAE8B" stroke="#6AAE8B" stroke-width="3"/>
+<text x="740.0" y="278" font-family="Noto Sans CJK SC" font-size="24" font-weight="bold" fill="white" text-anchor="middle">transition GRU</text>
+<rect x="990" y="240" width="170" height="90" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3"/>
+<text x="1075.0" y="278" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#1A1A1A" text-anchor="middle">h(t)</text>
+<rect x="640" y="430" width="200" height="100" rx="14" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="3"/>
+<text x="740.0" y="468" font-family="Noto Sans CJK SC" font-size="24" font-weight="bold" fill="#1A1A1A" text-anchor="middle">posterior</text>
+<text x="740.0" y="502" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">q(z(t) | h(t), e(t))</text>
+<rect x="990" y="430" width="170" height="100" rx="14" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="3"/>
+<text x="1075.0" y="468" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#1A1A1A" text-anchor="middle">z(t)</text>
+<text x="1075.0" y="502" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">状态读出</text>
+<rect x="640" y="620" width="200" height="100" rx="14" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="740.0" y="658" font-family="Noto Sans CJK SC" font-size="24" font-weight="bold" fill="#1A1A1A" text-anchor="middle">prior</text>
+<text x="740.0" y="692" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">p(z(t) | h(t))</text>
+<rect x="990" y="590" width="170" height="80" rx="14" fill="#FDECEC" stroke="#D64545" stroke-width="3"/>
+<text x="1075.0" y="628" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#1A1A1A" text-anchor="middle">KL(q‖p)</text>
+<text x="1075.0" y="662" font-family="Noto Sans CJK SC" font-size="22" font-weight="normal" fill="#666666" text-anchor="middle">free-bits floor</text>
+<polyline points="350.0,310.0 640.0,285.0" fill="none" stroke="#6AAE8B" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="840.0,285.0 990.0,285.0" fill="none" stroke="#6AAE8B" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="1075.0,330.0 1075.0,395.0 740.0,395.0 740.0,430.0" fill="none" stroke="#6C9BD9" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polyline points="350.0,600.0 520.0,600.0 520.0,480.0 640.0,480.0" fill="none" stroke="#D98E93" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="840.0,480.0 990.0,480.0" fill="none" stroke="#6C9BD9" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<polyline points="1160.0,285.0 1250.0,285.0 1250.0,690.0 840.0,690.0" fill="none" stroke="#6AAE8B" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<line x1="840" y1="515" x2="975" y2="610" stroke="#6C9BD9" stroke-width="2" stroke-dasharray="4 5"/>
+<line x1="840" y1="655" x2="990" y2="645" stroke="#6C9BD9" stroke-width="2" stroke-dasharray="4 5"/>
+<rect x="1400" y="170" width="470" height="120" rx="14" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1635" y="208" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#D64545" text-anchor="middle">① recon 解码器</text>
+<text x="1635" y="242" font-family="Noto Sans CJK SC" font-size="21" font-weight="normal" fill="#666666" text-anchor="middle">从 z(t) 重建观测</text>
+<rect x="1480" y="246" width="310" height="36" rx="10" fill="#FDECEC" stroke="#D64545" stroke-width="2.5"/>
+<text x="1635.0" y="272.0" font-family="Noto Sans CJK SC" font-size="21" font-weight="bold" fill="#D64545" text-anchor="middle">loss ≈ 0.002（死）</text>
+<rect x="1400" y="340" width="470" height="120" rx="14" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1635" y="378" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#D64545" text-anchor="middle">② pred_loss（p vs q）</text>
+<text x="1635" y="412" font-family="Noto Sans CJK SC" font-size="21" font-weight="normal" fill="#666666" text-anchor="middle">prior 匹配后验</text>
+<rect x="1480" y="416" width="310" height="36" rx="10" fill="#FDECEC" stroke="#D64545" stroke-width="2.5"/>
+<text x="1635.0" y="442.0" font-family="Noto Sans CJK SC" font-size="21" font-weight="bold" fill="#D64545" text-anchor="middle">≈ 0（死）</text>
+<rect x="1400" y="510" width="470" height="130" rx="14" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1635" y="548" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#D64545" text-anchor="middle">③ 检测头</text>
+<text x="1635" y="582" font-family="Noto Sans CJK SC" font-size="21" font-weight="normal" fill="#666666" text-anchor="middle">BEV readout 输出</text>
+<rect x="1480" y="596" width="310" height="36" rx="10" fill="#FDECEC" stroke="#D64545" stroke-width="2.5"/>
+<text x="1635.0" y="622.0" font-family="Noto Sans CJK SC" font-size="21" font-weight="bold" fill="#D64545" text-anchor="middle">检测侧梯度 = 0（旁路）</text>
+<polyline points="1160.0,475.0 1290.0,475.0 1290.0,230.0 1400.0,230.0" fill="none" stroke="#9AA0A8" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrK)"/>
+<polyline points="1160.0,480.0 1290.0,480.0 1290.0,400.0 1400.0,400.0" fill="none" stroke="#9AA0A8" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrK)"/>
+<polyline points="1160.0,490.0 1290.0,490.0 1290.0,590.0 1400.0,590.0" fill="none" stroke="#9AA0A8" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrK)"/>
+<circle cx="1345" cy="230" r="17" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1345" y="238" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#D64545" text-anchor="middle">×</text>
+<circle cx="1345" cy="400" r="17" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1345" y="408" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#D64545" text-anchor="middle">×</text>
+<circle cx="1345" cy="590" r="17" fill="white" stroke="#D64545" stroke-width="3"/>
+<text x="1345" y="598" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#D64545" text-anchor="middle">×</text>
+<text x="1650" y="735" font-family="Noto Sans CJK SC" font-size="23" font-weight="bold" fill="#D64545" text-anchor="middle">前向信号可流出，梯度从不回传</text>
+<rect x="120" y="830" width="960" height="280" rx="16" fill="#FDECEC" stroke="#D64545" stroke-width="3"/>
+<text x="600" y="878" font-family="Noto Sans CJK SC" font-size="27" font-weight="bold" fill="#D64545" text-anchor="middle">诊断</text>
+<text x="160" y="935" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· recon / pred / 检测三大消费者全部破产：loss ≈ 0 即梯度 ≈ 0</text>
+<text x="160" y="987" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· free-bits 地板不是激活开关：M1 臂放开地板，KL 反而塌得更深</text>
+<text x="160" y="1039" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· prior 并非死重（样本级 corr 0.718）—— 缺的是检测侧向上压力</text>
+<rect x="1160" y="830" width="780" height="280" rx="16" fill="#ECF6F1" stroke="#3E7A5E" stroke-width="3"/>
+<text x="1550" y="878" font-family="Noto Sans CJK SC" font-size="27" font-weight="bold" fill="#3E7A5E" text-anchor="middle">处方（救活证据 → 下一张图）</text>
+<text x="1200" y="935" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· fw future-write 写头：检测监督直接写在状态的未来预测上</text>
+<text x="1200" y="981" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· BPTT k=2：让梯度穿透两步时序回传</text>
+<text x="1200" y="1027" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">· 写图定谳：承载图恰 = {align→transition→encoder→posterior}</text>
+<text x="1200" y="1073" font-family="Noto Sans CJK SC" font-size="23" font-weight="normal" fill="#1A1A1A" text-anchor="start">  （decoder / output_proj / prior 写梯度 = 0）</text>
+</svg>
