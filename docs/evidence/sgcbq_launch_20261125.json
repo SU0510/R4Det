@@ -1,0 +1,142 @@
+{
+  "experiment_id": "sgcbq_seed0_gpu7_18e_20261125",
+  "launched_utc": "2026-11-25T19:34:12Z",
+  "status": "running_ep3_resumed",
+  "latest_training": {
+    "epoch": 3,
+    "iter": 50,
+    "total_iters": 5706,
+    "observed_utc": "2026-11-26T05:05:14Z",
+    "loss_sgcb_q": 0.00611,
+    "loss": 1.28121,
+    "grad_norm": 16.08176
+  },
+  "resume_lineage": {
+    "user_resumed_utc": "2026-11-26T05:02:16Z",
+    "launcher_pid": 2590156,
+    "training_pid": 2590299,
+    "pgid": 2590156,
+    "work_dir": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125",
+    "log": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125/20261126_050229.log",
+    "resume_from": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125/epoch_2.pth",
+    "resume_sha256": "756e02beb45597f2a43c22862dfe7b6e1dc878c88df90d1d4baea6a5d5e45700",
+    "config_sha256": "4ea3be2c8e4b3f8311166df0bb3cdd4733fd31e7aedaf0ef91126c5e718829d4",
+    "receipt": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125/runtime_receipts/rank_0_pid_2590299.json",
+    "verification": "passed"
+  },
+  "first_validation": {
+    "epoch": 1,
+    "overall_3d_moderate": 18.1588,
+    "overall_bev_moderate": 24.5457,
+    "class_3d_moderate": {
+      "Pedestrian_loose": 0.8727,
+      "Cyclist_loose": 21.1279,
+      "Car_strict": 41.7542,
+      "Truck_strict": 8.8805
+    },
+    "baseline_ep1": {
+      "overall_3d_moderate": 20.8567,
+      "overall_bev_moderate": 28.9599,
+      "class_3d_moderate": {
+        "Pedestrian_loose": 6.2339,
+        "Cyclist_loose": 31.8062,
+        "Car_strict": 36.2979,
+        "Truck_strict": 9.0886
+      }
+    },
+    "delta_overall_3d_moderate": -2.6979,
+    "training_parity_ep1": {
+      "sgcbq_mean_loss_cls": 0.39269324561403507,
+      "baseline_mean_loss_cls": 0.3959938596491228,
+      "sgcbq_mean_loss_bbox": 0.7631518421052632,
+      "baseline_mean_loss_bbox": 0.763375,
+      "sgcbq_mean_loss_sgcb_q": 0.0068058771929824565
+    },
+    "interpretation": "Car improves while Ped/Cyclist drop; training geometry/classification losses remain near baseline, so the ep1 signal is consistent with score-fusion suppression on small classes rather than a geometry-training failure. Ep1 is not a decision gate."
+  },
+  "second_validation": {
+    "epoch": 2,
+    "overall_3d_moderate": 30.1491,
+    "overall_bev_moderate": 37.2042,
+    "class_3d_moderate": {
+      "Pedestrian_loose": 16.7044,
+      "Cyclist_loose": 32.7756,
+      "Car_strict": 45.279,
+      "Truck_strict": 25.8376
+    },
+    "baseline_ep2": {
+      "overall_3d_moderate": 30.9195,
+      "overall_bev_moderate": 38.8943,
+      "class_3d_moderate": {
+        "Pedestrian_loose": 4.9342,
+        "Cyclist_loose": 48.992,
+        "Car_strict": 47.0379,
+        "Truck_strict": 22.7141
+      }
+    },
+    "delta_overall_3d_moderate": -0.7704,
+    "trend": "Overall rises +11.9903 from ep1 and closes most of the baseline gap; Pedestrian and Truck recover strongly, while Cyclist remains below its unusually high baseline ep2."
+  },
+  "first_iteration": {
+    "observed_utc": "2026-11-25T19:37:14Z",
+    "epoch": 1,
+    "iter": 50,
+    "total_iters": 5706,
+    "loss_sgcb_q": 0.0037,
+    "loss": 4.8014,
+    "grad_norm": 20.7512,
+    "gpu7_memory_mib": 23750,
+    "eta": "3 days, 18:29:48"
+  },
+  "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+  "source_snapshot": "/data/lurui/source/r4det_sgcbq_20261125",
+  "config": "/data/lurui/source/r4det_sgcbq_20261125/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_q_18e.py",
+  "config_sha256": "4ea3be2c8e4b3f8311166df0bb3cdd4733fd31e7aedaf0ef91126c5e718829d4",
+  "work_dir": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125",
+  "log": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125/20261125_193422.log",
+  "launcher_pid": 2034563,
+  "training_pid": 2034679,
+  "pgid": 2034563,
+  "sid": 2034563,
+  "master_port": 27592,
+  "runtime_receipt": "/data/lurui/work_dirs/sgcbq_seed0_gpu7_18e_20261125/runtime_receipts/rank_0_pid_2034679.json",
+  "protocol": {
+    "fresh_18e": true,
+    "resume_from": null,
+    "seed": 0,
+    "deterministic": true,
+    "samples_per_gpu": 2,
+    "gradient_accumulation": 6,
+    "effective_batch": 12,
+    "optimizer": "AdamW lr=2e-4 betas=(0.95,0.99) weight_decay=0.01",
+    "schedule": "18e cosine min_lr_ratio=1e-05",
+    "eval_interval": 1,
+    "checkpoint_interval": 2
+  },
+  "stopped_previous_run": {
+    "name": "DKP decoded keypoints 18e",
+    "work_dir": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122",
+    "launcher_pid": 145819,
+    "training_pid": 145888,
+    "pgid": 145819,
+    "stop_signal": "SIGTERM",
+    "stop_utc_approx": "2026-11-25T19:32Z",
+    "ep15_3d_moderate": 45.8133,
+    "window_ep12_15_mean": 45.2251,
+    "window_ep12_15_median": 45.1399,
+    "window_ep12_15_n": 4,
+    "peak3_mean": 45.518233333333335,
+    "peak3_epochs": [14, 15, 12],
+    "epoch_16_checkpoint": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122/epoch_16.pth"
+  },
+  "baseline_comparator": {
+    "name": "complete v1-repro LACA+SGCB seed0 18e",
+    "comparability": "cross_card_conditional_only_GPU7_vs_GPU5",
+    "peak3_mean": 45.7505,
+    "peak3_epochs": [13, 15, 9],
+    "best_val": 45.9422,
+    "best_val_epoch": 13,
+    "window_ep12_16_mean": 45.1484,
+    "window_ep12_16_median": 45.253
+  }
+}

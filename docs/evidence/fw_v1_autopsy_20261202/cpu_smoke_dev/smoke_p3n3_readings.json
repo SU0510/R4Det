@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "arm": "n3",
+      "epoch": 10,
+      "fit_train_auc": 1.0,
+      "n_train": 12,
+      "n_train_pos": 6,
+      "n_val": 12,
+      "n_val_pos": 6,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/smoke_p1n3_capture.pt",
+      "val_auc": 1.0,
+      "val_auc_per_edge": {},
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/n3/smoke_p1n3_capture.pt"
+    }
+  ],
+  "note": "features pooled across old/recent edges of the same capture; labels = median-split residual classes; cross-card diagnostic (n3/control train on GPU6, capture on GPU5)",
+  "probe": "P3-n3 frozen-feature linear persistence probe (n3 tree)",
+  "schema": "fw_v1_autopsy_p3n3_v1"
+}

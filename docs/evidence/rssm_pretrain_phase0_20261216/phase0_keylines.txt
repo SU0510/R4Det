@@ -1,0 +1,60 @@
+RSSM dense-pretrain arm — Phase 0 CPU feasibility checks (2026-12-16)
+======================================================================
+Run (workspace main repo, CPU only, GPUs untouched):
+  OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES= \
+    /home/lurui/envs/miniforge3/envs/r4det/bin/python \
+    tools/rssm_pretrain_phase0_20261216.py
+
+Result: ALL_PASS=True
+
+[1] Official layer-2 pretrain regime (read from pretrained_tj4d.pth
+    meta config, NOT from docs):
+    use_box3d_supervision=False  use_depth_supervision=True
+    use_props_supervision=True   use_msk2d_supervision=True
+    freeze_images=True
+    -> matches the Stage A design exactly (dense aux on, boxes off,
+       images frozen).
+
+[2] Stage A config asserts (Config.fromfile of
+    configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_dense_2e.py):
+    box3d=False, props=True, msk2d=True, depth=True, freeze_images=True,
+    temporal_fusion.type == MotionAlignedRSSMFusion  -> all pass.
+
+[3] Merged model dict diff (Stage A vs trunk n3pkg):
+    keys differing = ['use_box3d_supervision']   <- single key
+    (non-model diffs: runner.max_epochs 18->2, evaluation.interval 1->1000000,
+     both intentional and outside `model`).
+
+[4] Checkpoint loading account (state_dict of pretrained_tj4d.pth):
+    total keys = 1421
+    temporal_fusion.* = 27   (official GRU-era fusion; becomes the
+                              "unexpected" block on our model -- matches
+                              the known trunk account GRU(27))
+    rssm-named keys  = 0     (RSSM fresh, no stale weights)
+    -> loading account identical to trunk warm-start by construction
+       (model dict identical except the box flag).
+
+Code-path verification (read, not executed):
+  - use_box3d_supervision=False gates ONLY forward_pts_train
+    (R4Det.py:2584) in forward_train -> box head loss + sgcb existence
+    loss skipped. Expected deviation: sgcb contributes no RSSM gradient
+    in Stage A; RSSM carriers = recon/KL + future_write + dense aux.
+  - future_write edge building consumes frame_gt3d/gtl3d/occ/trunc from
+    the pipeline (still loaded in no-box mode), NOT the supervision flag
+    (R4Det.py:2237-2250).
+  - depth / props(bev_seg former+latter) / msk2d(rangeview) losses all
+    sit outside the box gate (R4Det.py:2589-2618) -> dense aux in场.
+  - simple_test gates its pts branch on the same flag (R4Det.py:2028)
+    -> Stage A val would emit empty pts_bbox and crash KITTI eval;
+    Stage A config therefore disables evaluation (interval=1000000).
+    DEVIATION from spec §5 ("每 epoch val"): val is disabled, loss
+    curves are the convergence readout.
+
+Artifacts:
+  tools/rssm_pretrain_phase0_20261216.py          (this run's script)
+  configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_dense_2e.py
+  docs/evidence/rssm_pretrain_phase0_20261216/phase0_report.json
+
+Known gotcha handled: unpickling meta['config'] imports mmdet3d whose ops
+assert cuda availability; CPU run stubs torch.cuda.is_available before
+torch.load (no CUDA op executed).

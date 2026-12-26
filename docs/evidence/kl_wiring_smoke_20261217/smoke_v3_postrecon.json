@@ -1,0 +1,126 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageA_predictive_2e.py",
+  "checks": {
+    "A_hook_pinned": {
+      "pass": true,
+      "merged_hook": {
+        "type": "KLScaleSchedulerHook",
+        "start_epoch": 0,
+        "end_epoch": 8,
+        "start_value": 1.0,
+        "end_value": 1.0
+      }
+    },
+    "A_model_scale": {
+      "pass": true,
+      "kl_scale": 1.0,
+      "free_nats": 1.0
+    }
+  },
+  "batches": [
+    {
+      "skipped": true,
+      "has_kl": true,
+      "has_forecast": false,
+      "has_post_recon": true
+    },
+    {
+      "skipped": true,
+      "has_kl": true,
+      "has_forecast": false,
+      "has_post_recon": true
+    },
+    {
+      "forecast": 0.7164319157600403,
+      "kl": 1.1341826915740967,
+      "post_recon": 2.6915557384490967,
+      "kl_raw_stat": 0.22148257493972778,
+      "B_pass": true,
+      "grad_prior_mu": 67.24406433105469,
+      "grad_posterior_mu": 8799.2275390625,
+      "grad_transition": 4351.10693359375,
+      "C_pass": true,
+      "hist_kl": 1.134442925453186,
+      "hist_forecast": 0.7173020243644714,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.7168715000152588,
+      "kl": 1.0904154777526855,
+      "post_recon": 2.847247362136841,
+      "kl_raw_stat": 0.17682167887687683,
+      "B_pass": true,
+      "grad_prior_mu": 54.000732421875,
+      "grad_posterior_mu": 9274.330078125,
+      "grad_transition": 4658.3349609375,
+      "C_pass": true,
+      "hist_kl": 1.0899758338928223,
+      "hist_forecast": 0.7183388471603394,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.7165226340293884,
+      "kl": 1.2659666538238525,
+      "post_recon": 2.7636196613311768,
+      "kl_raw_stat": 0.3582468032836914,
+      "B_pass": true,
+      "grad_prior_mu": 93.00521850585938,
+      "grad_posterior_mu": 9115.23046875,
+      "grad_transition": 4634.1982421875,
+      "C_pass": true,
+      "hist_kl": 1.2678186893463135,
+      "hist_forecast": 0.7181412577629089,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.716302752494812,
+      "kl": 1.0734729766845703,
+      "post_recon": 2.9275522232055664,
+      "kl_raw_stat": 0.15504738688468933,
+      "B_pass": true,
+      "grad_prior_mu": 42.099334716796875,
+      "grad_posterior_mu": 8748.271484375,
+      "grad_transition": 4350.3642578125,
+      "C_pass": true,
+      "hist_kl": 1.072989821434021,
+      "hist_forecast": 0.7173442840576172,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.7164350748062134,
+      "kl": 1.1741974353790283,
+      "post_recon": 3.0005016326904297,
+      "kl_raw_stat": 0.2639174461364746,
+      "B_pass": true,
+      "grad_prior_mu": 79.78942108154297,
+      "grad_posterior_mu": 9210.3642578125,
+      "grad_transition": 4443.20361328125,
+      "C_pass": true,
+      "hist_kl": 1.175269603729248,
+      "hist_forecast": 0.717843770980835,
+      "E_pass": true
+    },
+    {
+      "forecast": 0.7168353796005249,
+      "kl": 1.1548399925231934,
+      "post_recon": 2.9762768745422363,
+      "kl_raw_stat": 0.240155428647995,
+      "B_pass": true,
+      "grad_prior_mu": 65.59573364257812,
+      "grad_posterior_mu": 8799.6552734375,
+      "grad_transition": 4455.95068359375,
+      "C_pass": true,
+      "hist_kl": 1.1549710035324097,
+      "hist_forecast": 0.7186874747276306,
+      "E_pass": true
+    }
+  ],
+  "batches_scored": 6,
+  "summary": {
+    "forecast_mean": 0.7165665427843729,
+    "kl_mean": 1.148845871289571,
+    "kl_raw_mean": 0.23594521979490915,
+    "grad_prior_mu_mean": 66.9557507832845
+  },
+  "verdict": "ALL_PASS"
+}

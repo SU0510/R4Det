@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-18",
+  "question": "Training s/iter 3.1-3.5 vs historical 2.1-2.2 (Dec 9-14): memory/CPU/environment?",
+  "gpu": "RTX 4090 D GPU7 UUID a29849fe-add2-351c-878e-b6b103bb091e (NUMA node1); GPU5/6 same node",
+  "probes_gpu7_it_per_s": {
+    "old8d_8d00793_dec9_config_with_alloc_conf": {"iter50": 3.703, "iter100": 3.504, "iter150": 3.554},
+    "old8d_dec9_reference_original": {"iter50": 2.418, "iter100": 2.176, "iter150": 2.196},
+    "stageB_with_alloc_conf": {"iter50": 3.435, "iter100": 3.378, "iter150": 3.390},
+    "stageB_omp8": {"iter50": 3.473, "iter100": 3.370},
+    "stageB_omp16": {"iter50": 3.528, "iter100": 3.425},
+    "stageB_omp64": {"iter50": 3.583, "iter100": 3.488},
+    "stageB_pinned_node1_4_physical_cores": {"iter50": 3.535, "iter100": 3.413},
+    "stageB_no_alloc_conf": {"iter50": 2.124, "iter100": 2.008},
+    "old8d_no_alloc_conf": {"iter50": 2.380, "iter100": 2.149},
+    "stageB_gc_threshold_only": {"iter50": 2.169, "iter100": 2.047},
+    "stageB_max_split_only": {"iter50": 3.579, "iter100": 3.465},
+    "stageA_v3_gc_threshold_only": {"iter50": 2.004, "iter100": 1.923}
+  },
+  "root_cause": "PYTORCH_CUDA_ALLOC_CONF max_split_size_mb:128 alone adds ~1.45 s/iter (+70%) on Stage B (model near 23.9/24.0 GiB). garbage_collection_threshold:0.6 alone is harmless (2.047 vs 2.008).",
+  "ruled_out": [
+    "host memory pressure/swap (memory PSI 0, 183GB available, swap si/so 0)",
+    "GPU memory OOM/thrash (no OOM; stable 23.3-23.9/24.5 GiB)",
+    "CPU contention / affinity / NUMA (pin to 4 idle physical cores node1: 3.413 no gain; CPU PSI 1.5-4.7%)",
+    "OMP/MKL thread count (4=3.378, 8=3.370, 16=3.425, 64=3.488)",
+    "GPU clock/power/throttle (2670 MHz steady, 205-216W, no active cap; microbench fp16 142 TFLOPS, fp32 49.3 TFLOPS, D2D 852 GB/s at 2655 MHz)",
+    "code regression (old 8d00793 tree reproduces 2.149 without alloc conf vs Dec 9 2.176-2.196)"
+  ],
+  "fix": "systemd user units predpretrain{,-v2,-v3,B}-*.service: PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.6 (removed max_split_size_mb:128)",
+  "live_verification": {
+    "stageA_v3_restart": "2026-12-18 10:08 UTC, MainPID 1084482, iter50 1.993 s/iter (was 3.090), log 20261218_100826.log, receipt running, cgroup app.slice/predpretrain-v3-gpu5.service",
+    "stageB_restart": "watcher unit allocfix-stageB-restart waits for Epoch(val) [3][2040] then restarts predpretrainB-gpu6.service (resume latest.pth=epoch_3.pth)"
+  }
+}
