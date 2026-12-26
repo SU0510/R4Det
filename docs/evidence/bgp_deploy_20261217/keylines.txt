@@ -1,0 +1,9 @@
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0) mode none params {'margin': 1.0, 'radar_margin': None, 'pred_margin': None, 'score_thr': 0.1}
+[done] /data/lurui/work_dirs/bgp_deploy_20261217/bgp_trunk_ep13_none_meta.json 1117s
+[parity-gate] clean Overall=46.8579 §315 ref=46.8579 diff=+0.0000 tol=0.60
+[parity-gate] PASS
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0) mode radar params {'margin': 1.0, 'radar_margin': None, 'pred_margin': None, 'score_thr': 0.1}
+[done] /data/lurui/work_dirs/bgp_deploy_20261217/bgp_trunk_ep13_radar_m100_meta.json 1123s
+[mapping] head-input (H, W) = (248, 216) x-grid (0.0, 70.4) y-grid (-40.0, 40.0) mode predbox params {'margin': 1.0, 'radar_margin': None, 'pred_margin': None, 'score_thr': 0.1}
+[done] /data/lurui/work_dirs/bgp_deploy_20261217/bgp_trunk_ep13_predbox_t010_meta.json 1125s
+[SUMMARY] {"clean": 46.8579, "radar": 45.1456, "radar_delta": -1.7123, "predbox": 46.7304, "predbox_delta": -0.1275, "oracle_ref": 49.558, "oracle_gain_315": 2.7001, "radar_conversion": -0.634, "predbox_conversion": -0.047, "mask_keep": {"radar": {"mean": 0.06866, "min": 0.02989, "max": 0.12203, "p95": 0.10492}, "predbox": {"mean": 0.02737, "min": 0.002, "max": 1.0, "p95": 0.05799}}, "fallback": {"radar": 0, "predbox": 5}}

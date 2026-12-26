@@ -1,0 +1,13 @@
+probe: tools/probe_brightness_ap_20261218.py (CPU, read-only, 46.6s / 2040 val frames / 11 sequences)
+inputs: /data/TJ4D/TJ4D_infos_val.pkl + val images; per-seq AP JSONs §313.3 (trunk ep13, base ep18)
+global frame mean luminance: 115.49 (min 11.34, max 208.03); seq mean brightness range 22.02 .. 186.41
+corr (mean brightness vs per-seq AP), Spearman rho / p:
+  trunk ep13: Overall -0.009/0.979, Car -0.164/0.631, Cyc -0.023/0.946, Truck -0.153/0.654, Ped +0.015/0.965
+  base  ep18: Overall -0.218/0.519, Car -0.264/0.433, Cyc +0.023/0.946, Truck -0.229/0.499, Ped +0.074/0.828
+  all |rho|<=0.264, all p>=0.43; leave-one-out ranges straddle 0 (except weak negative Car/Truck base)
+median split (low-bright 5 seqs [0,1,3,5,4] vs high-bright 6 seqs [10,9,8,6,2,7]):
+  trunk Overall 29.11 vs 30.96 (-1.85); Car 63.28 vs 62.80 (+0.48)
+  base  Overall 29.87 vs 30.43 (-0.57); Car 67.90 vs 60.71 (+7.19)
+composition confound (brightness vs GT counts): Car rho +0.28 p=0.40, Cyc +0.31 p=0.35, Truck +0.09 p=0.80, Ped +0.10 p=0.76
+extra brightness proxies (trunk Overall): dark60 rho +0.118/p=0.73, median_brightness -0.036/p=0.92, contrast +0.473/p=0.14, between_frame_std +0.027/p=0.94
+verdict: dark-image gate FAIL/closed - no natural-brightness AP deficit; do not justify img_backbone unfreeze via dark-img hypothesis
