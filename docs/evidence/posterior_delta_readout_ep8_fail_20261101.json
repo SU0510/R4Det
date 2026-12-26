@@ -1,0 +1,94 @@
+{
+  "conclusion": {
+    "interpretation": "The deployable predictor did not approach persistence: its error was 2.19x target RMS, cosine was near zero, and it won only 1.53% of future pairs. AP at ep8 is not evidence for the mechanism.",
+    "next": "Close the global posterior-delta predictor line. Do not scan delta weight, alpha, pred weight, or switch to absolute future-feature prediction. The foreground-mask feature-gating fallback is separately closed by section 184; continue the geometry plan with A8.",
+    "scope": "mechanism probe only; no AP claim",
+    "verdict": "FAIL / NOT RETAINED"
+  },
+  "experiment": {
+    "config": "configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_posterior_delta_readout_20261031.py",
+    "config_sha256": "518594c5b7767e7404dd6221b9aeccc21f2d541637c8d505f80eb2e4f4954110",
+    "gpu": 4,
+    "model_sha256": "92f55887e97f4ca7ce020103c4760a22070c5db4d470c98a7adefdd2ac268a46",
+    "name": "posterior_delta_readout_12e_screen_seed0_20261031",
+    "prereg": "docs/posterior_delta_readout_prereg_20261031.md",
+    "seed": 0,
+    "source_commit": "11430ced6464379e4b47bedba4f1101c075d5cc6",
+    "work_dir": "/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031"
+  },
+  "gate": {
+    "partial_rule": "ratio <= 1.00 or future_win >= 0.50",
+    "pass_rule": "ratio <= 0.90 and future_win >= 0.55",
+    "reason": "ratio=2.1919 and future_win=0.0153 miss both PASS and PARTIAL thresholds",
+    "verdict": "FAIL"
+  },
+  "probe_ep8": {
+    "checkpoint": "/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031/epoch_8.pth",
+    "checkpoint_epoch": 8,
+    "cosine_mean": 0.010982920998199685,
+    "cosine_median": 0.0027113507967442274,
+    "evaluation_order": "reverse",
+    "future_win": 0.015278462296697881,
+    "n_dataset": 2040,
+    "n_scored": 2029,
+    "pair_fraction": 0.9946078431372549,
+    "pred_rms": 0.18902538647713427,
+    "ratio": 2.191854810506383,
+    "readout_delta_rms_mean": 0.16469818338413963,
+    "report": "/data/lurui/work_dirs/posterior_delta_readout_12e_screen_seed0_20261031/delta_probe_ep8/report.json",
+    "state_sha_unchanged": true,
+    "status": "full_val_complete",
+    "target_rms": 0.09667558761806862
+  },
+  "runtime": {
+    "all_losses_finite_through_last_log": true,
+    "detect_anomaly_effective": false,
+    "epoch_12_present": false,
+    "epoch_9_checkpoint_present": false,
+    "last_checkpoint_epoch": 8,
+    "last_train_log_at_utc": "2026-11-01T00:07:03Z",
+    "started_at_utc": "2026-10-31T04:58:41Z",
+    "stop_reason": "preregistered ep8 M1 FAIL requires immediate line closure",
+    "stop_actor": "external experiment-control/operator action outside the simple bash watchdog",
+    "simple_watchdog_can_kill_on_fail": false,
+    "stopped_after_epoch": 8
+  },
+  "operations_correction": {
+    "incident": "After the intentional FAIL stop, an orphan worker retained the CUDA context and a later status check mistakenly restarted from epoch_8.",
+    "restart_started_at_utc": "2026-11-01T02:23:18Z",
+    "restart_stopped_at_utc": "2026-11-01T02:47:00Z",
+    "epoch_9_checkpoint_created": false,
+    "new_val_or_probe_created": false,
+    "canonical_result_unchanged": true
+  },
+  "training_val_overall_2d_moderate": {
+    "1": 29.2517,
+    "2": 36.6877,
+    "3": 42.8492,
+    "4": 46.4651,
+    "5": 46.9757,
+    "6": 45.594,
+    "7": 45.229,
+    "8": 46.7783
+  },
+  "training_val_overall_3d_moderate": {
+    "1": 22.0714,
+    "2": 29.9808,
+    "3": 32.7934,
+    "4": 37.6479,
+    "5": 37.746,
+    "6": 36.0818,
+    "7": 34.6619,
+    "8": 39.6587
+  },
+  "training_val_overall_bev_moderate": {
+    "1": 28.1404,
+    "2": 35.8954,
+    "3": 41.6838,
+    "4": 44.8473,
+    "5": 44.0731,
+    "6": 44.1732,
+    "7": 41.4794,
+    "8": 47.427
+  }
+}

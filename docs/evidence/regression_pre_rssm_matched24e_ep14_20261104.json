@@ -1,0 +1,108 @@
+{
+  "ap_gate_verdict": "FAIL",
+  "ap_gates": {
+    "car_truck_both_nonnegative": true,
+    "car_truck_sum_gain_ge_0_50": true,
+    "cyclist_drop_le_0_50": false,
+    "overall_2d_drop_le_0_50": false,
+    "overall_3d_gain_ge_0_20": false,
+    "pedestrian_drop_le_0_50": false
+  },
+  "candidate_ep14_eval": {
+    "command_protocol": "single-GPU tools/test_vod.py --eval bbox --gpu-id 0 --launcher none --deterministic",
+    "log": "/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103/eval_ep14_20261104/eval.log",
+    "log_sha256": "7de6e23a55cffaa9779427421660c0427fcc7e4ea336c2610162bce02988d876",
+    "preds": "/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103/eval_ep14_20261104/preds.pkl",
+    "preds_sha256": "d973c5017ebc0a3b8aa76eda15f9c2d21221ef566fa2cea70b8c7615db7a2e79"
+  },
+  "created_at_utc": "2026-11-04T15:01:33.861680+00:00",
+  "delta_distribution_81": {
+    "mean_abs_delta": 3.76808888888889,
+    "mean_delta": -3.191525925925926,
+    "negative": 66,
+    "positive": 15,
+    "zero": 0
+  },
+  "experiment": "Pre-RSSM geometry matched retraining, GPU4 seed0, ep14 early screen",
+  "interpretation_boundary": "AP gate is a valid early-screen failure and training must stop. FAIL versus MECHANISM_ONLY cannot be finalized until the pre-registered raw Car/Truck candidate audit runs on an allowed GPU.",
+  "mechanism_gate": {
+    "reason": "audit_pre_nms_recall.py enforces physical GPU5/6/7; GPU5/6/7 are occupied by post-fix seed42 and GPU4 is not an allowed audit device",
+    "status": "NOT_RUN"
+  },
+  "metrics": {
+    "candidate": {
+      "car_3d_moderate_strict": 51.2143,
+      "cyclist_3d_moderate_loose": 37.9914,
+      "overall_2d_moderate": 42.8172,
+      "overall_3d_moderate": 35.4885,
+      "overall_bev_moderate": 41.2621,
+      "pedestrian_3d_moderate_loose": 26.4692,
+      "truck_3d_moderate_strict": 26.279
+    },
+    "delta": {
+      "car_3d_moderate_strict": 0.004200000000004422,
+      "cyclist_3d_moderate_loose": -10.1511,
+      "overall_2d_moderate": -4.158500000000004,
+      "overall_3d_moderate": -2.322899999999997,
+      "overall_bev_moderate": -4.2535000000000025,
+      "pedestrian_3d_moderate_loose": -2.0738999999999983,
+      "truck_3d_moderate_strict": 2.9290999999999983
+    },
+    "reference": {
+      "car_3d_moderate_strict": 51.2101,
+      "cyclist_3d_moderate_loose": 48.1425,
+      "overall_2d_moderate": 46.9757,
+      "overall_3d_moderate": 37.8114,
+      "overall_bev_moderate": 45.5156,
+      "pedestrian_3d_moderate_loose": 28.5431,
+      "truck_3d_moderate_strict": 23.3499
+    }
+  },
+  "per_epoch_3d_moderate": {
+    "1": 23.9749,
+    "10": 36.7113,
+    "11": 37.2538,
+    "12": 35.8429,
+    "13": 34.2979,
+    "2": 31.7327,
+    "3": 34.2358,
+    "4": 33.3927,
+    "5": 34.6634,
+    "6": 33.0193,
+    "7": 34.5112,
+    "8": 35.8497,
+    "9": 35.0507
+  },
+  "reference_ep14": {
+    "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_14.pth",
+    "checkpoint_sha256": "9b6fe60a78569a4a419cbee315bf41236f0567cd6c00159682843161e1a7317a",
+    "training_log_sha256": "acb3acfbce079a8c799aebb4da41a01758eccc15d49e48439ffe37ed67a58c76"
+  },
+  "schema_version": 1,
+  "status": "AP_GATE_FAIL_STOPPED_AT_EP14",
+  "training": {
+    "checkpoint": "/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103/epoch_14.pth",
+    "checkpoint_sha256": "0216d0bd526c87325d61e7520594590d545c4b8ee3a63e2e38280a6a22628bbc",
+    "completed_val_epochs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "config_sha256": "8d1b26be317420b646360b31c296b47d3abcd75102eb54f66844e70b62b19854",
+    "source_commit": "22ee48f7bea7703de4a87d63b243e5b54a780622",
+    "source_snapshot": "/data/lurui/source/r4det_pre_rssm_matched24e_20261103",
+    "source_tree": "87ebc4d5098f09a7ff8e6e6e717d6502b10281be",
+    "stopped_at": "ep14 checkpoint ready; ep14 training val interrupted at 604/2040 by watchdog",
+    "work_dir": "/data/lurui/work_dirs/regression_pre_rssm_matched24e_gpu4_seed0_20261103"
+  }
+}

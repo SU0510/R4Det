@@ -1,0 +1,42 @@
+{
+  "base_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det.py",
+  "arm_config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "protocol_audit": {
+    "entries": 1,
+    "paths": [
+      "model.temporal_fusion.future_write"
+    ],
+    "ok": true
+  },
+  "parity": {
+    "shared": 1323,
+    "arm_only": [
+      "temporal_fusion.future_write_head.net.0.bias",
+      "temporal_fusion.future_write_head.net.0.weight",
+      "temporal_fusion.future_write_head.net.1.bias",
+      "temporal_fusion.future_write_head.net.1.weight",
+      "temporal_fusion.future_write_head.net.3.bias",
+      "temporal_fusion.future_write_head.net.3.weight"
+    ],
+    "base_only": [],
+    "mismatched": [],
+    "ok": true
+  },
+  "ckpt": {
+    "load_from": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+    "base_missing": 46,
+    "base_unexpected": 144,
+    "arm_missing": 52,
+    "arm_unexpected": 144,
+    "extra_missing": [
+      "temporal_fusion.future_write_head.net.0.bias",
+      "temporal_fusion.future_write_head.net.0.weight",
+      "temporal_fusion.future_write_head.net.1.bias",
+      "temporal_fusion.future_write_head.net.1.weight",
+      "temporal_fusion.future_write_head.net.3.bias",
+      "temporal_fusion.future_write_head.net.3.weight"
+    ],
+    "shape_mismatch": [],
+    "ok": true
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "code": {
+    "branch": "codex/q-quality-screen",
+    "checker": "tools/check_q_integration_preflight.py",
+    "checker_sha256": "c4bb3fd325cb6e72c1e85d3e68d2af8d4fed56e5e3244e929b29c44e3ca5856b",
+    "dataflow_ancestor_verified": true,
+    "first_prereg_commit": "486ae40173f289fc429d7548dd4eee4d40401f58",
+    "quality_implementation_commit": "6cf820e5dbb6ac78a82841daf74c6d3e8a9dcae8",
+    "required_dataflow_repair_ancestor": "a502959",
+    "training_launch_commit": "8269eb34597586b5543f83ca9c3d399ff100356c"
+  },
+  "conclusion": {
+    "measured": "End-to-end 135.80 s including initialization; 90 iterations from log step 10 to 100 took 84.89 s (1.06 it/s). External GPU4 memory sample peaked at 12,590 MiB; trainer logged at most 10,059 MB.",
+    "nonuniformity": "On the single deployment frame, Q-on retained only Car/Truck candidates after global pre-topK competition (Q-off had all four classes). This is recorded as an observed pre-topK competition effect, not an AP result.",
+    "not_claimed": "No AP, no long-run convergence, no replacement of mainline, and no causal transfer from the fixed Q-only checkpoint. Q parameters were initialized fresh because the pretrained detector has no quality tensors.",
+    "primary": "Q can be enabled in the complete N3/BPTT0 training path for 100 iterations: all logged objectives and gradients are finite, Q receives 100 supervised batches, the checkpoint has the expected fresh 48-channel branch, and deployment preserves exact Q-off parity while Q-on changes scores.",
+    "result": "PASS"
+  },
+  "config": {
+    "path": "configs/r4det/TJ4D-R4Det_q_integration_preflight_n3_bptt0_100it_20261025.py",
+    "sha256": "82aa2b687f6303f878ff4d815d3aee15ad9b2de1c2a211b9d9c15a54113ac4a5"
+  },
+  "contract_checks": {
+    "evidence": "test_pre_nms_match_quality.py and anchor3d_head.get_bboxes_single code path",
+    "fusion_after_topk_only": false,
+    "q_scores_consumed_by_nms": true,
+    "q_scores_fused_before_nms_pre": true,
+    "qoff_does_not_use_quality_map": true,
+    "supervised_guard_present": true
+  },
+  "date_utc": "2026-10-25",
+  "deployment_check": {
+    "base_off_digest": "352c5db10e43aa1835cbbf6c9ab6a0aaa87e5e0eaac1c8ae662e0906d787d2a0",
+    "checkpoint": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2/iter_100.pth",
+    "checkpoint_iter": 99,
+    "checkpoint_sha256": "1f75e8fd2745fc1f30fbf12890ee5b933992a6958eb27004f75fe822ec0064e5",
+    "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_q_integration_preflight_n3_bptt0_100it_20261025.py",
+    "config_sha256": "82aa2b687f6303f878ff4d815d3aee15ad9b2de1c2a211b9d9c15a54113ac4a5",
+    "gpu_physical": 4,
+    "gpu_visible_index": 0,
+    "gt_count": 15,
+    "limitation": "One cached frame checks deployment wiring/equality only; no AP.",
+    "nonquality_state_tensors_exact": 6,
+    "path": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2/deployment_check_r3/checks.json",
+    "q_off_boxes": 300,
+    "q_off_digest": "352c5db10e43aa1835cbbf6c9ab6a0aaa87e5e0eaac1c8ae662e0906d787d2a0",
+    "q_off_labels": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "q_off_matches_base": {
+      "boxes": true,
+      "labels": true,
+      "scores": true
+    },
+    "q_off_scores_sha256": "7c3f59c65125ff67e204a470213973a6d2405ae17a17f4dec2e7be66eacce38c",
+    "q_on_boxes": 300,
+    "q_on_digest": "96f89b8828c077f84cecdd859f92d4766c28fe34e5c559c87f6830f738ab52b6",
+    "q_on_labels": [
+      2,
+      3
+    ],
+    "q_on_outputs_finite": true,
+    "q_on_scores_sha256": "b84c725bd94e20105fcf6c23bdf9885c8e4ab72f0ae9096cae5a54c74cb0ba01",
+    "quality_dtype": "torch.float32",
+    "quality_shape": [
+      48,
+      256,
+      1,
+      1
+    ],
+    "record_index": 0,
+    "sample_id": 20000,
+    "scores_changed": true,
+    "seconds": 9.984665155410767,
+    "sha256": "9489275b83478ba8fe5438315529c68b9357d13956d3072964abb692b11fd96c",
+    "status": "passed",
+    "supervised_batches": 100
+  },
+  "experiment": "full-detector N3/BPTT0 Q integration preflight, 100 iterations, GPU4",
+  "initialization": {
+    "checkpoint": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+    "checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+    "continuation_of_qonly_checkpoint": false,
+    "quality_branch_initialized_fresh": true,
+    "quality_tensor_count": 0
+  },
+  "next_step": "PASS only authorizes a separately preregistered matched full-detector comparison after the active N3/N4 mainline decision; do not extend this run automatically.",
+  "prelaunch": {
+    "config_resolution_passed": true,
+    "isolated_runner_build_passed": true,
+    "q_off_base_expected_exact": true,
+    "targeted_tests_failed": 0,
+    "targeted_tests_passed": 166
+  },
+  "preregistered_gates": {
+    "checkpoint_q_shapes_and_supervision": true,
+    "finite_loss_iou_grad_norm_all_logged_steps": true,
+    "loss_iou_present_and_nonzero": true,
+    "no_oom_nan_traceback_or_contract_error": true,
+    "pre_topk_nms_path_verified": true,
+    "qoff_exactly_equals_base_qoff": true,
+    "qon_finite_and_scores_changed": true,
+    "reached_iteration_100": true,
+    "receipt_completed_exit_0": true
+  },
+  "preregistration": {
+    "path": "docs/q_integration_preflight_prereg_20261025.md",
+    "sha256": "794177fde59193a7c76ed2f2b6409a000572ce604cee7a003e7a71592fc62859"
+  },
+  "question": "Can Q be enabled in the complete corrected-dataflow training path without numeric, gradient, checkpoint, or score-fusion contract failure?",
+  "runtime": {
+    "selected_gpu": 4,
+    "training_attempt_r1": {
+      "error": "ValueError: IterBasedRunner: Only one of `max_epochs` or `max_iters` can be set.",
+      "exit_code": 1,
+      "optimizer_iterations_completed": 0,
+      "receipt": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025/runtime_receipts/rank_0_pid_998304.json",
+      "status": "failed",
+      "work_dir": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025"
+    },
+    "training_attempt_r2": {
+      "console_log": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2.console.log",
+      "end_to_end_iterations_per_second": 0.7363719658685998,
+      "exit_code": 0,
+      "finished_at": "2026-10-25T08:43:45.518355+00:00",
+      "iterations_10_to_100_per_second": 1.0601580813494635,
+      "iterations_10_to_100_seconds": 84.893,
+      "log": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2/20261025_084140.log",
+      "log_sha256": "3dec04e89fb0fffe7c77e79a405c56d02b9b2f4657f188764d7df7d726a2efc3",
+      "main_seconds": 127.601677,
+      "observed_external_gpu_peak_mib": 12590,
+      "receipt": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2/runtime_receipts/rank_0_pid_1019421.json",
+      "started_at": "2026-10-25T08:41:29.717422+00:00",
+      "status": "completed",
+      "trainer_reported_peak_mb": 10059.0,
+      "wall_seconds": 135.800933,
+      "work_dir": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2"
+    }
+  },
+  "schema_version": 1,
+  "scope": {
+    "ap_claim": false,
+    "evaluation_run": false,
+    "gpu": "physical GPU4 only; GPU5/6/7 untouched",
+    "kind": "wiring_and_numerical_preflight",
+    "limitation": "100 full-model optimizer iterations and one cached deployment frame do not establish AP or convergence.",
+    "long_training": false
+  },
+  "training": {
+    "all_logged_total_loss_loss_iou_grad_norm_finite": true,
+    "checkpoint": {
+      "conv_iou_bias_shape": [
+        48
+      ],
+      "conv_iou_tensors_finite": true,
+      "conv_iou_weight_shape": [
+        48,
+        256,
+        1,
+        1
+      ],
+      "iou3d_supervised_batches": 100,
+      "meta_iter": 99,
+      "path": "/data/lurui/work_dirs/q_integration_preflight_n3_bptt0_100it_20261025_r2/iter_100.pth",
+      "sha256": "1f75e8fd2745fc1f30fbf12890ee5b933992a6958eb27004f75fe822ec0064e5"
+    },
+    "grad_norm_max": 49.9311,
+    "grad_norm_min": 11.4837,
+    "iterations_completed": 100,
+    "logged_rows": [
+      {
+        "grad_norm": 49.9311,
+        "iter": 10,
+        "iteration_seconds": 1.209,
+        "loss": 15.6435,
+        "loss_iou": 0.4093,
+        "memory_mb": 10050.0,
+        "timestamp": "2026-10-25T08:42:18.300000"
+      },
+      {
+        "grad_norm": 39.532,
+        "iter": 20,
+        "iteration_seconds": 0.879,
+        "loss": 9.3785,
+        "loss_iou": 0.3132,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:42:27.092000"
+      },
+      {
+        "grad_norm": 30.104,
+        "iter": 30,
+        "iteration_seconds": 0.915,
+        "loss": 6.9452,
+        "loss_iou": 0.2907,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:42:36.246000"
+      },
+      {
+        "grad_norm": 21.3788,
+        "iter": 40,
+        "iteration_seconds": 0.982,
+        "loss": 5.7813,
+        "loss_iou": 0.264,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:42:46.070000"
+      },
+      {
+        "grad_norm": 11.6049,
+        "iter": 50,
+        "iteration_seconds": 1.016,
+        "loss": 5.8728,
+        "loss_iou": 0.2545,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:42:56.234000"
+      },
+      {
+        "grad_norm": 11.4837,
+        "iter": 60,
+        "iteration_seconds": 0.996,
+        "loss": 5.4204,
+        "loss_iou": 0.2308,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:43:06.195000"
+      },
+      {
+        "grad_norm": 12.833,
+        "iter": 70,
+        "iteration_seconds": 0.838,
+        "loss": 5.1846,
+        "loss_iou": 0.2191,
+        "memory_mb": 10055.0,
+        "timestamp": "2026-10-25T08:43:14.578000"
+      },
+      {
+        "grad_norm": 14.5621,
+        "iter": 80,
+        "iteration_seconds": 0.868,
+        "loss": 5.3012,
+        "loss_iou": 0.216,
+        "memory_mb": 10059.0,
+        "timestamp": "2026-10-25T08:43:23.260000"
+      },
+      {
+        "grad_norm": 15.275,
+        "iter": 90,
+        "iteration_seconds": 0.872,
+        "loss": 5.7373,
+        "loss_iou": 0.2201,
+        "memory_mb": 10059.0,
+        "timestamp": "2026-10-25T08:43:31.978000"
+      },
+      {
+        "grad_norm": 14.0648,
+        "iter": 100,
+        "iteration_seconds": 1.122,
+        "loss": 5.5778,
+        "loss_iou": 0.2202,
+        "memory_mb": 10059.0,
+        "timestamp": "2026-10-25T08:43:43.193000"
+      }
+    ],
+    "loss_iou_max": 0.4093,
+    "loss_iou_min": 0.216,
+    "loss_iou_nonzero": true,
+    "no_oom_nan_or_dataflow_contract_error": true
+  }
+}

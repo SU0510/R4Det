@@ -1,0 +1,129 @@
+{
+ "experiment_id": "basq_v1_seed0_gpu_18e_20261128",
+ "created_utc": "2026-11-28",
+ "status": "layer0_executed_awaiting_gpu_window",
+ "layer0_20261128": {
+  "cpu_regression": "41 passed (test_sgcb_basq/quality/scqr_e/head; 新增 formal head init-identity 断言)",
+  "full_model_cpu_build": "formal BASQ config build OK (112.7758M params)；新键落位 target_mode=real_iou / class_mask=[F,T,T,T] / delta_clamp=2.0 / channel_mask per class [0,8,8,8]；SGCB-Q 配置同代码下默认中性 (threshold_soft/None/None/[1,1,1,1])",
+  "provenance": "snapshot r4det_sgcbq_20261125 commit 4a887f7, tag basq-v1-auditfix-20261128 (排除 diagnostics_20261108 474M)",
+  "audit_dry_run": "已完成提前（2026-11-28，用户指令 GPU0-3 快速通道）：SGCB-Q epoch_2.pth 全量 2040 帧 4-shard 并行（GPU0-3，--allow-short-test-gpu 显式 opt-in），merge 全门通过（status=complete、parity 24/24、state digest 不变、覆盖无缺口）。工具修补两笔：bd966dc（--allow-short-test-gpu 显式开关）、3c8c39a（_kpt_units allowlist，确定性重算 buffer）。忠实性=parity 机制（工具不含官方 AP，docstring 明示），非 AP 复现。证据 docs/evidence/sgcbq_ep2_prenms_audit_20261128/"
+ },
+ "note": "发射前必须由用户确认 class_mask/delta_clamp 设计与 GPU 槽位，并把 status 改为 preregistered_before_launch；发射卡位未定（GPU7 被 SGCB-Q 占用至 ep18）。",
+ "hypothesis": "在 SGCB-Q 的加性 Δq 质量残差上，改为 GFL 忠实(real_iou)目标语义 + 部署边界候选挖掘(deployment mining/boundary ranking/topk membership) + Pedestrian 架构级质量门控 + 有界残差(delta_clamp=2.0)后，联合分数场不再发生分数场重写与次阈框抬分，可在不损伤 Ped/Cyc 保护门的前提下提升同卡同协议 Peak-3 Mean；AP 收益主要来自 pre-NMS top-1000 构成与 NMS 组内排序改善。",
+ "source_snapshot": "/data/lurui/source/r4det_sgcbq_20261125",
+ "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_basq_18e.py",
+ "audit_lineage": {
+  "sgcbq_failure_audit": "todo.md 2026-11-28 SGCB-Q 代码/配置审计 ①-⑥：T=0.05 斜率 20 分数场重定标与噪声放大、QFL 调制致负样本零梯度、legacy mining 与部署边界脱节、tau 低于 strict 评测阈、delta_clamp=None 容量不对称",
+  "design_sources": [
+   "GFL/QFL (NeurIPS 2020, mmdet v2.28.2 e9cae2d 核验)：正/负例共用连续 IoU 软目标单尺度",
+   "aligned_iou3d 负例先例 (anchor3d_head._iou3d_negative_loss)：负例目标=真实 max-IoU, NOT blindly zero",
+   "VarifocalNet (CVPR 2021 oral, 证据级 A)：质量感知排序的最近邻设计",
+   "TOOD (ICCV 2021 oral)：deployment 边界对齐挖掘",
+   "PISA (CVPR 2020)：per-class quota 服务 AP 边界",
+   "§237 (2026-11-24 oracle)：hard-negative 必须 class-specific + AP 阈值对齐，Ped/Cyc 窄带",
+   "§27560 (2026-10 审计结论)：按类别条件化——Ped 必须保留分类 score，Truck/Car 可引入 quality",
+   "lit 卡 11 §7 (2026-11-26 定稿)：保留 QFL joint score + deployment mining + ranking + safe-band；验收必须含 pre/post-NMS recall 与校准"
+  ]
+ },
+ "intervention": {
+  "name": "BASQ v1 (audit-fix bundle)",
+  "relative_to_sgcbq": [
+   "target_mode='real_iou'：目标=真实旋转3D IoU（正例=匹配GT IoU，负例=真实 max-IoU），废弃 sigmoid((IoU-tau)/T)；logit 斜率从 20/IoU 降至 ~4/IoU 上限",
+   "candidate_mining='deployment'：nms_pre=1000 边界 ring [0.8,1.2] + boundary ranking (w=0.20, margin=1.0, neg/class=64) + topk membership (w=0.05, ring_only) + Ped/Truck tail 配额 64",
+   "class_mask=[False,True,True,True]：Pedestrian 质量列在架构级置零（loss 与推理同一掩码，无 train/deploy 配置错配，遵守 §252.5）；Cyc/Car/Truck 保留",
+   "delta_clamp=2.0：残差有界（tanh 饱和自限），把'只动中段'从意外容量变为显式设计",
+   "use_sgcb_uncertainty=True：SGCB logvar/gate 作为质量输入",
+   "hierarchy [[0,1],[2,3]] w=0.10 + safe_band class_ranges {Ped/Cyc [0.20,0.25], Car/Truck [0.35,0.50]} w=0.10 protect_best_match：沿 §237/§27560 结论"
+  ],
+  "unchanged": [
+   "SGCB 几何臂、LACA、RSSM、base cls/reg 目标与梯度隔离（QFL 仍只更新质量头）",
+   "Varifocal 非对称正例权重（defer 至 v2，若正例自抑制可见）",
+   "radar_occ 语义（|radar BEV| 均值）与 cls_score clamp(±12) 输入"
+  ]
+ },
+ "baseline": {
+  "primary_judge": "GPU7 同卡同协议 SGCB-Q（bundle 单变量=BASQ 干预包整体）：Peak-3 44.0860 预期按最终 ep15-18 更新后为准",
+  "conditional_reference": "v1-repro LACA+SGCB GPU5 Peak-3 45.7505 【跨卡条件参照，不作归因】",
+  "missing_baseline_note": "GPU7 同卡同协议无-Q LACA+SGCB baseline 仍缺；Q 净效应归因需另行发射"
+ },
+ "formal_protocol": {
+  "fresh_18e": true,
+  "resume_from": null,
+  "seed": 0,
+  "deterministic": true,
+  "detect_anomaly": false,
+  "batch_size_per_gpu": 2,
+  "gradient_accumulation": 6,
+  "effective_batch": 12,
+  "optimizer": "AdamW lr 2e-4 betas (0.95,0.99) wd 0.01",
+  "scheduler": "18e cosine min_lr_ratio 1e-5",
+  "eval_interval": 1,
+  "checkpoint_interval": 2,
+  "gpu_uuid": "发射时锁定并记录（候选 GPU7，需 SGCB-Q 结束后释放）"
+ },
+ "decision_gates": {
+  "primary": "Peak-3 Mean（口径 v2，均值+3 epoch）≥ SGCB-Q 同卡终值 + 1.0，且 Best Val 不低于 SGCB-Q 终值",
+  "protection": "Pedestrian/Cyclist 逐类 Peak-3 降幅 ≤ 0.5（相对 SGCB-Q 同卡终值）",
+  "mechanism_required": [
+   "pre-NMS recall@1000 与 post-NMS recall@300 不低于 SGCB-Q 同卡（tools/audit_pre_nms_recall.py 族）",
+   "joint-score 校准报告：score-vs-IoU 逐类（real_iou 语义下应为近单调映射）",
+   "ranking AUC 与 boundary ring 覆盖报告（analyze_pre_nms_ranking.py）"
+  ],
+  "fail_interpretation": "若 Peak-3 仍低迷但 mechanism_required 改善 ⇒ 分数场已修复、容量/变量不足，转 delta_clamp 放宽或 per-class 扩展变体；若 mechanism_required 未改善 ⇒ 加性 Δq 表述本身存疑，转 aligned_iou3d 独立分支+sqrt 融合表述（范本 A 全量迁移）"
+ },
+ "acceptance_tests": {
+  "cpu_regression": "tests/test_sgcb_basq.py + test_sgcb_quality.py + test_sgcb_scqr_e.py + test_sgcb_head.py = 40 passed (2026-11-28, PYTEST_DISABLE_PLUGIN_AUTOLOAD=1, r4det env)",
+  "new_tests": [
+   "test_quality_real_iou_target_mode_matches_gfl_semantics",
+   "test_quality_class_mask_and_clamp_bound_deployment_delta",
+   "test_quality_class_mask_blocks_masked_class_gradient"
+  ],
+  "launch_smoke_required": "正式 config 全模型 CPU build + 真实 batch GPU smoke（首迭代 loss/gn/Δq 有限、class_mask 生效、Δq|max|<=2.0）未做——发射前必做"
+ },
+ "veto_reference": {
+  "source": "SGCB-Q epoch_2.pth（GPU7 fresh lineage，与 BASQ 短屏同 epoch 同 lineage 可比）",
+  "geometry_mixed_coverage_by_stage": {
+   "Pedestrian": {
+    "GT": 999,
+    "raw": 98.999,
+    "pre_nms": 55.956,
+    "post_nms": 54.455
+   },
+   "Cyclist": {
+    "GT": 2153,
+    "raw": 98.932,
+    "pre_nms": 71.389,
+    "post_nms": 70.367
+   },
+   "Car": {
+    "GT": 4361,
+    "raw": 89.039,
+    "pre_nms": 75.831,
+    "post_nms": 71.314
+   },
+   "Truck": {
+    "GT": 1404,
+    "raw": 60.256,
+    "pre_nms": 47.436,
+    "post_nms": 44.373
+   }
+  },
+  "veto_rule": "BASQ ep2 审计逐类 pre_nms 与 post_nms 覆盖不得低于本表（flat 无回退）；另收 ranking AUC 与 score-vs-IoU 校准（lit 卡 §7.4）",
+  "auc_calibration": {
+   "note": "Mann-Whitney AUC of best_pred_score vs eligible_mixed, per class@stage; calibration = mean score by true-IoU bin (analysis on report.json frames, 2026-11-28)",
+   "pre_nms_auc": {
+    "Pedestrian": 0.3133,
+    "Cyclist": 0.3858,
+    "Car": 0.5041,
+    "Truck": 0.4172
+   },
+   "post_nms_auc": {
+    "Pedestrian": 0.3289,
+    "Cyclist": 0.4579,
+    "Car": 0.5657,
+    "Truck": 0.3811
+   },
+   "veto_rule": "BASQ ep2 逐类 pre_nms AUC > 0.5，且校准对 IoU 单调化（0.0-0.1 bin 不得再是最高分组）"
+  }
+ }
+}
