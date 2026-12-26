@@ -1,0 +1,23 @@
+{
+  "ALL_PASS": true,
+  "cfg_box_off": true,
+  "cfg_bptt2": true,
+  "cfg_eval_disabled": true,
+  "cfg_forecast_enabled": true,
+  "cfg_fw_none": true,
+  "cfg_max_epochs": 2,
+  "fg_alpha": 5.0,
+  "forecast_cfg_set": true,
+  "forecast_finite": true,
+  "forecast_loss_value": 0.6620023250579834,
+  "h_state_grad_flows": true,
+  "head_grad_flows": true,
+  "model_built": true,
+  "occ_empty_sample": true,
+  "occ_head_exists": true,
+  "occ_known_cell": true,
+  "occ_oor_dropped": true,
+  "occ_origin_cell": true,
+  "occ_shape_ok": true,
+  "pred_shape_ok": true
+}

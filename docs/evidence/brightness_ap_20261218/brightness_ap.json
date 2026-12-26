@@ -1,0 +1,897 @@
+{
+  "probe": "brightness_ap_20261218",
+  "generated_utc": "2026-12-18 06:41:24",
+  "val_infos": "/data/TJ4D/TJ4D_infos_val.pkl",
+  "data_root": "/data/TJ4D",
+  "per_seq_jsons": {
+    "trunk_ep13": "docs/evidence/generalization_gap_20261212/val_per_seq_trunk_ep13.json",
+    "base_ep18": "docs/evidence/generalization_gap_20261212/val_per_seq_base_ep18.json"
+  },
+  "n_frames": 2040,
+  "n_sequences": 11,
+  "brightness_definition": "mean grayscale luminance (PIL convert L, 0-255) per frame, averaged over sequence frames",
+  "brightness_global": {
+    "frame_mean_min": 11.341432291666667,
+    "frame_mean_max": 208.03192626953128,
+    "frame_mean_mean": 115.49351837756586,
+    "frame_mean_median": 112.91597086588541
+  },
+  "sequences": [
+    {
+      "seq": 0,
+      "frames": [
+        0,
+        122
+      ],
+      "n": 123,
+      "mean_brightness": 22.02077998629107,
+      "median_brightness": 23.262118326822918,
+      "min_frame_brightness": 11.341432291666667,
+      "max_frame_brightness": 27.530559082031246,
+      "between_frame_std": 4.18230131506205,
+      "mean_contrast": 19.377405219539504,
+      "dark60": 0.9543439696603997,
+      "dark40": 0.9109512420075372,
+      "bright200": 0.0023482556847052843,
+      "trunk_ep13__Overall_3D_moderate": 28.4861,
+      "trunk_ep13__Car_3D_moderate_strict": 43.5267,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 70.4175,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.0,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 244,
+      "gt_Car": 225,
+      "gt_Truck": 0,
+      "base_ep18__Overall_3D_moderate": 34.2119,
+      "base_ep18__Car_3D_moderate_strict": 60.9775,
+      "base_ep18__Cyclist_3D_moderate_loose": 75.8701,
+      "base_ep18__Truck_3D_moderate_strict": 0.0,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 1,
+      "frames": [
+        10000,
+        10173
+      ],
+      "n": 174,
+      "mean_brightness": 29.76263222880747,
+      "median_brightness": 29.344324951171878,
+      "min_frame_brightness": 22.26381510416667,
+      "max_frame_brightness": 37.387949218749995,
+      "between_frame_std": 4.114194576582498,
+      "mean_contrast": 17.478362513388976,
+      "dark60": 0.9522910773617097,
+      "dark40": 0.8838126627604168,
+      "bright200": 0.0020837776505627397,
+      "trunk_ep13__Overall_3D_moderate": 18.2806,
+      "trunk_ep13__Car_3D_moderate_strict": 60.3383,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 0.0,
+      "trunk_ep13__Truck_3D_moderate_strict": 12.7843,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 0,
+      "gt_Car": 294,
+      "gt_Truck": 179,
+      "base_ep18__Overall_3D_moderate": 19.1666,
+      "base_ep18__Car_3D_moderate_strict": 63.578,
+      "base_ep18__Cyclist_3D_moderate_loose": 0.0,
+      "base_ep18__Truck_3D_moderate_strict": 13.0883,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 2,
+      "frames": [
+        50000,
+        50193
+      ],
+      "n": 194,
+      "mean_brightness": 162.3752246597133,
+      "median_brightness": 158.72832071940104,
+      "min_frame_brightness": 140.92388102213542,
+      "max_frame_brightness": 189.63443115234372,
+      "between_frame_std": 13.63928640628815,
+      "mean_contrast": 69.60222141959309,
+      "dark60": 0.05756298156948025,
+      "dark40": 0.01613415065909579,
+      "bright200": 0.376612087393954,
+      "trunk_ep13__Overall_3D_moderate": 16.1798,
+      "trunk_ep13__Car_3D_moderate_strict": 64.7194,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 0.0,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.0,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 0,
+      "gt_Car": 728,
+      "gt_Truck": 0,
+      "base_ep18__Overall_3D_moderate": 17.2102,
+      "base_ep18__Car_3D_moderate_strict": 68.8408,
+      "base_ep18__Cyclist_3D_moderate_loose": 0.0,
+      "base_ep18__Truck_3D_moderate_strict": 0.0,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 3,
+      "frames": [
+        100000,
+        100144
+      ],
+      "n": 145,
+      "mean_brightness": 102.69969398796695,
+      "median_brightness": 103.08343505859375,
+      "min_frame_brightness": 94.31954589843751,
+      "max_frame_brightness": 107.532958984375,
+      "between_frame_std": 2.6943320205319425,
+      "mean_contrast": 94.65668691153496,
+      "dark60": 0.5757450722880747,
+      "dark40": 0.5056068213451869,
+      "bright200": 0.2689773931393678,
+      "trunk_ep13__Overall_3D_moderate": 21.6846,
+      "trunk_ep13__Car_3D_moderate_strict": 66.6075,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 14.6285,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.2167,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 5.2855,
+      "gt_Pedestrian": 232,
+      "gt_Cyclist": 172,
+      "gt_Car": 744,
+      "gt_Truck": 86,
+      "base_ep18__Overall_3D_moderate": 18.4823,
+      "base_ep18__Car_3D_moderate_strict": 58.4029,
+      "base_ep18__Cyclist_3D_moderate_loose": 13.4262,
+      "base_ep18__Truck_3D_moderate_strict": 0.7282,
+      "base_ep18__Pedestrian_3D_moderate_loose": 1.3717
+    },
+    {
+      "seq": 4,
+      "frames": [
+        200000,
+        200176
+      ],
+      "n": 177,
+      "mean_brightness": 105.87262299446063,
+      "median_brightness": 111.93276529947916,
+      "min_frame_brightness": 72.17998697916667,
+      "max_frame_brightness": 151.22863118489585,
+      "between_frame_std": 23.348096112878036,
+      "mean_contrast": 77.06179045113743,
+      "dark60": 0.39196148371292366,
+      "dark40": 0.23580910777866057,
+      "bright200": 0.20971957851488934,
+      "trunk_ep13__Overall_3D_moderate": 35.0324,
+      "trunk_ep13__Car_3D_moderate_strict": 74.7229,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 0.0,
+      "trunk_ep13__Truck_3D_moderate_strict": 65.4066,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 0,
+      "gt_Car": 332,
+      "gt_Truck": 370,
+      "base_ep18__Overall_3D_moderate": 33.0402,
+      "base_ep18__Car_3D_moderate_strict": 82.0421,
+      "base_ep18__Cyclist_3D_moderate_loose": 0.0,
+      "base_ep18__Truck_3D_moderate_strict": 50.1186,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 5,
+      "frames": [
+        230000,
+        230213
+      ],
+      "n": 214,
+      "mean_brightness": 104.26560228199232,
+      "median_brightness": 104.39316528320313,
+      "min_frame_brightness": 90.1784521484375,
+      "max_frame_brightness": 115.68683675130208,
+      "between_frame_std": 6.2418733484605395,
+      "mean_contrast": 93.26430352062917,
+      "dark60": 0.600394777672313,
+      "dark40": 0.3609568030811916,
+      "bright200": 0.2808551196517231,
+      "trunk_ep13__Overall_3D_moderate": 42.0766,
+      "trunk_ep13__Car_3D_moderate_strict": 71.2211,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 56.4475,
+      "trunk_ep13__Truck_3D_moderate_strict": 40.4242,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.2134,
+      "gt_Pedestrian": 81,
+      "gt_Cyclist": 28,
+      "gt_Car": 436,
+      "gt_Truck": 110,
+      "base_ep18__Overall_3D_moderate": 44.429,
+      "base_ep18__Car_3D_moderate_strict": 74.5165,
+      "base_ep18__Cyclist_3D_moderate_loose": 53.377,
+      "base_ep18__Truck_3D_moderate_strict": 46.8205,
+      "base_ep18__Pedestrian_3D_moderate_loose": 3.0022
+    },
+    {
+      "seq": 6,
+      "frames": [
+        300000,
+        300210
+      ],
+      "n": 211,
+      "mean_brightness": 157.4572944513354,
+      "median_brightness": 153.74409423828126,
+      "min_frame_brightness": 137.60213053385417,
+      "max_frame_brightness": 184.19837890624999,
+      "between_frame_std": 11.491709318530937,
+      "mean_contrast": 82.87813248876398,
+      "dark60": 0.1652213348822571,
+      "dark40": 0.05510451764292061,
+      "bright200": 0.4343054488484894,
+      "trunk_ep13__Overall_3D_moderate": 33.8582,
+      "trunk_ep13__Car_3D_moderate_strict": 35.8663,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 55.64,
+      "trunk_ep13__Truck_3D_moderate_strict": 43.9266,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 728,
+      "gt_Car": 416,
+      "gt_Truck": 380,
+      "base_ep18__Overall_3D_moderate": 32.2028,
+      "base_ep18__Car_3D_moderate_strict": 23.9276,
+      "base_ep18__Cyclist_3D_moderate_loose": 63.0947,
+      "base_ep18__Truck_3D_moderate_strict": 41.7888,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 7,
+      "frames": [
+        310000,
+        310187
+      ],
+      "n": 188,
+      "mean_brightness": 186.41152896096523,
+      "median_brightness": 195.8754353841146,
+      "min_frame_brightness": 141.4841162109375,
+      "max_frame_brightness": 208.03192626953128,
+      "between_frame_std": 20.825690871467607,
+      "mean_contrast": 69.67709273673525,
+      "dark60": 0.05536881683566046,
+      "dark40": 0.011196237117686171,
+      "bright200": 0.5626109021775266,
+      "trunk_ep13__Overall_3D_moderate": 23.6956,
+      "trunk_ep13__Car_3D_moderate_strict": 44.3524,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 49.4124,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.0,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 1.0177,
+      "gt_Pedestrian": 260,
+      "gt_Cyclist": 561,
+      "gt_Car": 517,
+      "gt_Truck": 164,
+      "base_ep18__Overall_3D_moderate": 20.6729,
+      "base_ep18__Car_3D_moderate_strict": 34.781,
+      "base_ep18__Cyclist_3D_moderate_loose": 45.023,
+      "base_ep18__Truck_3D_moderate_strict": 0.0,
+      "base_ep18__Pedestrian_3D_moderate_loose": 2.8876
+    },
+    {
+      "seq": 8,
+      "frames": [
+        340000,
+        340246
+      ],
+      "n": 247,
+      "mean_brightness": 120.84139748268281,
+      "median_brightness": 126.94443603515626,
+      "min_frame_brightness": 86.88369466145834,
+      "max_frame_brightness": 152.3931209309896,
+      "between_frame_std": 20.0186772406798,
+      "mean_contrast": 88.87721812599331,
+      "dark60": 0.4168449387440958,
+      "dark40": 0.21721505066000335,
+      "bright200": 0.3137316317950826,
+      "trunk_ep13__Overall_3D_moderate": 37.0157,
+      "trunk_ep13__Car_3D_moderate_strict": 55.2332,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 92.8296,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.0,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 0.0,
+      "gt_Pedestrian": 0,
+      "gt_Cyclist": 390,
+      "gt_Car": 56,
+      "gt_Truck": 0,
+      "base_ep18__Overall_3D_moderate": 35.6223,
+      "base_ep18__Car_3D_moderate_strict": 50.3816,
+      "base_ep18__Cyclist_3D_moderate_loose": 92.1078,
+      "base_ep18__Truck_3D_moderate_strict": 0.0,
+      "base_ep18__Pedestrian_3D_moderate_loose": 0.0
+    },
+    {
+      "seq": 9,
+      "frames": [
+        370000,
+        370176
+      ],
+      "n": 177,
+      "mean_brightness": 118.95431327977873,
+      "median_brightness": 119.87799641927083,
+      "min_frame_brightness": 104.69863037109374,
+      "max_frame_brightness": 127.39272705078125,
+      "between_frame_std": 4.47364540974436,
+      "mean_contrast": 87.82219698995993,
+      "dark60": 0.40394808954213746,
+      "dark40": 0.14941100499499765,
+      "bright200": 0.28889846600606167,
+      "trunk_ep13__Overall_3D_moderate": 30.9081,
+      "trunk_ep13__Car_3D_moderate_strict": 74.1384,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 4.3712,
+      "trunk_ep13__Truck_3D_moderate_strict": 42.2042,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 2.9185,
+      "gt_Pedestrian": 63,
+      "gt_Cyclist": 30,
+      "gt_Car": 233,
+      "gt_Truck": 115,
+      "base_ep18__Overall_3D_moderate": 32.8738,
+      "base_ep18__Car_3D_moderate_strict": 83.8197,
+      "base_ep18__Cyclist_3D_moderate_loose": 3.7111,
+      "base_ep18__Truck_3D_moderate_strict": 38.9437,
+      "base_ep18__Pedestrian_3D_moderate_loose": 5.0205
+    },
+    {
+      "seq": 10,
+      "frames": [
+        410000,
+        410189
+      ],
+      "n": 190,
+      "mean_brightness": 111.0704524782415,
+      "median_brightness": 111.08549845377604,
+      "min_frame_brightness": 109.92186686197917,
+      "max_frame_brightness": 112.19378336588541,
+      "between_frame_std": 0.3568194493118049,
+      "mean_contrast": 81.45914666059616,
+      "dark60": 0.43900157620614033,
+      "dark40": 0.1716944729989035,
+      "bright200": 0.21393689179002198,
+      "trunk_ep13__Overall_3D_moderate": 44.1156,
+      "trunk_ep13__Car_3D_moderate_strict": 102.4934,
+      "trunk_ep13__Cyclist_3D_moderate_loose": 0.0,
+      "trunk_ep13__Truck_3D_moderate_strict": 0.0,
+      "trunk_ep13__Pedestrian_3D_moderate_loose": 73.969,
+      "gt_Pedestrian": 363,
+      "gt_Cyclist": 0,
+      "gt_Car": 380,
+      "gt_Truck": 0,
+      "base_ep18__Overall_3D_moderate": 44.023,
+      "base_ep18__Car_3D_moderate_strict": 102.5,
+      "base_ep18__Cyclist_3D_moderate_loose": 0.0,
+      "base_ep18__Truck_3D_moderate_strict": 0.0,
+      "base_ep18__Pedestrian_3D_moderate_loose": 73.5921
+    }
+  ],
+  "correlations": {
+    "trunk_ep13": {
+      "Overall_3D_moderate": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.009090909090909092,
+          "p": 0.9788365001441937
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.025427354901344276,
+          "p": 0.9408444255354872
+        },
+        "loo_spearman": {
+          "min": -0.19999999999999998,
+          "max": 0.28484848484848485,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.006060606060606061,
+          "p": 0.9867429111949892
+        }
+      },
+      "Car_3D_moderate_strict": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.16363636363636366,
+          "p": 0.6306852146425357
+        },
+        "pearson": {
+          "n": 11,
+          "r": -0.0815178009795213,
+          "p": 0.8116735539599342
+        },
+        "loo_spearman": {
+          "min": -0.4545454545454545,
+          "max": 0.0303030303030303,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.16363636363636364,
+          "p": 0.6514773427962428
+        }
+      },
+      "Cyclist_3D_moderate_loose": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.023262105259961773,
+          "p": 0.9458751240796299
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.027175121762502565,
+          "p": 0.9367851053338009
+        },
+        "loo_spearman": {
+          "min": -0.1813385658494095,
+          "max": 0.22510994381306007,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.05521888072258639,
+          "p": 0.8795763328505938
+        }
+      },
+      "Truck_3D_moderate_strict": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.15255401427929477,
+          "p": 0.6542989854970687
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.058174720078805135,
+          "p": 0.86509048683135
+        },
+        "loo_spearman": {
+          "min": -0.3501710237092045,
+          "max": 0.025012215979228893,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.12506107989614448,
+          "p": 0.7306676120453806
+        }
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "spearman": {
+          "n": 11,
+          "rho": 0.014870447912898295,
+          "p": 0.9653874129553172
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.004889931629217866,
+          "p": 0.9886155325471013
+        },
+        "loo_spearman": {
+          "min": -0.14869688228210426,
+          "max": 0.15021352323976214,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": 0.020483662259967565,
+          "p": 0.9552107846379219
+        }
+      }
+    },
+    "base_ep18": {
+      "Overall_3D_moderate": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.21818181818181823,
+          "p": 0.519248247554982
+        },
+        "pearson": {
+          "n": 11,
+          "r": -0.1389779423071336,
+          "p": 0.683616670144455
+        },
+        "loo_spearman": {
+          "min": -0.43030303030303024,
+          "max": 0.006060606060606061,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.23636363636363633,
+          "p": 0.5108853175152002
+        }
+      },
+      "Car_3D_moderate_strict": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.26363636363636367,
+          "p": 0.4334407376116145
+        },
+        "pearson": {
+          "n": 11,
+          "r": -0.31974826067657564,
+          "p": 0.3377923947421601
+        },
+        "loo_spearman": {
+          "min": -0.35757575757575755,
+          "max": -0.04242424242424241,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.29696969696969694,
+          "p": 0.4047016712701569
+        }
+      },
+      "Cyclist_3D_moderate_loose": {
+        "spearman": {
+          "n": 11,
+          "rho": 0.023262105259961773,
+          "p": 0.9458751240796299
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.0009967884448189486,
+          "p": 0.9976792704100585
+        },
+        "loo_spearman": {
+          "min": -0.1313141338909517,
+          "max": 0.2876404837611323,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.0061354311913984876,
+          "p": 0.9865792494806584
+        }
+      },
+      "Truck_3D_moderate_strict": {
+        "spearman": {
+          "n": 11,
+          "rho": -0.22883102141894218,
+          "p": 0.49852621051924606
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.05412763646423438,
+          "p": 0.8744093303191783
+        },
+        "loo_spearman": {
+          "min": -0.45021988762612014,
+          "max": -0.07503664793768669,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": -0.20009772783383115,
+          "p": 0.5793948730136471
+        }
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "spearman": {
+          "n": 11,
+          "rho": 0.07435223956449145,
+          "p": 0.8280042731086962
+        },
+        "pearson": {
+          "n": 11,
+          "r": 0.020489444394171004,
+          "p": 0.9523196391700918
+        },
+        "loo_spearman": {
+          "min": -0.07111590022187594,
+          "max": 0.20041753698892312,
+          "n": 11
+        },
+        "spearman_no_car_gt100": {
+          "n": 10,
+          "rho": 0.08876253645985946,
+          "p": 0.8073545421035307
+        }
+      }
+    }
+  },
+  "composition_confound": {
+    "Car": {
+      "spearman_vs_brightness": {
+        "n": 11,
+        "rho": 0.28181818181818186,
+        "p": 0.4011448979604785
+      },
+      "pearson_vs_brightness": {
+        "n": 11,
+        "r": 0.41159937579244854,
+        "p": 0.20848190517906817
+      },
+      "seq_gt": {
+        "0": 225,
+        "1": 294,
+        "2": 728,
+        "3": 744,
+        "4": 332,
+        "5": 436,
+        "6": 416,
+        "7": 517,
+        "8": 56,
+        "9": 233,
+        "10": 380
+      }
+    },
+    "Cyclist": {
+      "spearman_vs_brightness": {
+        "n": 11,
+        "rho": 0.3117122104834878,
+        "p": 0.3507474822804654
+      },
+      "pearson_vs_brightness": {
+        "n": 11,
+        "r": 0.43697326979007695,
+        "p": 0.17898799448123148
+      },
+      "seq_gt": {
+        "0": 244,
+        "1": 0,
+        "2": 0,
+        "3": 172,
+        "4": 0,
+        "5": 28,
+        "6": 728,
+        "7": 561,
+        "8": 390,
+        "9": 30,
+        "10": 0
+      }
+    },
+    "Truck": {
+      "spearman_vs_brightness": {
+        "n": 11,
+        "rho": 0.08839599998785475,
+        "p": 0.7960607791099674
+      },
+      "pearson_vs_brightness": {
+        "n": 11,
+        "r": 0.1849456570110065,
+        "p": 0.5861554200798711
+      },
+      "seq_gt": {
+        "0": 0,
+        "1": 179,
+        "2": 0,
+        "3": 86,
+        "4": 370,
+        "5": 110,
+        "6": 380,
+        "7": 164,
+        "8": 0,
+        "9": 115,
+        "10": 0
+      }
+    },
+    "Pedestrian": {
+      "spearman_vs_brightness": {
+        "n": 11,
+        "rho": 0.10409313539028804,
+        "p": 0.7606881992787188
+      },
+      "pearson_vs_brightness": {
+        "n": 11,
+        "r": 0.2659629903831316,
+        "p": 0.42924078559732987
+      },
+      "seq_gt": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 232,
+        "4": 0,
+        "5": 81,
+        "6": 0,
+        "7": 260,
+        "8": 0,
+        "9": 63,
+        "10": 363
+      }
+    }
+  },
+  "median_split": {
+    "trunk_ep13": {
+      "Overall_3D_moderate": {
+        "low_brightness_mean": 29.112060000000003,
+        "high_brightness_mean": 30.962166666666672,
+        "diff_low_minus_high": -1.8501066666666688,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Car_3D_moderate_strict": {
+        "low_brightness_mean": 63.2833,
+        "high_brightness_mean": 62.800516666666674,
+        "diff_low_minus_high": 0.48278333333332313,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Cyclist_3D_moderate_loose": {
+        "low_brightness_mean": 28.298700000000004,
+        "high_brightness_mean": 33.708866666666665,
+        "diff_low_minus_high": -5.410166666666662,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Truck_3D_moderate_strict": {
+        "low_brightness_mean": 23.76636,
+        "high_brightness_mean": 14.355133333333333,
+        "diff_low_minus_high": 9.411226666666666,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "low_brightness_mean": 1.09978,
+        "high_brightness_mean": 12.9842,
+        "diff_low_minus_high": -11.884419999999999,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      }
+    },
+    "base_ep18": {
+      "Overall_3D_moderate": {
+        "low_brightness_mean": 29.865999999999996,
+        "high_brightness_mean": 30.434166666666666,
+        "diff_low_minus_high": -0.56816666666667,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Car_3D_moderate_strict": {
+        "low_brightness_mean": 67.9034,
+        "high_brightness_mean": 60.70845,
+        "diff_low_minus_high": 7.194950000000006,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Cyclist_3D_moderate_loose": {
+        "low_brightness_mean": 28.534659999999995,
+        "high_brightness_mean": 33.98943333333333,
+        "diff_low_minus_high": -5.4547733333333355,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Truck_3D_moderate_strict": {
+        "low_brightness_mean": 22.15112,
+        "high_brightness_mean": 13.455416666666666,
+        "diff_low_minus_high": 8.695703333333332,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "low_brightness_mean": 0.87478,
+        "high_brightness_mean": 13.583366666666668,
+        "diff_low_minus_high": -12.708586666666669,
+        "low_seqs": [
+          0,
+          1,
+          3,
+          5,
+          4
+        ],
+        "high_seqs": [
+          10,
+          9,
+          8,
+          6,
+          2,
+          7
+        ]
+      }
+    }
+  },
+  "elapsed_s": 46.59
+}
