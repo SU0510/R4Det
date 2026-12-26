@@ -1,0 +1,44 @@
+{
+  "experiment_id": "tj4d_head_iou3d_short_20261018",
+  "status": "preregistered",
+  "date_utc": "2026-10-18",
+  "question": "Does true aligned 3D IoU quality supervision improve the frozen GP-MSF detector after a short paired continuation?",
+  "hypothesis": "Replacing XY centerness quality targets with decoded-prediction-vs-GT aligned 3D IoU should make quality predictions better aligned with 3D localization quality and may improve AP after training.",
+  "single_variable": "pts_bbox_head.iou_target_type: legacy_centerness -> aligned_iou3d",
+  "frozen_source_checkpoint": "/data/lurui/work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0/epoch_16.pth",
+  "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-head_iou3d_short_20261018.py",
+  "work_dir": "/data/lurui/work_dirs/head_iou3d_short_20261018",
+  "gpu_ids": [5, 6, 7],
+  "world_size": 3,
+  "seed": 20261018,
+  "deterministic": true,
+  "short_epochs": 4,
+  "evaluation_interval": 1,
+  "checkpoint_interval": 1,
+  "comparison_policy": {
+    "window_mean": "actual ep1-ep4 mean, n=4; not presented as fixed ep12-16 window",
+    "all_epoch_peak": "highest single val point among epochs with val records, value + epoch",
+    "best_saved": "highest val point among saved checkpoints, value + epoch",
+    "baseline_reference": "frozen source checkpoint full validation Overall_3D_moderate=42.1288 (source-batch1 protocol)"
+  },
+  "disabled": [
+    "iou_negative_samples",
+    "iou_score_fusion",
+    "readout",
+    "OCGR or any box-query modification",
+    "Transformer or GP-MSF structural changes"
+  ],
+  "unchanged": [
+    "data pipeline and split",
+    "GP-MSF fusion and RSSM/BPTT settings",
+    "classification, box regression, direction losses",
+    "anchor assignment and NMS",
+    "optimizer, learning-rate schedule, effective batch protocol"
+  ],
+  "decision_rule": [
+    "First verify that aligned_iou3d supervision is active, finite, and produces nonzero quality gradients.",
+    "Do not claim success from loss movement alone.",
+    "Use the four-epoch actual-window mean plus all-epoch peak and saved-checkpoint peak; inspect per-class AP and quality diagnostics.",
+    "If AP is neutral or negative and quality ranking does not improve, stop this branch; do not add negative samples or score fusion to rescue it."
+  ]
+}
