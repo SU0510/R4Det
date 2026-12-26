@@ -1,0 +1,102 @@
+{
+  "experiment": "A-4 oracle future posterior ceiling",
+  "date": "2026-10-31",
+  "status": "weak_positive",
+  "scope": "read-only non-deployable counterfactual; not a predictor and not model performance",
+  "protocol": {
+    "config": "configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+    "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth",
+    "checkpoint_epoch": 18,
+    "gpu": 4,
+    "samples_per_gpu": 1,
+    "evaluation_order": "reverse",
+    "n_samples": 2040,
+    "pair_available": 2029,
+    "pair_fraction": 0.9946078431372549,
+    "intervention": "z_oracle = z_t + alpha * (z_{t+1} - z_t), followed by the unchanged output_proj readout and current-frame detector",
+    "target_and_detector_frame": "current frame unchanged",
+    "model_state_sha_unchanged": true
+  },
+  "source_hashes": {
+    "probe_sha256": "de22d19600f448268702fb335f131f6776db1e9a5101d2f0a62764f46437981e",
+    "frozen_replay_probe_sha256": "912bcac3088c80484d71340683b28d029b29776d26dc8c0b7dd5bb3d03af2bb1",
+    "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+    "checkpoint_sha256": "dcbbd876afbd826fcb8c924640aff6b5283eb66f2b0eef3df4ffd854c1888129",
+    "validation_infos_sha256": "8c27e699d11fc07204d8802a54819d11114905dc74782122da41b3510e4f9af6",
+    "frozen_source_commit": "b403963"
+  },
+  "replayed_reference": {
+    "Overall_3D_moderate": 39.0068,
+    "Car_3D_moderate_strict": 50.8471,
+    "Truck_3D_moderate_strict": 26.3578,
+    "Pedestrian_3D_moderate_loose": 28.9998,
+    "Cyclist_3D_moderate_loose": 49.8224,
+    "interpretation": "Absolute AP is the paired replay reference, not the training-log 41.39; only deltas are comparable."
+  },
+  "alpha_sweep": [
+    {
+      "alpha": 1.0,
+      "delta_overall_3d": -14.4487,
+      "delta_car": -17.5984,
+      "delta_truck": -10.4688,
+      "delta_pedestrian": -11.9911,
+      "delta_cyclist": -17.7365,
+      "oracle_feature_delta_rms_mean": 0.12748184595247863,
+      "artifact": "/data/lurui/work_dirs/oracle_future_a4_ep18_seed0_20261031"
+    },
+    {
+      "alpha": 0.5,
+      "delta_overall_3d": 0.0045,
+      "delta_car": -0.9861,
+      "delta_truck": 1.2803,
+      "delta_pedestrian": 0.1140,
+      "delta_cyclist": -0.3902,
+      "oracle_feature_delta_rms_mean": 0.06374099963019199,
+      "artifact": "/data/lurui/work_dirs/oracle_future_a4_ep18_alpha05_seed0_20261031"
+    },
+    {
+      "alpha": 0.3,
+      "delta_overall_3d": 0.7128,
+      "delta_car": 1.0355,
+      "delta_truck": 1.1027,
+      "delta_pedestrian": 0.7586,
+      "delta_cyclist": -0.0454,
+      "oracle_feature_delta_rms_mean": 0.03824472003591147,
+      "artifact": "/data/lurui/work_dirs/oracle_future_a4_ep18_alpha03_seed0_20261031"
+    },
+    {
+      "alpha": 0.25,
+      "delta_overall_3d": 0.7605,
+      "delta_car": 1.3383,
+      "delta_truck": 0.8168,
+      "delta_pedestrian": 0.8761,
+      "delta_cyclist": 0.0110,
+      "oracle_feature_delta_rms_mean": 0.0318706582303578,
+      "artifact": "/data/lurui/work_dirs/oracle_future_a4_frozen_b403963_ep18_alpha025_seed0_20261031"
+    },
+    {
+      "alpha": 0.2,
+      "delta_overall_3d": 0.4229,
+      "delta_car": 1.0653,
+      "delta_truck": 0.4013,
+      "delta_pedestrian": 0.2002,
+      "delta_cyclist": 0.0248,
+      "oracle_feature_delta_rms_mean": 0.02549661842563606,
+      "artifact": "/data/lurui/work_dirs/oracle_future_a4_ep18_alpha02_seed0_20261031"
+    }
+  ],
+  "decision": {
+    "cheap_gate": 0.3,
+    "strong_gate": 1.5,
+    "best_tested_alpha": 0.25,
+    "best_delta_overall_3d": 0.7605,
+    "verdict": "weak positive: above cheap gate, below strong gate",
+    "allowed_next_step": "one bounded 12e deployable residual-predictor mechanism screen on GPU4",
+    "disallowed_next_steps": [
+      "24e scale-up",
+      "prediction-weight sweep",
+      "global absolute next-frame observation prediction",
+      "JEPA or multi-step rollout"
+    ]
+  }
+}

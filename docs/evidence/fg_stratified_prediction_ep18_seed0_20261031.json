@@ -1,0 +1,4742 @@
+{
+  "box_displacement": {
+    "note": "per-class consecutive-frame GT box stats: is foreground even moving between paired frames",
+    "per_sample": {
+      "10": {
+        "Car": {
+          "center_disp_mean": 0.15686170756816864,
+          "center_disp_median": 0.15686170756816864,
+          "iou_max_mean": 0.9205107092857361,
+          "iou_max_median": 0.9205107092857361,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.15929736196994781,
+          "center_disp_median": 0.15929736196994781,
+          "iou_max_mean": 0.8018797636032104,
+          "iou_max_median": 0.8018797636032104,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "100": {
+        "Car": {
+          "center_disp_mean": 0.29628145694732666,
+          "center_disp_median": 0.29628145694732666,
+          "iou_max_mean": 0.7517375946044922,
+          "iou_max_median": 0.7517375946044922,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.08423849940299988,
+          "center_disp_median": 0.08423849940299988,
+          "iou_max_mean": 0.8555562496185303,
+          "iou_max_median": 0.8555562496185303,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1000": {
+        "Car": {
+          "center_disp_mean": 0.08506714552640915,
+          "center_disp_median": 0.08506714552640915,
+          "iou_max_mean": 0.939785361289978,
+          "iou_max_median": 0.939785361289978,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.9319010972976685,
+          "center_disp_median": 0.9319010972976685,
+          "iou_max_mean": 0.6900131702423096,
+          "iou_max_median": 0.6900131702423096,
+          "n_boxes": 1
+        }
+      },
+      "1010": {
+        "Car": {
+          "center_disp_mean": 0.2538657784461975,
+          "center_disp_median": 0.2538657784461975,
+          "iou_max_mean": 0.8359843492507935,
+          "iou_max_median": 0.8359843492507935,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.5993834137916565,
+          "center_disp_median": 0.5993834137916565,
+          "iou_max_mean": 0.8107897639274597,
+          "iou_max_median": 0.8107897639274597,
+          "n_boxes": 1
+        }
+      },
+      "1020": {
+        "Car": {
+          "center_disp_mean": 0.19653137028217316,
+          "center_disp_median": 0.19653137028217316,
+          "iou_max_mean": 0.9118013381958008,
+          "iou_max_median": 0.9118013381958008,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.32036828994750977,
+          "center_disp_median": 0.32036828994750977,
+          "iou_max_mean": 0.8709630966186523,
+          "iou_max_median": 0.8709630966186523,
+          "n_boxes": 1
+        }
+      },
+      "1030": {
+        "Car": {
+          "center_disp_mean": 0.9926139712333679,
+          "center_disp_median": 0.9926139712333679,
+          "iou_max_mean": 0.5857263803482056,
+          "iou_max_median": 0.5857263803482056,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.3255589008331299,
+          "center_disp_median": 0.3255589008331299,
+          "iou_max_mean": 0.674432098865509,
+          "iou_max_median": 0.674432098865509,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 2.0417771339416504,
+          "center_disp_median": 2.0417771339416504,
+          "iou_max_mean": 0.6266720294952393,
+          "iou_max_median": 0.6266720294952393,
+          "n_boxes": 1
+        }
+      },
+      "1040": {
+        "Car": {
+          "center_disp_mean": 1.0616271495819092,
+          "center_disp_median": 1.0616271495819092,
+          "iou_max_mean": 0.533993124961853,
+          "iou_max_median": 0.533993124961853,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.2912577688694,
+          "center_disp_median": 0.2912577688694,
+          "iou_max_mean": 0.6546294689178467,
+          "iou_max_median": 0.6546294689178467,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.9853492975234985,
+          "center_disp_median": 1.9853492975234985,
+          "iou_max_mean": 0.6852424144744873,
+          "iou_max_median": 0.6852424144744873,
+          "n_boxes": 1
+        }
+      },
+      "1050": {
+        "Car": {
+          "center_disp_mean": 0.9251675605773926,
+          "center_disp_median": 0.9251675605773926,
+          "iou_max_mean": 0.7103999853134155,
+          "iou_max_median": 0.7103999853134155,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.19306515157222748,
+          "center_disp_median": 0.19306515157222748,
+          "iou_max_mean": 0.8024317622184753,
+          "iou_max_median": 0.8024317622184753,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 2.286717414855957,
+          "center_disp_median": 2.286717414855957,
+          "iou_max_mean": 0.6599962711334229,
+          "iou_max_median": 0.6599962711334229,
+          "n_boxes": 1
+        }
+      },
+      "1060": {
+        "Car": {
+          "center_disp_mean": 1.4499053955078125,
+          "center_disp_median": 1.6569379568099976,
+          "iou_max_mean": 0.4631524085998535,
+          "iou_max_median": 0.41415542364120483,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.5503547191619873,
+          "center_disp_median": 0.5484591126441956,
+          "iou_max_mean": 0.46775689721107483,
+          "iou_max_median": 0.4247751533985138,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.9724810123443604,
+          "center_disp_median": 1.9724810123443604,
+          "iou_max_mean": 0.6221032738685608,
+          "iou_max_median": 0.6221032738685608,
+          "n_boxes": 1
+        }
+      },
+      "1070": {
+        "Car": {
+          "center_disp_mean": 1.2260788679122925,
+          "center_disp_median": 1.2260788679122925,
+          "iou_max_mean": 0.6501709222793579,
+          "iou_max_median": 0.6501709222793579,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.46233469247817993,
+          "center_disp_median": 0.28039777278900146,
+          "iou_max_mean": 0.5914462804794312,
+          "iou_max_median": 0.6643028259277344,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1080": {
+        "Car": {
+          "center_disp_mean": 1.2908923625946045,
+          "center_disp_median": 1.2908923625946045,
+          "iou_max_mean": 0.6306028366088867,
+          "iou_max_median": 0.6306028366088867,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.42308634519577026,
+          "center_disp_median": 0.45275062322616577,
+          "iou_max_mean": 0.536896288394928,
+          "iou_max_median": 0.5301274061203003,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.890559196472168,
+          "center_disp_median": 1.890559196472168,
+          "iou_max_mean": 0.5956451892852783,
+          "iou_max_median": 0.5956451892852783,
+          "n_boxes": 1
+        }
+      },
+      "1090": {
+        "Car": {
+          "center_disp_mean": 0.8828915357589722,
+          "center_disp_median": 0.8828915357589722,
+          "iou_max_mean": 0.6963067650794983,
+          "iou_max_median": 0.6963067650794983,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.4327334761619568,
+          "center_disp_median": 0.3713557720184326,
+          "iou_max_mean": 0.5758504271507263,
+          "iou_max_median": 0.601198136806488,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.778289556503296,
+          "center_disp_median": 1.778289556503296,
+          "iou_max_mean": 0.6660065054893494,
+          "iou_max_median": 0.6660065054893494,
+          "n_boxes": 1
+        }
+      },
+      "110": {
+        "Car": {
+          "center_disp_mean": 0.4477202892303467,
+          "center_disp_median": 0.4477202892303467,
+          "iou_max_mean": 0.6134331226348877,
+          "iou_max_median": 0.6134331226348877,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.49681931734085083,
+          "center_disp_median": 0.49681931734085083,
+          "iou_max_mean": 0.3326992094516754,
+          "iou_max_median": 0.3326992094516754,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1100": {
+        "Car": {
+          "center_disp_mean": 0.6764589548110962,
+          "center_disp_median": 0.6764589548110962,
+          "iou_max_mean": 0.7176633477210999,
+          "iou_max_median": 0.7176633477210999,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.3589199185371399,
+          "center_disp_median": 0.36824989318847656,
+          "iou_max_mean": 0.5633366107940674,
+          "iou_max_median": 0.5654991865158081,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.8301221132278442,
+          "center_disp_median": 1.8301221132278442,
+          "iou_max_mean": 0.668472409248352,
+          "iou_max_median": 0.668472409248352,
+          "n_boxes": 1
+        }
+      },
+      "1110": {
+        "Car": {
+          "center_disp_mean": 0.8715717792510986,
+          "center_disp_median": 0.8715717792510986,
+          "iou_max_mean": 0.6824324131011963,
+          "iou_max_median": 0.6824324131011963,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.2739619314670563,
+          "center_disp_median": 0.2648700773715973,
+          "iou_max_mean": 0.6451104879379272,
+          "iou_max_median": 0.6330480575561523,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.2211641073226929,
+          "center_disp_median": 1.6753950119018555,
+          "iou_max_mean": 0.8130064606666565,
+          "iou_max_median": 0.7888542413711548,
+          "n_boxes": 3
+        }
+      },
+      "1120": {
+        "Car": {
+          "center_disp_mean": 0.7669127583503723,
+          "center_disp_median": 0.7669127583503723,
+          "iou_max_mean": 0.604304850101471,
+          "iou_max_median": 0.604304850101471,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 3.1696581840515137,
+          "center_disp_median": 0.3833424746990204,
+          "iou_max_mean": 0.5186413526535034,
+          "iou_max_median": 0.639274001121521,
+          "n_boxes": 5
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.3216840028762817,
+          "center_disp_median": 1.691877007484436,
+          "iou_max_mean": 0.755111038684845,
+          "iou_max_median": 0.7537144422531128,
+          "n_boxes": 3
+        }
+      },
+      "1130": {
+        "Car": {
+          "center_disp_mean": 0.7127903699874878,
+          "center_disp_median": 0.7127903699874878,
+          "iou_max_mean": 0.6973171830177307,
+          "iou_max_median": 0.6973171830177307,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.5025224685668945,
+          "center_disp_median": 0.2889145612716675,
+          "iou_max_mean": 0.5536879301071167,
+          "iou_max_median": 0.6011770963668823,
+          "n_boxes": 5
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.2367364168167114,
+          "center_disp_median": 1.3487534523010254,
+          "iou_max_mean": 0.7029721736907959,
+          "iou_max_median": 0.765586793422699,
+          "n_boxes": 3
+        }
+      },
+      "1140": {
+        "Car": {
+          "center_disp_mean": 0.8425708413124084,
+          "center_disp_median": 0.8425708413124084,
+          "iou_max_mean": 0.6802198886871338,
+          "iou_max_median": 0.6802198886871338,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.1077814102172852,
+          "center_disp_median": 0.38704243302345276,
+          "iou_max_mean": 0.4163896143436432,
+          "iou_max_median": 0.5838524699211121,
+          "n_boxes": 5
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.9687342643737793,
+          "center_disp_median": 1.6211268901824951,
+          "iou_max_mean": 0.6387973427772522,
+          "iou_max_median": 0.6408488750457764,
+          "n_boxes": 4
+        }
+      },
+      "1150": {
+        "Car": {
+          "center_disp_mean": 0.6179225444793701,
+          "center_disp_median": 0.6179225444793701,
+          "iou_max_mean": 0.7250663042068481,
+          "iou_max_median": 0.7250663042068481,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.23216816782951355,
+          "center_disp_median": 0.24286523461341858,
+          "iou_max_mean": 0.7207628488540649,
+          "iou_max_median": 0.7385732531547546,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.4120259284973145,
+          "center_disp_median": 1.32839834690094,
+          "iou_max_mean": 0.649156391620636,
+          "iou_max_median": 0.6769009232521057,
+          "n_boxes": 3
+        }
+      },
+      "1160": {
+        "Car": {
+          "center_disp_mean": 0.7410558462142944,
+          "center_disp_median": 0.7410558462142944,
+          "iou_max_mean": 0.6610512733459473,
+          "iou_max_median": 0.6610512733459473,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.244563028216362,
+          "center_disp_median": 0.2542228102684021,
+          "iou_max_mean": 0.6611213088035583,
+          "iou_max_median": 0.6200370192527771,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.9311391711235046,
+          "center_disp_median": 0.7775781154632568,
+          "iou_max_mean": 0.7591943144798279,
+          "iou_max_median": 0.735579252243042,
+          "n_boxes": 3
+        }
+      },
+      "1170": {
+        "Car": {
+          "center_disp_mean": 1.0811063051223755,
+          "center_disp_median": 1.2004048824310303,
+          "iou_max_mean": 0.5400276780128479,
+          "iou_max_median": 0.481901615858078,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.23029737174510956,
+          "center_disp_median": 0.22460097074508667,
+          "iou_max_mean": 0.6671501398086548,
+          "iou_max_median": 0.7219756245613098,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.175006628036499,
+          "center_disp_median": 1.175006628036499,
+          "iou_max_mean": 0.7380850315093994,
+          "iou_max_median": 0.7380850315093994,
+          "n_boxes": 2
+        }
+      },
+      "1180": {
+        "Car": {
+          "center_disp_mean": 1.3564269542694092,
+          "center_disp_median": 1.509918212890625,
+          "iou_max_mean": 0.49480360746383667,
+          "iou_max_median": 0.45640242099761963,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.2510659694671631,
+          "center_disp_median": 0.20730192959308624,
+          "iou_max_mean": 0.6831579804420471,
+          "iou_max_median": 0.7073532938957214,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.1076894998550415,
+          "center_disp_median": 1.2778956890106201,
+          "iou_max_mean": 0.7131428122520447,
+          "iou_max_median": 0.6888912320137024,
+          "n_boxes": 3
+        }
+      },
+      "1190": {
+        "Car": {
+          "center_disp_mean": 1.67951500415802,
+          "center_disp_median": 1.7148579359054565,
+          "iou_max_mean": 0.41733384132385254,
+          "iou_max_median": 0.4206060469150543,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.2346624732017517,
+          "center_disp_median": 0.20160531997680664,
+          "iou_max_mean": 0.7167874574661255,
+          "iou_max_median": 0.7579060792922974,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.962293267250061,
+          "center_disp_median": 0.962293267250061,
+          "iou_max_mean": 0.7497164011001587,
+          "iou_max_median": 0.7497164011001587,
+          "n_boxes": 2
+        }
+      },
+      "120": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.8457506895065308,
+          "center_disp_median": 0.8457506895065308,
+          "iou_max_mean": 0.05567629262804985,
+          "iou_max_median": 0.05567629262804985,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1200": {
+        "Car": {
+          "center_disp_mean": 1.449373722076416,
+          "center_disp_median": 1.449373722076416,
+          "iou_max_mean": 0.4656049311161041,
+          "iou_max_median": 0.4656049311161041,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.1506604701280594,
+          "center_disp_median": 0.1016111969947815,
+          "iou_max_mean": 0.7917764186859131,
+          "iou_max_median": 0.7903256416320801,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7637666463851929,
+          "center_disp_median": 0.7637666463851929,
+          "iou_max_mean": 0.7791862487792969,
+          "iou_max_median": 0.7791862487792969,
+          "n_boxes": 2
+        }
+      },
+      "1210": {
+        "Car": {
+          "center_disp_mean": 1.377561092376709,
+          "center_disp_median": 1.377561092376709,
+          "iou_max_mean": 0.5586946606636047,
+          "iou_max_median": 0.5586946606636047,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.10554607957601547,
+          "center_disp_median": 0.07911375164985657,
+          "iou_max_mean": 0.8126723170280457,
+          "iou_max_median": 0.8094581365585327,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.3665661811828613,
+          "center_disp_median": 1.3665661811828613,
+          "iou_max_mean": 0.7052882313728333,
+          "iou_max_median": 0.7052882313728333,
+          "n_boxes": 1
+        }
+      },
+      "1220": {
+        "Car": {
+          "center_disp_mean": 1.3202704191207886,
+          "center_disp_median": 1.3202704191207886,
+          "iou_max_mean": 0.4222525656223297,
+          "iou_max_median": 0.4222525656223297,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.10548454523086548,
+          "center_disp_median": 0.0926847904920578,
+          "iou_max_mean": 0.8418441414833069,
+          "iou_max_median": 0.8381249904632568,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.3729747533798218,
+          "center_disp_median": 1.3729747533798218,
+          "iou_max_mean": 0.7297012209892273,
+          "iou_max_median": 0.7297012209892273,
+          "n_boxes": 1
+        }
+      },
+      "1230": {
+        "Car": {
+          "center_disp_mean": 1.0953030586242676,
+          "center_disp_median": 1.0953030586242676,
+          "iou_max_mean": 0.5738976001739502,
+          "iou_max_median": 0.5738976001739502,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.0465836301445961,
+          "center_disp_median": 0.0465836301445961,
+          "iou_max_mean": 0.8905218243598938,
+          "iou_max_median": 0.8905218243598938,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.3271276950836182,
+          "center_disp_median": 1.3271276950836182,
+          "iou_max_mean": 0.7413061857223511,
+          "iou_max_median": 0.7413061857223511,
+          "n_boxes": 1
+        }
+      },
+      "1240": {
+        "Car": {
+          "center_disp_mean": 1.6309387683868408,
+          "center_disp_median": 1.6309387683868408,
+          "iou_max_mean": 0.43956243991851807,
+          "iou_max_median": 0.43956243991851807,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.1665274202823639,
+          "center_disp_median": 0.1665274202823639,
+          "iou_max_mean": 0.6955854892730713,
+          "iou_max_median": 0.6955854892730713,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1250": {
+        "Car": {
+          "center_disp_mean": 1.728777527809143,
+          "center_disp_median": 1.7305843830108643,
+          "iou_max_mean": 0.3942139148712158,
+          "iou_max_median": 0.3891916275024414,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 0.9999998807907104,
+          "iou_max_median": 0.9999998807907104,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1260": {
+        "Car": {
+          "center_disp_mean": 1.6847662925720215,
+          "center_disp_median": 1.723406434059143,
+          "iou_max_mean": 0.42330726981163025,
+          "iou_max_median": 0.40558958053588867,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.21925710141658783,
+          "center_disp_median": 0.21925710141658783,
+          "iou_max_mean": 0.6604437828063965,
+          "iou_max_median": 0.6604437828063965,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1270": {
+        "Car": {
+          "center_disp_mean": 6.640172481536865,
+          "center_disp_median": 6.640172481536865,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 2.5147557258605957,
+          "center_disp_median": 0.07539185881614685,
+          "iou_max_mean": 0.5546298027038574,
+          "iou_max_median": 0.8282057046890259,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1280": {
+        "Car": {
+          "center_disp_mean": 2.1705782413482666,
+          "center_disp_median": 2.1705782413482666,
+          "iou_max_mean": 0.3683726489543915,
+          "iou_max_median": 0.3683726489543915,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.10443295538425446,
+          "center_disp_median": 0.10443295538425446,
+          "iou_max_mean": 0.8494365215301514,
+          "iou_max_median": 0.8494365215301514,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8614281415939331,
+          "center_disp_median": 0.8614281415939331,
+          "iou_max_mean": 0.4659348428249359,
+          "iou_max_median": 0.4659348428249359,
+          "n_boxes": 1
+        }
+      },
+      "1290": {
+        "Car": {
+          "center_disp_mean": 2.0396807193756104,
+          "center_disp_median": 2.0396807193756104,
+          "iou_max_mean": 0.31596624851226807,
+          "iou_max_median": 0.31596624851226807,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.46409687399864197,
+          "center_disp_median": 0.214106023311615,
+          "iou_max_mean": 0.5458573698997498,
+          "iou_max_median": 0.6483729481697083,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.586670994758606,
+          "center_disp_median": 0.586670994758606,
+          "iou_max_mean": 0.5846657752990723,
+          "iou_max_median": 0.5846657752990723,
+          "n_boxes": 1
+        }
+      },
+      "130": {
+        "Car": {
+          "center_disp_mean": 0.16630449891090393,
+          "center_disp_median": 0.16630449891090393,
+          "iou_max_mean": 0.8941490054130554,
+          "iou_max_median": 0.8941490054130554,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1300": {
+        "Car": {
+          "center_disp_mean": 1.494687557220459,
+          "center_disp_median": 1.494687557220459,
+          "iou_max_mean": 0.4285550117492676,
+          "iou_max_median": 0.4285550117492676,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.4062770903110504,
+          "center_disp_median": 0.36248740553855896,
+          "iou_max_mean": 0.5019787549972534,
+          "iou_max_median": 0.4731972813606262,
+          "n_boxes": 7
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.644082248210907,
+          "center_disp_median": 0.5689905285835266,
+          "iou_max_mean": 0.10334400087594986,
+          "iou_max_median": 0.13871188461780548,
+          "n_boxes": 3
+        },
+        "Truck": {
+          "center_disp_mean": 0.6084488034248352,
+          "center_disp_median": 0.6084488034248352,
+          "iou_max_mean": 0.5715380907058716,
+          "iou_max_median": 0.5715380907058716,
+          "n_boxes": 1
+        }
+      },
+      "1310": {
+        "Car": {
+          "center_disp_mean": 1.369584560394287,
+          "center_disp_median": 1.369584560394287,
+          "iou_max_mean": 0.4885593056678772,
+          "iou_max_median": 0.4885593056678772,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.2677735686302185,
+          "center_disp_median": 0.15424051880836487,
+          "iou_max_mean": 0.6318714618682861,
+          "iou_max_median": 0.7921424508094788,
+          "n_boxes": 5
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.5962226986885071,
+          "center_disp_median": 0.5086261630058289,
+          "iou_max_mean": 0.09424850344657898,
+          "iou_max_median": 0.1104343831539154,
+          "n_boxes": 3
+        },
+        "Truck": {
+          "center_disp_mean": 0.5556321144104004,
+          "center_disp_median": 0.5556321144104004,
+          "iou_max_mean": 0.6291346549987793,
+          "iou_max_median": 0.6291346549987793,
+          "n_boxes": 2
+        }
+      },
+      "1320": {
+        "Car": {
+          "center_disp_mean": 1.1196188926696777,
+          "center_disp_median": 1.1196188926696777,
+          "iou_max_mean": 0.5392866730690002,
+          "iou_max_median": 0.5392866730690002,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.3148122727870941,
+          "center_disp_median": 0.2689158320426941,
+          "iou_max_mean": 0.6337420344352722,
+          "iou_max_median": 0.6745724678039551,
+          "n_boxes": 6
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.4661811590194702,
+          "center_disp_median": 0.4661811590194702,
+          "iou_max_mean": 0.12181808799505234,
+          "iou_max_median": 0.12181808799505234,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "center_disp_mean": 0.5297546982765198,
+          "center_disp_median": 0.5297546982765198,
+          "iou_max_mean": 0.6436344385147095,
+          "iou_max_median": 0.6436344385147095,
+          "n_boxes": 2
+        }
+      },
+      "1330": {
+        "Car": {
+          "center_disp_mean": 0.6411951780319214,
+          "center_disp_median": 0.6411951780319214,
+          "iou_max_mean": 0.7518699169158936,
+          "iou_max_median": 0.7518699169158936,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.3175939917564392,
+          "center_disp_median": 0.48221394419670105,
+          "iou_max_mean": 0.5924585461616516,
+          "iou_max_median": 0.40964338183403015,
+          "n_boxes": 7
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.5934872627258301,
+          "center_disp_median": 0.5934872627258301,
+          "iou_max_mean": 0.044644881039857864,
+          "iou_max_median": 0.044644881039857864,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "center_disp_mean": 0.49518826603889465,
+          "center_disp_median": 0.49518826603889465,
+          "iou_max_mean": 0.662502646446228,
+          "iou_max_median": 0.662502646446228,
+          "n_boxes": 2
+        }
+      },
+      "1340": {
+        "Car": {
+          "center_disp_mean": 0.507594645023346,
+          "center_disp_median": 0.4608727693557739,
+          "iou_max_mean": 0.6770092844963074,
+          "iou_max_median": 0.5890114307403564,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.28759682178497314,
+          "center_disp_median": 0.202060729265213,
+          "iou_max_mean": 0.6809197664260864,
+          "iou_max_median": 0.7325764894485474,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.5256231427192688,
+          "center_disp_median": 0.5256231427192688,
+          "iou_max_mean": 0.11289844661951065,
+          "iou_max_median": 0.11289844661951065,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "center_disp_mean": 0.49137577414512634,
+          "center_disp_median": 0.49137577414512634,
+          "iou_max_mean": 0.6651850938796997,
+          "iou_max_median": 0.6651850938796997,
+          "n_boxes": 2
+        }
+      },
+      "1350": {
+        "Car": {
+          "center_disp_mean": 0.6730020642280579,
+          "center_disp_median": 0.7043397426605225,
+          "iou_max_mean": 0.5997503995895386,
+          "iou_max_median": 0.5713443756103516,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.1043500304222107,
+          "center_disp_median": 0.09467729181051254,
+          "iou_max_mean": 0.8330356478691101,
+          "iou_max_median": 0.8118994235992432,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.46954187750816345,
+          "center_disp_median": 0.4050290286540985,
+          "iou_max_mean": 0.1781759262084961,
+          "iou_max_median": 0.21750658750534058,
+          "n_boxes": 3
+        },
+        "Truck": {
+          "center_disp_mean": 0.41110536456108093,
+          "center_disp_median": 0.41110536456108093,
+          "iou_max_mean": 0.7147735357284546,
+          "iou_max_median": 0.7147735357284546,
+          "n_boxes": 1
+        }
+      },
+      "1360": {
+        "Car": {
+          "center_disp_mean": 0.7525677680969238,
+          "center_disp_median": 0.7525677680969238,
+          "iou_max_mean": 0.6055517196655273,
+          "iou_max_median": 0.6055517196655273,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.19743113219738007,
+          "center_disp_median": 0.19804221391677856,
+          "iou_max_mean": 0.6171360611915588,
+          "iou_max_median": 0.603036105632782,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.734175443649292,
+          "center_disp_median": 0.734175443649292,
+          "iou_max_mean": 0.13103006780147552,
+          "iou_max_median": 0.13103006780147552,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "center_disp_mean": 0.5047383904457092,
+          "center_disp_median": 0.5047383904457092,
+          "iou_max_mean": 0.6608845591545105,
+          "iou_max_median": 0.6608845591545105,
+          "n_boxes": 1
+        }
+      },
+      "1370": {
+        "Car": {
+          "center_disp_mean": 1.010974645614624,
+          "center_disp_median": 1.0455121994018555,
+          "iou_max_mean": 0.5521242022514343,
+          "iou_max_median": 0.5349792242050171,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.17837494611740112,
+          "center_disp_median": 0.23793363571166992,
+          "iou_max_mean": 0.6717740893363953,
+          "iou_max_median": 0.5558556914329529,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.5902299880981445,
+          "center_disp_median": 0.5902299880981445,
+          "iou_max_mean": 0.009583214297890663,
+          "iou_max_median": 0.009583214297890663,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "center_disp_mean": 0.5979319214820862,
+          "center_disp_median": 0.5979319214820862,
+          "iou_max_mean": 0.6105295419692993,
+          "iou_max_median": 0.6105295419692993,
+          "n_boxes": 1
+        }
+      },
+      "1380": {
+        "Car": {
+          "center_disp_mean": 0.7025165557861328,
+          "center_disp_median": 0.6594045758247375,
+          "iou_max_mean": 0.6180551648139954,
+          "iou_max_median": 0.6224551200866699,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.055635176599025726,
+          "center_disp_median": 0.055635176599025726,
+          "iou_max_mean": 0.7454788088798523,
+          "iou_max_median": 0.7454788088798523,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.4714435338973999,
+          "center_disp_median": 0.4714435338973999,
+          "iou_max_mean": 0.1628066450357437,
+          "iou_max_median": 0.1628066450357437,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "center_disp_mean": 0.6377458572387695,
+          "center_disp_median": 0.6377458572387695,
+          "iou_max_mean": 0.5899417996406555,
+          "iou_max_median": 0.5899417996406555,
+          "n_boxes": 1
+        }
+      },
+      "1390": {
+        "Car": {
+          "center_disp_mean": 0.8927903175354004,
+          "center_disp_median": 0.8884298801422119,
+          "iou_max_mean": 0.5697034001350403,
+          "iou_max_median": 0.5727889537811279,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 0.8761869668960571,
+          "iou_max_median": 0.8761869668960571,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.36540716886520386,
+          "center_disp_median": 0.36540716886520386,
+          "iou_max_mean": 0.3041696846485138,
+          "iou_max_median": 0.3041696846485138,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "140": {
+        "Car": {
+          "center_disp_mean": 0.27148985862731934,
+          "center_disp_median": 0.27148985862731934,
+          "iou_max_mean": 0.8372954726219177,
+          "iou_max_median": 0.8372954726219177,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1400": {
+        "Car": {
+          "center_disp_mean": 3.0674421787261963,
+          "center_disp_median": 0.9479213356971741,
+          "iou_max_mean": 0.43121567368507385,
+          "iou_max_median": 0.504023551940918,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 1,
+          "no_source_class": true
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1410": {
+        "Car": {
+          "center_disp_mean": 0.7741731405258179,
+          "center_disp_median": 0.9415709972381592,
+          "iou_max_mean": 0.6563999056816101,
+          "iou_max_median": 0.6364550590515137,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.11241354793310165,
+          "center_disp_median": 0.11241354793310165,
+          "iou_max_mean": 0.7720094323158264,
+          "iou_max_median": 0.7720094323158264,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.41408517956733704,
+          "center_disp_median": 0.41408517956733704,
+          "iou_max_mean": 0.2365167737007141,
+          "iou_max_median": 0.2365167737007141,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1420": {
+        "Car": {
+          "center_disp_mean": 0.6659428477287292,
+          "center_disp_median": 0.7879670858383179,
+          "iou_max_mean": 0.6697032451629639,
+          "iou_max_median": 0.6460233926773071,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.024846361950039864,
+          "center_disp_median": 0.024846361950039864,
+          "iou_max_mean": 0.9686590433120728,
+          "iou_max_median": 0.9686590433120728,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.3548439145088196,
+          "center_disp_median": 0.3548439145088196,
+          "iou_max_mean": 0.26651531457901,
+          "iou_max_median": 0.26651531457901,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1430": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.17894822359085083,
+          "center_disp_median": 0.17894822359085083,
+          "iou_max_mean": 0.7520160675048828,
+          "iou_max_median": 0.7520160675048828,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1440": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.18516477942466736,
+          "center_disp_median": 0.18516477942466736,
+          "iou_max_mean": 0.7207115888595581,
+          "iou_max_median": 0.7207115888595581,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1450": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.34172797203063965,
+          "center_disp_median": 0.15014587342739105,
+          "iou_max_mean": 0.6902905106544495,
+          "iou_max_median": 0.8046959042549133,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1460": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 2.178771734237671,
+          "center_disp_median": 0.48848727345466614,
+          "iou_max_mean": 0.38757261633872986,
+          "iou_max_median": 0.4513956308364868,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1470": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.49780309200286865,
+          "center_disp_median": 0.22281675040721893,
+          "iou_max_mean": 0.5365556478500366,
+          "iou_max_median": 0.6699187755584717,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1480": {
+        "Car": {
+          "center_disp_mean": 2.258098840713501,
+          "center_disp_median": 2.258098840713501,
+          "iou_max_mean": 0.3166273534297943,
+          "iou_max_median": 0.3166273534297943,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.5257818102836609,
+          "center_disp_median": 0.15916907787322998,
+          "iou_max_mean": 0.5809964537620544,
+          "iou_max_median": 0.7577385306358337,
+          "n_boxes": 3
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1490": {
+        "Car": {
+          "center_disp_mean": 2.318077802658081,
+          "center_disp_median": 2.318077802658081,
+          "iou_max_mean": 0.38514524698257446,
+          "iou_max_median": 0.38514524698257446,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.06331419199705124,
+          "center_disp_median": 0.06331419199705124,
+          "iou_max_mean": 0.9293138980865479,
+          "iou_max_median": 0.9293138980865479,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "150": {
+        "Car": {
+          "center_disp_mean": 0.29115286469459534,
+          "center_disp_median": 0.29115286469459534,
+          "iou_max_mean": 0.8191608786582947,
+          "iou_max_median": 0.8191608786582947,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1500": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.7065810561180115,
+          "center_disp_median": 0.7065810561180115,
+          "iou_max_mean": 0.4907875061035156,
+          "iou_max_median": 0.4907875061035156,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1510": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.6956632733345032,
+          "center_disp_median": 0.6956632733345032,
+          "iou_max_mean": 0.5364168882369995,
+          "iou_max_median": 0.5364168882369995,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1520": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.7528854608535767,
+          "center_disp_median": 0.7528854608535767,
+          "iou_max_mean": 0.44979768991470337,
+          "iou_max_median": 0.44979768991470337,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1530": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.7366769909858704,
+          "center_disp_median": 0.7366769909858704,
+          "iou_max_mean": 0.5362232327461243,
+          "iou_max_median": 0.5362232327461243,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1540": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.6931194067001343,
+          "center_disp_median": 0.6931194067001343,
+          "iou_max_mean": 0.4704245924949646,
+          "iou_max_median": 0.4704245924949646,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1550": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.04203477129340172,
+          "center_disp_median": 0.04203477129340172,
+          "iou_max_mean": 0.8989328145980835,
+          "iou_max_median": 0.8989328145980835,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1560": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.042935602366924286,
+          "center_disp_median": 0.042935602366924286,
+          "iou_max_mean": 0.9036608338356018,
+          "iou_max_median": 0.9036608338356018,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1570": {
+        "Car": {
+          "center_disp_mean": 2.1205315589904785,
+          "center_disp_median": 2.1205315589904785,
+          "iou_max_mean": 0.32234591245651245,
+          "iou_max_median": 0.32234591245651245,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.06168397143483162,
+          "center_disp_median": 0.06168397143483162,
+          "iou_max_mean": 0.6535646915435791,
+          "iou_max_median": 0.6535646915435791,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1580": {
+        "Car": {
+          "center_disp_mean": 2.3368780612945557,
+          "center_disp_median": 2.3368780612945557,
+          "iou_max_mean": 0.19722305238246918,
+          "iou_max_median": 0.19722305238246918,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.008586980402469635,
+          "center_disp_median": 0.008586980402469635,
+          "iou_max_mean": 0.9808908700942993,
+          "iou_max_median": 0.9808908700942993,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1590": {
+        "Car": {
+          "center_disp_mean": 2.1750881671905518,
+          "center_disp_median": 2.1750881671905518,
+          "iou_max_mean": 0.29437896609306335,
+          "iou_max_median": 0.29437896609306335,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.06727238744497299,
+          "center_disp_median": 0.06727238744497299,
+          "iou_max_mean": 0.9249915480613708,
+          "iou_max_median": 0.9249915480613708,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "160": {
+        "Car": {
+          "center_disp_mean": 0.33957719802856445,
+          "center_disp_median": 0.33957719802856445,
+          "iou_max_mean": 0.8370985388755798,
+          "iou_max_median": 0.8370985388755798,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1600": {
+        "Car": {
+          "center_disp_mean": 2.283080577850342,
+          "center_disp_median": 2.283080577850342,
+          "iou_max_mean": 0.28856804966926575,
+          "iou_max_median": 0.28856804966926575,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.07260299474000931,
+          "center_disp_median": 0.07260299474000931,
+          "iou_max_mean": 0.8501250147819519,
+          "iou_max_median": 0.8501250147819519,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1610": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.03630177676677704,
+          "center_disp_median": 0.03630177676677704,
+          "iou_max_mean": 0.9218292832374573,
+          "iou_max_median": 0.9218292832374573,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1620": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.08752194046974182,
+          "center_disp_median": 0.08752194046974182,
+          "iou_max_mean": 0.8646072149276733,
+          "iou_max_median": 0.8646072149276733,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1630": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.03905634582042694,
+          "center_disp_median": 0.03905634582042694,
+          "iou_max_mean": 0.9156851768493652,
+          "iou_max_median": 0.9156851768493652,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1640": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 0.9999998807907104,
+          "iou_max_median": 0.9999998807907104,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1650": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.16924509406089783,
+          "center_disp_median": 0.16924509406089783,
+          "iou_max_mean": 0.6870244145393372,
+          "iou_max_median": 0.6870244145393372,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1660": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.09743621945381165,
+          "center_disp_median": 0.09743621945381165,
+          "iou_max_mean": 0.8017855882644653,
+          "iou_max_median": 0.8017855882644653,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1670": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.04034934937953949,
+          "center_disp_median": 0.04034934937953949,
+          "iou_max_mean": 0.9109612107276917,
+          "iou_max_median": 0.9109612107276917,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1680": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.520115613937378,
+          "center_disp_median": 1.520115613937378,
+          "iou_max_mean": 0.7075814008712769,
+          "iou_max_median": 0.7075814008712769,
+          "n_boxes": 2
+        }
+      },
+      "1690": {
+        "Car": {
+          "n_boxes": 1,
+          "no_source_class": true
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.577784538269043,
+          "center_disp_median": 1.577784538269043,
+          "iou_max_mean": 0.7384350299835205,
+          "iou_max_median": 0.7384350299835205,
+          "n_boxes": 2
+        }
+      },
+      "170": {
+        "Car": {
+          "center_disp_mean": 0.27070730924606323,
+          "center_disp_median": 0.27070730924606323,
+          "iou_max_mean": 0.8677263855934143,
+          "iou_max_median": 0.8677263855934143,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.28635674715042114,
+          "center_disp_median": 0.28635674715042114,
+          "iou_max_mean": 0.816292941570282,
+          "iou_max_median": 0.816292941570282,
+          "n_boxes": 1
+        }
+      },
+      "1700": {
+        "Car": {
+          "center_disp_mean": 1.401161551475525,
+          "center_disp_median": 1.2939536571502686,
+          "iou_max_mean": 0.47856250405311584,
+          "iou_max_median": 0.5282548666000366,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.1860787868499756,
+          "center_disp_median": 1.1860787868499756,
+          "iou_max_mean": 0.7945762276649475,
+          "iou_max_median": 0.7945762276649475,
+          "n_boxes": 1
+        }
+      },
+      "1710": {
+        "Car": {
+          "center_disp_mean": 1.4327149391174316,
+          "center_disp_median": 1.4169301986694336,
+          "iou_max_mean": 0.49248290061950684,
+          "iou_max_median": 0.4839186668395996,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.7776495814323425,
+          "center_disp_median": 0.7776495814323425,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1720": {
+        "Car": {
+          "center_disp_mean": 1.3320064544677734,
+          "center_disp_median": 1.3320064544677734,
+          "iou_max_mean": 0.502665638923645,
+          "iou_max_median": 0.502665638923645,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.8871566653251648,
+          "center_disp_median": 0.8871566653251648,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1730": {
+        "Car": {
+          "center_disp_mean": 1.3431886434555054,
+          "center_disp_median": 1.3431886434555054,
+          "iou_max_mean": 0.48858642578125,
+          "iou_max_median": 0.48858642578125,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.8251148462295532,
+          "center_disp_median": 0.8251148462295532,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1740": {
+        "Car": {
+          "center_disp_mean": 1.503709077835083,
+          "center_disp_median": 1.503709077835083,
+          "iou_max_mean": 0.42070841789245605,
+          "iou_max_median": 0.42070841789245605,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.9103890061378479,
+          "center_disp_median": 0.9103890061378479,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1750": {
+        "Car": {
+          "center_disp_mean": 1.071021318435669,
+          "center_disp_median": 1.071021318435669,
+          "iou_max_mean": 0.5950523614883423,
+          "iou_max_median": 0.5950523614883423,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.7913303971290588,
+          "center_disp_median": 0.7913303971290588,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1760": {
+        "Car": {
+          "center_disp_mean": 0.6274283528327942,
+          "center_disp_median": 0.6274283528327942,
+          "iou_max_mean": 0.6856898069381714,
+          "iou_max_median": 0.6856898069381714,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.8477335572242737,
+          "center_disp_median": 0.8477335572242737,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1770": {
+        "Car": {
+          "center_disp_mean": 0.5447171926498413,
+          "center_disp_median": 0.5447171926498413,
+          "iou_max_mean": 0.7239450216293335,
+          "iou_max_median": 0.7239450216293335,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.5390849113464355,
+          "center_disp_median": 1.5390849113464355,
+          "iou_max_mean": 0.042820580303668976,
+          "iou_max_median": 0.042820580303668976,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1780": {
+        "Car": {
+          "center_disp_mean": 0.638113260269165,
+          "center_disp_median": 0.638113260269165,
+          "iou_max_mean": 0.6801120042800903,
+          "iou_max_median": 0.6801120042800903,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.5858017206192017,
+          "center_disp_median": 1.5858017206192017,
+          "iou_max_mean": 0.0479678176343441,
+          "iou_max_median": 0.0479678176343441,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7334768772125244,
+          "center_disp_median": 0.7334768772125244,
+          "iou_max_mean": 0.5626428723335266,
+          "iou_max_median": 0.5626428723335266,
+          "n_boxes": 1
+        }
+      },
+      "1790": {
+        "Car": {
+          "center_disp_mean": 0.7122486233711243,
+          "center_disp_median": 0.7122486233711243,
+          "iou_max_mean": 0.6643043160438538,
+          "iou_max_median": 0.6643043160438538,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.313541054725647,
+          "center_disp_median": 1.313541054725647,
+          "iou_max_mean": 0.10557492822408676,
+          "iou_max_median": 0.10557492822408676,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6875158548355103,
+          "center_disp_median": 0.6875158548355103,
+          "iou_max_mean": 0.5959271192550659,
+          "iou_max_median": 0.5959271192550659,
+          "n_boxes": 1
+        }
+      },
+      "180": {
+        "Car": {
+          "center_disp_mean": 0.4065439999103546,
+          "center_disp_median": 0.4065439999103546,
+          "iou_max_mean": 0.82375168800354,
+          "iou_max_median": 0.82375168800354,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.36726316809654236,
+          "center_disp_median": 0.36726316809654236,
+          "iou_max_mean": 0.7880560755729675,
+          "iou_max_median": 0.7880560755729675,
+          "n_boxes": 1
+        }
+      },
+      "1800": {
+        "Car": {
+          "center_disp_mean": 0.6945580244064331,
+          "center_disp_median": 0.6945580244064331,
+          "iou_max_mean": 0.6956176161766052,
+          "iou_max_median": 0.6956176161766052,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.791007399559021,
+          "center_disp_median": 0.791007399559021,
+          "iou_max_mean": 0.5384469032287598,
+          "iou_max_median": 0.5384469032287598,
+          "n_boxes": 1
+        }
+      },
+      "1810": {
+        "Car": {
+          "center_disp_mean": 1.2672004699707031,
+          "center_disp_median": 1.2672004699707031,
+          "iou_max_mean": 0.5460947155952454,
+          "iou_max_median": 0.5460947155952454,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.5732672214508057,
+          "center_disp_median": 0.5732672214508057,
+          "iou_max_mean": 0.6395571231842041,
+          "iou_max_median": 0.6395571231842041,
+          "n_boxes": 1
+        }
+      },
+      "1820": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6862940788269043,
+          "center_disp_median": 0.6862940788269043,
+          "iou_max_mean": 0.5729244351387024,
+          "iou_max_median": 0.5729244351387024,
+          "n_boxes": 1
+        }
+      },
+      "1830": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1840": {
+        "Car": {
+          "n_boxes": 0
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1860": {
+        "Car": {
+          "center_disp_mean": 0.042322881519794464,
+          "center_disp_median": 0.042322881519794464,
+          "iou_max_mean": 0.9551187753677368,
+          "iou_max_median": 0.9551187753677368,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.1293923705816269,
+          "center_disp_median": 0.1293923705816269,
+          "iou_max_mean": 0.5224693417549133,
+          "iou_max_median": 0.5224693417549133,
+          "n_boxes": 1
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1870": {
+        "Car": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 1.0,
+          "iou_max_median": 1.0,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.06273821741342545,
+          "center_disp_median": 0.06273821741342545,
+          "iou_max_mean": 0.741841197013855,
+          "iou_max_median": 0.741841197013855,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1880": {
+        "Car": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 1.0,
+          "iou_max_median": 1.0,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.18179675936698914,
+          "center_disp_median": 0.18179675936698914,
+          "iou_max_mean": 0.3730323314666748,
+          "iou_max_median": 0.3730323314666748,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1890": {
+        "Car": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 1.0,
+          "iou_max_median": 1.0,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.10748766362667084,
+          "center_disp_median": 0.10748766362667084,
+          "iou_max_mean": 0.5557151436805725,
+          "iou_max_median": 0.5557151436805725,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "190": {
+        "Car": {
+          "center_disp_mean": 0.2932640016078949,
+          "center_disp_median": 0.2932640016078949,
+          "iou_max_mean": 0.8577547073364258,
+          "iou_max_median": 0.8577547073364258,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.43182075023651123,
+          "center_disp_median": 0.43182075023651123,
+          "iou_max_mean": 0.7886354923248291,
+          "iou_max_median": 0.7886354923248291,
+          "n_boxes": 1
+        }
+      },
+      "1900": {
+        "Car": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 1.0,
+          "iou_max_median": 1.0,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.16633492708206177,
+          "center_disp_median": 0.16633492708206177,
+          "iou_max_mean": 0.4246132969856262,
+          "iou_max_median": 0.4246132969856262,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "1910": {
+        "Car": {
+          "center_disp_mean": 0.054947324097156525,
+          "center_disp_median": 0.054947324097156525,
+          "iou_max_mean": 0.9488009214401245,
+          "iou_max_median": 0.9488009214401245,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.11350014805793762,
+          "center_disp_median": 0.11350014805793762,
+          "iou_max_mean": 0.4855929911136627,
+          "iou_max_median": 0.4855929911136627,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "20": {
+        "Car": {
+          "center_disp_mean": 0.0,
+          "center_disp_median": 0.0,
+          "iou_max_mean": 1.0,
+          "iou_max_median": 1.0,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.30883631110191345,
+          "center_disp_median": 0.30883631110191345,
+          "iou_max_mean": 0.6900688409805298,
+          "iou_max_median": 0.6900688409805298,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "200": {
+        "Car": {
+          "center_disp_mean": 0.3158283531665802,
+          "center_disp_median": 0.3158283531665802,
+          "iou_max_mean": 0.8476443886756897,
+          "iou_max_median": 0.8476443886756897,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.275358647108078,
+          "center_disp_median": 0.275358647108078,
+          "iou_max_mean": 0.8361426591873169,
+          "iou_max_median": 0.8361426591873169,
+          "n_boxes": 1
+        }
+      },
+      "210": {
+        "Car": {
+          "center_disp_mean": 0.33503735065460205,
+          "center_disp_median": 0.33503735065460205,
+          "iou_max_mean": 0.7323200702667236,
+          "iou_max_median": 0.7323200702667236,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.4764573276042938,
+          "center_disp_median": 0.4764573276042938,
+          "iou_max_mean": 0.7496917247772217,
+          "iou_max_median": 0.7496917247772217,
+          "n_boxes": 2
+        }
+      },
+      "220": {
+        "Car": {
+          "center_disp_mean": 0.31349241733551025,
+          "center_disp_median": 0.31349241733551025,
+          "iou_max_mean": 0.7751809358596802,
+          "iou_max_median": 0.7751809358596802,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.3136723041534424,
+          "center_disp_median": 0.3136723041534424,
+          "iou_max_mean": 0.83913254737854,
+          "iou_max_median": 0.83913254737854,
+          "n_boxes": 2
+        }
+      },
+      "230": {
+        "Car": {
+          "center_disp_mean": 0.27107664942741394,
+          "center_disp_median": 0.27269330620765686,
+          "iou_max_mean": 0.7839727401733398,
+          "iou_max_median": 0.7460115551948547,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.23143145442008972,
+          "center_disp_median": 0.23143145442008972,
+          "iou_max_mean": 0.8078866600990295,
+          "iou_max_median": 0.8078866600990295,
+          "n_boxes": 1
+        }
+      },
+      "240": {
+        "Car": {
+          "center_disp_mean": 0.25033023953437805,
+          "center_disp_median": 0.25033023953437805,
+          "iou_max_mean": 0.8446414470672607,
+          "iou_max_median": 0.8446414470672607,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.28932613134384155,
+          "center_disp_median": 0.28932613134384155,
+          "iou_max_mean": 0.7698855996131897,
+          "iou_max_median": 0.7698855996131897,
+          "n_boxes": 1
+        }
+      },
+      "250": {
+        "Car": {
+          "center_disp_mean": 0.32677149772644043,
+          "center_disp_median": 0.32677149772644043,
+          "iou_max_mean": 0.7986641526222229,
+          "iou_max_median": 0.7986641526222229,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.43618395924568176,
+          "center_disp_median": 0.43618395924568176,
+          "iou_max_mean": 0.8633109331130981,
+          "iou_max_median": 0.8633109331130981,
+          "n_boxes": 1
+        }
+      },
+      "260": {
+        "Car": {
+          "center_disp_mean": 0.4710148870944977,
+          "center_disp_median": 0.38853919506073,
+          "iou_max_mean": 0.7452865242958069,
+          "iou_max_median": 0.7480277419090271,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.43865975737571716,
+          "center_disp_median": 0.43865975737571716,
+          "iou_max_mean": 0.8309792876243591,
+          "iou_max_median": 0.8309792876243591,
+          "n_boxes": 1
+        }
+      },
+      "270": {
+        "Car": {
+          "center_disp_mean": 0.5488400459289551,
+          "center_disp_median": 0.4210968315601349,
+          "iou_max_mean": 0.7320435643196106,
+          "iou_max_median": 0.7623091340065002,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.5535646080970764,
+          "center_disp_median": 0.5535646080970764,
+          "iou_max_mean": 0.8323460817337036,
+          "iou_max_median": 0.8323460817337036,
+          "n_boxes": 2
+        }
+      },
+      "280": {
+        "Car": {
+          "center_disp_mean": 0.7837899923324585,
+          "center_disp_median": 0.7837899923324585,
+          "iou_max_mean": 0.6731780767440796,
+          "iou_max_median": 0.6731780767440796,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.5536439418792725,
+          "center_disp_median": 0.5536439418792725,
+          "iou_max_mean": 0.8316413760185242,
+          "iou_max_median": 0.8316413760185242,
+          "n_boxes": 2
+        }
+      },
+      "290": {
+        "Car": {
+          "center_disp_mean": 0.5158765316009521,
+          "center_disp_median": 0.5158765316009521,
+          "iou_max_mean": 0.7925707697868347,
+          "iou_max_median": 0.7925707697868347,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.3866419196128845,
+          "center_disp_median": 0.3866419196128845,
+          "iou_max_mean": 0.8886932134628296,
+          "iou_max_median": 0.8886932134628296,
+          "n_boxes": 2
+        }
+      },
+      "30": {
+        "Car": {
+          "center_disp_mean": 0.0495554581284523,
+          "center_disp_median": 0.0495554581284523,
+          "iou_max_mean": 0.9468291997909546,
+          "iou_max_median": 0.9468291997909546,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.24406492710113525,
+          "center_disp_median": 0.24406492710113525,
+          "iou_max_mean": 0.6529932022094727,
+          "iou_max_median": 0.6529932022094727,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "300": {
+        "Car": {
+          "center_disp_mean": 0.5167582035064697,
+          "center_disp_median": 0.634295642375946,
+          "iou_max_mean": 0.6239612698554993,
+          "iou_max_median": 0.740813136100769,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "310": {
+        "Car": {
+          "center_disp_mean": 0.5640260577201843,
+          "center_disp_median": 0.5184096097946167,
+          "iou_max_mean": 0.7021724581718445,
+          "iou_max_median": 0.7307000160217285,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "320": {
+        "Car": {
+          "center_disp_mean": 0.7152182459831238,
+          "center_disp_median": 0.7108545303344727,
+          "iou_max_mean": 0.6762101650238037,
+          "iou_max_median": 0.6774848699569702,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "330": {
+        "Car": {
+          "center_disp_mean": 0.7165195941925049,
+          "center_disp_median": 0.7019289135932922,
+          "iou_max_mean": 0.691796064376831,
+          "iou_max_median": 0.67879319190979,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "340": {
+        "Car": {
+          "center_disp_mean": 3.0127108097076416,
+          "center_disp_median": 0.6080141067504883,
+          "iou_max_mean": 0.6035135388374329,
+          "iou_max_median": 0.7214124202728271,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "350": {
+        "Car": {
+          "center_disp_mean": 1.4471901655197144,
+          "center_disp_median": 0.6792365312576294,
+          "iou_max_mean": 0.5929995179176331,
+          "iou_max_median": 0.6947747468948364,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "360": {
+        "Car": {
+          "center_disp_mean": 0.6474324464797974,
+          "center_disp_median": 0.6353345513343811,
+          "iou_max_mean": 0.7258162498474121,
+          "iou_max_median": 0.722536563873291,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "370": {
+        "Car": {
+          "center_disp_mean": 0.5971916913986206,
+          "center_disp_median": 0.6417821049690247,
+          "iou_max_mean": 0.73747318983078,
+          "iou_max_median": 0.7153983116149902,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "380": {
+        "Car": {
+          "center_disp_mean": 0.5925472378730774,
+          "center_disp_median": 0.6817278265953064,
+          "iou_max_mean": 0.7427573204040527,
+          "iou_max_median": 0.7142260670661926,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "390": {
+        "Car": {
+          "center_disp_mean": 0.657329261302948,
+          "center_disp_median": 0.6409139633178711,
+          "iou_max_mean": 0.7165924906730652,
+          "iou_max_median": 0.7127877473831177,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "40": {
+        "Car": {
+          "center_disp_mean": 0.05451119691133499,
+          "center_disp_median": 0.05451119691133499,
+          "iou_max_mean": 0.9433581829071045,
+          "iou_max_median": 0.9433581829071045,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.19096556305885315,
+          "center_disp_median": 0.19096556305885315,
+          "iou_max_mean": 0.7034838199615479,
+          "iou_max_median": 0.7034838199615479,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "400": {
+        "Car": {
+          "center_disp_mean": 0.7335410714149475,
+          "center_disp_median": 0.7335410714149475,
+          "iou_max_mean": 0.6642645597457886,
+          "iou_max_median": 0.6642645597457886,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "410": {
+        "Car": {
+          "center_disp_mean": 0.7713133692741394,
+          "center_disp_median": 0.7712879180908203,
+          "iou_max_mean": 0.675945520401001,
+          "iou_max_median": 0.6846678853034973,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "420": {
+        "Car": {
+          "center_disp_mean": 0.5928738713264465,
+          "center_disp_median": 0.6081560254096985,
+          "iou_max_mean": 0.7397754788398743,
+          "iou_max_median": 0.7263821959495544,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "430": {
+        "Car": {
+          "center_disp_mean": 0.6001250147819519,
+          "center_disp_median": 0.6001250147819519,
+          "iou_max_mean": 0.7322593927383423,
+          "iou_max_median": 0.7322593927383423,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "440": {
+        "Car": {
+          "center_disp_mean": 0.46246808767318726,
+          "center_disp_median": 0.46246808767318726,
+          "iou_max_mean": 0.7626228332519531,
+          "iou_max_median": 0.7626228332519531,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "450": {
+        "Car": {
+          "center_disp_mean": 0.7253499031066895,
+          "center_disp_median": 0.7253499031066895,
+          "iou_max_mean": 0.6854674816131592,
+          "iou_max_median": 0.6854674816131592,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "460": {
+        "Car": {
+          "center_disp_mean": 0.6920053362846375,
+          "center_disp_median": 0.6920053362846375,
+          "iou_max_mean": 0.6913788318634033,
+          "iou_max_median": 0.6913788318634033,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "470": {
+        "Car": {
+          "center_disp_mean": 0.7126381397247314,
+          "center_disp_median": 0.7126381397247314,
+          "iou_max_mean": 0.692823052406311,
+          "iou_max_median": 0.692823052406311,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "480": {
+        "Car": {
+          "center_disp_mean": 0.6412388682365417,
+          "center_disp_median": 0.6412388682365417,
+          "iou_max_mean": 0.7363191843032837,
+          "iou_max_median": 0.7363191843032837,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "490": {
+        "Car": {
+          "center_disp_mean": 0.6270901560783386,
+          "center_disp_median": 0.6270901560783386,
+          "iou_max_mean": 0.7743372917175293,
+          "iou_max_median": 0.7743372917175293,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "50": {
+        "Car": {
+          "center_disp_mean": 0.12289372086524963,
+          "center_disp_median": 0.12289372086524963,
+          "iou_max_mean": 0.9366828203201294,
+          "iou_max_median": 0.9366828203201294,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.11592229455709457,
+          "center_disp_median": 0.11592229455709457,
+          "iou_max_mean": 0.8738311529159546,
+          "iou_max_median": 0.8738311529159546,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "500": {
+        "Car": {
+          "center_disp_mean": 4.187096118927002,
+          "center_disp_median": 1.1062002182006836,
+          "iou_max_mean": 0.4721832871437073,
+          "iou_max_median": 0.5514677166938782,
+          "n_boxes": 7
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.8416172862052917,
+          "center_disp_median": 0.5012981295585632,
+          "iou_max_mean": 0.40755242109298706,
+          "iou_max_median": 0.5339019298553467,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.1337872743606567,
+          "center_disp_median": 1.1337872743606567,
+          "iou_max_mean": 0.5979684591293335,
+          "iou_max_median": 0.5979684591293335,
+          "n_boxes": 1
+        }
+      },
+      "510": {
+        "Car": {
+          "center_disp_mean": 1.0608376264572144,
+          "center_disp_median": 1.0571917295455933,
+          "iou_max_mean": 0.549195408821106,
+          "iou_max_median": 0.5638548731803894,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.8761298060417175,
+          "center_disp_median": 0.6116650700569153,
+          "iou_max_mean": 0.3378187119960785,
+          "iou_max_median": 0.4151840806007385,
+          "n_boxes": 4
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.2021186351776123,
+          "center_disp_median": 1.2021186351776123,
+          "iou_max_mean": 0.6090235710144043,
+          "iou_max_median": 0.6090235710144043,
+          "n_boxes": 1
+        }
+      },
+      "520": {
+        "Car": {
+          "center_disp_mean": 0.9902706146240234,
+          "center_disp_median": 0.9887372255325317,
+          "iou_max_mean": 0.6091932654380798,
+          "iou_max_median": 0.6035935878753662,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.4881981909275055,
+          "center_disp_median": 0.4881981909275055,
+          "iou_max_mean": 0.5098217725753784,
+          "iou_max_median": 0.5098217725753784,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 1.0597233772277832,
+          "center_disp_median": 1.0597233772277832,
+          "iou_max_mean": 0.677646815776825,
+          "iou_max_median": 0.677646815776825,
+          "n_boxes": 1
+        }
+      },
+      "530": {
+        "Car": {
+          "center_disp_mean": 1.100654125213623,
+          "center_disp_median": 1.1030731201171875,
+          "iou_max_mean": 0.5664546489715576,
+          "iou_max_median": 0.5687084197998047,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.46163564920425415,
+          "center_disp_median": 0.46163564920425415,
+          "iou_max_mean": 0.5136770009994507,
+          "iou_max_median": 0.5136770009994507,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8625344038009644,
+          "center_disp_median": 0.8625344038009644,
+          "iou_max_mean": 0.7516577243804932,
+          "iou_max_median": 0.7516577243804932,
+          "n_boxes": 1
+        }
+      },
+      "540": {
+        "Car": {
+          "center_disp_mean": 0.9368392825126648,
+          "center_disp_median": 0.9599148035049438,
+          "iou_max_mean": 0.6050167083740234,
+          "iou_max_median": 0.5778775215148926,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.4483758211135864,
+          "center_disp_median": 0.4483758211135864,
+          "iou_max_mean": 0.44906315207481384,
+          "iou_max_median": 0.44906315207481384,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7963933944702148,
+          "center_disp_median": 0.7963933944702148,
+          "iou_max_mean": 0.7660253047943115,
+          "iou_max_median": 0.7660253047943115,
+          "n_boxes": 1
+        }
+      },
+      "550": {
+        "Car": {
+          "center_disp_mean": 0.7896779179573059,
+          "center_disp_median": 0.8305096626281738,
+          "iou_max_mean": 0.6385292410850525,
+          "iou_max_median": 0.6254463195800781,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8743337988853455,
+          "center_disp_median": 0.8743337988853455,
+          "iou_max_mean": 0.7476617097854614,
+          "iou_max_median": 0.7476617097854614,
+          "n_boxes": 1
+        }
+      },
+      "560": {
+        "Car": {
+          "center_disp_mean": 0.715995728969574,
+          "center_disp_median": 0.6625926494598389,
+          "iou_max_mean": 0.6734208464622498,
+          "iou_max_median": 0.6885201334953308,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 2.220526695251465,
+          "center_disp_median": 2.220526695251465,
+          "iou_max_mean": 0.44435712695121765,
+          "iou_max_median": 0.44435712695121765,
+          "n_boxes": 1
+        }
+      },
+      "570": {
+        "Car": {
+          "center_disp_mean": 0.6202597618103027,
+          "center_disp_median": 0.6149563789367676,
+          "iou_max_mean": 0.7277131080627441,
+          "iou_max_median": 0.7205966711044312,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 2.19504451751709,
+          "center_disp_median": 2.19504451751709,
+          "iou_max_mean": 0.4327297806739807,
+          "iou_max_median": 0.4327297806739807,
+          "n_boxes": 1
+        }
+      },
+      "580": {
+        "Car": {
+          "center_disp_mean": 0.5647682547569275,
+          "center_disp_median": 0.56859290599823,
+          "iou_max_mean": 0.7353394031524658,
+          "iou_max_median": 0.726789653301239,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.7492390275001526,
+          "center_disp_median": 0.7782132625579834,
+          "iou_max_mean": 0.029117653146386147,
+          "iou_max_median": 0.0,
+          "n_boxes": 3
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "590": {
+        "Car": {
+          "center_disp_mean": 0.5768618583679199,
+          "center_disp_median": 0.5689518451690674,
+          "iou_max_mean": 0.7155609726905823,
+          "iou_max_median": 0.7127382159233093,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.6130564212799072,
+          "center_disp_median": 0.6531673669815063,
+          "iou_max_mean": 0.0879727378487587,
+          "iou_max_median": 0.0025208285078406334,
+          "n_boxes": 4
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "60": {
+        "Car": {
+          "center_disp_mean": 0.19142189621925354,
+          "center_disp_median": 0.19142189621925354,
+          "iou_max_mean": 0.8490444421768188,
+          "iou_max_median": 0.8490444421768188,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.1965131163597107,
+          "center_disp_median": 0.1965131163597107,
+          "iou_max_mean": 0.6273605227470398,
+          "iou_max_median": 0.6273605227470398,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "600": {
+        "Car": {
+          "center_disp_mean": 4.781042575836182,
+          "center_disp_median": 1.0323336124420166,
+          "iou_max_mean": 0.466134637594223,
+          "iou_max_median": 0.5003026723861694,
+          "n_boxes": 8
+        },
+        "Cyclist": {
+          "n_boxes": 1,
+          "no_source_class": true
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.645771861076355,
+          "center_disp_median": 0.6526641249656677,
+          "iou_max_mean": 0.08632511645555496,
+          "iou_max_median": 0.0519552007317543,
+          "n_boxes": 4
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "610": {
+        "Car": {
+          "center_disp_mean": 3.2083497047424316,
+          "center_disp_median": 0.7116663455963135,
+          "iou_max_mean": 0.5107336044311523,
+          "iou_max_median": 0.6548484563827515,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 1,
+          "no_source_class": true
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.6747201681137085,
+          "center_disp_median": 0.7385461926460266,
+          "iou_max_mean": 0.052832748740911484,
+          "iou_max_median": 0.0,
+          "n_boxes": 4
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "620": {
+        "Car": {
+          "center_disp_mean": 0.8497398495674133,
+          "center_disp_median": 0.8372912406921387,
+          "iou_max_mean": 0.4934028089046478,
+          "iou_max_median": 0.5142937302589417,
+          "n_boxes": 6
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.580955147743225,
+          "center_disp_median": 1.580955147743225,
+          "iou_max_mean": 0.04739295318722725,
+          "iou_max_median": 0.04739295318722725,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.7637255787849426,
+          "center_disp_median": 0.7975261211395264,
+          "iou_max_mean": 0.02889067493379116,
+          "iou_max_median": 0.0,
+          "n_boxes": 4
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "630": {
+        "Car": {
+          "center_disp_mean": 0.8024252653121948,
+          "center_disp_median": 0.836930513381958,
+          "iou_max_mean": 0.48884254693984985,
+          "iou_max_median": 0.4270036816596985,
+          "n_boxes": 5
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.6506781578063965,
+          "center_disp_median": 0.6839503645896912,
+          "iou_max_mean": 0.06727174669504166,
+          "iou_max_median": 0.04214158281683922,
+          "n_boxes": 4
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "640": {
+        "Car": {
+          "center_disp_mean": 0.7767190933227539,
+          "center_disp_median": 0.7767190933227539,
+          "iou_max_mean": 0.6237159371376038,
+          "iou_max_median": 0.6237159371376038,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.9042724370956421,
+          "center_disp_median": 0.9042724370956421,
+          "iou_max_mean": 0.7973573207855225,
+          "iou_max_median": 0.7973573207855225,
+          "n_boxes": 2
+        }
+      },
+      "650": {
+        "Car": {
+          "center_disp_mean": 0.7854008078575134,
+          "center_disp_median": 0.7834115624427795,
+          "iou_max_mean": 0.6528730988502502,
+          "iou_max_median": 0.6552124619483948,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8988301753997803,
+          "center_disp_median": 0.8988301753997803,
+          "iou_max_mean": 0.8478060364723206,
+          "iou_max_median": 0.8478060364723206,
+          "n_boxes": 2
+        }
+      },
+      "660": {
+        "Car": {
+          "center_disp_mean": 0.842958390712738,
+          "center_disp_median": 0.836383044719696,
+          "iou_max_mean": 0.643971860408783,
+          "iou_max_median": 0.6361114978790283,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8504343032836914,
+          "center_disp_median": 0.8504343032836914,
+          "iou_max_mean": 0.8603879809379578,
+          "iou_max_median": 0.8603879809379578,
+          "n_boxes": 2
+        }
+      },
+      "670": {
+        "Car": {
+          "center_disp_mean": 1.3699926137924194,
+          "center_disp_median": 0.9116833806037903,
+          "iou_max_mean": 0.5028884410858154,
+          "iou_max_median": 0.6108119487762451,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6168310046195984,
+          "center_disp_median": 0.6168310046195984,
+          "iou_max_mean": 0.8981082439422607,
+          "iou_max_median": 0.8981082439422607,
+          "n_boxes": 2
+        }
+      },
+      "680": {
+        "Car": {
+          "center_disp_mean": 0.6821902394294739,
+          "center_disp_median": 0.6803132891654968,
+          "iou_max_mean": 0.6931740641593933,
+          "iou_max_median": 0.6926544308662415,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6933250427246094,
+          "center_disp_median": 0.6933250427246094,
+          "iou_max_mean": 0.8844205141067505,
+          "iou_max_median": 0.8844205141067505,
+          "n_boxes": 2
+        }
+      },
+      "690": {
+        "Car": {
+          "center_disp_mean": 0.506766676902771,
+          "center_disp_median": 0.7236778140068054,
+          "iou_max_mean": 0.7676481604576111,
+          "iou_max_median": 0.6742437481880188,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.86448734998703,
+          "center_disp_median": 0.86448734998703,
+          "iou_max_mean": 0.811665415763855,
+          "iou_max_median": 0.811665415763855,
+          "n_boxes": 2
+        }
+      },
+      "70": {
+        "Car": {
+          "center_disp_mean": 0.8606114387512207,
+          "center_disp_median": 0.5783640742301941,
+          "iou_max_mean": 0.584918200969696,
+          "iou_max_median": 0.6013802289962769,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.24448269605636597,
+          "center_disp_median": 0.24448269605636597,
+          "iou_max_mean": 0.5984112024307251,
+          "iou_max_median": 0.5984112024307251,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "700": {
+        "Car": {
+          "center_disp_mean": 0.6873343586921692,
+          "center_disp_median": 0.6920433044433594,
+          "iou_max_mean": 0.6923945546150208,
+          "iou_max_median": 0.6876113414764404,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7553520798683167,
+          "center_disp_median": 0.7553520798683167,
+          "iou_max_mean": 0.8877838253974915,
+          "iou_max_median": 0.8877838253974915,
+          "n_boxes": 1
+        }
+      },
+      "710": {
+        "Car": {
+          "center_disp_mean": 0.8042117357254028,
+          "center_disp_median": 0.8042117357254028,
+          "iou_max_mean": 0.6415113210678101,
+          "iou_max_median": 0.6415113210678101,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6249740123748779,
+          "center_disp_median": 0.6249740123748779,
+          "iou_max_mean": 0.8921836018562317,
+          "iou_max_median": 0.8921836018562317,
+          "n_boxes": 2
+        }
+      },
+      "720": {
+        "Car": {
+          "center_disp_mean": 0.7143917083740234,
+          "center_disp_median": 0.7143917083740234,
+          "iou_max_mean": 0.6878595948219299,
+          "iou_max_median": 0.6878595948219299,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7531592845916748,
+          "center_disp_median": 0.7531592845916748,
+          "iou_max_mean": 0.8563671112060547,
+          "iou_max_median": 0.8563671112060547,
+          "n_boxes": 1
+        }
+      },
+      "730": {
+        "Car": {
+          "center_disp_mean": 0.820747971534729,
+          "center_disp_median": 0.820747971534729,
+          "iou_max_mean": 0.6517601013183594,
+          "iou_max_median": 0.6517601013183594,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8358749151229858,
+          "center_disp_median": 0.8358749151229858,
+          "iou_max_mean": 0.8938958644866943,
+          "iou_max_median": 0.8938958644866943,
+          "n_boxes": 1
+        }
+      },
+      "740": {
+        "Car": {
+          "center_disp_mean": 0.76686692237854,
+          "center_disp_median": 0.76686692237854,
+          "iou_max_mean": 0.6868852972984314,
+          "iou_max_median": 0.6868852972984314,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8060109615325928,
+          "center_disp_median": 0.8060109615325928,
+          "iou_max_mean": 0.844542384147644,
+          "iou_max_median": 0.844542384147644,
+          "n_boxes": 2
+        }
+      },
+      "750": {
+        "Car": {
+          "center_disp_mean": 0.6615521907806396,
+          "center_disp_median": 0.6615521907806396,
+          "iou_max_mean": 0.7594467997550964,
+          "iou_max_median": 0.7594467997550964,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.46871447563171387,
+          "center_disp_median": 0.46871447563171387,
+          "iou_max_mean": 0.9284420609474182,
+          "iou_max_median": 0.9284420609474182,
+          "n_boxes": 2
+        }
+      },
+      "760": {
+        "Car": {
+          "center_disp_mean": 0.7009996771812439,
+          "center_disp_median": 0.7009996771812439,
+          "iou_max_mean": 0.7401363849639893,
+          "iou_max_median": 0.7401363849639893,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.9387454986572266,
+          "center_disp_median": 1.000447154045105,
+          "iou_max_mean": 0.790383517742157,
+          "iou_max_median": 0.7565948367118835,
+          "n_boxes": 3
+        }
+      },
+      "770": {
+        "Car": {
+          "center_disp_mean": 0.8502974510192871,
+          "center_disp_median": 0.8502974510192871,
+          "iou_max_mean": 0.7057861685752869,
+          "iou_max_median": 0.7057861685752869,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8508142828941345,
+          "center_disp_median": 0.7949094772338867,
+          "iou_max_mean": 0.8494792580604553,
+          "iou_max_median": 0.8272703289985657,
+          "n_boxes": 3
+        }
+      },
+      "780": {
+        "Car": {
+          "center_disp_mean": 0.9797470569610596,
+          "center_disp_median": 0.9797470569610596,
+          "iou_max_mean": 0.6133370995521545,
+          "iou_max_median": 0.6133370995521545,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.6724939942359924,
+          "center_disp_median": 0.7653034329414368,
+          "iou_max_mean": 0.8825863003730774,
+          "iou_max_median": 0.8728718161582947,
+          "n_boxes": 3
+        }
+      },
+      "790": {
+        "Car": {
+          "center_disp_mean": 0.7020342946052551,
+          "center_disp_median": 0.7020342946052551,
+          "iou_max_mean": 0.7053387761116028,
+          "iou_max_median": 0.7053387761116028,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.781486988067627,
+          "center_disp_median": 0.7979052662849426,
+          "iou_max_mean": 0.8758335113525391,
+          "iou_max_median": 0.8843038082122803,
+          "n_boxes": 3
+        }
+      },
+      "80": {
+        "Car": {
+          "center_disp_mean": 0.6769664883613586,
+          "center_disp_median": 0.33615073561668396,
+          "iou_max_mean": 0.6839785575866699,
+          "iou_max_median": 0.8384491205215454,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.22835245728492737,
+          "center_disp_median": 0.22835245728492737,
+          "iou_max_mean": 0.7508012652397156,
+          "iou_max_median": 0.7508012652397156,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "800": {
+        "Car": {
+          "center_disp_mean": 0.9483385682106018,
+          "center_disp_median": 0.9483385682106018,
+          "iou_max_mean": 0.5733320713043213,
+          "iou_max_median": 0.5733320713043213,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8575007319450378,
+          "center_disp_median": 0.8355697989463806,
+          "iou_max_mean": 0.8479679226875305,
+          "iou_max_median": 0.8720245957374573,
+          "n_boxes": 3
+        }
+      },
+      "810": {
+        "Car": {
+          "center_disp_mean": 1.053459644317627,
+          "center_disp_median": 1.053459644317627,
+          "iou_max_mean": 0.6144658923149109,
+          "iou_max_median": 0.6144658923149109,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.8518098592758179,
+          "center_disp_median": 0.8518098592758179,
+          "iou_max_mean": 0.8505248427391052,
+          "iou_max_median": 0.8505248427391052,
+          "n_boxes": 2
+        }
+      },
+      "820": {
+        "Car": {
+          "center_disp_mean": 0.41133034229278564,
+          "center_disp_median": 0.41133034229278564,
+          "iou_max_mean": 0.8040770292282104,
+          "iou_max_median": 0.8040770292282104,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "830": {
+        "Car": {
+          "center_disp_mean": 0.3615327477455139,
+          "center_disp_median": 0.3615327477455139,
+          "iou_max_mean": 0.7623238563537598,
+          "iou_max_median": 0.7623238563537598,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "840": {
+        "Car": {
+          "center_disp_mean": 0.37036025524139404,
+          "center_disp_median": 0.37036025524139404,
+          "iou_max_mean": 0.7826008200645447,
+          "iou_max_median": 0.7826008200645447,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "850": {
+        "Car": {
+          "center_disp_mean": 0.296761691570282,
+          "center_disp_median": 0.296761691570282,
+          "iou_max_mean": 0.7971560955047607,
+          "iou_max_median": 0.7971560955047607,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "860": {
+        "Car": {
+          "center_disp_mean": 1.0120514631271362,
+          "center_disp_median": 0.38418811559677124,
+          "iou_max_mean": 0.648373544216156,
+          "iou_max_median": 0.7548068165779114,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 1,
+          "no_source_class": true
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "870": {
+        "Car": {
+          "center_disp_mean": 1.030024528503418,
+          "center_disp_median": 0.25361549854278564,
+          "iou_max_mean": 0.6504084467887878,
+          "iou_max_median": 0.8122113943099976,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.8707321882247925,
+          "center_disp_median": 0.8707321882247925,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "880": {
+        "Car": {
+          "center_disp_mean": 0.4467388689517975,
+          "center_disp_median": 0.2805215120315552,
+          "iou_max_mean": 0.8104336857795715,
+          "iou_max_median": 0.873534083366394,
+          "n_boxes": 3
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.9584342837333679,
+          "center_disp_median": 0.9584342837333679,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "890": {
+        "Car": {
+          "center_disp_mean": 0.8503270745277405,
+          "center_disp_median": 0.5205764770507812,
+          "iou_max_mean": 0.7052783370018005,
+          "iou_max_median": 0.7721400260925293,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.9143623113632202,
+          "center_disp_median": 0.9143623113632202,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "90": {
+        "Car": {
+          "center_disp_mean": 0.18774355947971344,
+          "center_disp_median": 0.18774355947971344,
+          "iou_max_mean": 0.8493601083755493,
+          "iou_max_median": 0.8493601083755493,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 0.23847903311252594,
+          "center_disp_median": 0.23847903311252594,
+          "iou_max_mean": 0.7223349809646606,
+          "iou_max_median": 0.7223349809646606,
+          "n_boxes": 2
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "900": {
+        "Car": {
+          "center_disp_mean": 0.8929870128631592,
+          "center_disp_median": 0.5514956712722778,
+          "iou_max_mean": 0.6635413765907288,
+          "iou_max_median": 0.7266502380371094,
+          "n_boxes": 4
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "center_disp_mean": 0.855718731880188,
+          "center_disp_median": 0.855718731880188,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 2
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "910": {
+        "Car": {
+          "center_disp_mean": 0.28597861528396606,
+          "center_disp_median": 0.28597861528396606,
+          "iou_max_mean": 0.8077875375747681,
+          "iou_max_median": 0.8077875375747681,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "n_boxes": 0
+        }
+      },
+      "920": {
+        "Car": {
+          "center_disp_mean": 0.27713465690612793,
+          "center_disp_median": 0.27713465690612793,
+          "iou_max_mean": 0.8611935973167419,
+          "iou_max_median": 0.8611935973167419,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.25620704889297485,
+          "center_disp_median": 0.25620704889297485,
+          "iou_max_mean": 0.9124627113342285,
+          "iou_max_median": 0.9124627113342285,
+          "n_boxes": 1
+        }
+      },
+      "930": {
+        "Car": {
+          "center_disp_mean": 0.2259325236082077,
+          "center_disp_median": 0.2259325236082077,
+          "iou_max_mean": 0.8911389112472534,
+          "iou_max_median": 0.8911389112472534,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.5091359615325928,
+          "center_disp_median": 1.5091359615325928,
+          "iou_max_mean": 0.08453594893217087,
+          "iou_max_median": 0.08453594893217087,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.2928079068660736,
+          "center_disp_median": 0.2928079068660736,
+          "iou_max_mean": 0.9006378650665283,
+          "iou_max_median": 0.9006378650665283,
+          "n_boxes": 1
+        }
+      },
+      "940": {
+        "Car": {
+          "center_disp_mean": 0.7219436764717102,
+          "center_disp_median": 0.7219436764717102,
+          "iou_max_mean": 0.6910494565963745,
+          "iou_max_median": 0.6910494565963745,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.6820791959762573,
+          "center_disp_median": 1.6820791959762573,
+          "iou_max_mean": 0.0,
+          "iou_max_median": 0.0,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.29427656531333923,
+          "center_disp_median": 0.29427656531333923,
+          "iou_max_mean": 0.9003199338912964,
+          "iou_max_median": 0.9003199338912964,
+          "n_boxes": 1
+        }
+      },
+      "950": {
+        "Car": {
+          "center_disp_mean": 0.15125280618667603,
+          "center_disp_median": 0.15125280618667603,
+          "iou_max_mean": 0.9271233081817627,
+          "iou_max_median": 0.9271233081817627,
+          "n_boxes": 2
+        },
+        "Cyclist": {
+          "center_disp_mean": 1.4962284564971924,
+          "center_disp_median": 1.4962284564971924,
+          "iou_max_mean": 0.04644421115517616,
+          "iou_max_median": 0.04644421115517616,
+          "n_boxes": 1
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.44660717248916626,
+          "center_disp_median": 0.44660717248916626,
+          "iou_max_mean": 0.8543007373809814,
+          "iou_max_median": 0.8543007373809814,
+          "n_boxes": 1
+        }
+      },
+      "960": {
+        "Car": {
+          "center_disp_mean": 0.31000080704689026,
+          "center_disp_median": 0.31000080704689026,
+          "iou_max_mean": 0.8036801815032959,
+          "iou_max_median": 0.8036801815032959,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.5954746603965759,
+          "center_disp_median": 0.5954746603965759,
+          "iou_max_mean": 0.8125594258308411,
+          "iou_max_median": 0.8125594258308411,
+          "n_boxes": 1
+        }
+      },
+      "970": {
+        "Car": {
+          "center_disp_mean": 0.24931438267230988,
+          "center_disp_median": 0.24931438267230988,
+          "iou_max_mean": 0.8123092651367188,
+          "iou_max_median": 0.8123092651367188,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7393267154693604,
+          "center_disp_median": 0.7393267154693604,
+          "iou_max_mean": 0.703505277633667,
+          "iou_max_median": 0.703505277633667,
+          "n_boxes": 1
+        }
+      },
+      "980": {
+        "Car": {
+          "center_disp_mean": 0.2614830732345581,
+          "center_disp_median": 0.2614830732345581,
+          "iou_max_mean": 0.7727159261703491,
+          "iou_max_median": 0.7727159261703491,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.631967306137085,
+          "center_disp_median": 0.631967306137085,
+          "iou_max_mean": 0.6779100298881531,
+          "iou_max_median": 0.6779100298881531,
+          "n_boxes": 1
+        }
+      },
+      "990": {
+        "Car": {
+          "center_disp_mean": 0.10135028511285782,
+          "center_disp_median": 0.10135028511285782,
+          "iou_max_mean": 0.9103491902351379,
+          "iou_max_median": 0.9103491902351379,
+          "n_boxes": 1
+        },
+        "Cyclist": {
+          "n_boxes": 0
+        },
+        "Pedestrian": {
+          "n_boxes": 0
+        },
+        "Truck": {
+          "center_disp_mean": 0.7995821833610535,
+          "center_disp_median": 0.7995821833610535,
+          "iou_max_mean": 0.719619870185852,
+          "iou_max_median": 0.719619870185852,
+          "n_boxes": 1
+        }
+      }
+    }
+  },
+  "frames": {
+    "latent": {
+      "1": {
+        "a_both": {
+          "cell_gain_prior_vs_posterior_now": -0.015958091033572742,
+          "mse_linear": 0.22934081181214727,
+          "mse_posterior_now": 0.14865179675878698,
+          "mse_prior": 0.16460988779235972,
+          "n_cells": 2596,
+          "r2_linear": 0.1800202203104797,
+          "r2_posterior_now": 0.6616153337758606,
+          "r2_prior": 0.5832096578797125,
+          "target_specific_rms": 0.3343497720470349,
+          "target_var": 0.11178977006790422,
+          "var_share": 0.020201962280564673,
+          "win_rate_prior_vs_linear": 0.619798187114792,
+          "win_rate_prior_vs_posterior_now": 0.4354942098420647
+        },
+        "a_gone": {
+          "cell_gain_prior_vs_posterior_now": -0.01326857184498898,
+          "mse_linear": 0.2282614872331495,
+          "mse_posterior_now": 0.15460859668836727,
+          "mse_prior": 0.16787716853335627,
+          "n_cells": 592,
+          "r2_linear": -0.06847200339822002,
+          "r2_posterior_now": 0.5129266977351175,
+          "r2_prior": 0.4200920640875614,
+          "target_specific_rms": 0.29417761846489454,
+          "target_var": 0.08654047120567707,
+          "var_share": 0.003566381244251678,
+          "win_rate_prior_vs_linear": 0.6248086465371622,
+          "win_rate_prior_vs_posterior_now": 0.4482883762668919
+        },
+        "a_new": {
+          "cell_gain_prior_vs_posterior_now": -0.01283172094174711,
+          "mse_linear": 0.20705081973250888,
+          "mse_posterior_now": 0.15644630938874732,
+          "mse_prior": 0.1692780303304944,
+          "n_cells": 563,
+          "r2_linear": 0.2747374189046181,
+          "r2_posterior_now": 0.575558569705233,
+          "r2_prior": 0.5000912698942717,
+          "target_specific_rms": 0.32084628015322125,
+          "target_var": 0.10294233548815933,
+          "var_share": 0.004034495326712157,
+          "win_rate_prior_vs_linear": 0.5860693272646537,
+          "win_rate_prior_vs_posterior_now": 0.4491354906749556
+        },
+        "a_union": {
+          "cell_gain_prior_vs_posterior_now": -0.01506437156640681,
+          "mse_linear": 0.22582488920708113,
+          "mse_posterior_now": 0.15076183039487845,
+          "mse_prior": 0.16582620196128528,
+          "n_cells": 3751,
+          "r2_linear": 0.16188962891362035,
+          "r2_posterior_now": 0.6300546726516549,
+          "r2_prior": 0.550224527120359,
+          "target_specific_rms": 0.32630793638750677,
+          "target_var": 0.10647686934947316,
+          "var_share": 0.027802838851528504,
+          "win_rate_prior_vs_linear": 0.6155264846041055,
+          "win_rate_prior_vs_posterior_now": 0.4395609087576646
+        },
+        "bg": {
+          "cell_gain_prior_vs_posterior_now": -0.005444789784750652,
+          "mse_linear": 0.10844603959212452,
+          "mse_posterior_now": 0.08157318457161096,
+          "mse_prior": 0.0870179743563616,
+          "n_cells": 471665,
+          "r2_linear": 0.015157007692057523,
+          "r2_posterior_now": 0.4670280843233321,
+          "r2_prior": 0.3664121252328798,
+          "target_specific_rms": 0.17207467049105227,
+          "target_var": 0.02960969222460421,
+          "var_share": 0.9721971611484715,
+          "win_rate_prior_vs_linear": 0.5413750357775116,
+          "win_rate_prior_vs_posterior_now": 0.4317727988879819
+        },
+        "cyc": {
+          "cell_gain_prior_vs_posterior_now": -0.01977973939659847,
+          "mse_linear": 0.19514312437543388,
+          "mse_posterior_now": 0.1313246018522368,
+          "mse_prior": 0.15110434124883526,
+          "n_cells": 196,
+          "r2_linear": 0.3185407159177719,
+          "r2_posterior_now": 0.6816563899864376,
+          "r2_prior": 0.5772489850807678,
+          "target_specific_rms": 0.30829660533948416,
+          "target_var": 0.09504679686384965,
+          "var_share": 0.0012968219766416654,
+          "win_rate_prior_vs_linear": 0.5997488839285714,
+          "win_rate_prior_vs_posterior_now": 0.41603555484693877
+        },
+        "n_rows": 142,
+        "verdicts": {
+          "a_both": {
+            "r2_gap": -0.07840567589614811,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4354942098420647
+          },
+          "a_gone": {
+            "r2_gap": -0.09283463364755606,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4482883762668919
+          },
+          "a_new": {
+            "r2_gap": -0.07546729981096134,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4491354906749556
+          },
+          "a_union": {
+            "r2_gap": -0.07983014553129597,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4395609087576646
+          },
+          "bg": {
+            "r2_gap": -0.10061595909045229,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4317727988879819
+          },
+          "cyc": {
+            "r2_gap": -0.1044074049056698,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.41603555484693877
+          }
+        }
+      }
+    },
+    "readout": {
+      "1": {
+        "a_both": {
+          "cell_gain_prior_vs_posterior_now": -0.028539806888208705,
+          "mse_posterior_now": 0.2850237077269278,
+          "mse_prior": 0.3135635146151365,
+          "n_cells": 674,
+          "r2_posterior_now": 0.7718815421377686,
+          "r2_prior": 0.7235731754809211,
+          "target_specific_rms": 0.7992564314041127,
+          "target_var": 0.6388108431408372,
+          "var_share": 0.0262552262119038,
+          "win_rate_prior_vs_posterior_now": 0.43865332900593473
+        },
+        "a_gone": {
+          "cell_gain_prior_vs_posterior_now": -0.028400229941419136,
+          "mse_posterior_now": 0.2941663410609281,
+          "mse_prior": 0.3225665710023472,
+          "n_cells": 162,
+          "r2_posterior_now": 0.6415716506937346,
+          "r2_prior": 0.5657884259586152,
+          "target_specific_rms": 0.6676279672143948,
+          "target_var": 0.445727102606825,
+          "var_share": 0.004403192227317616,
+          "win_rate_prior_vs_posterior_now": 0.4416232638888889
+        },
+        "a_new": {
+          "cell_gain_prior_vs_posterior_now": -0.02474684627542837,
+          "mse_posterior_now": 0.3269454473678211,
+          "mse_prior": 0.3516922936432495,
+          "n_cells": 143,
+          "r2_posterior_now": 0.6519875414680907,
+          "r2_prior": 0.6045891887043919,
+          "target_specific_rms": 0.771192841934611,
+          "target_var": 0.594738399451182,
+          "var_share": 0.005186156354473456,
+          "win_rate_prior_vs_posterior_now": 0.44075065559440557
+        },
+        "a_union": {
+          "cell_gain_prior_vs_posterior_now": -0.027962682441827192,
+          "mse_posterior_now": 0.2926599849166681,
+          "mse_prior": 0.3206226673584953,
+          "n_cells": 979,
+          "r2_posterior_now": 0.7385273025780467,
+          "r2_prior": 0.686975555078452,
+          "target_specific_rms": 0.7748695168555412,
+          "target_var": 0.6004227681519397,
+          "var_share": 0.03584457479369487,
+          "win_rate_prior_vs_posterior_now": 0.439451129979571
+        },
+        "bg": {
+          "cell_gain_prior_vs_posterior_now": -0.009463044018496436,
+          "mse_posterior_now": 0.15733047937421127,
+          "mse_prior": 0.16679352339270767,
+          "n_cells": 117875,
+          "r2_posterior_now": 0.5349819772242307,
+          "r2_prior": 0.4658562714971951,
+          "target_specific_rms": 0.3662443026228475,
+          "target_var": 0.13413488920369593,
+          "var_share": 0.9641554252063049,
+          "win_rate_prior_vs_posterior_now": 0.4293051100212089
+        },
+        "cyc": {
+          "cell_gain_prior_vs_posterior_now": -0.058722996955982466,
+          "mse_posterior_now": 0.2599755088497672,
+          "mse_prior": 0.3186985058057497,
+          "n_cells": 46,
+          "r2_posterior_now": 0.7668850071371509,
+          "r2_prior": 0.6714217220509195,
+          "target_specific_rms": 0.7599286562824431,
+          "target_var": 0.5774915626392396,
+          "var_share": 0.001619895741856128,
+          "win_rate_prior_vs_posterior_now": 0.37296195652173914
+        },
+        "n_rows": 142,
+        "verdicts": {
+          "a_both": {
+            "r2_gap": -0.04830836665684746,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.43865332900593473
+          },
+          "a_gone": {
+            "r2_gap": -0.07578322473511934,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4416232638888889
+          },
+          "a_new": {
+            "r2_gap": -0.04739835276369875,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.44075065559440557
+          },
+          "a_union": {
+            "r2_gap": -0.05155174749959468,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.439451129979571
+          },
+          "bg": {
+            "r2_gap": -0.06912570572703558,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.4293051100212089
+          },
+          "cyc": {
+            "r2_gap": -0.09546328508623136,
+            "thresholds": {
+              "r2_margin": 0.02,
+              "win_rate_margin": 0.55
+            },
+            "verdict": "PRIOR_BELOW_PERSISTENCE",
+            "win_rate": 0.37296195652173914
+          }
+        }
+      }
+    }
+  },
+  "h_fg_verdict": {
+    "latent": {
+      "a_new": {
+        "r2_gap": -0.07546729981096134,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.4491354906749556
+      },
+      "a_union": {
+        "r2_gap": -0.07983014553129597,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.4395609087576646
+      },
+      "bg": {
+        "r2_gap": -0.10061595909045229,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.4317727988879819
+      },
+      "frame_rows": 142
+    },
+    "readout": {
+      "a_new": {
+        "r2_gap": -0.04739835276369875,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.44075065559440557
+      },
+      "a_union": {
+        "r2_gap": -0.05155174749959468,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.439451129979571
+      },
+      "bg": {
+        "r2_gap": -0.06912570572703558,
+        "thresholds": {
+          "r2_margin": 0.02,
+          "win_rate_margin": 0.55
+        },
+        "verdict": "PRIOR_BELOW_PERSISTENCE",
+        "win_rate": 0.4293051100212089
+      },
+      "frame_rows": 142
+    }
+  },
+  "meta": {
+    "calibration_indices": [
+      10,
+      40,
+      70,
+      100,
+      130,
+      160,
+      190,
+      220,
+      250,
+      280,
+      310,
+      340,
+      370,
+      400,
+      430,
+      460,
+      490,
+      520,
+      550,
+      580,
+      610,
+      640,
+      670,
+      700,
+      730,
+      760,
+      790,
+      820,
+      850,
+      880,
+      910,
+      940,
+      970,
+      1000,
+      1030,
+      1060,
+      1090,
+      1120,
+      1150,
+      1180,
+      1210,
+      1240,
+      1270,
+      1300,
+      1330,
+      1360,
+      1390,
+      1420
+    ],
+    "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth",
+    "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+    "cuda_visible_devices": "6",
+    "evaluation_indices": [
+      20,
+      30,
+      50,
+      60,
+      80,
+      90,
+      110,
+      120,
+      140,
+      150,
+      170,
+      180,
+      200,
+      210,
+      230,
+      240,
+      260,
+      270,
+      290,
+      300,
+      320,
+      330,
+      350,
+      360,
+      380,
+      390,
+      410,
+      420,
+      440,
+      450,
+      470,
+      480,
+      500,
+      510,
+      530,
+      540,
+      560,
+      570,
+      590,
+      600,
+      620,
+      630,
+      650,
+      660,
+      680,
+      690,
+      710,
+      720,
+      740,
+      750,
+      770,
+      780,
+      800,
+      810,
+      830,
+      840,
+      860,
+      870,
+      890,
+      900,
+      920,
+      930,
+      950,
+      960,
+      980,
+      990,
+      1010,
+      1020,
+      1040,
+      1050,
+      1070,
+      1080,
+      1100,
+      1110,
+      1130,
+      1140,
+      1160,
+      1170,
+      1190,
+      1200,
+      1220,
+      1230,
+      1250,
+      1260,
+      1280,
+      1290,
+      1310,
+      1320,
+      1340,
+      1350,
+      1370,
+      1380,
+      1400,
+      1410,
+      1430,
+      1440,
+      1450,
+      1460,
+      1470,
+      1480,
+      1490,
+      1500,
+      1510,
+      1520,
+      1530,
+      1540,
+      1550,
+      1560,
+      1570,
+      1580,
+      1590,
+      1600,
+      1610,
+      1620,
+      1630,
+      1640,
+      1650,
+      1660,
+      1670,
+      1680,
+      1690,
+      1700,
+      1710,
+      1720,
+      1730,
+      1740,
+      1750,
+      1760,
+      1770,
+      1780,
+      1790,
+      1800,
+      1810,
+      1820,
+      1830,
+      1840,
+      1860,
+      1870,
+      1880,
+      1890,
+      1900,
+      1910
+    ],
+    "num_samples_requested": 192,
+    "num_sequences_usable": 190,
+    "probe": "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_fg_stratified_prediction.py",
+    "readout_stride": 8,
+    "seconds": 100.29087281227112,
+    "seq_len": 3,
+    "sources": {
+      "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth": "dcbbd876afbd826fcb8c924640aff6b5283eb66f2b0eef3df4ffd854c1888129",
+      "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/fg_probe_common.py": "e17dc3ac1568e6a3ee7e83c4b965cbffe46bed76afedbd7caef4050c5ac3b7c3",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_fg_stratified_prediction.py": "457e94fe1c4e9714870bbec5fb13acf170abef8904b0a3c0bebbf97971dc63fa",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_prediction.py": "6a31c16251fd7a3ed3da44eedb6f52443b3c6d0f967ae6e0d3cdca4c2adc4faf",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/detectors/R4Det.py": "06d3ea2c6b7da591d0c8b8c14097cb8697973b66325c252879c07a1418a6e173",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/fusion_layers/rssm_fusion.py": "0324de74cfde4318bcf15689f8fe7598a48eb641608d881f147250b2623b9b45"
+    },
+    "spatial_stride": 4,
+    "state_sha": "7cfb14fac70a71c66ee7e48b6bd4e1890a97417a339fc78700e88fc1df3a27cb",
+    "state_sha_unchanged": true
+  },
+  "metric_note": "Specific errors remove each predictor's own calibration mean map (per-element over calibration rows) and the target's; r2 = 1 - mse/var(target specific, restricted to the stratum). Margins inherited from probe_prior_prediction.py: R2_MARGIN=0.02, WIN_RATE_MARGIN=0.55. Primary rival is posterior_now (persistence)."
+}

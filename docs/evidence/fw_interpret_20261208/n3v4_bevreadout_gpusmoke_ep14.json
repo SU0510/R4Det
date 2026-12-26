@@ -1,0 +1,76 @@
+{
+  "schema": "n3v3_autopsy_bev_state_readout_v1",
+  "probe": "bev_state_quality_readout",
+  "generated": "2026-12-08T13:50:52+0000",
+  "snapshot_root": "/data/lurui/source/r4det_n3v4_20261206",
+  "config": "/data/lurui/source/r4det_n3v4_20261206/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "checkpoint": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206/epoch_14.pth",
+  "n_frames": 2,
+  "n_train_frames": 1,
+  "n_val_frames": 1,
+  "ridge_alpha": 10.0,
+  "split_seed": 0,
+  "frames_used": [
+    "0",
+    "1"
+  ],
+  "n_gt_hist": [
+    3,
+    3
+  ],
+  "readout_r2": {
+    "t_dx": {
+      "bev": -3.1186287299316087,
+      "h": -3.3831763590752466,
+      "z": -3.1260767439521553,
+      "all": -3.1039392913297776
+    },
+    "t_dy": {
+      "bev": -0.30682241713849145,
+      "h": -0.46448147089937675,
+      "z": -0.6244260649200215,
+      "all": -0.4033146282856055
+    },
+    "t_prox_Car": {
+      "bev": 0.5282311258476287,
+      "h": -0.0003481443989910016,
+      "z": 0.7599745016365275,
+      "all": 0.7934365574743679
+    },
+    "t_prox_Cyclist": {
+      "bev": 0.7131209020885114,
+      "h": -1.8252048717748437e-05,
+      "z": 0.6354271127826724,
+      "all": 0.798888982616966
+    },
+    "t_prox_Pedestrian": {
+      "bev": 1.0,
+      "h": 1.0,
+      "z": 1.0,
+      "all": 1.0
+    },
+    "t_prox_Truck": {
+      "bev": 1.0,
+      "h": 1.0,
+      "z": 1.0,
+      "all": 1.0
+    },
+    "t_prox_all": {
+      "bev": 0.5786750808730575,
+      "h": -0.00023100663273267763,
+      "z": 0.622987015205873,
+      "all": 0.7197207983592386,
+      "perm_control": -0.4375970910527702
+    }
+  },
+  "h_chan_rms_mean": 0.0236053466796875,
+  "h_chan_rms_max": 0.05389404296875,
+  "h_amp_total": 0.027191162109375,
+  "z_chan_rms_mean": 0.12890625,
+  "z_chan_rms_max": 0.60498046875,
+  "z_amp_total": 0.1434326171875,
+  "mean_bev_rms": 0.7386502027511597,
+  "smoke": true,
+  "note": "ridge readout of dense GT-geometry targets from bev/h/z cell features (3x3 avg), 70/30 frame split; R^2 comparable across arms on the same protocol; h/z amplitude = per-frame per-channel RMS aggregates",
+  "elapsed_sec": 10.4
+}

@@ -1,0 +1,9 @@
+{
+ "losses": {
+  "depth_loss_prob": 0.155429,
+  "depth_loss_abs": 0.037365,
+  "depth_loss_sam2": 0.063568,
+  "loss_depth_relative": 0.056264
+ },
+ "n_batches": 500
+}

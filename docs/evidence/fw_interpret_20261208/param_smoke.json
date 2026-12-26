@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "bev_probe_argparse_accepts_planned_args": true,
+    "bev_probe_hash_parity": true,
+    "bev_probe_in_n3v4_snapshot": true,
+    "det_ep18_ckpt_exists": true,
+    "h2_config_edge_layout_same_target": true,
+    "h2_snapshot_exists": true,
+    "h2_snapshot_no_git": true,
+    "n3v4_bnclosure_code_in_place": true,
+    "n3v4_configs_load": true,
+    "n3v4_snapshot_exists": true,
+    "n3v4_snapshot_no_git": true
+  },
+  "det_ckpts": [
+    18
+  ],
+  "det_workdir": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_gpu6base_det_seed0_20261128",
+  "generated": "2026-12-08T04:59:56+0000",
+  "h2_ckpts": [
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  "h2_snapshot": "/data/lurui/source/r4det_h2_20261206",
+  "n3v4_snapshot": "/data/lurui/source/r4det_n3v4_20261206",
+  "n3v4_workdir": "/data/lurui/work_dirs/n3v4_bnclosure_18e_seed0_20261206",
+  "notes": [
+    "n3v4 treatment cfg + det cfg both load via Config.fromfile",
+    "det ckpt epochs on disk: [18] (pairing constraint: det\u5bf9\u7167 only where the same-epoch det ckpt exists)",
+    "h2 ckpt epochs on disk at smoke time: [2, 4, 6, 8, 10]"
+  ],
+  "schema": "fw_interpret_param_smoke_v1"
+}

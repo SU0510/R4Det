@@ -1,0 +1,12 @@
+# Phase-1 bs2 train-mode smoke AFTER posterior 4ch raw-radar recon + sampling核实
+# (tools/rssm_predictive_gpu_smoke_20261216.py, GPU6, 2026-12-17 ~14:20+8)
+# 链: 20.37G(KL丢) -> 20.96G(KL活+per-frame) -> 21.24G(+posterior 4ch recon)
+ALL_PASS = true
+G6_peak_gib = 21.236                  # +0.28G vs 20.96; ~2.8G headroom at 24G
+G1 forecast 0.786 -> 0.695 (6 iters, learnable)
+G2 transition_grad_from_forecast = 220.07; occ_head 108.57; prior 0.0 (正确)
+G3 fw/box absent; G5 occ_frac 0.00222
+
+# AFTER per-frame posterior recon (checkpoint 7-output, 2026-12-17 ~15:10+8):
+# ALL_PASS, G6_peak_gib = 21.214  (显存链: 20.37 -> 20.96 -> 21.24 -> 21.21, 余量 ~2.8G)
+# 接线 smoke v6: hist_post=2.03 (per-frame posterior recon 通道活), ALL_PASS

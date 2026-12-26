@@ -1,0 +1,519 @@
+{
+  "timestamp": "2026-12-21T02:28:47+0000",
+  "pairs": {
+    "B1_ep9_vs_v4ep3": {
+      "current": "/data/lurui/work_dirs/stageB_final_B1_seed0_gpu5_20261219/epoch_9.pth",
+      "init": "/data/lurui/work_dirs/predpretrain_stageA_v4_global_l1_weighted_seed0_gpu5_20261218/epoch_3.pth",
+      "groups": {
+        "temporal_fusion.align_h_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 2.5903685865917283,
+          "max_rel_l2": 3.700367877964612,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 1.9134373049552034,
+          "max_rel_l2": 3.0158055407470177,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_h_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.25829168333491664,
+          "max_rel_l2": 0.25829168333491664,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.3306895745813857,
+          "max_rel_l2": 0.3306895745813857,
+          "missing_in_init": []
+        },
+        "temporal_fusion.transition": {
+          "n_keys": 6,
+          "mean_rel_l2": 0.8027997605093274,
+          "max_rel_l2": 1.0923100339620757,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 1.5288197190603918,
+          "max_rel_l2": 1.669841632159978,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.4699932348481308,
+          "max_rel_l2": 0.9041231110018133,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.6485715023151701,
+          "max_rel_l2": 0.7950070282238111,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.25187825382227375,
+          "max_rel_l2": 0.48493315934132686,
+          "missing_in_init": []
+        },
+        "temporal_fusion.encoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 2.0949836398228725,
+          "max_rel_l2": 5.770815774681919,
+          "missing_in_init": []
+        },
+        "temporal_fusion.output_proj": {
+          "n_keys": 2,
+          "mean_rel_l2": 1.4977265626068532,
+          "max_rel_l2": 2.517996668967256,
+          "missing_in_init": []
+        },
+        "temporal_fusion.decoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.occ_pred_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 1.900434839954216,
+          "max_rel_l2": 3.9706092480614377,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_occ_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 1.251922616751601,
+          "max_rel_l2": 2.999448090986143,
+          "missing_in_init": []
+        },
+        "temporal_fusion.aligned_prior_gate": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "temporal_fusion.aligned_prior_gate.s_conv.bias",
+            "temporal_fusion.aligned_prior_gate.s_conv.weight",
+            "temporal_fusion.aligned_prior_gate.stat_conv.weight"
+          ]
+        },
+        "temporal_fusion.aligned_prior_readout": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "temporal_fusion.aligned_prior_readout.bias",
+            "temporal_fusion.aligned_prior_readout.weight"
+          ]
+        },
+        "pts_bbox_head.prior_readout": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "pts_bbox_head": {
+          "n_keys": 17,
+          "mean_rel_l2": Infinity,
+          "max_rel_l2": Infinity,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "depth_net": {
+          "n_keys": 213,
+          "mean_rel_l2": 0.5748353957238164,
+          "max_rel_l2": 2.3089256276199897,
+          "missing_in_init": []
+        },
+        "cross_attention": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.7855358983210001,
+          "max_rel_l2": 2.2191742865059574,
+          "missing_in_init": []
+        },
+        "pts_backbone": {
+          "n_keys": 96,
+          "mean_rel_l2": 0.429720569167205,
+          "max_rel_l2": 2.2191742865059574,
+          "missing_in_init": []
+        },
+        "pts_neck": {
+          "n_keys": 18,
+          "mean_rel_l2": 0.4803660458952541,
+          "max_rel_l2": 2.2191742865059574,
+          "missing_in_init": []
+        },
+        "img_backbone": {
+          "n_keys": 318,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "img_neck": {
+          "n_keys": 48,
+          "mean_rel_l2": 0.39489907810150454,
+          "max_rel_l2": 2.2191742865059574,
+          "missing_in_init": []
+        }
+      },
+      "missing_in_init": [
+        "pts_bbox_head.prior_readout.0.bias",
+        "pts_bbox_head.prior_readout.0.weight",
+        "pts_bbox_head.prior_readout.2.bias",
+        "pts_bbox_head.prior_readout.2.weight",
+        "temporal_fusion.aligned_prior_gate.s_conv.bias",
+        "temporal_fusion.aligned_prior_gate.s_conv.weight",
+        "temporal_fusion.aligned_prior_gate.stat_conv.weight",
+        "temporal_fusion.aligned_prior_readout.bias",
+        "temporal_fusion.aligned_prior_readout.weight"
+      ],
+      "only_in_init": []
+    },
+    "PathB_ep4_vs_v5bep3": {
+      "current": "/data/lurui/work_dirs/stageB_pathB_v5b_seed0_gpu6_20261220/epoch_4.pth",
+      "init": "/data/lurui/work_dirs/predpretrain_stageA_v5b_weights2x_seed0_gpu6_20261219_r2/epoch_3.pth",
+      "groups": {
+        "temporal_fusion.align_h_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_h_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.023359029973911094,
+          "max_rel_l2": 0.023359029973911094,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.028754571021689906,
+          "max_rel_l2": 0.028754571021689906,
+          "missing_in_init": []
+        },
+        "temporal_fusion.transition": {
+          "n_keys": 6,
+          "mean_rel_l2": 0.11361995712746636,
+          "max_rel_l2": 0.17346346422867664,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.7654008654600006,
+          "max_rel_l2": 0.9491780542102012,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.20577320733674975,
+          "max_rel_l2": 0.4059931316603083,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.20417891715279252,
+          "max_rel_l2": 0.21117158915796397,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.10798361216579114,
+          "max_rel_l2": 0.21216034358310173,
+          "missing_in_init": []
+        },
+        "temporal_fusion.encoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 0.6645579879942709,
+          "max_rel_l2": 1.903430473229509,
+          "missing_in_init": []
+        },
+        "temporal_fusion.output_proj": {
+          "n_keys": 2,
+          "mean_rel_l2": 1.0005250478070675,
+          "max_rel_l2": 1.6371250246512867,
+          "missing_in_init": []
+        },
+        "temporal_fusion.decoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.occ_pred_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 1.3816728384742492,
+          "max_rel_l2": 4.059457727351543,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_occ_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.7492683750490994,
+          "max_rel_l2": 1.563512644946294,
+          "missing_in_init": []
+        },
+        "pts_bbox_head.prior_readout": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "pts_bbox_head": {
+          "n_keys": 17,
+          "mean_rel_l2": Infinity,
+          "max_rel_l2": Infinity,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "depth_net": {
+          "n_keys": 213,
+          "mean_rel_l2": 0.366286698410351,
+          "max_rel_l2": 1.5998974266153343,
+          "missing_in_init": []
+        },
+        "cross_attention": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.5216976091138846,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "pts_backbone": {
+          "n_keys": 96,
+          "mean_rel_l2": 0.21099927622864592,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "pts_neck": {
+          "n_keys": 18,
+          "mean_rel_l2": 0.2519253905604704,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "img_backbone": {
+          "n_keys": 318,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "img_neck": {
+          "n_keys": 48,
+          "mean_rel_l2": 0.18085358372441843,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        }
+      },
+      "missing_in_init": [
+        "pts_bbox_head.prior_readout.0.bias",
+        "pts_bbox_head.prior_readout.0.weight",
+        "pts_bbox_head.prior_readout.2.bias",
+        "pts_bbox_head.prior_readout.2.weight"
+      ],
+      "only_in_init": []
+    },
+    "PathC_ep4_vs_v5cep3": {
+      "current": "/data/lurui/work_dirs/stageB_pathC_v5c_seed0_gpu7_20261220/epoch_4.pth",
+      "init": "/data/lurui/work_dirs/predpretrain_stageA_v5c_seed0_gpu7_20261219/epoch_3.pth",
+      "groups": {
+        "temporal_fusion.align_h_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_offset_mask": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_h_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.024773323472832547,
+          "max_rel_l2": 0.024773323472832547,
+          "missing_in_init": []
+        },
+        "temporal_fusion.align_z_deform_conv": {
+          "n_keys": 1,
+          "mean_rel_l2": 0.02858646205857766,
+          "max_rel_l2": 0.02858646205857766,
+          "missing_in_init": []
+        },
+        "temporal_fusion.transition": {
+          "n_keys": 6,
+          "mean_rel_l2": 0.11544912941888458,
+          "max_rel_l2": 0.17323135357389596,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.16013215224863225,
+          "max_rel_l2": 0.20944556940033646,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.22181493596175675,
+          "max_rel_l2": 0.4366988646158577,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_mu": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.1987731968857151,
+          "max_rel_l2": 0.20662304966667816,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_logstd": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.109177723729947,
+          "max_rel_l2": 0.2146120518884342,
+          "missing_in_init": []
+        },
+        "temporal_fusion.encoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 0.7360934503180442,
+          "max_rel_l2": 2.1956740987426664,
+          "missing_in_init": []
+        },
+        "temporal_fusion.output_proj": {
+          "n_keys": 2,
+          "mean_rel_l2": 0.9962086255110729,
+          "max_rel_l2": 1.6221933687258174,
+          "missing_in_init": []
+        },
+        "temporal_fusion.decoder": {
+          "n_keys": 12,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "temporal_fusion.occ_pred_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 1.5753108735538235,
+          "max_rel_l2": 5.313207952539336,
+          "missing_in_init": []
+        },
+        "temporal_fusion.posterior_occ_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.8096813515495941,
+          "max_rel_l2": 1.9253284437509528,
+          "missing_in_init": []
+        },
+        "temporal_fusion.prior_occ_head": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.7001384834894542,
+          "max_rel_l2": 1.4556066375984456,
+          "missing_in_init": []
+        },
+        "temporal_fusion.history_gate": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "temporal_fusion.history_gate.bias",
+            "temporal_fusion.history_gate.weight"
+          ]
+        },
+        "temporal_fusion.aligned_prior_gate": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "temporal_fusion.aligned_prior_gate.s_conv.bias",
+            "temporal_fusion.aligned_prior_gate.s_conv.weight",
+            "temporal_fusion.aligned_prior_gate.stat_conv.weight"
+          ]
+        },
+        "temporal_fusion.aligned_prior_readout": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "temporal_fusion.aligned_prior_readout.bias",
+            "temporal_fusion.aligned_prior_readout.weight"
+          ]
+        },
+        "pts_bbox_head.prior_readout": {
+          "n_keys": 0,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "pts_bbox_head": {
+          "n_keys": 17,
+          "mean_rel_l2": Infinity,
+          "max_rel_l2": Infinity,
+          "missing_in_init": [
+            "pts_bbox_head.prior_readout.0.bias",
+            "pts_bbox_head.prior_readout.0.weight",
+            "pts_bbox_head.prior_readout.2.bias",
+            "pts_bbox_head.prior_readout.2.weight"
+          ]
+        },
+        "depth_net": {
+          "n_keys": 213,
+          "mean_rel_l2": 0.3686308918449296,
+          "max_rel_l2": 1.826131955980332,
+          "missing_in_init": []
+        },
+        "cross_attention": {
+          "n_keys": 8,
+          "mean_rel_l2": 0.5608676589558476,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "pts_backbone": {
+          "n_keys": 96,
+          "mean_rel_l2": 0.21101339043138254,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "pts_neck": {
+          "n_keys": 18,
+          "mean_rel_l2": 0.25067450836089955,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        },
+        "img_backbone": {
+          "n_keys": 318,
+          "mean_rel_l2": 0.0,
+          "max_rel_l2": 0.0,
+          "missing_in_init": []
+        },
+        "img_neck": {
+          "n_keys": 48,
+          "mean_rel_l2": 0.18085358372441843,
+          "max_rel_l2": 0.9863790815359262,
+          "missing_in_init": []
+        }
+      },
+      "missing_in_init": [
+        "pts_bbox_head.prior_readout.0.bias",
+        "pts_bbox_head.prior_readout.0.weight",
+        "pts_bbox_head.prior_readout.2.bias",
+        "pts_bbox_head.prior_readout.2.weight",
+        "temporal_fusion.aligned_prior_gate.s_conv.bias",
+        "temporal_fusion.aligned_prior_gate.s_conv.weight",
+        "temporal_fusion.aligned_prior_gate.stat_conv.weight",
+        "temporal_fusion.aligned_prior_readout.bias",
+        "temporal_fusion.aligned_prior_readout.weight",
+        "temporal_fusion.history_gate.bias",
+        "temporal_fusion.history_gate.weight"
+      ],
+      "only_in_init": []
+    }
+  }
+}
