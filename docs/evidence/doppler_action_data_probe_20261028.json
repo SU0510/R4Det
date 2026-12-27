@@ -1,0 +1,248 @@
+{
+  "config": "me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_dcrssm1.py",
+  "num_samples_requested": 40,
+  "num_samples_processed": 40,
+  "sample_indices": [
+    0,
+    52,
+    104,
+    156,
+    209,
+    261,
+    313,
+    365,
+    418,
+    470,
+    522,
+    575,
+    627,
+    679,
+    731,
+    784,
+    836,
+    888,
+    941,
+    993,
+    1045,
+    1097,
+    1150,
+    1202,
+    1254,
+    1307,
+    1359,
+    1411,
+    1463,
+    1516,
+    1568,
+    1620,
+    1673,
+    1725,
+    1777,
+    1829,
+    1882,
+    1934,
+    1986,
+    2039
+  ],
+  "frames": 160,
+  "empty_frames": 6,
+  "raw_canvas_shape": [
+    7,
+    496,
+    432
+  ],
+  "feature_grid_shape": [
+    216,
+    248
+  ],
+  "measured_cell_frac": {
+    "mean": 0.00884892996788158,
+    "q10": 0.004429883512544803,
+    "q50": 0.009109916367980884,
+    "q90": 0.012514934289127838
+  },
+  "channel_quantiles_on_measured_cells": {
+    "vx": {
+      "q50": -1.808800458908081,
+      "q90": 0.0,
+      "q99": 0.19174183726311508,
+      "max": 3.9942073822021484,
+      "mean": -2.307731559957891
+    },
+    "vy": {
+      "q50": 0.049215108156204224,
+      "q90": 0.9926818847656246,
+      "q99": 2.7616269207000794,
+      "max": 6.77999210357666,
+      "mean": 0.07051148833637248
+    },
+    "v_mean": {
+      "q50": -1.8794327974319458,
+      "q90": 0.0,
+      "q99": 0.2037000060081482,
+      "max": 4.006100177764893,
+      "mean": -2.428656106506753
+    },
+    "abs_v_mean": {
+      "q50": 1.8813072443008423,
+      "q90": 5.100464534759522,
+      "q99": 8.9798492050171,
+      "max": 14.936692237854004,
+      "mean": 2.4464826906892116
+    },
+    "v_std": {
+      "q50": 0.0,
+      "q90": 0.0076583921909332275,
+      "q99": 0.031553225219249754,
+      "max": 0.6754249930381775,
+      "mean": 0.0021294158169302808
+    },
+    "snr": {
+      "q50": 2.7950000762939453,
+      "q90": 7.557499885559082,
+      "q99": 13.720475349426282,
+      "max": 22.537498474121094,
+      "mean": 3.8415800450004913
+    },
+    "count": {
+      "q50": 0.0343758799135685,
+      "q90": 0.15573258697986603,
+      "q99": 0.5,
+      "max": 0.9814998507499695,
+      "mean": 0.07516182728128992
+    }
+  },
+  "v_std_positive_frac_on_measured": {
+    "gt0": 0.1685103290702908,
+    "gt01": 0.0003479339835112749,
+    "gt02": 0.00016682120785268991,
+    "gt05": 2.3179504867232435e-05
+  },
+  "ego_flow_fit": {
+    "role": "negative_control_unweighted_avg_pooled_grid",
+    "note": "This fit runs on the exact 2x2 avg-pooled, zero-filled canvas the action path receives; empty subcells dilute v_mean, so this is not the ego estimate used below.",
+    "r2_q25_q50_q75": [
+      -0.003789286567769279,
+      0.0034024372197482,
+      0.02066562157652116
+    ],
+    "solved_speed_mps_q25_q50_q75": [
+      1.497975516999519,
+      1.7044841230309469,
+      2.2909605162981435
+    ]
+  },
+  "raw_point_ego_fit": {
+    "role": "ego_estimate_for_residual_audit",
+    "fit_population": "raw frame points outside every GT box; one 3-sigma trim; all-point fallback",
+    "n_frames": 154,
+    "fit_sources": {
+      "background_outside_gt_boxes": 154
+    },
+    "r2_q25_q50_q75": [
+      0.04439185333483331,
+      0.21339593471488572,
+      0.7081044475915814
+    ],
+    "solved_speed_mps_q25_q50_q75": [
+      6.213241252647001,
+      7.344436811510506,
+      9.48073156138887
+    ]
+  },
+  "regions": {
+    "fg": {
+      "cells": 67000,
+      "measured_frac_of_region": 0.16129850746268656,
+      "dyn02_frac_of_measured": 0.001017858795225317,
+      "mean_abs_residual": 1.3280237803636878
+    },
+    "bg": {
+      "cells": 8182472,
+      "measured_frac_of_region": 0.007600637069091101,
+      "dyn02_frac_of_measured": 0.0,
+      "mean_abs_residual": 0.13538968808966287
+    }
+  },
+  "class_regions": {
+    "Pedestrian": {
+      "cells": 775,
+      "measured": 124,
+      "dyn02": 1
+    },
+    "Cyclist": {
+      "cells": 3964,
+      "measured": 627,
+      "dyn02": 2
+    },
+    "Car": {
+      "cells": 33341,
+      "measured": 5089,
+      "dyn02": 8
+    },
+    "Truck": {
+      "cells": 28920,
+      "measured": 4967,
+      "dyn02": 0
+    }
+  },
+  "tracked_moving_boxes": {
+    "definition": "same-class greedy tracks with |delta xy|>0.05; residual is raw-point-ego-corrected Doppler",
+    "n": 322,
+    "corr_disp_radial_vs_residual": 0.8334923660581545,
+    "corr_abs_disp_vs_abs_residual": 0.032235655973042024,
+    "sign_agreement": 0.5590062111801242,
+    "corr_disp_radial_vs_gridfit_residual": 0.7767695398593164,
+    "corr_abs_disp_vs_abs_gridfit_residual": 0.20438134860458732,
+    "corr_disp_rel_radial_vs_residual": 0.522460889321142,
+    "corr_abs_disp_rel_vs_abs_residual": 0.3099315897538558,
+    "sign_agreement_rel": 0.6515679442508711,
+    "ego_shift_proxy": "per-frame median displacement over matched GT tracks; relative fields subtract it",
+    "by_class": {
+      "Pedestrian": {
+        "n": 16,
+        "corr_disp_radial_vs_residual": 0.7565049242260786,
+        "corr_abs_disp_vs_abs_residual": -0.7140272501714141,
+        "sign_agreement": 0.5625,
+        "corr_disp_radial_vs_gridfit_residual": 0.769433410052143,
+        "corr_abs_disp_vs_abs_gridfit_residual": 0.4690719370891711,
+        "corr_disp_rel_radial_vs_residual": 0.07095384097462656,
+        "corr_abs_disp_rel_vs_abs_residual": -0.42686284384136164,
+        "sign_agreement_rel": 0.6666666666666666
+      },
+      "Cyclist": {
+        "n": 74,
+        "corr_disp_radial_vs_residual": 0.80759405502993,
+        "corr_abs_disp_vs_abs_residual": -0.1904112489759851,
+        "sign_agreement": 0.43243243243243246,
+        "corr_disp_radial_vs_gridfit_residual": 0.8072631700625171,
+        "corr_abs_disp_vs_abs_gridfit_residual": 0.1035094274544346,
+        "corr_disp_rel_radial_vs_residual": 0.5153487159819742,
+        "corr_abs_disp_rel_vs_abs_residual": -0.026472905201252544,
+        "sign_agreement_rel": 0.7941176470588235
+      },
+      "Car": {
+        "n": 170,
+        "corr_disp_radial_vs_residual": 0.8877694060265617,
+        "corr_abs_disp_vs_abs_residual": 0.07407602920961467,
+        "sign_agreement": 0.5764705882352941,
+        "corr_disp_radial_vs_gridfit_residual": 0.7774389602962942,
+        "corr_abs_disp_vs_abs_gridfit_residual": 0.1505538280316236,
+        "corr_disp_rel_radial_vs_residual": 0.5257489928763386,
+        "corr_abs_disp_rel_vs_abs_residual": 0.41754360840961013,
+        "sign_agreement_rel": 0.5723684210526315
+      },
+      "Truck": {
+        "n": 62,
+        "corr_disp_radial_vs_residual": 0.8111073626071286,
+        "corr_abs_disp_vs_abs_residual": 0.1431494633377712,
+        "sign_agreement": 0.6612903225806451,
+        "corr_disp_radial_vs_gridfit_residual": 0.7748970295308648,
+        "corr_abs_disp_vs_abs_gridfit_residual": 0.14896797482424953,
+        "corr_disp_rel_radial_vs_residual": 0.48703290941254845,
+        "corr_abs_disp_rel_vs_abs_residual": 0.2670614920212219,
+        "sign_agreement_rel": 0.6909090909090909
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "experiment_id": "sgcbq_seed0_gpu7_18e_20261125",
+  "verification_utc": "2026-11-25T17:55:33Z",
+  "source_snapshot": "/data/lurui/source/r4det_sgcbq_20261125",
+  "config": "/data/lurui/source/r4det_sgcbq_20261125/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_q_18e.py",
+  "implementation": {
+    "quality_module": "me_rssm/sgcb/quality.py",
+    "head_integration": "me_rssm/sgcb/sgcb_head.py",
+    "quality_parameters": 676512,
+    "zero_initialized_output": true,
+    "box_code_size": 7,
+    "num_anchors": 8,
+    "formal_head_build": "passed"
+  },
+  "tests": {
+    "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q tests/test_sgcb_quality.py tests/test_sgcb_head.py",
+    "result": "20 passed",
+    "new_sgcb_q_tests": 8,
+    "existing_sgcb_regressions": 12,
+    "covered": [
+      "zero-init identity",
+      "detached quality inputs",
+      "class-threshold soft targets from full rotated 3D IoU",
+      "deterministic candidate union",
+      "Q-loss gradient isolation",
+      "joint score before parent top-K",
+      "formal v1-repro protocol",
+      "finite QFL at extreme logits"
+    ]
+  },
+  "gpu7_switch_boundary": {
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+    "current_pid": 145888,
+    "current_pgid": 145819,
+    "current_epoch": 16,
+    "current_iter": 3250,
+    "total_iters": 5706,
+    "epoch_16_checkpoint_present": false,
+    "action": "do not stop before epoch_16.pth and ep16 validation metrics are verified"
+  },
+  "disk": {
+    "filesystem": "/data",
+    "available_bytes": 12831277056,
+    "baseline_checkpoint_bytes": 1089061061,
+    "projected_interval2_checkpoints": 9,
+    "projected_checkpoint_bytes": 9801549549,
+    "checkpoint_interval": 2
+  }
+}

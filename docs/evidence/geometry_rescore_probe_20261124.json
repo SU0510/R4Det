@@ -1,0 +1,167 @@
+{
+ "n_det": 143643,
+ "n_tp": 1359,
+ "n_fp": 142284,
+ "protocol": "oracle TP/FP labels; GroupKFold(5); HistGradientBoosting on box geometry+score; out-of-fold scores; AP = 41-point 3D-IoU protocol; primary per_class uses block1 (frame-disjoint); blockN groups N adjacent sampled frames to test leakage",
+ "splits": {
+  "block20": {
+   "per_class": {
+    "Pedestrian": {
+     "ap_score": 0.3208,
+     "ap_oof": 0.3447,
+     "delta": 0.0239
+    },
+    "Cyclist": {
+     "ap_score": 0.6209,
+     "ap_oof": 0.6394,
+     "delta": 0.0184
+    },
+    "Car": {
+     "ap_score": 0.5779,
+     "ap_oof": 0.5881,
+     "delta": 0.0102
+    },
+    "Truck": {
+     "ap_score": 0.267,
+     "ap_oof": 0.269,
+     "delta": 0.002
+    }
+   },
+   "overall": {
+    "ap_score": 0.4466,
+    "ap_oof": 0.4603,
+    "delta": 0.0137
+   }
+  },
+  "block5": {
+   "per_class": {
+    "Pedestrian": {
+     "ap_score": 0.3208,
+     "ap_oof": 0.3278,
+     "delta": 0.007
+    },
+    "Cyclist": {
+     "ap_score": 0.6209,
+     "ap_oof": 0.6656,
+     "delta": 0.0447
+    },
+    "Car": {
+     "ap_score": 0.5779,
+     "ap_oof": 0.5991,
+     "delta": 0.0212
+    },
+    "Truck": {
+     "ap_score": 0.267,
+     "ap_oof": 0.2999,
+     "delta": 0.0329
+    }
+   },
+   "overall": {
+    "ap_score": 0.4466,
+    "ap_oof": 0.4731,
+    "delta": 0.0264
+   }
+  },
+  "block1": {
+   "per_class": {
+    "Pedestrian": {
+     "ap_score": 0.3208,
+     "ap_oof": 0.3429,
+     "delta": 0.022
+    },
+    "Cyclist": {
+     "ap_score": 0.6209,
+     "ap_oof": 0.6757,
+     "delta": 0.0548
+    },
+    "Car": {
+     "ap_score": 0.5779,
+     "ap_oof": 0.6044,
+     "delta": 0.0266
+    },
+    "Truck": {
+     "ap_score": 0.267,
+     "ap_oof": 0.3167,
+     "delta": 0.0497
+    }
+   },
+   "overall": {
+    "ap_score": 0.4466,
+    "ap_oof": 0.4849,
+    "delta": 0.0383
+   }
+  }
+ },
+ "per_class": {
+  "Pedestrian": {
+   "n": 50300,
+   "tp": 140,
+   "fp": 50160,
+   "ap_score": 0.3208,
+   "ap_oof": 0.3429,
+   "delta": 0.022,
+   "auc_score": 0.959178058783322,
+   "auc_oof": 0.976911525974026,
+   "auc_tp_vs_cat": {
+    "duplicate": 0.8194187941336231,
+    "near_miss": 0.8731987577639752,
+    "near_other": 0.9954489488102934,
+    "isolated": 0.974846131952968
+   }
+  },
+  "Cyclist": {
+   "n": 67490,
+   "tp": 408,
+   "fp": 67082,
+   "ap_score": 0.6209,
+   "ap_oof": 0.6757,
+   "delta": 0.0548,
+   "auc_score": 0.9719800605463258,
+   "auc_oof": 0.983478992055962,
+   "auc_tp_vs_cat": {
+    "duplicate": 0.9268591041489059,
+    "near_miss": 0.9515903495156024,
+    "near_other": 0.998819748284989,
+    "isolated": 0.9840205885003366
+   }
+  },
+  "Car": {
+   "n": 15276,
+   "tp": 688,
+   "fp": 14588,
+   "ap_score": 0.5779,
+   "ap_oof": 0.6044,
+   "delta": 0.0266,
+   "auc_score": 0.9748138403020004,
+   "auc_oof": 0.9855292817926171,
+   "auc_tp_vs_cat": {
+    "duplicate": 0.9362785811999218,
+    "near_miss": 0.9713024521527117,
+    "near_other": 0.9997023506466041,
+    "isolated": 0.987208249730681
+   }
+  },
+  "Truck": {
+   "n": 10577,
+   "tp": 123,
+   "fp": 10454,
+   "ap_score": 0.267,
+   "ap_oof": 0.3167,
+   "delta": 0.0497,
+   "auc_score": 0.9785844606102461,
+   "auc_oof": 0.9950242720334225,
+   "auc_tp_vs_cat": {
+    "duplicate": 0.926829268292683,
+    "near_miss": 0.9425282394416865,
+    "near_other": 0.9999334858043357,
+    "isolated": 0.9963682562700847
+   }
+  }
+ },
+ "overall": {
+  "ap_score": 0.4466,
+  "ap_oof": 0.4849,
+  "delta": 0.0383,
+  "auc_oof": 0.9889220408792215
+ }
+}

@@ -1,0 +1,505 @@
+{
+  "caveat": "GT \u652f\u6301\u5ea6\u7528 annos.num_points_in_gt\uff08TJ4D \u70b9\u4e91\u4e3a 8 \u7ef4 4D \u96f7\u8fbe\u70b9\uff0c~2.5k \u70b9/\u5e27\uff0c\u89c1 .bin \u5b57\u8282\u6570\uff09\uff1b\u5206\u5c42\u5728\u9635\u4e0a\u9884\u767b\u8bb0\uff0c\u4e0d\u770b AP \u9009\u5c42\u3002TP/FN \u5224\u5b9a\u7528 best-IoU \u540c\u7c7b\u5339\u914d\uff08\u4e0e \u00a7110.3 \u540c\u4e00\u4ee3\u7406\uff09\uff0c\u4e0d\u662f\u8bc4\u6d4b\u5668\u7684\u6309\u5206\u6570\u8d2a\u5fc3\u6307\u6d3e\uff1b\u56e0\u6b64\u7edd\u5bf9 TP/FN \u6570\u4e0e AP \u4e0d\u5b8c\u5168\u7b49\u4ef7\uff0c\u914d\u5bf9\u5dee\u503c\u4ecd\u662f\u540c\u4e00\u4ee3\u7406\u4e0b\u7684\u540c\u53e3\u5f84\u6bd4\u8f83\u3002",
+  "n_gt": 9081,
+  "sources": {
+    "config_a": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+    "config_b": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr.py",
+    "limit_frames": null,
+    "preds_a": null,
+    "preds_b": null
+  },
+  "strata": {
+    "Car|pts0": {
+      "cls": "Car",
+      "n": 694,
+      "range_bin": null,
+      "support": "pts0"
+    },
+    "Car|pts0|20_40m": {
+      "cls": "Car",
+      "n": 160,
+      "range_bin": "20_40m",
+      "support": "pts0"
+    },
+    "Car|pts0|gt40m": {
+      "cls": "Car",
+      "n": 456,
+      "range_bin": "gt40m",
+      "support": "pts0"
+    },
+    "Car|pts0|lt20m": {
+      "cls": "Car",
+      "n": 78,
+      "range_bin": "lt20m",
+      "support": "pts0"
+    },
+    "Car|pts10_29": {
+      "cls": "Car",
+      "n": 878,
+      "range_bin": null,
+      "support": "pts10_29"
+    },
+    "Car|pts10_29|20_40m": {
+      "cls": "Car",
+      "n": 353,
+      "range_bin": "20_40m",
+      "support": "pts10_29"
+    },
+    "Car|pts10_29|gt40m": {
+      "cls": "Car",
+      "n": 269,
+      "range_bin": "gt40m",
+      "support": "pts10_29"
+    },
+    "Car|pts10_29|lt20m": {
+      "cls": "Car",
+      "n": 256,
+      "range_bin": "lt20m",
+      "support": "pts10_29"
+    },
+    "Car|pts1_2": {
+      "cls": "Car",
+      "n": 401,
+      "range_bin": null,
+      "support": "pts1_2"
+    },
+    "Car|pts1_2|20_40m": {
+      "cls": "Car",
+      "n": 47,
+      "range_bin": "20_40m",
+      "support": "pts1_2"
+    },
+    "Car|pts1_2|gt40m": {
+      "cls": "Car",
+      "n": 314,
+      "range_bin": "gt40m",
+      "support": "pts1_2"
+    },
+    "Car|pts1_2|lt20m": {
+      "cls": "Car",
+      "n": 40,
+      "range_bin": "lt20m",
+      "support": "pts1_2"
+    },
+    "Car|pts30p": {
+      "cls": "Car",
+      "n": 1301,
+      "range_bin": null,
+      "support": "pts30p"
+    },
+    "Car|pts30p|20_40m": {
+      "cls": "Car",
+      "n": 512,
+      "range_bin": "20_40m",
+      "support": "pts30p"
+    },
+    "Car|pts30p|gt40m": {
+      "cls": "Car",
+      "n": 332,
+      "range_bin": "gt40m",
+      "support": "pts30p"
+    },
+    "Car|pts30p|lt20m": {
+      "cls": "Car",
+      "n": 457,
+      "range_bin": "lt20m",
+      "support": "pts30p"
+    },
+    "Car|pts3_9": {
+      "cls": "Car",
+      "n": 1087,
+      "range_bin": null,
+      "support": "pts3_9"
+    },
+    "Car|pts3_9|20_40m": {
+      "cls": "Car",
+      "n": 395,
+      "range_bin": "20_40m",
+      "support": "pts3_9"
+    },
+    "Car|pts3_9|gt40m": {
+      "cls": "Car",
+      "n": 499,
+      "range_bin": "gt40m",
+      "support": "pts3_9"
+    },
+    "Car|pts3_9|lt20m": {
+      "cls": "Car",
+      "n": 193,
+      "range_bin": "lt20m",
+      "support": "pts3_9"
+    },
+    "Cyclist|pts0": {
+      "cls": "Cyclist",
+      "n": 558,
+      "range_bin": null,
+      "support": "pts0"
+    },
+    "Cyclist|pts0|20_40m": {
+      "cls": "Cyclist",
+      "n": 166,
+      "range_bin": "20_40m",
+      "support": "pts0"
+    },
+    "Cyclist|pts0|gt40m": {
+      "cls": "Cyclist",
+      "n": 271,
+      "range_bin": "gt40m",
+      "support": "pts0"
+    },
+    "Cyclist|pts0|lt20m": {
+      "cls": "Cyclist",
+      "n": 121,
+      "range_bin": "lt20m",
+      "support": "pts0"
+    },
+    "Cyclist|pts10_29": {
+      "cls": "Cyclist",
+      "n": 143,
+      "range_bin": null,
+      "support": "pts10_29"
+    },
+    "Cyclist|pts10_29|20_40m": {
+      "cls": "Cyclist",
+      "n": 30,
+      "range_bin": "20_40m",
+      "support": "pts10_29"
+    },
+    "Cyclist|pts10_29|gt40m": {
+      "cls": "Cyclist",
+      "n": 6,
+      "range_bin": "gt40m",
+      "support": "pts10_29"
+    },
+    "Cyclist|pts10_29|lt20m": {
+      "cls": "Cyclist",
+      "n": 107,
+      "range_bin": "lt20m",
+      "support": "pts10_29"
+    },
+    "Cyclist|pts1_2": {
+      "cls": "Cyclist",
+      "n": 450,
+      "range_bin": null,
+      "support": "pts1_2"
+    },
+    "Cyclist|pts1_2|20_40m": {
+      "cls": "Cyclist",
+      "n": 119,
+      "range_bin": "20_40m",
+      "support": "pts1_2"
+    },
+    "Cyclist|pts1_2|gt40m": {
+      "cls": "Cyclist",
+      "n": 274,
+      "range_bin": "gt40m",
+      "support": "pts1_2"
+    },
+    "Cyclist|pts1_2|lt20m": {
+      "cls": "Cyclist",
+      "n": 57,
+      "range_bin": "lt20m",
+      "support": "pts1_2"
+    },
+    "Cyclist|pts3_9": {
+      "cls": "Cyclist",
+      "n": 1002,
+      "range_bin": null,
+      "support": "pts3_9"
+    },
+    "Cyclist|pts3_9|20_40m": {
+      "cls": "Cyclist",
+      "n": 447,
+      "range_bin": "20_40m",
+      "support": "pts3_9"
+    },
+    "Cyclist|pts3_9|gt40m": {
+      "cls": "Cyclist",
+      "n": 216,
+      "range_bin": "gt40m",
+      "support": "pts3_9"
+    },
+    "Cyclist|pts3_9|lt20m": {
+      "cls": "Cyclist",
+      "n": 339,
+      "range_bin": "lt20m",
+      "support": "pts3_9"
+    },
+    "Other|pts0": {
+      "cls": "Other",
+      "n": 41,
+      "range_bin": null,
+      "support": "pts0"
+    },
+    "Other|pts0|gt40m": {
+      "cls": "Other",
+      "n": 41,
+      "range_bin": "gt40m",
+      "support": "pts0"
+    },
+    "Other|pts10_29": {
+      "cls": "Other",
+      "n": 16,
+      "range_bin": null,
+      "support": "pts10_29"
+    },
+    "Other|pts10_29|gt40m": {
+      "cls": "Other",
+      "n": 16,
+      "range_bin": "gt40m",
+      "support": "pts10_29"
+    },
+    "Other|pts1_2": {
+      "cls": "Other",
+      "n": 56,
+      "range_bin": null,
+      "support": "pts1_2"
+    },
+    "Other|pts1_2|gt40m": {
+      "cls": "Other",
+      "n": 56,
+      "range_bin": "gt40m",
+      "support": "pts1_2"
+    },
+    "Other|pts3_9": {
+      "cls": "Other",
+      "n": 51,
+      "range_bin": null,
+      "support": "pts3_9"
+    },
+    "Other|pts3_9|gt40m": {
+      "cls": "Other",
+      "n": 51,
+      "range_bin": "gt40m",
+      "support": "pts3_9"
+    },
+    "Pedestrian|pts0": {
+      "cls": "Pedestrian",
+      "n": 407,
+      "range_bin": null,
+      "support": "pts0"
+    },
+    "Pedestrian|pts0|20_40m": {
+      "cls": "Pedestrian",
+      "n": 119,
+      "range_bin": "20_40m",
+      "support": "pts0"
+    },
+    "Pedestrian|pts0|gt40m": {
+      "cls": "Pedestrian",
+      "n": 217,
+      "range_bin": "gt40m",
+      "support": "pts0"
+    },
+    "Pedestrian|pts0|lt20m": {
+      "cls": "Pedestrian",
+      "n": 71,
+      "range_bin": "lt20m",
+      "support": "pts0"
+    },
+    "Pedestrian|pts10_29": {
+      "cls": "Pedestrian",
+      "n": 46,
+      "range_bin": null,
+      "support": "pts10_29"
+    },
+    "Pedestrian|pts10_29|20_40m": {
+      "cls": "Pedestrian",
+      "n": 28,
+      "range_bin": "20_40m",
+      "support": "pts10_29"
+    },
+    "Pedestrian|pts10_29|gt40m": {
+      "cls": "Pedestrian",
+      "n": 11,
+      "range_bin": "gt40m",
+      "support": "pts10_29"
+    },
+    "Pedestrian|pts10_29|lt20m": {
+      "cls": "Pedestrian",
+      "n": 7,
+      "range_bin": "lt20m",
+      "support": "pts10_29"
+    },
+    "Pedestrian|pts1_2": {
+      "cls": "Pedestrian",
+      "n": 226,
+      "range_bin": null,
+      "support": "pts1_2"
+    },
+    "Pedestrian|pts1_2|20_40m": {
+      "cls": "Pedestrian",
+      "n": 115,
+      "range_bin": "20_40m",
+      "support": "pts1_2"
+    },
+    "Pedestrian|pts1_2|gt40m": {
+      "cls": "Pedestrian",
+      "n": 48,
+      "range_bin": "gt40m",
+      "support": "pts1_2"
+    },
+    "Pedestrian|pts1_2|lt20m": {
+      "cls": "Pedestrian",
+      "n": 63,
+      "range_bin": "lt20m",
+      "support": "pts1_2"
+    },
+    "Pedestrian|pts30p": {
+      "cls": "Pedestrian",
+      "n": 4,
+      "range_bin": null,
+      "support": "pts30p"
+    },
+    "Pedestrian|pts30p|20_40m": {
+      "cls": "Pedestrian",
+      "n": 4,
+      "range_bin": "20_40m",
+      "support": "pts30p"
+    },
+    "Pedestrian|pts3_9": {
+      "cls": "Pedestrian",
+      "n": 316,
+      "range_bin": null,
+      "support": "pts3_9"
+    },
+    "Pedestrian|pts3_9|20_40m": {
+      "cls": "Pedestrian",
+      "n": 133,
+      "range_bin": "20_40m",
+      "support": "pts3_9"
+    },
+    "Pedestrian|pts3_9|gt40m": {
+      "cls": "Pedestrian",
+      "n": 22,
+      "range_bin": "gt40m",
+      "support": "pts3_9"
+    },
+    "Pedestrian|pts3_9|lt20m": {
+      "cls": "Pedestrian",
+      "n": 161,
+      "range_bin": "lt20m",
+      "support": "pts3_9"
+    },
+    "Truck|pts0": {
+      "cls": "Truck",
+      "n": 101,
+      "range_bin": null,
+      "support": "pts0"
+    },
+    "Truck|pts0|20_40m": {
+      "cls": "Truck",
+      "n": 27,
+      "range_bin": "20_40m",
+      "support": "pts0"
+    },
+    "Truck|pts0|gt40m": {
+      "cls": "Truck",
+      "n": 63,
+      "range_bin": "gt40m",
+      "support": "pts0"
+    },
+    "Truck|pts0|lt20m": {
+      "cls": "Truck",
+      "n": 11,
+      "range_bin": "lt20m",
+      "support": "pts0"
+    },
+    "Truck|pts10_29": {
+      "cls": "Truck",
+      "n": 265,
+      "range_bin": null,
+      "support": "pts10_29"
+    },
+    "Truck|pts10_29|20_40m": {
+      "cls": "Truck",
+      "n": 97,
+      "range_bin": "20_40m",
+      "support": "pts10_29"
+    },
+    "Truck|pts10_29|gt40m": {
+      "cls": "Truck",
+      "n": 95,
+      "range_bin": "gt40m",
+      "support": "pts10_29"
+    },
+    "Truck|pts10_29|lt20m": {
+      "cls": "Truck",
+      "n": 73,
+      "range_bin": "lt20m",
+      "support": "pts10_29"
+    },
+    "Truck|pts1_2": {
+      "cls": "Truck",
+      "n": 128,
+      "range_bin": null,
+      "support": "pts1_2"
+    },
+    "Truck|pts1_2|20_40m": {
+      "cls": "Truck",
+      "n": 4,
+      "range_bin": "20_40m",
+      "support": "pts1_2"
+    },
+    "Truck|pts1_2|gt40m": {
+      "cls": "Truck",
+      "n": 118,
+      "range_bin": "gt40m",
+      "support": "pts1_2"
+    },
+    "Truck|pts1_2|lt20m": {
+      "cls": "Truck",
+      "n": 6,
+      "range_bin": "lt20m",
+      "support": "pts1_2"
+    },
+    "Truck|pts30p": {
+      "cls": "Truck",
+      "n": 614,
+      "range_bin": null,
+      "support": "pts30p"
+    },
+    "Truck|pts30p|20_40m": {
+      "cls": "Truck",
+      "n": 186,
+      "range_bin": "20_40m",
+      "support": "pts30p"
+    },
+    "Truck|pts30p|gt40m": {
+      "cls": "Truck",
+      "n": 301,
+      "range_bin": "gt40m",
+      "support": "pts30p"
+    },
+    "Truck|pts30p|lt20m": {
+      "cls": "Truck",
+      "n": 127,
+      "range_bin": "lt20m",
+      "support": "pts30p"
+    },
+    "Truck|pts3_9": {
+      "cls": "Truck",
+      "n": 296,
+      "range_bin": null,
+      "support": "pts3_9"
+    },
+    "Truck|pts3_9|20_40m": {
+      "cls": "Truck",
+      "n": 14,
+      "range_bin": "20_40m",
+      "support": "pts3_9"
+    },
+    "Truck|pts3_9|gt40m": {
+      "cls": "Truck",
+      "n": 261,
+      "range_bin": "gt40m",
+      "support": "pts3_9"
+    },
+    "Truck|pts3_9|lt20m": {
+      "cls": "Truck",
+      "n": 21,
+      "range_bin": "lt20m",
+      "support": "pts3_9"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+ "train_split_fixed": {
+  "n_frames": 5706,
+  "frac_pos_mean": 0.04408,
+  "frac_pos_median": 0.03667,
+  "max_iou_mean": 0.8812,
+  "max_iou_median": 0.9005,
+  "max_iou_p90": 0.9499,
+  "frames_with_any_pos": 5688
+ }
+}

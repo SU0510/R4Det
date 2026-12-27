@@ -1,0 +1,670 @@
+{
+  "axis_note": "same_frame (h=0): prior(t) vs mu_q(t), rival persist_aligned -- shares h_t with the target, so a good score is also consistent with the posterior ignoring e_t. next_frame (h=1, PRIMARY): prior(t) vs mu_q(t+1), rival posterior_now(t)=mu_q(t) -- both contestants are computable at time t and neither sees frame t+1. two_step (h=2): same contestants, target mu_q(t+2); horizon robustness, since persistence is near-optimal at h=1.",
+  "frames": {
+    "next_frame": {
+      "0": {
+        "dim": 214272,
+        "frame": 0,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 128,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.7661643067197422,
+            "specific_mse": 0.259733964575481,
+            "specific_r2": 0.0,
+            "total_mse": 0.259733964575481,
+            "win_rate_vs_rival": 0.4034503312378659
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.69358688333303,
+            "calibrated_specific_r2": 0.37796941940962536,
+            "predictor_rms": 0.8024908192907503,
+            "specific_mse": 0.19777920084618594,
+            "specific_r2": 0.2385316215018557,
+            "total_mse": 0.7714957190555428,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.18955203107124402,
+            "specific_mse": 0.259733964575481,
+            "specific_r2": 0.0,
+            "total_mse": 0.8416252797523786,
+            "win_rate_vs_rival": 0.4034503312378659
+          }
+        },
+        "rival": "posterior_now",
+        "target_rms": 0.9213467761707008,
+        "target_specific_variance": 0.259733964575481
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.7587661698513962,
+            "calibrated_specific_r2": 0.4181943277015253,
+            "predictor_rms": 1.6114464578313799,
+            "specific_mse": 0.46707198458703764,
+            "specific_r2": -0.982416087626663,
+            "total_mse": 1.2959900058906124,
+            "win_rate_vs_rival": 0.2497480567923014
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8714878527282902,
+            "specific_mse": 0.23560744260616523,
+            "specific_r2": 0.0,
+            "total_mse": 0.23560744260616523,
+            "win_rate_vs_rival": 0.4102374843656661
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.6450277250925133,
+            "calibrated_specific_r2": 0.5390842785778807,
+            "predictor_rms": 0.9213467761707008,
+            "specific_mse": 0.14099964673982607,
+            "specific_r2": 0.40154841807982644,
+            "total_mse": 0.37546270077788496,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.7662519680824406,
+            "calibrated_specific_r2": 0.40188173154474227,
+            "predictor_rms": 0.914543445113201,
+            "specific_mse": 0.188851269979516,
+            "specific_r2": 0.19844947217904962,
+            "total_mse": 0.44999509755834965,
+            "win_rate_vs_rival": 0.4095485965268444
+          }
+        },
+        "rival": "posterior_now",
+        "target_rms": 1.0033075579927806,
+        "target_specific_variance": 0.23560744260616523
+      },
+      "2": {
+        "dim": 214272,
+        "frame": 2,
+        "horizon": 1,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.5090909466299023,
+            "calibrated_specific_r2": 0.5268294478744211,
+            "predictor_rms": 1.3839427847955492,
+            "specific_mse": 0.24776470644155651,
+            "specific_r2": -0.047487174502037766,
+            "total_mse": 0.5073408650830379,
+            "win_rate_vs_rival": 0.23113634480940112
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.9420120500090255,
+            "specific_mse": 0.2365324487713568,
+            "specific_r2": 0.0,
+            "total_mse": 0.2365324487713568,
+            "win_rate_vs_rival": 0.2534067388646207
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.887980677653422,
+            "calibrated_specific_r2": 0.7248699487841208,
+            "predictor_rms": 1.0033075579927806,
+            "specific_mse": 0.0710020228027165,
+            "specific_r2": 0.6998212161945259,
+            "total_mse": 0.10433083325701982,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.8157966441585383,
+            "calibrated_specific_r2": 0.5950477367944877,
+            "predictor_rms": 0.9805081405776144,
+            "specific_mse": 0.10419167290487513,
+            "specific_r2": 0.5595036814353044,
+            "total_mse": 0.148589055083404,
+            "win_rate_vs_rival": 0.34658802538362454
+          }
+        },
+        "rival": "posterior_now",
+        "target_rms": 1.0681841033429835,
+        "target_specific_variance": 0.2365324487713568
+      },
+      "3": {
+        "axis": "next_frame",
+        "frame": 3,
+        "horizon": 1,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      }
+    },
+    "same_frame": {
+      "0": {
+        "axis": "same_frame",
+        "frame": 0,
+        "horizon": 0,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.7763196441474483,
+            "specific_mse": 0.25979435317344235,
+            "specific_r2": 0.0,
+            "total_mse": 0.25979435317344235,
+            "win_rate_vs_rival": 0.4000551139439591
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.5984115887566546,
+            "calibrated_specific_r2": 0.3775484931057146,
+            "predictor_rms": 0.8024908192907503,
+            "specific_mse": 0.19785490093203978,
+            "specific_r2": 0.23841723842261853,
+            "total_mse": 0.7714957190555428,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.5984115887566546,
+            "calibrated_specific_r2": 0.3775484931057146,
+            "predictor_rms": 0.8024908192907503,
+            "specific_mse": 0.19785490093203978,
+            "specific_r2": 0.23841723842261853,
+            "total_mse": 0.7714957190555428,
+            "win_rate_vs_rival": 0.0
+          },
+          "prior": {
+            "affine_gain_mean": 0.760143468890151,
+            "calibrated_specific_r2": 0.7360192266404285,
+            "predictor_rms": 0.914543445113201,
+            "specific_mse": 0.07569666209286648,
+            "specific_r2": 0.7086285318821756,
+            "total_mse": 0.11559411880204733,
+            "win_rate_vs_rival": 0.590949529103196
+          }
+        },
+        "rival": "persist_aligned",
+        "target_rms": 0.9213467761707008,
+        "target_specific_variance": 0.25979435317344235
+      },
+      "2": {
+        "dim": 214272,
+        "frame": 2,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.27674575834689763,
+            "calibrated_specific_r2": 0.41881102231754386,
+            "predictor_rms": 1.6114464578313799,
+            "specific_mse": 0.46726666333808503,
+            "specific_r2": -0.9835491351832735,
+            "total_mse": 1.2959900058906124,
+            "win_rate_vs_rival": 0.20812186146580047
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8835494453933082,
+            "specific_mse": 0.23557100504843864,
+            "specific_r2": 0.0,
+            "total_mse": 0.23557100504843864,
+            "win_rate_vs_rival": 0.4024393498683916
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.5489393331649522,
+            "calibrated_specific_r2": 0.5397757193097883,
+            "predictor_rms": 0.9213467761707008,
+            "specific_mse": 0.1410230946873727,
+            "specific_r2": 0.40135631438013686,
+            "total_mse": 0.37546270077788496,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.5489393331649522,
+            "calibrated_specific_r2": 0.5397757193097883,
+            "predictor_rms": 0.9213467761707008,
+            "specific_mse": 0.1410230946873727,
+            "specific_r2": 0.40135631438013686,
+            "total_mse": 0.37546270077788496,
+            "win_rate_vs_rival": 0.0
+          },
+          "prior": {
+            "affine_gain_mean": 0.8369987499182593,
+            "calibrated_specific_r2": 0.8125883923692387,
+            "predictor_rms": 0.9805081405776144,
+            "specific_mse": 0.04506000576596052,
+            "specific_r2": 0.8087200682584209,
+            "total_mse": 0.05464531091410692,
+            "win_rate_vs_rival": 0.6454590281278002
+          }
+        },
+        "rival": "persist_aligned",
+        "target_rms": 1.0033075579927806,
+        "target_specific_variance": 0.23557100504843864
+      },
+      "3": {
+        "dim": 214272,
+        "frame": 3,
+        "horizon": 0,
+        "n_calibration": 63,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.4052448434346928,
+            "calibrated_specific_r2": 0.5276899238477287,
+            "predictor_rms": 1.3839427847955492,
+            "specific_mse": 0.2477669026362511,
+            "specific_r2": -0.04810378597504661,
+            "total_mse": 0.5073408650830379,
+            "win_rate_vs_rival": 0.2329133647886798
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.9547033507123531,
+            "specific_mse": 0.23639538941819066,
+            "specific_r2": 0.0,
+            "total_mse": 0.23639538941819066,
+            "win_rate_vs_rival": 0.2877858662121042
+          },
+          "persist_aligned": {
+            "affine_gain_mean": 0.7342682296806601,
+            "calibrated_specific_r2": 0.725684994541032,
+            "predictor_rms": 1.0033075579927806,
+            "specific_mse": 0.0709517983325222,
+            "specific_r2": 0.6998596355574165,
+            "total_mse": 0.10433083325701982,
+            "win_rate_vs_rival": null
+          },
+          "persist_raw": {
+            "affine_gain_mean": 0.7342682296806601,
+            "calibrated_specific_r2": 0.725684994541032,
+            "predictor_rms": 1.0033075579927806,
+            "specific_mse": 0.0709517983325222,
+            "specific_r2": 0.6998596355574165,
+            "total_mse": 0.10433083325701982,
+            "win_rate_vs_rival": 0.0
+          },
+          "prior": {
+            "affine_gain_mean": 0.8500019650841134,
+            "calibrated_specific_r2": 0.8227422157241424,
+            "predictor_rms": 1.0474835294313622,
+            "specific_mse": 0.04266345506050509,
+            "specific_r2": 0.819525012033834,
+            "total_mse": 0.05272882839992923,
+            "win_rate_vs_rival": 0.5414471005311007
+          }
+        },
+        "rival": "persist_aligned",
+        "target_rms": 1.0681841033429835,
+        "target_specific_variance": 0.23639538941819066
+      }
+    },
+    "two_step": {
+      "0": {
+        "dim": 214272,
+        "frame": 0,
+        "horizon": 2,
+        "n_calibration": 64,
+        "n_cold_rows": 128,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": null,
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.8714878527282902,
+            "specific_mse": 0.23560744260616523,
+            "specific_r2": 0.0,
+            "total_mse": 0.23560744260616523,
+            "win_rate_vs_rival": 0.4245372849695714
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.6358632350895479,
+            "calibrated_specific_r2": 0.30675969244730306,
+            "predictor_rms": 0.8024908192907503,
+            "specific_mse": 0.21048571062909152,
+            "specific_r2": 0.10662537523938276,
+            "total_mse": 0.9979268335586229,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.18955203107124402,
+            "specific_mse": 0.23560744260616523,
+            "specific_r2": 0.0,
+            "total_mse": 0.9925699211850658,
+            "win_rate_vs_rival": 0.4245372849695714
+          }
+        },
+        "rival": "posterior_now",
+        "target_rms": 1.0033075579927806,
+        "target_specific_variance": 0.23560744260616523
+      },
+      "1": {
+        "dim": 214272,
+        "frame": 1,
+        "horizon": 2,
+        "n_calibration": 64,
+        "n_cold_rows": 1,
+        "n_evaluation": 64,
+        "predictors": {
+          "linear": {
+            "affine_gain_mean": 0.5006219565199544,
+            "calibrated_specific_r2": 0.274140671326501,
+            "predictor_rms": 2.4264440916812635,
+            "specific_mse": 1.2675005910456068,
+            "specific_r2": -4.358675300701899,
+            "total_mse": 3.709676211632759,
+            "win_rate_vs_rival": 0.18412760708352002
+          },
+          "mean": {
+            "affine_gain_mean": 0.0,
+            "calibrated_specific_r2": 0.0,
+            "predictor_rms": 0.9420120500090255,
+            "specific_mse": 0.2365324487713568,
+            "specific_r2": 0.0,
+            "total_mse": 0.2365324487713568,
+            "win_rate_vs_rival": 0.4320268163829152
+          },
+          "posterior_now": {
+            "affine_gain_mean": 0.5697613249952842,
+            "calibrated_specific_r2": 0.4418505977096989,
+            "predictor_rms": 0.9213467761707008,
+            "specific_mse": 0.17623863263413667,
+            "specific_r2": 0.2549071658049882,
+            "total_mse": 0.45224620296759444,
+            "win_rate_vs_rival": null
+          },
+          "prior": {
+            "affine_gain_mean": 0.7124382378809904,
+            "calibrated_specific_r2": 0.337300607998153,
+            "predictor_rms": 0.914543445113201,
+            "specific_mse": 0.21515403644581924,
+            "specific_r2": 0.09038257725984533,
+            "total_mse": 0.5218521034426273,
+            "win_rate_vs_rival": 0.42329419499514637
+          }
+        },
+        "rival": "posterior_now",
+        "target_rms": 1.0681841033429835,
+        "target_specific_variance": 0.2365324487713568
+      },
+      "2": {
+        "axis": "two_step",
+        "frame": 2,
+        "horizon": 2,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      },
+      "3": {
+        "axis": "two_step",
+        "frame": 3,
+        "horizon": 2,
+        "skipped": "insufficient paired samples (cal=0, eval=0)"
+      }
+    }
+  },
+  "meta": {
+    "calibration_disjoint": true,
+    "calibration_indices": [
+      0,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180,
+      210,
+      240,
+      270,
+      300,
+      330,
+      360,
+      390,
+      420,
+      450,
+      480,
+      510,
+      540,
+      570,
+      600,
+      630,
+      660,
+      690,
+      720,
+      750,
+      780,
+      810,
+      840,
+      870,
+      900,
+      930,
+      960,
+      990,
+      1020,
+      1050,
+      1080,
+      1110,
+      1140,
+      1170,
+      1200,
+      1230,
+      1260,
+      1290,
+      1320,
+      1350,
+      1380,
+      1410,
+      1440,
+      1470,
+      1500,
+      1530,
+      1560,
+      1590,
+      1620,
+      1650,
+      1680,
+      1710,
+      1740,
+      1770,
+      1800,
+      1830,
+      1860,
+      1890
+    ],
+    "checkpoint": "/data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/epoch_8.pth",
+    "cold_rows_total": 131,
+    "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_strict_prior_readout_20261101.py",
+    "cuda_visible_devices": "4",
+    "evaluation_indices": [
+      15,
+      45,
+      75,
+      105,
+      135,
+      165,
+      195,
+      225,
+      255,
+      285,
+      315,
+      345,
+      375,
+      405,
+      435,
+      465,
+      495,
+      525,
+      555,
+      585,
+      615,
+      645,
+      675,
+      705,
+      735,
+      765,
+      795,
+      825,
+      855,
+      885,
+      915,
+      945,
+      975,
+      1005,
+      1035,
+      1065,
+      1095,
+      1125,
+      1155,
+      1185,
+      1215,
+      1245,
+      1275,
+      1305,
+      1335,
+      1365,
+      1395,
+      1425,
+      1455,
+      1485,
+      1515,
+      1545,
+      1575,
+      1605,
+      1635,
+      1665,
+      1695,
+      1725,
+      1755,
+      1785,
+      1815,
+      1845,
+      1875,
+      1905
+    ],
+    "fusion_type": "StrictPriorReadoutRSSMFusion",
+    "horizon_unit": "one window frame = one consecutive sequence frame (TJ4D_dataset.py:364-365, j = idx - seq_len + 1 + t); the TJ4D infos carry no timestamp, so the wall-clock gap is one capture interval and cannot be resolved from this repo",
+    "legacy_evaluator_pinned": true,
+    "num_samples_requested": 128,
+    "num_sequences_usable": 128,
+    "probe": "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_prediction.py",
+    "seconds": 53.95736527442932,
+    "sources": {
+      "/data/lurui/work_dirs/wm1_strict_prior_readout_12e_seed0_20261101/epoch_8.pth": "b4fb843d02ed92941d7a9622f5f85e9b19fb60409f75cbb1c2ec6ffad112372f",
+      "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N4_2x4_12e_pretrained_v2_head_no2d_igdr_strict_prior_readout_20261101.py": "9644d360cef0e65a497757cddbec7373b7c61f22bc40a434a80890d7b563be72",
+      "/home/lurui/workspace/R4Det/me_rssm/sanity/probe_prior_prediction.py": "6a31c16251fd7a3ed3da44eedb6f52443b3c6d0f967ae6e0d3cdca4c2adc4faf",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/detectors/R4Det.py": "47c9bdfcce9978a502245842b9b2f9e61dfc9d54e1cba4d4e7cbe6516c184495",
+      "/home/lurui/workspace/R4Det/mmdet3d/models/fusion_layers/rssm_fusion.py": "0324de74cfde4318bcf15689f8fe7598a48eb641608d881f147250b2623b9b45"
+    },
+    "spatial_stride": 8,
+    "state_sha": "b6347169aa85bf6bdb89004bdf457b62a340acfb8dafbb959df1c53dd9f7983d",
+    "state_sha_unchanged": true,
+    "torch": "2.0.1+cu118"
+  },
+  "metric_note": "specific_* remove each predictor's own calibration mean map and the target's calibration mean map; specific_r2 = 1 - specific_mse / target_specific_variance. calibrated_specific_r2 additionally fits a per-element least-squares affine on the calibration half. The `mean` predictor scores r2 = 0 on both by construction (sanity check).",
+  "primary_frames": {
+    "next_frame": 2,
+    "same_frame": 3,
+    "two_step": 1
+  },
+  "verdict": {
+    "calibrated_r2_gap": -0.12982221198963306,
+    "calibrated_r2_prior": 0.5950477367944877,
+    "calibrated_r2_rival": 0.7248699487841208,
+    "r2_gap": -0.14031753475922148,
+    "r2_others": {
+      "linear": -0.047487174502037766,
+      "mean": 0.0
+    },
+    "r2_prior": 0.5595036814353044,
+    "r2_rival": 0.6998212161945259,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.34658802538362454
+  },
+  "verdict_next_frame": {
+    "calibrated_r2_gap": -0.12982221198963306,
+    "calibrated_r2_prior": 0.5950477367944877,
+    "calibrated_r2_rival": 0.7248699487841208,
+    "r2_gap": -0.14031753475922148,
+    "r2_others": {
+      "linear": -0.047487174502037766,
+      "mean": 0.0
+    },
+    "r2_prior": 0.5595036814353044,
+    "r2_rival": 0.6998212161945259,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.34658802538362454
+  },
+  "verdict_same_frame": {
+    "calibrated_r2_gap": 0.09705722118311044,
+    "calibrated_r2_prior": 0.8227422157241424,
+    "calibrated_r2_rival": 0.725684994541032,
+    "r2_gap": 0.1196653764764175,
+    "r2_others": {
+      "linear": -0.04810378597504661,
+      "mean": 0.0,
+      "persist_raw": 0.6998596355574165
+    },
+    "r2_prior": 0.819525012033834,
+    "r2_rival": 0.6998596355574165,
+    "rival": "persist_aligned",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_MIXED",
+    "win_rate_prior_vs_rival": 0.5414471005311007
+  },
+  "verdict_two_step": {
+    "calibrated_r2_gap": -0.10454998971154594,
+    "calibrated_r2_prior": 0.337300607998153,
+    "calibrated_r2_rival": 0.4418505977096989,
+    "r2_gap": -0.16452458854514285,
+    "r2_others": {
+      "linear": -4.358675300701899,
+      "mean": 0.0
+    },
+    "r2_prior": 0.09038257725984533,
+    "r2_rival": 0.2549071658049882,
+    "rival": "posterior_now",
+    "thresholds": {
+      "r2_margin": 0.02,
+      "win_rate_margin": 0.55
+    },
+    "verdict": "PRIOR_BELOW_PERSISTENCE",
+    "win_rate_prior_vs_rival": 0.42329419499514637
+  }
+}

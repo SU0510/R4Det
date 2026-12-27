@@ -1,0 +1,71 @@
+{
+  "tool": "tools/probe_stageB_v4_consumer_20261219.py",
+  "mode": "smoke",
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_v4_strong_18e.py",
+  "ckpt": "/data/lurui/work_dirs/predpretrain_stageA_v4_global_l1_weighted_seed0_gpu5_20261218/epoch_2.pth",
+  "history_consumer_override": "off",
+  "config_sha256": "57c0c6539e0a83b3b2b759ce07d43d71c8cbeff87c5ac8921b5e1a475939dd91",
+  "ckpt_sha256": "198cdc57a4aceb20b4a50ad6fada7ddfda3b2dadae167dc5c79953e7e421fc1e",
+  "load": {
+    "missing": [],
+    "n_missing": 0,
+    "missing_disallowed": [],
+    "n_missing_disallowed": 0,
+    "unexpected": [
+      "pts_bbox_head.sgcb_refiner._kpt_units"
+    ],
+    "n_unexpected": 1
+  },
+  "env": {
+    "python": "3.8.20",
+    "torch": "2.0.1+cu118",
+    "cuda_device": "NVIDIA GeForce RTX 4090 D",
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e"
+  },
+  "model": {
+    "fusion_class": "MotionAlignedRSSMFusion",
+    "seq_len": 3,
+    "rssm_bptt_steps": 2,
+    "use_box3d_supervision": true,
+    "use_depth_supervision": true,
+    "free_nats": 0.0,
+    "kl_scale": 1.0,
+    "kl_beta_dyn": 0.125,
+    "kl_beta_rep": 0.0125,
+    "future_write": false,
+    "has_forecast": true,
+    "has_posterior_recon": true,
+    "history_consumer_enabled": false,
+    "history_gate_params": 0
+  },
+  "depth_loss_stubbed": false,
+  "scanned": 2,
+  "n_batches": 1,
+  "smoke": {
+    "sample_indices": [
+      10188,
+      5281
+    ],
+    "losses": {
+      "loss_rssm_kl": 0.007727618329226971,
+      "loss_rssm_forecast": 0.23727400600910187,
+      "loss_rssm_post_recon": 0.00789123959839344,
+      "loss_mask": 0.15011171996593475,
+      "loss_sgcb_gate": 0.00017960910918191075,
+      "depth_loss_prob": 0.09344673156738281,
+      "depth_loss_abs": 0.03695270046591759,
+      "bev_mask_ce_loss_former": 0.0012326271971687675,
+      "bev_mask_dc_loss_former": 0.02606409601867199,
+      "bev_mask_ce_loss_latter": 0.0010701465653255582,
+      "bev_mask_dc_loss_latter": 0.025488466024398804,
+      "range_loss_box": 0.011556778103113174,
+      "range_loss_seg": 0.0141837727278471
+    },
+    "total_loss": 4.546010494232178,
+    "all_finite": true,
+    "peak_memory_gib": 19.77629041671753,
+    "seconds": 3.1838204860687256,
+    "history_consumer_stats": null,
+    "depth_loss_stubbed": false
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-11-03",
+  "preregistration": "/home/lurui/workspace/R4Det/docs/phase1_candidate_mediation_prereg_20261103.md",
+  "fixed_epoch": 24,
+  "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+  "gpus": [5, 6, 7],
+  "jobs": [
+    {
+      "arm": "RSSM",
+      "seed": 0,
+      "phase1_ep12_16_delta": 1.84994,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth"
+    },
+    {
+      "arm": "GRU",
+      "seed": 0,
+      "phase1_ep12_16_delta": 1.84994,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/epoch_24.pth"
+    },
+    {
+      "arm": "RSSM",
+      "seed": 1,
+      "phase1_ep12_16_delta": -0.19694,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/epoch_24.pth"
+    },
+    {
+      "arm": "GRU",
+      "seed": 1,
+      "phase1_ep12_16_delta": -0.19694,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/epoch_24.pth"
+    },
+    {
+      "arm": "RSSM",
+      "seed": 2,
+      "phase1_ep12_16_delta": -2.04234,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/epoch_24.pth"
+    },
+    {
+      "arm": "GRU",
+      "seed": 2,
+      "phase1_ep12_16_delta": -2.04234,
+      "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+      "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/epoch_24.pth"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-04",
+  "purpose": "Design research only: original SGDet3D and Sparse4D v1/v2/v3 for observation-conditioned object-query RSSM. No architecture or accuracy result.",
+  "inspection_limits": [
+    "Original SGDet3D official README and selected released source functions inspected; original IEEE paper full text not obtained. SGDet3D++ not used as a substitute.",
+    "Sparse4D v1 PDF inspected through web PDF extraction; v2/v3 method sections and current official instance-bank source inspected. Current main source is not presented as a version-pinned v1 implementation.",
+    "Repository HEAD hashes were queried separately at retrieval; per-file content SHA256 identifies the bytes actually inspected."
+  ],
+  "sources": [
+    {
+      "name": "Sparse4D_v1_pdf",
+      "url": "https://arxiv.org/pdf/2211.10581",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/Sparse4D_v1_pdf.pdf",
+      "sha256": "234cf4825d8b2f96b33f3f73e0f33a2750c8b8c2463f4853353907a17ef5072d",
+      "bytes": 1994233
+    },
+    {
+      "name": "SGDet3D_README",
+      "url": "https://raw.githubusercontent.com/shawnnnkb/SGDet3D/main/README.md",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/SGDet3D_README.txt",
+      "sha256": "69a77bcf3a6774cb15427257e49894af3d8fcaca1129e575ab67f3a9c2afc292",
+      "bytes": 5609,
+      "repository_head_at_retrieval": "83f8c7d76f2b6d3e84ca948dee5f9e4ba472b64c"
+    },
+    {
+      "name": "SGDet3D_depth",
+      "url": "https://raw.githubusercontent.com/shawnnnkb/SGDet3D/main/projects/SGDet3D/mmdet3d_plugin/models/img2bev/forward_projection/GeometryDepth_Net.py",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/SGDet3D_depth.txt",
+      "sha256": "9bb15da79bc4717b54f7fbdbaa94f2ef9ae6a01f58f81ba9da44ca452d1087fb",
+      "bytes": 11724,
+      "repository_head_at_retrieval": "83f8c7d76f2b6d3e84ca948dee5f9e4ba472b64c"
+    },
+    {
+      "name": "SGDet3D_pillar",
+      "url": "https://raw.githubusercontent.com/shawnnnkb/SGDet3D/main/projects/SGDet3D/mmdet3d_plugin/models/voxel_encoder/pillar_encoder.py",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/SGDet3D_pillar.txt",
+      "sha256": "6b58a2e9361d44f25f6cdf91f5266b048d779b249c09b78b6d2ef6d45a63ba0e",
+      "bytes": 12612,
+      "repository_head_at_retrieval": "83f8c7d76f2b6d3e84ca948dee5f9e4ba472b64c"
+    },
+    {
+      "name": "SGDet3D_attention",
+      "url": "https://raw.githubusercontent.com/shawnnnkb/SGDet3D/main/projects/SGDet3D/mmdet3d_plugin/models/img2bev/backward_projection/backward_projection.py",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/SGDet3D_attention.txt",
+      "sha256": "83e82b86a6f30db43db8636e334a93a7df7f2169ae22c352b777ff64486af759",
+      "bytes": 8515,
+      "repository_head_at_retrieval": "83f8c7d76f2b6d3e84ca948dee5f9e4ba472b64c"
+    },
+    {
+      "name": "Sparse4D_instance_bank",
+      "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/main/projects/mmdet3d_plugin/models/instance_bank.py",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/Sparse4D_instance_bank.txt",
+      "sha256": "8d948ce81172db6752f9a42de82065a3d4c711f8da1eaf0c978abf2d20856230",
+      "bytes": 9120,
+      "repository_head_at_retrieval": "249ffbb695f4e9db628d953e2bf6d36de04bbb69"
+    },
+    {
+      "name": "Sparse4D_head",
+      "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/main/projects/mmdet3d_plugin/models/sparse4d_head.py",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/Sparse4D_head.txt",
+      "sha256": "8889cf124f172eb79ef21a4c93367466bfba47a7e0b6676e87d6d8a07823af43",
+      "bytes": 19835,
+      "repository_head_at_retrieval": "249ffbb695f4e9db628d953e2bf6d36de04bbb69"
+    },
+    {
+      "name": "Sparse4D_v2_html",
+      "url": "https://arxiv.org/html/2305.14018v2",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/Sparse4D_v2_html.html",
+      "sha256": "1cd6a3ead2352fefed9eecff4b9f7580201d787af015d0ace9d99c7a59a79613",
+      "bytes": 195607
+    },
+    {
+      "name": "Sparse4D_v3_html",
+      "url": "https://arxiv.org/html/2311.11722v1",
+      "path": "/data/lurui/work_dirs/object_query_rssm_literature_20261104/Sparse4D_v3_html.html",
+      "sha256": "d4ad307968c7e6a4291d1c4adbfd213c2aa4a86279cd21f6fe95c85fb7093e4d",
+      "bytes": 270833
+    }
+  ]
+}

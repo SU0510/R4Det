@@ -1,0 +1,9 @@
+load checkpoint from local path: /data/lurui/work_dirs/a1a4_dkpdet_18e_seed0_gpu7_20261215/epoch_15.pth
+[train-AP a15 full run] dataset type: TJ4DDataset (data.test.ann_file->TJ4D_infos_train.pkl), 5706 frames, samples_per_gpu=1
+[infer] 5706/5706 frames completed in 3398s (1.7 task/s)
+Overall_3D_moderate: 67.9157
+Car_3D_moderate_strict: 87.7972
+Pedestrian_3D_moderate_strict: 16.1458
+Cyclist_3D_moderate_strict: 38.3860
+Truck_3D_moderate_strict: 95.2123
+DONE a15 rc=0 12-18 14:02 (UTC+8)
