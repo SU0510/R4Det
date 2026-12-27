@@ -1,0 +1,1031 @@
+{
+  "runs": {
+    "armA_bptt1_seed0": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "metrics": {
+        "Car_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 62.2042
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 62.2042
+          },
+          "window_mean": 60.61232000000001
+        },
+        "Car_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 76.2332
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 76.2332
+          },
+          "window_mean": 73.27202
+        },
+        "Car_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 54.049
+          },
+          "best_saved": {
+            "epoch": 13,
+            "value": 54.049
+          },
+          "window_mean": 51.45122
+        },
+        "Car_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 68.8002
+          },
+          "best_saved": {
+            "epoch": 13,
+            "value": 68.8002
+          },
+          "window_mean": 66.64367999999999
+        },
+        "Cyclist_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 53.2851
+          },
+          "best_saved": {
+            "epoch": 10,
+            "value": 53.2851
+          },
+          "window_mean": 51.07684
+        },
+        "Cyclist_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 27.3028
+          },
+          "best_saved": {
+            "epoch": 5,
+            "value": 27.3028
+          },
+          "window_mean": 22.6
+        },
+        "Overall_2D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 16,
+            "value": 48.4101
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 48.4101
+          },
+          "window_mean": 47.63722
+        },
+        "Overall_3D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 16,
+            "value": 42.1124
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 42.1124
+          },
+          "window_mean": 41.23270000000001
+        },
+        "Overall_BEV_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 50.041
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 50.041
+          },
+          "window_mean": 48.56132
+        },
+        "Pedestrian_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 21,
+            "value": 34.4439
+          },
+          "best_saved": {
+            "epoch": 21,
+            "value": 34.4439
+          },
+          "window_mean": 30.9318
+        },
+        "Pedestrian_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 12,
+            "value": 0.3306
+          },
+          "best_saved": {
+            "epoch": 12,
+            "value": 0.3306
+          },
+          "window_mean": 0.19564
+        },
+        "Truck_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 37.6938
+          },
+          "best_saved": {
+            "epoch": 5,
+            "value": 37.6938
+          },
+          "window_mean": 33.29988
+        },
+        "Truck_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 34.9606
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 34.9606
+          },
+          "window_mean": 31.47086
+        },
+        "Truck_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 45.0015
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 45.0015
+          },
+          "window_mean": 41.26802
+        }
+      },
+      "run_dir": "work_dirs/gpmsf_formal24e_armA_dense_bptt1_seed0",
+      "saved_checkpoint_epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "window": {
+        "complete": true,
+        "end": 16,
+        "epochs": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "n": 5,
+        "start": 12
+      }
+    },
+    "base_seed0": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "metrics": {
+        "Car_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 61.3568
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 56.9626
+          },
+          "window_mean": 56.17524000000001
+        },
+        "Car_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 71.7383
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 70.7644
+          },
+          "window_mean": 68.55134000000001
+        },
+        "Car_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 8,
+            "value": 49.5047
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 48.7109
+          },
+          "window_mean": 47.83994
+        },
+        "Car_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 65.8478
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 65.8478
+          },
+          "window_mean": 63.20824
+        },
+        "Cyclist_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 11,
+            "value": 52.694
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 50.5391
+          },
+          "window_mean": 48.631299999999996
+        },
+        "Cyclist_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 27.3832
+          },
+          "best_saved": {
+            "epoch": 22,
+            "value": 24.7907
+          },
+          "window_mean": 24.23408
+        },
+        "Overall_2D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 11,
+            "value": 47.7128
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 47.6769
+          },
+          "window_mean": 46.74812
+        },
+        "Overall_3D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 40.3853
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 40.3853
+          },
+          "window_mean": 39.28088
+        },
+        "Overall_BEV_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 47.7999
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 47.7999
+          },
+          "window_mean": 46.51794
+        },
+        "Pedestrian_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 34.2463
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 34.2463
+          },
+          "window_mean": 30.927660000000003
+        },
+        "Pedestrian_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 1,
+            "value": 0.9509
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 0.3326
+          },
+          "window_mean": 0.20366
+        },
+        "Truck_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 21,
+            "value": 38.0309
+          },
+          "best_saved": {
+            "epoch": 22,
+            "value": 37.5744
+          },
+          "window_mean": 34.70084
+        },
+        "Truck_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 33.5696
+          },
+          "best_saved": {
+            "epoch": 22,
+            "value": 31.9662
+          },
+          "window_mean": 29.724619999999998
+        },
+        "Truck_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 23,
+            "value": 41.4998
+          },
+          "best_saved": {
+            "epoch": 22,
+            "value": 39.9586
+          },
+          "window_mean": 38.643820000000005
+        }
+      },
+      "run_dir": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed0",
+      "saved_checkpoint_epochs": [
+        14,
+        22
+      ],
+      "window": {
+        "complete": true,
+        "end": 16,
+        "epochs": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "n": 5,
+        "start": 12
+      }
+    },
+    "base_seed1": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "metrics": {
+        "Car_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 64.4285
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 63.9827
+          },
+          "window_mean": 63.2891
+        },
+        "Car_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 76.3027
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 75.9741
+          },
+          "window_mean": 75.48214
+        },
+        "Car_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 16,
+            "value": 58.375
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 58.375
+          },
+          "window_mean": 53.95032
+        },
+        "Car_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 16,
+            "value": 71.4768
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 71.4768
+          },
+          "window_mean": 70.1253
+        },
+        "Cyclist_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 54.4818
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 53.5163
+          },
+          "window_mean": 53.253240000000005
+        },
+        "Cyclist_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 16,
+            "value": 27.1839
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 27.1839
+          },
+          "window_mean": 22.83546
+        },
+        "Overall_2D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 51.1633
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 51.1633
+          },
+          "window_mean": 49.98994
+        },
+        "Overall_3D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 43.1449
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 42.2904
+          },
+          "window_mean": 41.91848
+        },
+        "Overall_BEV_moderate": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 49.9082
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 49.1613
+          },
+          "window_mean": 49.079539999999994
+        },
+        "Pedestrian_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 31.0114
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 29.323
+          },
+          "window_mean": 29.108639999999998
+        },
+        "Pedestrian_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 0.4919
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 0.2893
+          },
+          "window_mean": 0.19992000000000001
+        },
+        "Truck_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 40.8117
+          },
+          "best_saved": {
+            "epoch": 16,
+            "value": 40.3592
+          },
+          "window_mean": 38.121500000000005
+        },
+        "Truck_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 35.0104
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 30.4426
+          },
+          "window_mean": 31.36166
+        },
+        "Truck_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 42.0579
+          },
+          "best_saved": {
+            "epoch": 20,
+            "value": 38.3586
+          },
+          "window_mean": 39.20108
+        }
+      },
+      "run_dir": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1",
+      "saved_checkpoint_epochs": [
+        16,
+        20
+      ],
+      "window": {
+        "complete": true,
+        "end": 16,
+        "epochs": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "n": 5,
+        "start": 12
+      }
+    },
+    "base_seed2": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "metrics": {
+        "Car_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 6,
+            "value": 64.1063
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 62.6361
+          },
+          "window_mean": 60.78482
+        },
+        "Car_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 75.4095
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 75.4095
+          },
+          "window_mean": 74.04879999999999
+        },
+        "Car_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 55.4565
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 55.4565
+          },
+          "window_mean": 50.930420000000005
+        },
+        "Car_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 70.0492
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 70.0492
+          },
+          "window_mean": 67.03435999999999
+        },
+        "Cyclist_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 9,
+            "value": 51.997
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 50.9431
+          },
+          "window_mean": 49.40136
+        },
+        "Cyclist_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 9,
+            "value": 24.7546
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 24.0622
+          },
+          "window_mean": 21.89012
+        },
+        "Overall_2D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 50.6944
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 50.6944
+          },
+          "window_mean": 48.3537
+        },
+        "Overall_3D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 41.9586
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 41.9586
+          },
+          "window_mean": 40.12066
+        },
+        "Overall_BEV_moderate": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 49.5749
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 49.5749
+          },
+          "window_mean": 47.92396000000001
+        },
+        "Pedestrian_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 8,
+            "value": 31.5383
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 29.1651
+          },
+          "window_mean": 27.568959999999997
+        },
+        "Pedestrian_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 8,
+            "value": 0.454
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 0.0809
+          },
+          "window_mean": 0.1332
+        },
+        "Truck_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 14,
+            "value": 42.4929
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 42.4929
+          },
+          "window_mean": 39.20531999999999
+        },
+        "Truck_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 36.7044
+          },
+          "best_saved": {
+            "epoch": 24,
+            "value": 32.7502
+          },
+          "window_mean": 32.58182000000001
+        },
+        "Truck_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 44.3449
+          },
+          "best_saved": {
+            "epoch": 14,
+            "value": 42.9772
+          },
+          "window_mean": 42.4465
+        }
+      },
+      "run_dir": "work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed2",
+      "saved_checkpoint_epochs": [
+        14,
+        24
+      ],
+      "window": {
+        "complete": true,
+        "end": 16,
+        "epochs": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "n": 5,
+        "start": 12
+      }
+    },
+    "bptt0_seed0": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "metrics": {
+        "Car_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 61.7792
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 61.168
+          },
+          "window_mean": 60.364940000000004
+        },
+        "Car_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 73.3625
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 72.5362
+          },
+          "window_mean": 72.28506
+        },
+        "Car_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 10,
+            "value": 56.5336
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 55.0786
+          },
+          "window_mean": 53.680139999999994
+        },
+        "Car_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 68.6369
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 68.6369
+          },
+          "window_mean": 67.52439999999999
+        },
+        "Cyclist_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 9,
+            "value": 53.0504
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 51.043
+          },
+          "window_mean": 49.03708
+        },
+        "Cyclist_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 26.001
+          },
+          "best_saved": {
+            "epoch": 5,
+            "value": 26.001
+          },
+          "window_mean": 23.316340000000004
+        },
+        "Overall_2D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 48.0892
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 48.0892
+          },
+          "window_mean": 46.580479999999994
+        },
+        "Overall_3D_moderate": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 41.827
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 41.827
+          },
+          "window_mean": 40.61014
+        },
+        "Overall_BEV_moderate": {
+          "all_epoch_peak": {
+            "epoch": 15,
+            "value": 49.0494
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 49.0494
+          },
+          "window_mean": 47.760439999999996
+        },
+        "Pedestrian_3D_moderate_loose": {
+          "all_epoch_peak": {
+            "epoch": 12,
+            "value": 30.9126
+          },
+          "best_saved": {
+            "epoch": 24,
+            "value": 30.3525
+          },
+          "window_mean": 29.641399999999997
+        },
+        "Pedestrian_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 13,
+            "value": 0.365
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 0.2546
+          },
+          "window_mean": 0.25599999999999995
+        },
+        "Truck_2D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 5,
+            "value": 36.1405
+          },
+          "best_saved": {
+            "epoch": 5,
+            "value": 36.1405
+          },
+          "window_mean": 33.048559999999995
+        },
+        "Truck_3D_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 33.8318
+          },
+          "best_saved": {
+            "epoch": 24,
+            "value": 31.7872
+          },
+          "window_mean": 30.082060000000002
+        },
+        "Truck_BEV_moderate_strict": {
+          "all_epoch_peak": {
+            "epoch": 20,
+            "value": 43.2165
+          },
+          "best_saved": {
+            "epoch": 15,
+            "value": 43.092
+          },
+          "window_mean": 40.73969999999999
+        }
+      },
+      "run_dir": "work_dirs/gpmsf_formal24e_dense_bptt0_seed0",
+      "saved_checkpoint_epochs": [
+        5,
+        15,
+        24
+      ],
+      "window": {
+        "complete": true,
+        "end": 16,
+        "epochs": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "n": 5,
+        "start": 12
+      }
+    }
+  },
+  "window": [
+    12,
+    16
+  ]
+}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="900" viewBox="0 0 1560 900">
+<rect width="1560" height="900" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<defs><marker id="arrInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#172033"/></marker><marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2F5F9E"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2E7D5B"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B5474F"/></marker></defs>
+<text x="70" y="62" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">03 · NEW READOUT</text>
+<text x="70" y="116" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">History residual: causal, zero-init, training-active</text>
+<text x="70" y="148" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">no x_t / encoder / posterior · aligned prior evidence enters SGCB</text>
+<line x1="70" y1="172" x2="1490" y2="172" stroke="#D8DEE7" stroke-width="1.6"/>
+<rect x="70" y="210" width="200" height="60" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.8"/>
+<text x="170" y="248" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="middle">h_{t−1}, z_{t−1}</text>
+<polyline points="270.0,240.0 300.0,240.0" fill="none" stroke="#2E7D5B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="300" y="210" width="140" height="60" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.8"/>
+<text x="370" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">transition</text>
+<polyline points="440.0,240.0 470.0,240.0" fill="none" stroke="#2E7D5B" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="470" y="210" width="120" height="60" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.8"/>
+<text x="530" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">prior_mu</text>
+<polyline points="590.0,240.0 620.0,240.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="620" y="210" width="150" height="60" rx="6" fill="#FFFFFF" stroke="#2F5F9E" stroke-width="1.8"/>
+<text x="695" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">out_proj</text>
+<polyline points="770.0,240.0 800.0,240.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="800" y="210" width="110" height="60" rx="6" fill="#FFFFFF" stroke="#2F5F9E" stroke-width="1.8"/>
+<text x="855" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">RMS</text>
+<polyline points="910.0,240.0 940.0,240.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="940" y="210" width="170" height="60" rx="6" fill="#FFFFFF" stroke="#2F5F9E" stroke-width="1.8"/>
+<text x="1025" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">tanh gate (0)</text>
+<polyline points="1110.0,240.0 1140.0,240.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="1140" y="210" width="190" height="60" rx="6" fill="#FFFFFF" stroke="#B5474F" stroke-width="1.8"/>
+<text x="1235" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#B5474F" text-anchor="middle">⊕ BEV readout</text>
+<text x="1220" y="200" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="middle">r_hist</text>
+<polyline points="1330.0,240.0 1360.0,240.0" fill="none" stroke="#B5474F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrRed)"/>
+<rect x="1360" y="210" width="130" height="60" rx="6" fill="#FFFFFF" stroke="#B5474F" stroke-width="1.8"/>
+<text x="1425" y="248" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">3D head</text>
+<rect x="70" y="330" width="220" height="60" rx="6" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.8"/>
+<text x="180" y="368" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="middle">μ_p, logσ_p</text>
+<polyline points="290.0,360.0 345.0,360.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="345" y="330" width="300" height="60" rx="6" fill="#FFFFFF" stroke="#2F5F9E" stroke-width="1.8"/>
+<text x="495" y="368" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">channel RMS + reliability</text>
+<polyline points="645.0,360.0 705.0,360.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="705" y="330" width="220" height="60" rx="6" fill="#FFFFFF" stroke="#2F5F9E" stroke-width="1.8"/>
+<text x="815" y="368" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">prior evidence</text>
+<polyline points="925.0,360.0 985.0,360.0" fill="none" stroke="#2F5F9E" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrBlue)"/>
+<rect x="985" y="330" width="300" height="60" rx="6" fill="#FFFFFF" stroke="#B5474F" stroke-width="1.8"/>
+<text x="1135" y="354" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#172033" text-anchor="middle">SGCB refiner (DKP)</text>
+<text x="1135" y="377" font-family="DejaVu Sans" font-size="15.5" font-weight="normal" fill="#334155" text-anchor="middle">9 kpts → Δ bbox_pred</text>
+<polyline points="1285.0,360.0 1345.0,360.0" fill="none" stroke="#B5474F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrRed)"/>
+<rect x="1345" y="330" width="145" height="60" rx="6" fill="#FFFFFF" stroke="#B5474F" stroke-width="1.8"/>
+<text x="1417" y="368" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#172033" text-anchor="middle">final boxes</text>
+<line x1="70" y1="430" x2="1490" y2="430" stroke="#D8DEE7" stroke-width="1.4"/>
+<text x="70" y="475" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#2E7D5B" text-anchor="start">CAUSAL INVARIANCE</text>
+<text x="70" y="558" font-family="DejaVu Sans" font-size="68" font-weight="bold" fill="#172033" text-anchor="start">0.0</text>
+<text x="70" y="600" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">feat-swap max |Δ|</text>
+<text x="70" y="632" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">gate open · residual norm 1.485</text>
+<line x1="525" y1="455" x2="525" y2="700" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="565" y="475" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#2F5F9E" text-anchor="start">GATE OPENS</text>
+<text x="565" y="510" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">gate param norm</text>
+<rect x="610" y="673.5666666666667" width="50" height="16.433333333333334" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="635.0" y="663.5666666666667" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#172033" text-anchor="middle">.051</text>
+<rect x="694" y="641.6666666666666" width="50" height="48.33333333333333" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="719.0" y="631.6666666666666" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#172033" text-anchor="middle">.150</text>
+<rect x="778" y="603.3222222222222" width="50" height="86.67777777777779" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="803.0" y="593.3222222222222" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#172033" text-anchor="middle">.269</text>
+<rect x="862" y="553.7" width="50" height="136.29999999999998" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="887.0" y="543.7" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#172033" text-anchor="middle">.423</text>
+<line x1="590" y1="692" x2="930" y2="692" stroke="#334155" stroke-width="1.6"/>
+<text x="565" y="722" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">50 optimizer steps</text>
+<line x1="1005" y1="455" x2="1005" y2="700" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="1040" y="475" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#B5474F" text-anchor="start">DETECTION REACHES HISTORY</text>
+<text x="1040" y="510" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">L_det_box gradients</text>
+<text x="1040" y="572" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">prior_mu</text>
+<rect x="1180" y="552" width="29.4" height="28" rx="2" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<text x="1221.4" y="573" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.112</text>
+<text x="1040" y="620" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">transition</text>
+<rect x="1180" y="600" width="118.91250000000001" height="28" rx="2" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<text x="1310.9125" y="621" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.453</text>
+<text x="1040" y="668" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">gate</text>
+<rect x="1180" y="648" width="200.025" height="28" rx="2" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<text x="1392.025" y="669" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.762</text>
+</svg>

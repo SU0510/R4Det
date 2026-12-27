@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "epoch": 2,
+      "feat_dim": 512,
+      "linear_sec": 0.3,
+      "linear_train_auc": 1.0,
+      "linear_val_auc": 1.0,
+      "mlp_sec": 0.0,
+      "mlp_train_auc": 0.9444444444444445,
+      "mlp_val_auc": 0.9444444444444445,
+      "n_pos_train": 6,
+      "n_pos_val": 6,
+      "n_train": 12,
+      "n_val": 12,
+      "train_pt": "/data/lurui/work_dirs/n3_autopsy_20261203/smoke_cpu/p1n3_ep2_smoke.pt",
+      "val_pt": "/data/lurui/work_dirs/n3_autopsy_20261203/smoke_cpu/p1n3_ep2_smoke.pt"
+    }
+  ],
+  "generated": "2026-12-03T15:08:44+0000",
+  "method": "LogisticRegression(C=1) vs MLP(128, alpha=1e-4, early_stopping) on frozen p1n3 capture rows (the write head's own inputs); fit on train-subset capture, eval on val capture, same ckpt; AUC scale-invariant",
+  "probe": "B_p3n3_final",
+  "schema": "n3_autopsy_dual_readout_v1"
+}

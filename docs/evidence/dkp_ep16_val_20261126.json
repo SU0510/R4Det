@@ -1,0 +1,111 @@
+{
+  "date_utc8": "2026-11-26 13:52-13:58",
+  "purpose": "Supplement the missing epoch_16 validation for the DKP18e run without modifying raw training logs.",
+  "status": "success",
+  "service": {
+    "name": "dkp_ep16_val_gpu0123.service",
+    "unit_file": "/home/lurui/.config/systemd/user/dkp_ep16_val_gpu0123.service",
+    "active_state": "inactive",
+    "sub_state": "dead",
+    "exec_main_status": 0,
+    "result": "success",
+    "restarts": 0,
+    "linger": true
+  },
+  "run": {
+    "work_dir": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122",
+    "checkpoint": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122/epoch_16.pth",
+    "checkpoint_sha256": "6be65103db911b15d867b2c1aa25ccce149cf7f1d7d0becea89ff004b43732c9",
+    "checkpoint_meta_epoch": 16,
+    "checkpoint_meta_iter": 91296,
+    "source_config": "/data/lurui/source/r4det_laca_sgcb_20261105/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e.py",
+    "source_config_sha256": "4bc258b95f0663b14914aa0c64f4fabb9d4ff744c7259bbdbc6ed6a7295818e0",
+    "training_config_snapshot": "/data/lurui/work_dirs/official_parity_N3_18e_rssm_bptt0_laca_sgcb_dkp18e_seed0_20261122/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e.py",
+    "training_config_snapshot_sha256": "4ea4bf7910dfabba07d111df45717bb2b357644cac9588ff612dbed0d61d461d",
+    "semantic_config_differences": 0,
+    "semantic_config_scope": [
+      "model (excluding runtime meta_info)",
+      "data.train",
+      "data.val",
+      "data.test",
+      "evaluation",
+      "model.test_cfg",
+      "custom_imports",
+      "dist_params"
+    ],
+    "source_root": "/data/lurui/source/r4det_laca_sgcb_20261105",
+    "entrypoint": "tools/test_vod.py",
+    "eval_tool_marker": "USING EVAL TOOLS OF TJ4D DATASET"
+  },
+  "evaluation": {
+    "gpu_uuids": [
+      "GPU-8cf6856d-5bb8-c925-aff5-d958d84f7100",
+      "GPU-b28f81eb-66f2-b5c2-8250-58f93a3da380",
+      "GPU-cd0d2e3f-8511-a2a2-371d-035368a6c4cb",
+      "GPU-c2e369ef-161e-9a60-9bda-eca345b2726e"
+    ],
+    "world_size": 4,
+    "samples_per_gpu": 2,
+    "workers_per_gpu": 4,
+    "full_val_samples": 2040,
+    "deterministic": true,
+    "metric": "bbox",
+    "scope_note": "Inference-only supplement for this run's missing epoch_16 point; not a new training arm and not used for cross-arm causal attribution."
+  },
+  "metrics": {
+    "Overall_3D_moderate": 45.4651,
+    "Overall_BEV_moderate": 51.2771,
+    "Pedestrian_3D_moderate_loose": 31.2176,
+    "Cyclist_3D_moderate_loose": 54.8610,
+    "Car_3D_moderate_strict": 58.7307,
+    "Truck_3D_moderate_strict": 37.0510
+  },
+  "updated_run_summary": {
+    "epochs_with_val": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+    "overall_3d_moderate_by_epoch": {
+      "1": 26.5673,
+      "2": 34.3672,
+      "3": 35.2160,
+      "4": 33.4633,
+      "5": 37.6432,
+      "6": 39.0973,
+      "7": 42.4611,
+      "8": 43.8082,
+      "9": 44.2530,
+      "10": 43.9355,
+      "11": 42.7601,
+      "12": 44.4665,
+      "13": 44.3459,
+      "14": 46.2749,
+      "15": 45.8133,
+      "16": 45.4651
+    },
+    "epoch_6_source": "Separate supplement completed in section 233.3; epoch_6_val_20261124.log.",
+    "epoch_16_source": "This four-GPU supplement; epoch_16_val_metrics.json.",
+    "peak3_mean": 45.8511,
+    "peak3_epochs": [14, 15, 16],
+    "best_val": 46.2749,
+    "best_epoch": 14,
+    "ep12_16_window": {
+      "values": {
+        "12": 44.4665,
+        "13": 44.3459,
+        "14": 46.2749,
+        "15": 45.8133,
+        "16": 45.4651
+      },
+      "n": 5,
+      "mean": 45.2731,
+      "median": 45.4651
+    },
+    "preregistered_window_band": "45.15-46.40 flat",
+    "horizon_status": "ep17-18 still missing; not a completed 18e run"
+  },
+  "artifacts": {
+    "metrics_json": "/data/lurui/work_dirs/dkp_ep16_val_gpu0123_20261126/epoch_16_val_metrics.json",
+    "predictions_pkl": "/data/lurui/work_dirs/dkp_ep16_val_gpu0123_20261126/epoch_16_val.pkl",
+    "stdout_log": "/data/lurui/work_dirs/dkp_ep16_val_gpu0123_20261126/systemd_stdout.log",
+    "stderr_log": "/data/lurui/work_dirs/dkp_ep16_val_gpu0123_20261126/systemd_stderr.log"
+  },
+  "load_warning": "load_checkpoint reported one unexpected source state_dict key: pts_bbox_head.sgcb_refiner._kpt_units; no missing-key or traceback line was found, and full validation completed successfully."
+}

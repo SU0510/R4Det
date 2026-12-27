@@ -1,0 +1,29 @@
+# 紧急清理 manifest（2026-12-08 17:2x UTC+8，/data 100% 满致 h2/n3v4/C3 三臂 crash，主线程应急执行）
+# 依据 AGENTS 规则5（只删 *.pth、先写 manifest）；理由列: E=已判负冻结读数已采(§282/283) P=配对保留 n3v3 ep14/16/18 供 n3v4 振幅探针 F=终态已落盘(ep18+日志) C=跨线保守保留后段
+path	size	reason
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_2.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_4.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_6.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_8.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_10.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_12.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_14.pth	1.1G	E
+/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_16.pth	1.1G	E
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_2.pth	845M	P
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_4.pth	845M	P
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_6.pth	845M	P
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_8.pth	845M	P
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_10.pth	845M	P
+/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_12.pth	845M	P
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_1.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_2.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_3.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_4.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_5.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_6.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_7.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_8.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_9.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_10.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_11.pth	1.1G	F+C
+/data/lurui/work_dirs/c3_seed0_gpu7_18e_20261205/epoch_12.pth	1.1G	F+C

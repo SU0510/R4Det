@@ -1,0 +1,623 @@
+{
+  "schema_version": 1,
+  "date_utc": "2026-10-24",
+  "experiment": "Matched corrected-dataflow N3/BPTT0 producer, Q-only per-class rotated-3D-IoU quality screen, 2 epochs, GPU4",
+  "preregistration": {
+    "path": "docs/quality_head_qonly_n3_bptt0_ep18_prereg_20261024.md",
+    "sha256": "6804828fb78313be54b37a2140290f2002024f4db9ca31775192b8372f85216d"
+  },
+  "code": {
+    "branch": "codex/q-quality-screen",
+    "producer_source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+    "required_dataflow_repair_ancestor": "a502959",
+    "quality_implementation_commit": "6cf820e5dbb6ac78a82841daf74c6d3e8a9dcae8",
+    "training_launch_commit": "55a4466eece353ee4a4e13c1c16df24bdacb92a2",
+    "evaluation_commit": "bad1f53"
+  },
+  "config": {
+    "path": "configs/r4det/TJ4D-R4Det_quality_head_qonly_n3_bptt0_ep18_2e_20261024.py",
+    "sha256": "d4a5feeaefd05204058eeb8e7cfd52fa1db8f6ff19a2efa7347085af8ecb5ed3"
+  },
+  "checkpoints": {
+    "source": {
+      "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_18.pth",
+      "sha256": "dcbbd876afbd826fcb8c924640aff6b5283eb66f2b0eef3df4ffd854c1888129"
+    },
+    "quality_ep2": {
+      "path": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_2e_20261024/epoch_2.pth",
+      "sha256": "9e76c51240957786dbbada3ff2b1935a2f9b7fdc98f3c47ed48bb623ec727a9e"
+    },
+    "common_non_quality_tensors": 1125,
+    "common_non_quality_tensors_bit_equal": true,
+    "non_quality_tensors_changed": 0,
+    "quality_only_keys_changed": [
+      "pts_bbox_head.conv_iou.weight",
+      "pts_bbox_head.conv_iou.bias",
+      "pts_bbox_head._iou3d_supervised_batches"
+    ],
+    "expected_quality_shape_change": {
+      "pts_bbox_head.conv_iou.weight": [
+        [
+          12,
+          256,
+          1,
+          1
+        ],
+        [
+          48,
+          256,
+          1,
+          1
+        ]
+      ],
+      "pts_bbox_head.conv_iou.bias": [
+        [
+          12
+        ],
+        [
+          48
+        ]
+      ]
+    },
+    "trainable_parameters": [
+      "pts_bbox_head.conv_iou.weight",
+      "pts_bbox_head.conv_iou.bias"
+    ],
+    "trainable_parameter_count": 12336
+  },
+  "runtime": {
+    "gpu": 4,
+    "gpu_policy": "CUDA_VISIBLE_DEVICES=4 only",
+    "training": {
+      "status": "completed",
+      "exit_code": 0,
+      "started_at": "2026-10-24T09:07:42.458499+00:00",
+      "finished_at": "2026-10-24T11:25:46.057752+00:00",
+      "elapsed_seconds": 8283.599253,
+      "work_dir": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_2e_20261024"
+    },
+    "evaluation": {
+      "status": "completed",
+      "started_at": "2026-10-24T11:31:05Z",
+      "finished_at": "2026-10-24T11:50:31Z",
+      "elapsed_seconds": 1166,
+      "work_dir": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024"
+    }
+  },
+  "preflight": {
+    "status": "passed",
+    "nonquality_state_tensors_exact": 1125,
+    "nonquality_head_tensors_exact": 6,
+    "nonquality_modules_in_train_mode": [],
+    "q_loss_finite": true,
+    "q_grad_norm": 0.2137041687965393,
+    "q_off_scores_finite": true,
+    "q_on_scores_finite": true,
+    "q_on_changes_scores_through_declared_path": true,
+    "targeted_tests": {
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q tests/test_anchor3d_true_quality.py tests/test_centerhead_iou_decode.py tests/test_dataflow_contracts.py tests/test_pre_nms_match_quality.py",
+      "passed": 156,
+      "failed": 0
+    }
+  },
+  "training": {
+    "epochs_completed": 2,
+    "loss_iou_by_epoch": {
+      "1": {
+        "logged_iterations": 114,
+        "iter_first": 50,
+        "iter_last": 5700,
+        "loss_iou_mean": 0.09839,
+        "loss_iou_last": 0.09317,
+        "loss_iou_min": 0.0799,
+        "loss_iou_max": 0.26976,
+        "grad_norm_mean": 0.2039,
+        "grad_norm_max": 0.60462,
+        "all_logged_train_values_finite": true
+      },
+      "2": {
+        "logged_iterations": 114,
+        "iter_first": 50,
+        "iter_last": 5700,
+        "loss_iou_mean": 0.08712,
+        "loss_iou_last": 0.09161,
+        "loss_iou_min": 0.07914,
+        "loss_iou_max": 0.09593,
+        "grad_norm_mean": 0.18552,
+        "grad_norm_max": 0.21642,
+        "all_logged_train_values_finite": true
+      }
+    },
+    "q_on_validation_by_epoch": {
+      "1": {
+        "overall_3d_moderate": 41.6663,
+        "overall_bev_moderate": 47.7845,
+        "overall_2d_moderate": 48.9613,
+        "classes_3d_bev_2d_moderate_strict": {
+          "Car": {
+            "3D": 54.2133,
+            "BEV": 68.415,
+            "2D": 61.9357
+          },
+          "Truck": {
+            "3D": 33.4676,
+            "BEV": 40.2808,
+            "2D": 40.2868
+          },
+          "Pedestrian": {
+            "3D": 0.105,
+            "BEV": 0.6946,
+            "2D": 38.4482
+          },
+          "Cyclist": {
+            "3D": 25.1574,
+            "BEV": 37.2145,
+            "2D": 44.6253
+          }
+        },
+        "finite_metrics": 81
+      },
+      "2": {
+        "overall_3d_moderate": 41.8449,
+        "overall_bev_moderate": 47.8609,
+        "overall_2d_moderate": 49.022,
+        "classes_3d_bev_2d_moderate_strict": {
+          "Car": {
+            "3D": 54.4282,
+            "BEV": 68.4444,
+            "2D": 62.0938
+          },
+          "Truck": {
+            "3D": 33.911,
+            "BEV": 40.5612,
+            "2D": 40.3546
+          },
+          "Pedestrian": {
+            "3D": 0.1049,
+            "BEV": 0.719,
+            "2D": 38.4527
+          },
+          "Cyclist": {
+            "3D": 25.2045,
+            "BEV": 37.2071,
+            "2D": 44.662
+          }
+        },
+        "finite_metrics": 81
+      }
+    },
+    "all_81_training_validation_metrics_finite_each_epoch": true
+  },
+  "evaluation": {
+    "num_metrics": 81,
+    "all_metrics_finite_for_all_three_runs": true,
+    "runs": {
+      "producer_ep18_qoff": {
+        "path": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024/producer_ep18_qoff/result.json",
+        "sha256": "508a42af9c144b6da35104e8a551f3cbaaed0c03b041c3fcf9c46a1aa2a7b19c",
+        "overall_3d_moderate": 41.39,
+        "overall_bev_moderate": 47.4347,
+        "overall_2d_moderate": 48.9326
+      },
+      "q_ep2_qoff": {
+        "path": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024/q_ep2_qoff/result.json",
+        "sha256": "508a42af9c144b6da35104e8a551f3cbaaed0c03b041c3fcf9c46a1aa2a7b19c",
+        "overall_3d_moderate": 41.39,
+        "overall_bev_moderate": 47.4347,
+        "overall_2d_moderate": 48.9326
+      },
+      "q_ep2_qon": {
+        "path": "/data/lurui/work_dirs/quality_head_qonly_n3_bptt0_ep18_eval_20261024/q_ep2_qon/result.json",
+        "sha256": "010cf30abbfa1630a0f71cfc9b26b86b4221d4b4b0f15dc093796d9e1d82b778",
+        "overall_3d_moderate": 41.8449,
+        "overall_bev_moderate": 47.8609,
+        "overall_2d_moderate": 49.022
+      }
+    },
+    "producer_provenance_check": {
+      "training_time_overall_3d_moderate": 41.39,
+      "independent_eval_overall_3d_moderate": 41.39,
+      "absolute_delta": 0.0,
+      "within_pre_registered_0_25": true
+    },
+    "qoff_semantic_parity": {
+      "result_json_exact_metrics": "81/81",
+      "prediction_frames_compared": 2040,
+      "boxes_scores_labels_exact_frames": 2040,
+      "max_box_abs_delta": 0.0,
+      "max_score_abs_delta": 0.0,
+      "note": "Q-off ignores the intentionally widened conv_iou branch; producer and Q-checkpoint Q-off deployment predictions are semantically identical."
+    },
+    "training_validation_q_on_ep2_vs_independent_eval": {
+      "exact_metrics": "81/81",
+      "max_abs_delta": 0.0
+    },
+    "overall_moderate": {
+      "3D": {
+        "off": 41.39,
+        "on": 41.8449,
+        "delta": 0.4549
+      },
+      "BEV": {
+        "off": 47.4347,
+        "on": 47.8609,
+        "delta": 0.4262
+      },
+      "2D": {
+        "off": 48.9326,
+        "on": 49.022,
+        "delta": 0.0894
+      }
+    },
+    "class_moderate_strict": {
+      "Car": {
+        "3D": {
+          "off": 53.7562,
+          "on": 54.4282,
+          "delta": 0.672
+        },
+        "BEV": {
+          "off": 68.9648,
+          "on": 68.4444,
+          "delta": -0.5204
+        },
+        "2D": {
+          "off": 62.237,
+          "on": 62.0938,
+          "delta": -0.1432
+        }
+      },
+      "Truck": {
+        "3D": {
+          "off": 32.489,
+          "on": 33.911,
+          "delta": 1.422
+        },
+        "BEV": {
+          "off": 38.0338,
+          "on": 40.5612,
+          "delta": 2.5274
+        },
+        "2D": {
+          "off": 39.5645,
+          "on": 40.3546,
+          "delta": 0.7901
+        }
+      },
+      "Pedestrian": {
+        "3D": {
+          "off": 0.1036,
+          "on": 0.1049,
+          "delta": 0.0013
+        },
+        "BEV": {
+          "off": 0.7235,
+          "on": 0.719,
+          "delta": -0.0045
+        },
+        "2D": {
+          "off": 38.5946,
+          "on": 38.4527,
+          "delta": -0.1419
+        }
+      },
+      "Cyclist": {
+        "3D": {
+          "off": 25.2362,
+          "on": 25.2045,
+          "delta": -0.0317
+        },
+        "BEV": {
+          "off": 37.3446,
+          "on": 37.2071,
+          "delta": -0.1375
+        },
+        "2D": {
+          "off": 44.8068,
+          "on": 44.662,
+          "delta": -0.1448
+        }
+      }
+    },
+    "car_2d_moderate_strict_delta": -0.1432,
+    "class_delta_summary": {
+      "Car": {
+        "num_metrics": 18,
+        "min_delta": -0.7752,
+        "max_delta": 0.672,
+        "mean_delta": -0.2486,
+        "mean_abs_delta": 0.4918
+      },
+      "Truck": {
+        "num_metrics": 18,
+        "min_delta": -0.654,
+        "max_delta": 2.8007,
+        "mean_delta": 0.9187,
+        "mean_abs_delta": 1.0041
+      },
+      "Pedestrian": {
+        "num_metrics": 18,
+        "min_delta": -0.1419,
+        "max_delta": 0.0013,
+        "mean_delta": -0.076,
+        "mean_abs_delta": 0.0762
+      },
+      "Cyclist": {
+        "num_metrics": 18,
+        "min_delta": -0.1995,
+        "max_delta": -0.0232,
+        "mean_delta": -0.1268,
+        "mean_abs_delta": 0.1268
+      }
+    },
+    "q_off_81": {
+      "Pedestrian_3D_easy_strict": 0.118,
+      "Pedestrian_BEV_easy_strict": 0.7416,
+      "Pedestrian_2D_easy_strict": 43.8924,
+      "Pedestrian_3D_moderate_strict": 0.1036,
+      "Pedestrian_BEV_moderate_strict": 0.7235,
+      "Pedestrian_2D_moderate_strict": 38.5946,
+      "Pedestrian_3D_hard_strict": 0.1036,
+      "Pedestrian_BEV_hard_strict": 0.7235,
+      "Pedestrian_2D_hard_strict": 38.5263,
+      "Pedestrian_3D_easy_loose": 33.4085,
+      "Pedestrian_BEV_easy_loose": 35.9168,
+      "Pedestrian_2D_easy_loose": 45.5213,
+      "Pedestrian_3D_moderate_loose": 29.0458,
+      "Pedestrian_BEV_moderate_loose": 31.4235,
+      "Pedestrian_2D_moderate_loose": 40.1361,
+      "Pedestrian_3D_hard_loose": 28.9968,
+      "Pedestrian_BEV_hard_loose": 31.2991,
+      "Pedestrian_2D_hard_loose": 40.0842,
+      "Cyclist_3D_easy_strict": 28.3558,
+      "Cyclist_BEV_easy_strict": 41.0872,
+      "Cyclist_2D_easy_strict": 49.3129,
+      "Cyclist_3D_moderate_strict": 25.2362,
+      "Cyclist_BEV_moderate_strict": 37.3446,
+      "Cyclist_2D_moderate_strict": 44.8068,
+      "Cyclist_3D_hard_strict": 25.1453,
+      "Cyclist_BEV_hard_strict": 37.1814,
+      "Cyclist_2D_hard_strict": 44.5791,
+      "Cyclist_3D_easy_loose": 55.1169,
+      "Cyclist_BEV_easy_loose": 56.0786,
+      "Cyclist_2D_easy_loose": 58.5103,
+      "Cyclist_3D_moderate_loose": 50.2688,
+      "Cyclist_BEV_moderate_loose": 51.3168,
+      "Cyclist_2D_moderate_loose": 53.7927,
+      "Cyclist_3D_hard_loose": 50.1148,
+      "Cyclist_BEV_hard_loose": 51.0787,
+      "Cyclist_2D_hard_loose": 53.6222,
+      "Car_3D_easy_strict": 53.8601,
+      "Car_BEV_easy_strict": 69.5975,
+      "Car_2D_easy_strict": 60.1522,
+      "Car_3D_moderate_strict": 53.7562,
+      "Car_BEV_moderate_strict": 68.9648,
+      "Car_2D_moderate_strict": 62.237,
+      "Car_3D_hard_strict": 51.647,
+      "Car_BEV_hard_strict": 66.3941,
+      "Car_2D_hard_strict": 60.0102,
+      "Car_3D_easy_loose": 76.1742,
+      "Car_BEV_easy_loose": 76.5394,
+      "Car_2D_easy_loose": 72.1542,
+      "Car_3D_moderate_loose": 74.8599,
+      "Car_BEV_moderate_loose": 75.5663,
+      "Car_2D_moderate_loose": 73.0663,
+      "Car_3D_hard_loose": 72.1055,
+      "Car_BEV_hard_loose": 72.8122,
+      "Car_2D_hard_loose": 70.5588,
+      "Truck_3D_easy_strict": 35.2059,
+      "Truck_BEV_easy_strict": 41.3518,
+      "Truck_2D_easy_strict": 41.4879,
+      "Truck_3D_moderate_strict": 32.489,
+      "Truck_BEV_moderate_strict": 38.0338,
+      "Truck_2D_moderate_strict": 39.5645,
+      "Truck_3D_hard_strict": 28.5052,
+      "Truck_BEV_hard_strict": 33.6725,
+      "Truck_2D_hard_strict": 35.3047,
+      "Truck_3D_easy_loose": 59.5868,
+      "Truck_BEV_easy_loose": 60.7086,
+      "Truck_2D_easy_loose": 51.7541,
+      "Truck_3D_moderate_loose": 54.4517,
+      "Truck_BEV_moderate_loose": 55.5384,
+      "Truck_2D_moderate_loose": 48.8667,
+      "Truck_3D_hard_loose": 48.1553,
+      "Truck_BEV_hard_loose": 49.0449,
+      "Truck_2D_hard_loose": 43.9054,
+      "Overall_3D_easy": 44.3979,
+      "Overall_BEV_easy": 50.7362,
+      "Overall_2D_easy": 51.4179,
+      "Overall_3D_moderate": 41.39,
+      "Overall_BEV_moderate": 47.4347,
+      "Overall_2D_moderate": 48.9326,
+      "Overall_3D_hard": 39.816,
+      "Overall_BEV_hard": 45.6111,
+      "Overall_2D_hard": 47.2553
+    },
+    "q_on_81": {
+      "Pedestrian_3D_easy_strict": 0.1167,
+      "Pedestrian_BEV_easy_strict": 0.7204,
+      "Pedestrian_2D_easy_strict": 43.7789,
+      "Pedestrian_3D_moderate_strict": 0.1049,
+      "Pedestrian_BEV_moderate_strict": 0.719,
+      "Pedestrian_2D_moderate_strict": 38.4527,
+      "Pedestrian_3D_hard_strict": 0.1049,
+      "Pedestrian_BEV_hard_strict": 0.719,
+      "Pedestrian_2D_hard_strict": 38.3887,
+      "Pedestrian_3D_easy_loose": 33.283,
+      "Pedestrian_BEV_easy_loose": 35.8419,
+      "Pedestrian_2D_easy_loose": 45.4579,
+      "Pedestrian_3D_moderate_loose": 28.9709,
+      "Pedestrian_BEV_moderate_loose": 31.2842,
+      "Pedestrian_2D_moderate_loose": 40.0067,
+      "Pedestrian_3D_hard_loose": 28.9276,
+      "Pedestrian_BEV_hard_loose": 31.165,
+      "Pedestrian_2D_hard_loose": 39.9496,
+      "Cyclist_3D_easy_strict": 28.29,
+      "Cyclist_BEV_easy_strict": 40.987,
+      "Cyclist_2D_easy_strict": 49.1906,
+      "Cyclist_3D_moderate_strict": 25.2045,
+      "Cyclist_BEV_moderate_strict": 37.2071,
+      "Cyclist_2D_moderate_strict": 44.662,
+      "Cyclist_3D_hard_strict": 25.1221,
+      "Cyclist_BEV_hard_strict": 37.0499,
+      "Cyclist_2D_hard_strict": 44.4356,
+      "Cyclist_3D_easy_loose": 54.9823,
+      "Cyclist_BEV_easy_loose": 55.9504,
+      "Cyclist_2D_easy_loose": 58.4264,
+      "Cyclist_3D_moderate_loose": 50.0693,
+      "Cyclist_BEV_moderate_loose": 51.1539,
+      "Cyclist_2D_moderate_loose": 53.633,
+      "Cyclist_3D_hard_loose": 49.9244,
+      "Cyclist_BEV_hard_loose": 50.9121,
+      "Cyclist_2D_hard_loose": 53.4657,
+      "Car_3D_easy_strict": 54.3538,
+      "Car_BEV_easy_strict": 69.0163,
+      "Car_2D_easy_strict": 60.3603,
+      "Car_3D_moderate_strict": 54.4282,
+      "Car_BEV_moderate_strict": 68.4444,
+      "Car_2D_moderate_strict": 62.0938,
+      "Car_3D_hard_strict": 52.2766,
+      "Car_BEV_hard_strict": 65.7699,
+      "Car_2D_hard_strict": 59.8241,
+      "Car_3D_easy_loose": 75.5096,
+      "Car_BEV_easy_loose": 75.8797,
+      "Car_2D_easy_loose": 72.3399,
+      "Car_3D_moderate_loose": 74.2494,
+      "Car_BEV_moderate_loose": 74.8908,
+      "Car_2D_moderate_loose": 72.8281,
+      "Car_3D_hard_loose": 71.3303,
+      "Car_BEV_hard_loose": 72.0725,
+      "Car_2D_hard_loose": 70.3139,
+      "Truck_3D_easy_strict": 37.1755,
+      "Truck_BEV_easy_strict": 44.1525,
+      "Truck_2D_easy_strict": 41.7656,
+      "Truck_3D_moderate_strict": 33.911,
+      "Truck_BEV_moderate_strict": 40.5612,
+      "Truck_2D_moderate_strict": 40.3546,
+      "Truck_3D_hard_strict": 30.1676,
+      "Truck_BEV_hard_strict": 35.9029,
+      "Truck_2D_hard_strict": 36.0143,
+      "Truck_3D_easy_loose": 60.1016,
+      "Truck_BEV_easy_loose": 60.8755,
+      "Truck_2D_easy_loose": 51.1001,
+      "Truck_3D_moderate_loose": 54.9909,
+      "Truck_BEV_moderate_loose": 56.0318,
+      "Truck_2D_moderate_loose": 48.8235,
+      "Truck_3D_hard_loose": 48.7988,
+      "Truck_BEV_hard_loose": 49.6021,
+      "Truck_2D_hard_loose": 43.8346,
+      "Overall_3D_easy": 44.9486,
+      "Overall_BEV_easy": 51.2403,
+      "Overall_2D_easy": 51.5026,
+      "Overall_3D_moderate": 41.8449,
+      "Overall_BEV_moderate": 47.8609,
+      "Overall_2D_moderate": 49.022,
+      "Overall_3D_hard": 40.324,
+      "Overall_BEV_hard": 45.9375,
+      "Overall_2D_hard": 47.3134
+    },
+    "delta_on_minus_off_81": {
+      "Pedestrian_3D_easy_strict": -0.0013,
+      "Pedestrian_BEV_easy_strict": -0.0212,
+      "Pedestrian_2D_easy_strict": -0.1135,
+      "Pedestrian_3D_moderate_strict": 0.0013,
+      "Pedestrian_BEV_moderate_strict": -0.0045,
+      "Pedestrian_2D_moderate_strict": -0.1419,
+      "Pedestrian_3D_hard_strict": 0.0013,
+      "Pedestrian_BEV_hard_strict": -0.0045,
+      "Pedestrian_2D_hard_strict": -0.1376,
+      "Pedestrian_3D_easy_loose": -0.1255,
+      "Pedestrian_BEV_easy_loose": -0.0749,
+      "Pedestrian_2D_easy_loose": -0.0634,
+      "Pedestrian_3D_moderate_loose": -0.0749,
+      "Pedestrian_BEV_moderate_loose": -0.1393,
+      "Pedestrian_2D_moderate_loose": -0.1294,
+      "Pedestrian_3D_hard_loose": -0.0692,
+      "Pedestrian_BEV_hard_loose": -0.1341,
+      "Pedestrian_2D_hard_loose": -0.1346,
+      "Cyclist_3D_easy_strict": -0.0658,
+      "Cyclist_BEV_easy_strict": -0.1002,
+      "Cyclist_2D_easy_strict": -0.1223,
+      "Cyclist_3D_moderate_strict": -0.0317,
+      "Cyclist_BEV_moderate_strict": -0.1375,
+      "Cyclist_2D_moderate_strict": -0.1448,
+      "Cyclist_3D_hard_strict": -0.0232,
+      "Cyclist_BEV_hard_strict": -0.1315,
+      "Cyclist_2D_hard_strict": -0.1435,
+      "Cyclist_3D_easy_loose": -0.1346,
+      "Cyclist_BEV_easy_loose": -0.1282,
+      "Cyclist_2D_easy_loose": -0.0839,
+      "Cyclist_3D_moderate_loose": -0.1995,
+      "Cyclist_BEV_moderate_loose": -0.1629,
+      "Cyclist_2D_moderate_loose": -0.1597,
+      "Cyclist_3D_hard_loose": -0.1904,
+      "Cyclist_BEV_hard_loose": -0.1666,
+      "Cyclist_2D_hard_loose": -0.1565,
+      "Car_3D_easy_strict": 0.4937,
+      "Car_BEV_easy_strict": -0.5812,
+      "Car_2D_easy_strict": 0.2081,
+      "Car_3D_moderate_strict": 0.672,
+      "Car_BEV_moderate_strict": -0.5204,
+      "Car_2D_moderate_strict": -0.1432,
+      "Car_3D_hard_strict": 0.6296,
+      "Car_BEV_hard_strict": -0.6242,
+      "Car_2D_hard_strict": -0.1861,
+      "Car_3D_easy_loose": -0.6646,
+      "Car_BEV_easy_loose": -0.6597,
+      "Car_2D_easy_loose": 0.1857,
+      "Car_3D_moderate_loose": -0.6105,
+      "Car_BEV_moderate_loose": -0.6755,
+      "Car_2D_moderate_loose": -0.2382,
+      "Car_3D_hard_loose": -0.7752,
+      "Car_BEV_hard_loose": -0.7397,
+      "Car_2D_hard_loose": -0.2449,
+      "Truck_3D_easy_strict": 1.9696,
+      "Truck_BEV_easy_strict": 2.8007,
+      "Truck_2D_easy_strict": 0.2777,
+      "Truck_3D_moderate_strict": 1.422,
+      "Truck_BEV_moderate_strict": 2.5274,
+      "Truck_2D_moderate_strict": 0.7901,
+      "Truck_3D_hard_strict": 1.6624,
+      "Truck_BEV_hard_strict": 2.2304,
+      "Truck_2D_hard_strict": 0.7096,
+      "Truck_3D_easy_loose": 0.5148,
+      "Truck_BEV_easy_loose": 0.1669,
+      "Truck_2D_easy_loose": -0.654,
+      "Truck_3D_moderate_loose": 0.5392,
+      "Truck_BEV_moderate_loose": 0.4934,
+      "Truck_2D_moderate_loose": -0.0432,
+      "Truck_3D_hard_loose": 0.6435,
+      "Truck_BEV_hard_loose": 0.5572,
+      "Truck_2D_hard_loose": -0.0708,
+      "Overall_3D_easy": 0.5507,
+      "Overall_BEV_easy": 0.5041,
+      "Overall_2D_easy": 0.0847,
+      "Overall_3D_moderate": 0.4549,
+      "Overall_BEV_moderate": 0.4262,
+      "Overall_2D_moderate": 0.0894,
+      "Overall_3D_hard": 0.508,
+      "Overall_BEV_hard": 0.3264,
+      "Overall_2D_hard": 0.0581
+    }
+  },
+  "preregistered_gates": {
+    "overall_3d_gain_at_least_0_20": true,
+    "car_or_truck_3d_gain_at_least_0_20": true,
+    "pedestrian_3d_loss_at_most_0_50": true,
+    "cyclist_3d_loss_at_most_0_50": true,
+    "overall_2d_loss_at_most_0_50": true,
+    "all_81_metrics_finite": true,
+    "non_quality_tensors_bit_equal": true,
+    "no_nan_inf_or_contract_failure": true,
+    "car_2d_moderate_strict_mandatory_report": true,
+    "screen_outcome": "PASS"
+  },
+  "conclusion": {
+    "result": "PASS",
+    "primary": "Under the final repaired dataflow producer, Q-on improves Overall 3D moderate by +0.4549 AP, with Car +0.6720 and Truck +1.4220; the gain is not explained by producer/evaluator mismatch.",
+    "guardrails": "Pedestrian +0.0013, Cyclist -0.0317, Overall 2D +0.0894, Car 2D moderate strict -0.1432. All protection gates pass.",
+    "mechanism": "Only the Q branch changed: 1125/1125 non-Q tensors are bit-equal, and Q-off reproduces producer predictions exactly. The quality score therefore changes ranking without retraining boxes or features.",
+    "not_claimed": "This is a two-epoch, single-seed ranking screen. It is not yet a multi-seed or long-run method claim and does not establish superiority over other candidate-ranking mechanisms."
+  },
+  "next_step": "Per preregistration, PASS authorizes a separately preregistered independent-seed or 4-epoch confirmation; it does not authorize directly launching a long run."
+}

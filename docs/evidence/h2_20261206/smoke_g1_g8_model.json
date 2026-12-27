@@ -1,0 +1,249 @@
+{
+  "phase": "model",
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "distributed": false,
+  "batches": [
+    {
+      "step": 0,
+      "skipped": "history invalid"
+    },
+    {
+      "step": 1,
+      "total_loss": 21.634790420532227,
+      "fw_loss": 0.0,
+      "pos": 60.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "e1_pos": 30.0,
+      "e1_neg": 0.0,
+      "e2_pos": 30.0,
+      "e2_neg": 0.0,
+      "e1_valid": 30.0,
+      "e2_valid": 30.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 2,
+      "total_loss": 21.71773338317871,
+      "fw_loss": 0.0,
+      "pos": 58.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "e1_pos": 29.0,
+      "e1_neg": 0.0,
+      "e2_pos": 29.0,
+      "e2_neg": 0.0,
+      "e1_valid": 29.0,
+      "e2_valid": 29.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 3,
+      "total_loss": 21.581497192382812,
+      "fw_loss": 0.0,
+      "pos": 60.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "e1_pos": 30.0,
+      "e1_neg": 0.0,
+      "e2_pos": 30.0,
+      "e2_neg": 0.0,
+      "e1_valid": 30.0,
+      "e2_valid": 30.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 4,
+      "total_loss": 21.621252059936523,
+      "fw_loss": 0.0,
+      "pos": 57.0,
+      "neg": 0.0,
+      "neg_raw": 3.0,
+      "neg_filtered": 3.0,
+      "valid_edges": 0.0,
+      "e1_pos": 29.0,
+      "e1_neg": 0.0,
+      "e2_pos": 28.0,
+      "e2_neg": 0.0,
+      "e1_valid": 29.0,
+      "e2_valid": 28.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 5,
+      "total_loss": 21.458879470825195,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 1.0,
+      "neg_filtered": 1.0,
+      "valid_edges": 0.0,
+      "e1_pos": 28.0,
+      "e1_neg": 0.0,
+      "e2_pos": 28.0,
+      "e2_neg": 0.0,
+      "e1_valid": 28.0,
+      "e2_valid": 28.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 6,
+      "total_loss": 21.4771728515625,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "e1_pos": 28.0,
+      "e1_neg": 0.0,
+      "e2_pos": 28.0,
+      "e2_neg": 0.0,
+      "e1_valid": 28.0,
+      "e2_valid": 28.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 7,
+      "total_loss": 21.54060173034668,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "e1_pos": 28.0,
+      "e1_neg": 0.0,
+      "e2_pos": 28.0,
+      "e2_neg": 0.0,
+      "e1_valid": 28.0,
+      "e2_valid": 28.0,
+      "e2_neg_cls": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    },
+    {
+      "step": 8,
+      "total_loss": 21.193553924560547,
+      "fw_loss": 0.010341700166463852,
+      "pos": 54.0,
+      "neg": 2.0,
+      "neg_raw": 5.0,
+      "neg_filtered": 3.0,
+      "valid_edges": 2.0,
+      "e1_pos": 27.0,
+      "e1_neg": 1.0,
+      "e2_pos": 27.0,
+      "e2_neg": 1.0,
+      "e1_valid": 28.0,
+      "e2_valid": 28.0,
+      "e2_neg_cls": {
+        "0": 1.0,
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    }
+  ],
+  "started_at": "2026-12-06T10:40:29+0000",
+  "g4": {
+    "batch": 1,
+    "bn_modules_checked": 4,
+    "checkpoint_reentries": 2,
+    "natural_both_edges": false,
+    "result": "bilateral double reentry in ONE backward: BN buffers identical in object/content/_version afterwards; graph = training backward + any not-available edge loss (both edges carry rows)",
+    "ok": true
+  },
+  "g3": {
+    "e2": {
+      "batch": 8,
+      "head_absgrad": 8.626250703819096,
+      "checkpoint_reentries": 1,
+      "source_frame": "t-2",
+      "fusion_state_groups": {
+        "encoder": 92.36487500742078,
+        "transition": 0.05107763211708516,
+        "posterior_mu": 122.07940730452538,
+        "posterior_logstd": 9.128971518948674
+      },
+      "decoder_absgrad": 0,
+      "ok": true
+    },
+    "e1": {
+      "batch": 8,
+      "head_absgrad": 6.252065094420686,
+      "checkpoint_reentries": 1,
+      "source_frame": "t-1",
+      "fusion_state_groups": {
+        "encoder": 51.28331268019974,
+        "transition": 29.383467201463645,
+        "posterior_mu": 85.81390733644366,
+        "posterior_logstd": 6.419189089210704,
+        "align_h_offset_mask": 0.03594267942753504,
+        "align_h_deform_conv": 0.6064391136169434,
+        "align_z_offset_mask": 5.6481785022770055,
+        "align_z_deform_conv": 10.020814895629883
+      },
+      "decoder_absgrad": 0,
+      "ok": true
+    }
+  },
+  "g5": {
+    "resolved": true,
+    "note": "first post-denoise negative batch at valid-step 8 (joint_neg=2)",
+    "neg_dry_streak": 0,
+    "supply": {
+      "e1_neg": 1.0,
+      "e2_neg": 1.0,
+      "e1_pos": 229.0,
+      "e2_pos": 228.0,
+      "steps": 8
+    },
+    "e2_over_e1_neg_ratio": 1.0,
+    "supply_note": "kept (post-denoise) negatives summed over all scanned valid steps; E2/E1 ratio is the motivation reading (section 277 expects ~5x; NOT a launch gate)"
+  },
+  "g7": {
+    "ok": true,
+    "note": "persistent h/z requires_grad False on every step"
+  },
+  "finished_at": "2026-12-06T10:41:05+0000"
+}

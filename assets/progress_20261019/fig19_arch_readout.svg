@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="930" viewBox="0 0 1800 930">
+<rect width="1800" height="930" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<text x="900" y="46" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Complementary Readout: Frozen Post-NMS Class Routing</text>
+<text x="900" y="74" font-family="Noto Sans CJK SC" font-size="16" font-weight="normal" fill="#666666" text-anchor="middle">post-hoc diagnostic on arm A D_ep16 · no NMS / topK rerun · official KITTI evaluation</text>
+<rect x="60" y="150" width="320" height="560" rx="18" fill="#FAFAFA" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="220" y="184" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Source arm A (D_ep16)</text>
+<text x="220" y="208" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">42.129 Overall 3D moderate</text>
+<text x="220" y="226" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5 · frozen detections</text>
+<rect x="80" y="246" width="280" height="86" rx="10" fill="#FFFFFF" stroke="#BDBDBD" stroke-width="2"/>
+<text x="220" y="270" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle">KITTI-format detections</text>
+<text x="220" y="290" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="middle">Ped · Cyc · Car · Truck</text>
+<text x="220" y="310" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">boxes + original scores</text>
+<text x="220" y="350" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">no re-scoring before routing</text>
+<rect x="80" y="370" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.2"/>
+<text x="116" y="385" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#9E9E9E" text-anchor="middle">Ped</text>
+<text x="116" y="399" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.25</text>
+<text x="170" y="392" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#9E9E9E" text-anchor="start">unchanged</text>
+<rect x="80" y="430" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.2"/>
+<text x="116" y="445" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#9E9E9E" text-anchor="middle">Cyc</text>
+<text x="116" y="459" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.25</text>
+<text x="170" y="452" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#9E9E9E" text-anchor="start">unchanged</text>
+<rect x="80" y="490" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#4CAF50" stroke-width="2.2"/>
+<text x="116" y="505" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#4CAF50" text-anchor="middle">Car</text>
+<text x="116" y="519" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5</text>
+<text x="170" y="512" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#4CAF50" text-anchor="start">→ image reader</text>
+<rect x="80" y="550" width="72" height="34" rx="8" fill="#FFFFFF" stroke="#E8722C" stroke-width="2.2"/>
+<text x="116" y="565" font-family="Noto Sans CJK SC" font-size="13" font-weight="bold" fill="#E8722C" text-anchor="middle">Truck</text>
+<text x="116" y="579" font-family="Noto Sans CJK SC" font-size="9.5" font-weight="normal" fill="#666666" text-anchor="middle">IoU 0.5</text>
+<text x="170" y="572" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="bold" fill="#E8722C" text-anchor="start">→ reader + IoU</text>
+<text x="220" y="650" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">routing is per class; scores are not changed here</text>
+<text x="220" y="668" font-family="Noto Sans CJK SC" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">no NMS, no topK, no score re-calibration</text>
+<rect x="470" y="160" width="470" height="210" rx="16" fill="#F4FBF7" stroke="#4CAF50" stroke-width="2.5"/>
+<text x="705" y="192" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#1B5E20" text-anchor="middle">Car · BoxQueryReader</text>
+<text x="705" y="214" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">image-only geometry refinement</text>
+<text x="492" y="244" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· geometry refined · original score kept</text>
+<text x="492" y="267" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· query image features inside the box</text>
+<text x="492" y="290" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· predict geometry offsets only</text>
+<text x="492" y="313" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS or topK rerun</text>
+<rect x="492" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="548" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">box + s_src</text>
+<rect x="620" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="676" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">image reader</text>
+<rect x="748" y="332" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#4CAF50" stroke-width="1.8"/>
+<text x="804" y="349" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#1B5E20" text-anchor="middle">refined box</text>
+<polyline points="606.0,345.0 614.0,345.0" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="734.0,345.0 742.0,345.0" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="470" y="400" width="470" height="210" rx="16" fill="#FFF8E8" stroke="#E8722C" stroke-width="2.5"/>
+<text x="705" y="432" font-family="Noto Sans CJK SC" font-size="19" font-weight="bold" fill="#8A4B08" text-anchor="middle">Truck · reader + predicted IoU</text>
+<text x="705" y="454" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">geometry kept; confidence calibrated</text>
+<text x="492" y="484" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· original box retained (no geometry change)</text>
+<text x="492" y="507" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· reader predicts original 3D-IoU</text>
+<text x="492" y="530" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· score = sqrt(s_src · σ(pred 3D-IoU))</text>
+<text x="492" y="553" font-family="Noto Sans CJK SC" font-size="12.2" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS or topK rerun</text>
+<rect x="492" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="548" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">box + s_src</text>
+<rect x="620" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="676" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">pred IoU</text>
+<rect x="748" y="572" width="112" height="26" rx="7" fill="#FFFFFF" stroke="#E8722C" stroke-width="1.8"/>
+<text x="804" y="589" font-family="Noto Sans CJK SC" font-size="10.8" font-weight="bold" fill="#8A4B08" text-anchor="middle">re-score</text>
+<polyline points="606.0,585.0 614.0,585.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="734.0,585.0 742.0,585.0" fill="none" stroke="#E8722C" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<rect x="470" y="640" width="470" height="120" rx="16" fill="#F5F5F5" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="705" y="672" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#555555" text-anchor="middle">Pedestrian / Cyclist · unchanged</text>
+<text x="705" y="696" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="middle">source boxes and scores pass through;</text>
+<text x="705" y="716" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#666666" text-anchor="middle">only the post-hoc class merge is applied.</text>
+<rect x="1060" y="300" width="300" height="250" rx="16" fill="#F7FFFD" stroke="#4CAF50" stroke-width="2.5"/>
+<text x="1210" y="336" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1B5E20" text-anchor="middle">Post-hoc class merge</text>
+<text x="1082" y="368" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· merge per class</text>
+<text x="1082" y="391" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· keep routed scores</text>
+<text x="1082" y="414" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· official KITTI eval</text>
+<text x="1082" y="437" font-family="Noto Sans CJK SC" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">· no NMS / topK rerun</text>
+<text x="1210" y="494" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#4CAF50" text-anchor="middle">+1.139</text>
+<text x="1210" y="518" font-family="Noto Sans CJK SC" font-size="13" font-weight="normal" fill="#666666" text-anchor="middle">42.129 → 43.268</text>
+<rect x="1440" y="300" width="300" height="250" rx="16" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="1590" y="336" font-family="Noto Sans CJK SC" font-size="18" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Gate check</text>
+<text x="1590" y="378" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#D64545" text-anchor="middle">BELOW +2.0</text>
+<text x="1590" y="402" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">pre-registered promotion gate</text>
+<text x="1590" y="438" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#E8722C" text-anchor="middle">diagnostic, not mainline</text>
+<text x="1590" y="462" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">post-hoc readout only</text>
+<text x="1590" y="486" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">no detector retraining</text>
+<text x="1590" y="510" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#D64545" text-anchor="middle">+1.139 &lt; +2.0</text>
+<polyline points="384.0,260.0 464.0,260.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="384.0,520.0 464.0,520.0" fill="none" stroke="#E8722C" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="384.0,700.0 464.0,700.0" fill="none" stroke="#9E9E9E" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGray)"/>
+<polyline points="944.0,265.0 1000.0,265.0 1000.0,380.0 1054.0,380.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<polyline points="944.0,505.0 1000.0,505.0 1000.0,460.0 1054.0,460.0" fill="none" stroke="#E8722C" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrOrg)"/>
+<polyline points="944.0,700.0 1000.0,700.0 1000.0,500.0 1054.0,500.0" fill="none" stroke="#9E9E9E" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#arrGray)"/>
+<polyline points="1364.0,425.0 1434.0,425.0" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrGreen)"/>
+<rect x="60" y="790" width="820" height="82" rx="12" fill="#FCFCFC" stroke="#999999" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="80" y="816" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle">Protocol</text>
+<text x="80" y="840" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="start">frozen D_ep16 detections → per-class routing → post-hoc merge → official KITTI eval</text>
+<text x="80" y="860" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">no NMS / topK rerun; no score re-calibration except the Truck IoU term</text>
+<rect x="920" y="790" width="820" height="82" rx="12" fill="#FFF5F5" stroke="#D64545" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="940" y="816" font-family="Noto Sans CJK SC" font-size="14" font-weight="bold" fill="#D64545" text-anchor="middle">Interpretation</text>
+<text x="940" y="840" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#1A1A1A" text-anchor="start">+1.139 is below the +2.0 gate, so this readout is a diagnostic, not a promotion.</text>
+<text x="940" y="860" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">It shows where the headroom is, not that the detector has improved.</text>
+<text x="900" y="908" font-family="Noto Sans CJK SC" font-size="12" font-weight="normal" fill="#666666" text-anchor="middle">green = image reader · orange = predicted-IoU re-score · gray = unchanged</text>
+</svg>

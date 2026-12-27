@@ -1,0 +1,817 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-11-26",
+  "scope": "New core ranking/quality, long-tail 3D, active sampling, uncertainty/calibration cards; legacy cards remain in their source files.",
+  "records": [
+    {
+      "key": "apeloss2022",
+      "title": "Revisiting AP Loss for Dense Object Detection: Adaptive Ranking Pair Selection",
+      "authors": [
+        "Dongli Xu",
+        "Jinhong Deng",
+        "Wen Li"
+      ],
+      "year": 2022,
+      "venue": "CVPR 2022",
+      "arxiv": "2207.12042",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2207.12042",
+      "code_url": "https://github.com/Xudangliatiger/APE-Loss",
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "ranking",
+      "tags": [
+        "AP",
+        "ranking",
+        "pair-selection"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "aploss2019",
+      "title": "Towards Accurate One-Stage Object Detection with AP-Loss",
+      "authors": [
+        "Kean Chen",
+        "Jianguo Li",
+        "Weiyao Lin",
+        "John See",
+        "Ji Wang",
+        "Lingyu Duan",
+        "Zhibo Chen",
+        "Changwei He",
+        "Junni Zou"
+      ],
+      "year": 2019,
+      "venue": "CVPR 2019",
+      "arxiv": "1904.06373",
+      "doi": "10.1109/CVPR.2019.00526",
+      "paper_url": "https://arxiv.org/abs/1904.06373",
+      "code_url": "https://github.com/cccorn/ap-loss",
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "ranking",
+      "tags": [
+        "AP",
+        "ranking",
+        "custom-backward"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "asdet2025",
+      "title": "AS-Det: Active Sampling for Adaptive 3D Object Detection in Point Clouds",
+      "authors": [
+        "Ziheng Ding",
+        "Xiaze Zhang",
+        "Qi Jing",
+        "Ying Cheng",
+        "Rui Feng"
+      ],
+      "year": 2025,
+      "venue": "AAAI 2025",
+      "arxiv": null,
+      "doi": "10.1609/aaai.v39i3.32281",
+      "paper_url": "https://ojs.aaai.org/index.php/AAAI/article/view/32281",
+      "code_url": "https://github.com/ZehuanYuan/AS-Det",
+      "evidence_level": "A",
+      "card": "13_active_sampling.md",
+      "topic": "sampling",
+      "tags": [
+        "AS-Det",
+        "active-sampling",
+        "4D-radar",
+        "LiDAR"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Official code commit 4d6b5a8e9a193bcf43fb0e10c09bcc70e6b6f402, GPL-3.0. Not arXiv:2301.09249."
+    },
+    {
+      "key": "classbalanced2019",
+      "title": "Class-Balanced Loss Based on Effective Number of Samples",
+      "authors": [
+        "Yin Cui",
+        "Menglin Jia",
+        "Tsung-Yi Lin",
+        "Yang Song",
+        "Serge Belongie"
+      ],
+      "year": 2019,
+      "venue": "CVPR 2019",
+      "arxiv": "1901.05555",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1901.05555",
+      "code_url": "https://github.com/richardaecn/class-balanced-loss",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "effective-number",
+        "reweighting"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "crb2023",
+      "title": "Exploring Active 3D Object Detection from a Generalization Perspective",
+      "authors": [
+        "Yadan Luo",
+        "Zhuoxiao Chen",
+        "Zijian Wang",
+        "Xin Yu",
+        "Zi Huang",
+        "Mahsa Baktashmotlagh"
+      ],
+      "year": 2023,
+      "venue": "ICLR 2023",
+      "arxiv": "2301.09249",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2301.09249",
+      "code_url": "https://github.com/Luoyadan/CRB-active-3Ddet",
+      "evidence_level": "B",
+      "card": "13_active_sampling.md",
+      "topic": "active-learning",
+      "tags": [
+        "CRB",
+        "active-learning",
+        "not-AS-Det"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Different paper and authors from AAAI 2025 AS-Det; included to prevent identity confusion."
+    },
+    {
+      "key": "deepensembles2017",
+      "title": "Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles",
+      "authors": [
+        "Balaji Lakshminarayanan",
+        "Alexander Pritzel",
+        "Charles Blundell"
+      ],
+      "year": 2017,
+      "venue": "NeurIPS 2017",
+      "arxiv": "1612.01474",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1612.01474",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "uncertainty",
+      "tags": [
+        "deep-ensembles",
+        "predictive-variance"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Correct arXiv ID; 1701.06538 is the MoE paper."
+    },
+    {
+      "key": "disalign2021",
+      "title": "Distribution Alignment: A Unified Framework for Long-tail Visual Recognition",
+      "authors": [
+        "Songyang Zhang",
+        "Zeming Li",
+        "Shipeng Yan",
+        "Xuming He",
+        "Jian Sun"
+      ],
+      "year": 2021,
+      "venue": "CVPR 2021",
+      "arxiv": "2103.16370",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2103.16370",
+      "code_url": "https://github.com/Megvii-BaseDetection/DisAlign",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "DisAlign",
+        "two-stage",
+        "calibration"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "eql2021",
+      "title": "Exploring Classification Equilibrium in Long-Tailed Object Detection",
+      "authors": [
+        "Chengjian Feng",
+        "Yujie Zhong",
+        "Weilin Huang"
+      ],
+      "year": 2021,
+      "venue": "ICCV 2021",
+      "arxiv": "2108.07507",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2108.07507",
+      "code_url": "https://github.com/fcjian/LOCE",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "EQL",
+        "LOCE",
+        "feature-sampling"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "evidential2018",
+      "title": "Evidential Deep Learning to Quantify Classification Uncertainty",
+      "authors": [
+        "Murat Sensoy",
+        "Lance Kaplan",
+        "Melih Kandemir"
+      ],
+      "year": 2018,
+      "venue": "NeurIPS 2018",
+      "arxiv": "1806.01768",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1806.01768",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "uncertainty",
+      "tags": [
+        "evidential",
+        "Dirichlet",
+        "OOD"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "focalcalibration2020",
+      "title": "Calibrating Deep Neural Networks using Focal Loss",
+      "authors": [
+        "Jishnu Mukhoti",
+        "Viveka Kulharia",
+        "Amartya Sanyal",
+        "Stuart Golodetz",
+        "Philip H. S. Torr",
+        "Puneet K. Dokania"
+      ],
+      "year": 2020,
+      "venue": "NeurIPS 2020",
+      "arxiv": "2002.09437",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2002.09437",
+      "code_url": "https://github.com/torrvision/focal_calibration",
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "calibration",
+      "tags": [
+        "focal-loss",
+        "calibration"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "freeanchor2019",
+      "title": "FreeAnchor: Learning to Match Anchors for Visual Object Detection",
+      "authors": [
+        "Xiaosong Zhang",
+        "Fang Wan",
+        "Chang Liu",
+        "Rongrong Ji",
+        "Qixiang Ye"
+      ],
+      "year": 2019,
+      "venue": "NeurIPS 2019",
+      "arxiv": "1909.02466",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1909.02466",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "assignment",
+      "tags": [
+        "FreeAnchor",
+        "learning-to-match"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "gfl2020",
+      "title": "Generalized Focal Loss: Learning Qualified and Distributed Bounding Boxes for Dense Object Detection",
+      "authors": [
+        "Xiang Li",
+        "Wenhai Wang",
+        "Lijun Wu",
+        "Shuo Chen",
+        "Xiaolin Hu",
+        "Jun Li",
+        "Jinhui Tang",
+        "Jian Yang"
+      ],
+      "year": 2020,
+      "venue": "NeurIPS 2020",
+      "arxiv": "2006.04388",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2006.04388",
+      "code_url": "https://github.com/open-mmlab/mmdetection",
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "quality",
+      "tags": [
+        "QFL",
+        "DFL",
+        "quality"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Paper-linked implus/GFocal was unavailable; verified code is MMDetection v2.28.2 commit e9cae2d0787cd5c2fc6165a6061f92fa09e48fb1."
+    },
+    {
+      "key": "iou3dnet2020",
+      "title": "3D IoU-Net: IoU Guided 3D Object Detector for Point Clouds",
+      "authors": [
+        "Jiale Li",
+        "Shujie Luo",
+        "Ziqi Zhu",
+        "Hang Dai",
+        "Andrey S. Krylov",
+        "Yong Ding",
+        "Ling Shao"
+      ],
+      "year": 2020,
+      "venue": "preprint",
+      "arxiv": "2004.04962",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2004.04962",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "quality",
+      "tags": [
+        "3D-IoU",
+        "NMS",
+        "point-cloud"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "kendallgal2017",
+      "title": "What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?",
+      "authors": [
+        "Alex Kendall",
+        "Yarin Gal"
+      ],
+      "year": 2017,
+      "venue": "NeurIPS 2017",
+      "arxiv": "1703.04977",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1703.04977",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "uncertainty",
+      "tags": [
+        "aleatoric",
+        "epistemic",
+        "heteroscedastic"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "logitnorm2022",
+      "title": "Logit Normalization for Long-tail Object Detection",
+      "authors": [
+        "Liang Zhao",
+        "Yao Teng",
+        "Limin Wang"
+      ],
+      "year": 2022,
+      "venue": "preprint",
+      "arxiv": "2203.17020",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2203.17020",
+      "code_url": "https://github.com/MCG-NJU/LogN",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "LogitNorm",
+        "prior-shift"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "lt3d2022",
+      "title": "Towards Long-Tailed 3D Detection",
+      "authors": [
+        "Neehar Peri",
+        "Achal Dave",
+        "Deva Ramanan",
+        "Shu Kong"
+      ],
+      "year": 2022,
+      "venue": "CoRL 2022",
+      "arxiv": "2211.08691",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2211.08691",
+      "code_url": "https://github.com/neeharperi/LT3D",
+      "evidence_level": "A",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail-3d",
+      "tags": [
+        "LT3D",
+        "hierarchy",
+        "3D-detection"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "lt3dlf2023",
+      "title": "Long-Tailed 3D Detection via Multi-Modal Fusion",
+      "authors": [
+        "Yechi Ma",
+        "Neehar Peri",
+        "Achal Dave",
+        "Wei Hua",
+        "Deva Ramanan",
+        "Shu Kong"
+      ],
+      "year": 2023,
+      "venue": "IJCV (to appear)",
+      "arxiv": "2312.10986",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2312.10986",
+      "code_url": "https://github.com/cc50121/lt3d-lf",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail-fusion",
+      "tags": [
+        "LT3D",
+        "late-fusion",
+        "multimodal"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "lvis2019",
+      "title": "LVIS: A Dataset for Large Vocabulary Instance Segmentation",
+      "authors": [
+        "Agrim Gupta",
+        "Piotr Dollár",
+        "Ross Girshick"
+      ],
+      "year": 2019,
+      "venue": "CVPR 2019",
+      "arxiv": "1908.03195",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1908.03195",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "LVIS",
+        "long-tail",
+        "dataset"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "mcdropout2016",
+      "title": "Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning",
+      "authors": [
+        "Yarin Gal",
+        "Zoubin Ghahramani"
+      ],
+      "year": 2016,
+      "venue": "ICML 2016",
+      "arxiv": "1506.02142",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1506.02142",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "uncertainty",
+      "tags": [
+        "MC-dropout",
+        "Bayesian-approximation"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "mcdropoutcritique2026",
+      "title": "Unreliable Uncertainty Estimates with Monte Carlo Dropout",
+      "authors": [
+        "Aslak Djupskås",
+        "Alexander Johannes Stasik",
+        "Signe Riemer-Sørensen"
+      ],
+      "year": 2026,
+      "venue": "Northern Lights Deep Learning 2026",
+      "arxiv": "2512.14851",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2512.14851",
+      "code_url": null,
+      "evidence_level": "C",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "uncertainty",
+      "tags": [
+        "MC-dropout",
+        "reliability",
+        "recent-caution"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Recent workshop evidence; use as a caution, not a settled top-tier conclusion."
+    },
+    {
+      "key": "paa2020",
+      "title": "Probabilistic Anchor Assignment with IoU Prediction for Object Detection",
+      "authors": [
+        "Kang Kim",
+        "Hee Seok Lee"
+      ],
+      "year": 2020,
+      "venue": "ECCV 2020",
+      "arxiv": "2007.08103",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2007.08103",
+      "code_url": "https://github.com/kkhoot/PAA",
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "assignment",
+      "tags": [
+        "PAA",
+        "probabilistic-assignment",
+        "IoU"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "pisa2020",
+      "title": "Prime Sample Attention in Object Detection",
+      "authors": [
+        "Yuhang Cao",
+        "Kai Chen",
+        "Chen Change Loy",
+        "Dahua Lin"
+      ],
+      "year": 2020,
+      "venue": "CVPR 2020",
+      "arxiv": "1904.04821",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1904.04821",
+      "code_url": "https://github.com/open-mmlab/mmdetection",
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "mining",
+      "tags": [
+        "PISA",
+        "prime-samples",
+        "hard-mining"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "pointpillars2019",
+      "title": "PointPillars: Fast Encoders for Object Detection from Point Clouds",
+      "authors": [
+        "Alex H. Lang",
+        "Sourabh Vora",
+        "Holger Caesar",
+        "Lubing Zhou",
+        "Jiong Yang",
+        "Oscar Beijbom"
+      ],
+      "year": 2019,
+      "venue": "CVPR 2019",
+      "arxiv": "1812.05784",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1812.05784",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "13_active_sampling.md",
+      "topic": "sampling",
+      "tags": [
+        "PointPillars",
+        "pillar",
+        "point-cloud"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "rankdetnet2021",
+      "title": "RankDetNet: Delving Into Ranking Constraints for Object Detection",
+      "authors": [
+        "Ji Liu",
+        "Dong Li",
+        "Rongzhang Zheng",
+        "Lu Tian",
+        "Yi Shan"
+      ],
+      "year": 2021,
+      "venue": "CVPR 2021",
+      "arxiv": null,
+      "doi": null,
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2021/html/Liu_RankDetNet_Delving_Into_Ranking_Constraints_for_Object_Detection_CVPR_2021_paper.html",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "ranking",
+      "tags": [
+        "RankDetNet",
+        "ranking",
+        "localization"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "No verified official code repository found in this search round."
+    },
+    {
+      "key": "seesaw2021",
+      "title": "Seesaw Loss for Long-Tailed Instance Segmentation",
+      "authors": [
+        "Jiaqi Wang",
+        "Wenwei Zhang",
+        "Yuhang Zang",
+        "Yuhang Cao",
+        "Jiangmiao Pang",
+        "Tao Gong",
+        "Kai Chen",
+        "Ziwei Liu",
+        "Chen Change Loy",
+        "Dahua Lin"
+      ],
+      "year": 2021,
+      "venue": "CVPR 2021",
+      "arxiv": "2008.10032",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2008.10032",
+      "code_url": "https://github.com/open-mmlab/mmdetection",
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail",
+      "tags": [
+        "Seesaw",
+        "mitigation",
+        "compensation"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Paper-linked SeesawLoss repository was unavailable; verified code is MMDetection v2.28.2."
+    },
+    {
+      "key": "semlt3d2026",
+      "title": "SemLT3D: Semantic-Guided Expert Distillation for Camera-only Long-Tailed 3D Object Detection",
+      "authors": [
+        "Hao Vo",
+        "Khoa Vo",
+        "Thinh Phan",
+        "Ngo Xuan Cuong",
+        "Gianfranco Doretto",
+        "Hien Nguyen",
+        "Anh Nguyen",
+        "Ngan Le"
+      ],
+      "year": 2026,
+      "venue": "CVPR 2026",
+      "arxiv": "2604.18476",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2604.18476",
+      "code_url": null,
+      "evidence_level": "B",
+      "card": "12_long_tail_3d.md",
+      "topic": "long-tail-3d",
+      "tags": [
+        "SemLT3D",
+        "semantic-distillation",
+        "camera-only"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": "Paper metadata verified; official code not verified."
+    },
+    {
+      "key": "temperaturescaling2017",
+      "title": "On Calibration of Modern Neural Networks",
+      "authors": [
+        "Chuan Guo",
+        "Geoff Pleiss",
+        "Yu Sun",
+        "Kilian Q. Weinberger"
+      ],
+      "year": 2017,
+      "venue": "ICML 2017",
+      "arxiv": "1706.04599",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/1706.04599",
+      "code_url": "https://github.com/gpleiss/temperature_scaling",
+      "evidence_level": "B",
+      "card": "14_uncertainty_calibration.md",
+      "topic": "calibration",
+      "tags": [
+        "temperature-scaling",
+        "ECE",
+        "calibration"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "tood2021",
+      "title": "TOOD: Task-aligned One-stage Object Detection",
+      "authors": [
+        "Chengjian Feng",
+        "Yujie Zhong",
+        "Yu Gao",
+        "Matthew R. Scott",
+        "Weilin Huang"
+      ],
+      "year": 2021,
+      "venue": "ICCV 2021 oral",
+      "arxiv": "2108.07755",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2108.07755",
+      "code_url": "https://github.com/fcjian/TOOD",
+      "evidence_level": "A",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "alignment",
+      "tags": [
+        "TOOD",
+        "assignment",
+        "alignment"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    },
+    {
+      "key": "varifocalnet2021",
+      "title": "VarifocalNet: An IoU-aware Dense Object Detector",
+      "authors": [
+        "Haoyang Zhang",
+        "Ying Wang",
+        "Feras Dayoub",
+        "Niko Sünderhauf"
+      ],
+      "year": 2021,
+      "venue": "CVPR 2021 oral",
+      "arxiv": "2008.13367",
+      "doi": null,
+      "paper_url": "https://arxiv.org/abs/2008.13367",
+      "code_url": "https://github.com/hyz-xmaster/VarifocalNet",
+      "evidence_level": "A",
+      "card": "11_ranking_ap_quality.md",
+      "topic": "quality",
+      "tags": [
+        "Varifocal",
+        "IoU-aware",
+        "ranking"
+      ],
+      "verification_date": "2026-11-26",
+      "notes": ""
+    }
+  ],
+  "legacy_cards": [
+    {
+      "card": "01_instance_query_propagation.md",
+      "paper_count": 7
+    },
+    {
+      "card": "02_radar_camera_temporal.md",
+      "paper_count": 10
+    },
+    {
+      "card": "03_wm_pretraining.md",
+      "paper_count": 7
+    },
+    {
+      "card": "04_object_centric_wm.md",
+      "paper_count": 6
+    },
+    {
+      "card": "05_refinement_heads.md",
+      "paper_count": 2
+    },
+    {
+      "card": "06_camera_only_temporal.md",
+      "paper_count": 10
+    },
+    {
+      "card": "07_radar_only.md",
+      "paper_count": 10
+    },
+    {
+      "card": "08_multimodal_fusion.md",
+      "paper_count": 7
+    },
+    {
+      "card": "09_generative_driving_wm.md",
+      "paper_count": 8
+    }
+  ]
+}

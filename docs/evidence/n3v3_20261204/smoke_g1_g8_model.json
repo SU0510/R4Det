@@ -1,0 +1,204 @@
+{
+  "phase": "model",
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "distributed": false,
+  "batches": [
+    {
+      "step": 0,
+      "skipped": "history invalid"
+    },
+    {
+      "step": 1,
+      "total_loss": 24.60430145263672,
+      "fw_loss": 0.0,
+      "pos": 60.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "old_pos": 30.0,
+      "old_neg": 0.0,
+      "recent_pos": 30.0,
+      "recent_neg": 0.0,
+      "old_valid": 30.0,
+      "recent_valid": 30.0
+    },
+    {
+      "step": 2,
+      "total_loss": 24.052684783935547,
+      "fw_loss": 0.0,
+      "pos": 60.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "old_pos": 30.0,
+      "old_neg": 0.0,
+      "recent_pos": 30.0,
+      "recent_neg": 0.0,
+      "old_valid": 30.0,
+      "recent_valid": 30.0
+    },
+    {
+      "step": 3,
+      "total_loss": 24.38784408569336,
+      "fw_loss": 0.0,
+      "pos": 60.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "old_pos": 30.0,
+      "old_neg": 0.0,
+      "recent_pos": 30.0,
+      "recent_neg": 0.0,
+      "old_valid": 30.0,
+      "recent_valid": 30.0
+    },
+    {
+      "step": 4,
+      "total_loss": 24.317697525024414,
+      "fw_loss": 0.0,
+      "pos": 59.0,
+      "neg": 0.0,
+      "neg_raw": 1.0,
+      "neg_filtered": 1.0,
+      "valid_edges": 0.0,
+      "old_pos": 30.0,
+      "old_neg": 0.0,
+      "recent_pos": 29.0,
+      "recent_neg": 0.0,
+      "old_valid": 30.0,
+      "recent_valid": 29.0
+    },
+    {
+      "step": 5,
+      "total_loss": 25.072072982788086,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 1.0,
+      "neg_filtered": 1.0,
+      "valid_edges": 0.0,
+      "old_pos": 28.0,
+      "old_neg": 0.0,
+      "recent_pos": 28.0,
+      "recent_neg": 0.0,
+      "old_valid": 28.0,
+      "recent_valid": 28.0
+    },
+    {
+      "step": 6,
+      "total_loss": 24.07868003845215,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "old_pos": 28.0,
+      "old_neg": 0.0,
+      "recent_pos": 28.0,
+      "recent_neg": 0.0,
+      "old_valid": 28.0,
+      "recent_valid": 28.0
+    },
+    {
+      "step": 7,
+      "total_loss": 25.001792907714844,
+      "fw_loss": 0.0,
+      "pos": 56.0,
+      "neg": 0.0,
+      "neg_raw": 0.0,
+      "neg_filtered": 0.0,
+      "valid_edges": 0.0,
+      "old_pos": 28.0,
+      "old_neg": 0.0,
+      "recent_pos": 28.0,
+      "recent_neg": 0.0,
+      "old_valid": 28.0,
+      "recent_valid": 28.0
+    },
+    {
+      "step": 8,
+      "total_loss": 24.606273651123047,
+      "fw_loss": 0.008733822964131832,
+      "pos": 55.0,
+      "neg": 1.0,
+      "neg_raw": 4.0,
+      "neg_filtered": 3.0,
+      "valid_edges": 1.0,
+      "old_pos": 28.0,
+      "old_neg": 0.0,
+      "recent_pos": 27.0,
+      "recent_neg": 1.0,
+      "old_valid": 28.0,
+      "recent_valid": 28.0
+    },
+    {
+      "step": 9,
+      "total_loss": 24.865310668945312,
+      "fw_loss": 0.008766462095081806,
+      "pos": 52.0,
+      "neg": 1.0,
+      "neg_raw": 4.0,
+      "neg_filtered": 3.0,
+      "valid_edges": 1.0,
+      "old_pos": 26.0,
+      "old_neg": 1.0,
+      "recent_pos": 26.0,
+      "recent_neg": 0.0,
+      "old_valid": 27.0,
+      "recent_valid": 26.0
+    }
+  ],
+  "started_at": "2026-12-04T08:26:19+0000",
+  "g4": {
+    "batch": 1,
+    "bn_modules_checked": 4,
+    "checkpoint_reentries": 2,
+    "natural_both_edges": false,
+    "result": "bilateral double reentry in ONE backward: BN buffers identical in object/content/_version afterwards; graph = training backward + any not-available edge loss (both edges carry rows)",
+    "ok": true
+  },
+  "g3": {
+    "recent": {
+      "batch": 8,
+      "head_absgrad": 7.639977765036747,
+      "fusion_state_groups": {
+        "encoder": 62.49775832891464,
+        "transition": 43.38349014119012,
+        "posterior_mu": 107.25565734133124,
+        "posterior_logstd": 9.25366179086268,
+        "align_h_offset_mask": 0.04705485601516557,
+        "align_h_deform_conv": 0.815632700920105,
+        "align_z_offset_mask": 6.561044345377013,
+        "align_z_deform_conv": 15.092350959777832
+      },
+      "decoder_absgrad": 0,
+      "ok": true
+    },
+    "old": {
+      "batch": 9,
+      "head_absgrad": 5.50891300465446,
+      "fusion_state_groups": {
+        "encoder": 58.04666880145669,
+        "transition": 0.02242256113095209,
+        "posterior_mu": 79.12791325896978,
+        "posterior_logstd": 7.408368429169059
+      },
+      "decoder_absgrad": 0,
+      "ok": true
+    }
+  },
+  "g5": {
+    "resolved": true,
+    "note": "first post-denoise negative batch at valid-step 8 (joint_neg=1)",
+    "neg_dry_streak": 0
+  },
+  "g7": {
+    "ok": true,
+    "note": "persistent h/z requires_grad False on every step"
+  },
+  "finished_at": "2026-12-04T08:26:53+0000"
+}
