@@ -1,0 +1,323 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="970" viewBox="0 0 2000 970">
+<rect width="2000" height="970" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<defs><marker id="arrR" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D98E93"/></marker><marker id="arrG" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6AAE8B"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6C9BD9"/></marker></defs>
+<rect x="44" y="14" width="312" height="280" rx="18" fill="none" stroke="#D98E93" stroke-width="2.0" stroke-dasharray="8 7"/>
+<rect x="65" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="125" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">camera ×6</text>
+<rect x="215" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="275" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">radar pts</text>
+<polyline points="125.0,62.0 125.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="275.0,62.0 275.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="50" y="86" width="300" height="122" rx="15" fill="#FBEEEF" stroke="#D98E93" stroke-width="2.8"/>
+<rect x="54" y="96" width="158" height="38" rx="9" fill="#E7EDF5" stroke="#7C8BA1" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="114" y="121" font-family="Noto Sans CJK SC" font-size="14.2" font-weight="bold" fill="#4D5B70" text-anchor="middle">Image backbone</text>
+<rect x="158" y="102" width="46" height="26" rx="7" fill="#D6E0EC" stroke="#7C8BA1" stroke-width="1.8"/>
+<text x="181" y="120" font-family="Noto Sans CJK SC" font-size="13.5" font-weight="bold" fill="#425066" text-anchor="middle">冻结</text>
+<rect x="220" y="96" width="126" height="38" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.2"/>
+<text x="283" y="121" font-family="Noto Sans CJK SC" font-size="13.6" font-weight="bold" fill="#2E3440" text-anchor="middle">Radar backbone</text>
+<polyline points="125.0,134.0 125.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="275.0,134.0 275.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="66" y="156" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="200" y="180" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#9E4F55" text-anchor="middle">RC-BEV fusion</text>
+<polyline points="200.0,192.0 200.0,226.0" fill="none" stroke="#D98E93" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="58" y="228" width="284" height="50" rx="13" fill="#FBEEEF" stroke="#D98E93" stroke-width="3.0"/>
+<text x="200" y="260" font-family="Noto Sans CJK SC" font-size="20.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">x_t · fresh BEV</text>
+<rect x="469" y="14" width="312" height="280" rx="18" fill="none" stroke="#D98E93" stroke-width="2.0" stroke-dasharray="8 7"/>
+<rect x="490" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="550" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">camera ×6</text>
+<rect x="640" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="700" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">radar pts</text>
+<polyline points="550.0,62.0 550.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="700.0,62.0 700.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="475" y="86" width="300" height="122" rx="15" fill="#FBEEEF" stroke="#D98E93" stroke-width="2.8"/>
+<rect x="479" y="96" width="158" height="38" rx="9" fill="#E7EDF5" stroke="#7C8BA1" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="539" y="121" font-family="Noto Sans CJK SC" font-size="14.2" font-weight="bold" fill="#4D5B70" text-anchor="middle">Image backbone</text>
+<rect x="583" y="102" width="46" height="26" rx="7" fill="#D6E0EC" stroke="#7C8BA1" stroke-width="1.8"/>
+<text x="606" y="120" font-family="Noto Sans CJK SC" font-size="13.5" font-weight="bold" fill="#425066" text-anchor="middle">冻结</text>
+<rect x="645" y="96" width="126" height="38" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.2"/>
+<text x="708" y="121" font-family="Noto Sans CJK SC" font-size="13.6" font-weight="bold" fill="#2E3440" text-anchor="middle">Radar backbone</text>
+<polyline points="550.0,134.0 550.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="700.0,134.0 700.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="491" y="156" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="625" y="180" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#9E4F55" text-anchor="middle">RC-BEV fusion</text>
+<polyline points="625.0,192.0 625.0,226.0" fill="none" stroke="#D98E93" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="483" y="228" width="284" height="50" rx="13" fill="#FBEEEF" stroke="#D98E93" stroke-width="3.0"/>
+<text x="625" y="260" font-family="Noto Sans CJK SC" font-size="20.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">x_t · fresh BEV</text>
+<rect x="894" y="14" width="312" height="280" rx="18" fill="none" stroke="#D98E93" stroke-width="2.0" stroke-dasharray="8 7"/>
+<rect x="915" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="975" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">camera ×6</text>
+<rect x="1065" y="32" width="120" height="30" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="1125" y="52" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#2E3440" text-anchor="middle">radar pts</text>
+<polyline points="975.0,62.0 975.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="1125.0,62.0 1125.0,86.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="900" y="86" width="300" height="122" rx="15" fill="#FBEEEF" stroke="#D98E93" stroke-width="2.8"/>
+<rect x="904" y="96" width="158" height="38" rx="9" fill="#E7EDF5" stroke="#7C8BA1" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="964" y="121" font-family="Noto Sans CJK SC" font-size="14.2" font-weight="bold" fill="#4D5B70" text-anchor="middle">Image backbone</text>
+<rect x="1008" y="102" width="46" height="26" rx="7" fill="#D6E0EC" stroke="#7C8BA1" stroke-width="1.8"/>
+<text x="1031" y="120" font-family="Noto Sans CJK SC" font-size="13.5" font-weight="bold" fill="#425066" text-anchor="middle">冻结</text>
+<rect x="1070" y="96" width="126" height="38" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.2"/>
+<text x="1133" y="121" font-family="Noto Sans CJK SC" font-size="13.6" font-weight="bold" fill="#2E3440" text-anchor="middle">Radar backbone</text>
+<polyline points="975.0,134.0 975.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="1125.0,134.0 1125.0,154.0" fill="none" stroke="#D98E93" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="916" y="156" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.3"/>
+<text x="1050" y="180" font-family="Noto Sans CJK SC" font-size="16.5" font-weight="bold" fill="#9E4F55" text-anchor="middle">RC-BEV fusion</text>
+<polyline points="1050.0,192.0 1050.0,226.0" fill="none" stroke="#D98E93" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="908" y="228" width="284" height="50" rx="13" fill="#FBEEEF" stroke="#D98E93" stroke-width="3.0"/>
+<text x="1050" y="260" font-family="Noto Sans CJK SC" font-size="20.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">x_t · fresh BEV</text>
+<rect x="40" y="316" width="320" height="320" rx="22" fill="#F6F7F9" stroke="#E1E5EA" stroke-width="3.0"/>
+<text x="346" y="342" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#2E3440" text-anchor="end">t−2</text>
+<rect x="112" y="332" width="176" height="56" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3.0"/>
+<text x="200" y="368" font-family="Noto Sans CJK SC" font-size="22.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">h_t (GRU)</text>
+<text x="200" y="409" font-family="Noto Sans CJK SC" font-size="20.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle" font-style="italic">z_t</text>
+<rect x="155.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="155.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="155.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="155.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="155.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="155.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="170.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="185.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="200.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="215.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="230.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<polyline points="75.0,276.0 75.0,552.0" fill="none" stroke="#D98E93" stroke-width="3.2" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polygon points="48,588 98,588 90,552 62,552" fill="#D98E93" stroke="#9E4F55" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="74" y="574" font-family="Noto Sans CJK SC" font-size="14.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">enc</text>
+<rect x="136" y="548" width="104" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="188" y="576" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">q(z|h,e)</text>
+<rect x="246" y="548" width="98" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="295" y="576" font-family="Noto Sans CJK SC" font-size="18.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">p(z|h)</text>
+<polyline points="98.0,570.0 136.0,570.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="142.0,388.0 142.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="268.0,388.0 268.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="200.0,506.0 200.0,520.0 182.0,520.0 182.0,548.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="465" y="316" width="320" height="320" rx="22" fill="#F6F7F9" stroke="#E1E5EA" stroke-width="3.0"/>
+<text x="771" y="342" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#2E3440" text-anchor="end">t−1</text>
+<rect x="537" y="332" width="176" height="56" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3.0"/>
+<text x="625" y="368" font-family="Noto Sans CJK SC" font-size="22.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">h_t (GRU)</text>
+<text x="625" y="409" font-family="Noto Sans CJK SC" font-size="20.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle" font-style="italic">z_t</text>
+<rect x="580.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="580.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="580.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="580.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="580.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="580.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="595.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="610.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="625.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="640.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="655.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<polyline points="500.0,276.0 500.0,552.0" fill="none" stroke="#D98E93" stroke-width="3.2" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polygon points="473,588 523,588 515,552 487,552" fill="#D98E93" stroke="#9E4F55" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="499" y="574" font-family="Noto Sans CJK SC" font-size="14.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">enc</text>
+<rect x="561" y="548" width="104" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="613" y="576" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">q(z|h,e)</text>
+<rect x="671" y="548" width="98" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="720" y="576" font-family="Noto Sans CJK SC" font-size="18.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">p(z|h)</text>
+<polyline points="523.0,570.0 561.0,570.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="567.0,388.0 567.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="693.0,388.0 693.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="625.0,506.0 625.0,520.0 607.0,520.0 607.0,548.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<rect x="890" y="316" width="320" height="320" rx="22" fill="#F6F7F9" stroke="#E1E5EA" stroke-width="3.0"/>
+<text x="1196" y="342" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#2E3440" text-anchor="end">t</text>
+<rect x="962" y="332" width="176" height="56" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3.0"/>
+<text x="1050" y="368" font-family="Noto Sans CJK SC" font-size="22.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">h_t (GRU)</text>
+<text x="1050" y="409" font-family="Noto Sans CJK SC" font-size="20.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle" font-style="italic">z_t</text>
+<rect x="1005.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1005.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1005.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1005.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1005.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1005.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1020.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1035.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="476" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1050.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="416" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="431" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="446" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="461" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1065.0" y="491" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="416" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="431" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="446" width="15" height="15" fill="#333333" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="461" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="476" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<rect x="1080.0" y="491" width="15" height="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.6"/>
+<polyline points="925.0,276.0 925.0,552.0" fill="none" stroke="#D98E93" stroke-width="3.2" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polygon points="898,588 948,588 940,552 912,552" fill="#D98E93" stroke="#9E4F55" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="924" y="574" font-family="Noto Sans CJK SC" font-size="14.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">enc</text>
+<rect x="986" y="548" width="104" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="1038" y="576" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">q(z|h,e)</text>
+<rect x="1096" y="548" width="98" height="42" rx="10" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="1145" y="576" font-family="Noto Sans CJK SC" font-size="18.0" font-weight="bold" fill="#3F6AA6" text-anchor="middle">p(z|h)</text>
+<polyline points="948.0,570.0 986.0,570.0" fill="none" stroke="#D98E93" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<polyline points="992.0,388.0 992.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="1118.0,388.0 1118.0,548.0" fill="none" stroke="#6AAE8B" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="1050.0,506.0 1050.0,520.0 1032.0,520.0 1032.0,548.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#arrB)"/>
+<text x="412.5" y="330" font-family="Noto Sans CJK SC" font-size="19.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">① align</text>
+<rect x="376.5" y="346" width="72" height="158" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3.0"/>
+<line x1="391.5" y1="385" x2="391.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="398.5" y1="385" x2="398.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="405.5" y1="385" x2="405.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="412.5" y1="385" x2="412.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="419.5" y1="385" x2="419.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="426.5" y1="385" x2="426.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="433.5" y1="385" x2="433.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="385" x2="433.5" y2="385" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="392" x2="433.5" y2="392" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="399" x2="433.5" y2="399" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="406" x2="433.5" y2="406" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="413" x2="433.5" y2="413" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="420" x2="433.5" y2="420" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="391.5" y1="427" x2="433.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<polygon points="396.5,389 428.5,387 424.5,420 393.5,422" fill="none" stroke="#6AAE8B" stroke-width="2.4" stroke-dasharray="5 4"/>
+<text x="412.5" y="532" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#3E7A5E" text-anchor="middle">state-only</text>
+<text x="412.5" y="557" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">no x_t</text>
+<polyline points="288.0,360.0 376.5,360.0" fill="none" stroke="#6AAE8B" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="245.0,461.0 376.5,461.0" fill="none" stroke="#6AAE8B" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="448.5,360.0 537.0,360.0" fill="none" stroke="#6AAE8B" stroke-width="3.3" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<text x="837.5" y="330" font-family="Noto Sans CJK SC" font-size="19.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">① align</text>
+<rect x="801.5" y="346" width="72" height="158" rx="14" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="3.0"/>
+<line x1="816.5" y1="385" x2="816.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="823.5" y1="385" x2="823.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="830.5" y1="385" x2="830.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="837.5" y1="385" x2="837.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="844.5" y1="385" x2="844.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="851.5" y1="385" x2="851.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="858.5" y1="385" x2="858.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="385" x2="858.5" y2="385" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="392" x2="858.5" y2="392" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="399" x2="858.5" y2="399" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="406" x2="858.5" y2="406" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="413" x2="858.5" y2="413" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="420" x2="858.5" y2="420" stroke="#9AA3AD" stroke-width="1.3"/>
+<line x1="816.5" y1="427" x2="858.5" y2="427" stroke="#9AA3AD" stroke-width="1.3"/>
+<polygon points="821.5,389 853.5,387 849.5,420 818.5,422" fill="none" stroke="#6AAE8B" stroke-width="2.4" stroke-dasharray="5 4"/>
+<text x="837.5" y="532" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#3E7A5E" text-anchor="middle">state-only</text>
+<text x="837.5" y="557" font-family="Noto Sans CJK SC" font-size="17.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">no x_t</text>
+<polyline points="713.0,360.0 801.5,360.0" fill="none" stroke="#6AAE8B" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="670.0,461.0 801.5,461.0" fill="none" stroke="#6AAE8B" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<polyline points="873.5,360.0 962.0,360.0" fill="none" stroke="#6AAE8B" stroke-width="3.3" stroke-linejoin="round" marker-end="url(#arrG)"/>
+<text x="1290" y="320" font-family="Noto Sans CJK SC" font-size="23.0" font-weight="bold" fill="#2E3440" text-anchor="start">预训练监督信号</text>
+<rect x="1290" y="342" width="670" height="180" rx="16" fill="#FCFDFE" stroke="#6C9BD9" stroke-width="2.8"/>
+<rect x="1290" y="342" width="9" height="180" rx="5" fill="#6C9BD9" stroke="#6C9BD9" stroke-width="0"/>
+<text x="1320" y="379" font-family="Noto Sans CJK SC" font-size="20.3" font-weight="bold" fill="#3F6AA6" text-anchor="start">② 预测当前帧雷达占据</text>
+<text x="1320" y="415" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="bold" fill="#3F6AA6" text-anchor="start">监督谁：上一帧 h_{t−1} 分支 → 预测头（不看当前帧）</text>
+<text x="1320" y="444" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">目标：猜当前帧哪些格子有雷达点</text>
+<text x="1320" y="473" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">做法：先把上一帧状态对齐到当前帧，再逐格判断“有点 / 没点”</text>
+<text x="1320" y="502" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">细节：有点的格子猜错罚 5 倍；损失权重 2.0</text>
+<rect x="1290" y="542" width="670" height="180" rx="16" fill="#FCFDFE" stroke="#6C9BD9" stroke-width="2.8"/>
+<rect x="1290" y="542" width="9" height="180" rx="5" fill="#6C9BD9" stroke="#6C9BD9" stroke-width="0"/>
+<text x="1320" y="579" font-family="Noto Sans CJK SC" font-size="20.3" font-weight="bold" fill="#3F6AA6" text-anchor="start">③ 重建后验 4 通道雷达</text>
+<text x="1320" y="615" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="bold" fill="#3F6AA6" text-anchor="start">监督谁：后验分支 [h_t, z_t] → 重建头（看过当前帧）</text>
+<text x="1320" y="644" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">目标：还原当前帧雷达 BEV 的 4 个量</text>
+<text x="1320" y="673" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">做法：逐格判断有没有点；有点的格子再还原速度、高度、强度</text>
+<text x="1320" y="702" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">细节：4 个通道一起算损失；损失权重 2.0</text>
+<rect x="1290" y="742" width="670" height="180" rx="16" fill="#FCFDFE" stroke="#6C9BD9" stroke-width="2.8"/>
+<rect x="1290" y="742" width="9" height="180" rx="5" fill="#6C9BD9" stroke="#6C9BD9" stroke-width="0"/>
+<text x="1320" y="779" font-family="Noto Sans CJK SC" font-size="20.3" font-weight="bold" fill="#3F6AA6" text-anchor="start">④ 重建先验 4 通道雷达</text>
+<text x="1320" y="815" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="bold" fill="#3F6AA6" text-anchor="start">监督谁：先验 μ_p 分支 → 重建头（不看当前帧）</text>
+<text x="1320" y="844" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">目标：还原当前帧雷达 BEV 的 4 个量</text>
+<text x="1320" y="873" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">做法：损失和 ③ 一样，但不允许用当前帧编码结果</text>
+<text x="1320" y="902" font-family="Noto Sans CJK SC" font-size="16.2" font-weight="normal" fill="#2E3440" text-anchor="start">细节：逼先验真的预测当前雷达；损失权重 0.5</text>
+<circle cx="625" cy="332" r="6" fill="#6C9BD9"/>
+<polyline points="625.0,332.0 625.0,305.0 1275.0,305.0 1275.0,432.0 1290.0,432.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#arrB)"/>
+<circle cx="1095" cy="461" r="6" fill="#6C9BD9"/>
+<polyline points="1095.0,461.0 1245.0,461.0 1245.0,632.0 1290.0,632.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#arrB)"/>
+<text x="1107" y="451" font-family="Noto Sans CJK SC" font-size="15.0" font-weight="bold" fill="#3F6AA6" text-anchor="start">[h_t, z_t]</text>
+<circle cx="1194" cy="569" r="6" fill="#6C9BD9"/>
+<text x="1170" y="538" font-family="Noto Sans CJK SC" font-size="15.5" font-weight="bold" fill="#3F6AA6" text-anchor="start">μ_p</text>
+<polyline points="1194.0,569.0 1260.0,569.0 1260.0,832.0 1290.0,832.0" fill="none" stroke="#6C9BD9" stroke-width="2.8" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#arrB)"/>
+<rect x="50" y="660" width="1110" height="280" rx="18" fill="#F6F7F9" stroke="#E1E5EA" stroke-width="2.8"/>
+<text x="80" y="703" font-family="Noto Sans CJK SC" font-size="22.0" font-weight="bold" fill="#2E3440" text-anchor="start">监督目标：雷达重建</text>
+<rect x="80" y="730" width="170" height="84" rx="12" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.8"/>
+<text x="165" y="781" font-family="Noto Sans CJK SC" font-size="20.0" font-weight="bold" fill="#9E4F55" text-anchor="middle">原始雷达点</text>
+<polyline points="250.0,772.0 285.0,772.0" fill="none" stroke="#D98E93" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="285" y="730" width="185" height="84" rx="12" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.8"/>
+<text x="377" y="781" font-family="Noto Sans CJK SC" font-size="19.5" font-weight="bold" fill="#9E4F55" text-anchor="middle">投到 BEV 网格</text>
+<polyline points="470.0,772.0 505.0,772.0" fill="none" stroke="#D98E93" stroke-width="3.0" stroke-linejoin="round" marker-end="url(#arrR)"/>
+<rect x="515" y="712" width="615" height="118" rx="12" fill="#FFFFFF" stroke="#D98E93" stroke-width="2.8"/>
+<rect x="530" y="740" width="140" height="64" rx="10" fill="#FFF8F4" stroke="#D98E93" stroke-width="2.0"/>
+<text x="600" y="768" font-family="Noto Sans CJK SC" font-size="17.5" font-weight="bold" fill="#2E3440" text-anchor="middle">有没有点</text>
+<text x="600" y="792" font-family="Noto Sans CJK SC" font-size="15.0" font-weight="normal" fill="#2E3440" text-anchor="middle">occ</text>
+<rect x="678" y="740" width="140" height="64" rx="10" fill="#FFF8F4" stroke="#D98E93" stroke-width="2.0"/>
+<text x="748" y="768" font-family="Noto Sans CJK SC" font-size="17.5" font-weight="bold" fill="#2E3440" text-anchor="middle">径向速度</text>
+<text x="748" y="792" font-family="Noto Sans CJK SC" font-size="15.0" font-weight="normal" fill="#2E3440" text-anchor="middle">vel</text>
+<rect x="826" y="740" width="140" height="64" rx="10" fill="#FFF8F4" stroke="#D98E93" stroke-width="2.0"/>
+<text x="896" y="768" font-family="Noto Sans CJK SC" font-size="17.5" font-weight="bold" fill="#2E3440" text-anchor="middle">高度</text>
+<text x="896" y="792" font-family="Noto Sans CJK SC" font-size="15.0" font-weight="normal" fill="#2E3440" text-anchor="middle">z</text>
+<rect x="974" y="740" width="140" height="64" rx="10" fill="#FFF8F4" stroke="#D98E93" stroke-width="2.0"/>
+<text x="1044" y="768" font-family="Noto Sans CJK SC" font-size="17.5" font-weight="bold" fill="#2E3440" text-anchor="middle">反射强度</text>
+<text x="1044" y="792" font-family="Noto Sans CJK SC" font-size="15.0" font-weight="normal" fill="#2E3440" text-anchor="middle">rcs</text>
+<rect x="80" y="852" width="370" height="60" rx="12" fill="#ECF6F1" stroke="#6AAE8B" stroke-width="2.6"/>
+<text x="265" y="889" font-family="Noto Sans CJK SC" font-size="18.5" font-weight="bold" fill="#3E7A5E" text-anchor="middle">② 只猜第 1 项：有没有点</text>
+<rect x="470" y="852" width="660" height="60" rx="12" fill="#EDF3FC" stroke="#6C9BD9" stroke-width="2.6"/>
+<text x="800" y="889" font-family="Noto Sans CJK SC" font-size="18.5" font-weight="bold" fill="#3F6AA6" text-anchor="middle">③④ 四项全部重建：有点 / 速度 / 高度 / 强度</text>
+</svg>
