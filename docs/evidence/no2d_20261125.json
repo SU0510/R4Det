@@ -1,0 +1,45 @@
+{
+  "title": "No-2D writeback-concat candidate and 12e screen",
+  "date_utc8": "2026-11-25 22:14:52",
+  "baseline": "/data/lurui/source/r4det_e271dbe_writeback_20261113",
+  "candidate": "/data/lurui/source/r4det_e271dbe_writeback_20261113_no2d_20261125",
+  "patch": "docs/evidence/no2d_20261125.patch",
+  "change": "Set img_rpn_head=None and img_roi_head=None; keep use_igdr=False and all other model/data/optimizer settings unchanged.",
+  "parameter_count_M": 78.110963,
+  "baseline_parameter_count_M": 95.245851,
+  "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2",
+  "short_ab": {
+    "checkpoint": "/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113/epoch_18.pth",
+    "batch_size": 2,
+    "baseline_repeat_time_median_s": 0.9603136498481035,
+    "no2d_repeat_time_median_s": 0.9119027983397245,
+    "speed_delta_pct": -5.0411499946956155,
+    "baseline_repeat_peak_allocated_GiB": 16.768033981323242,
+    "no2d_repeat_peak_allocated_GiB": 16.658835887908936,
+    "peak_allocated_delta_GiB": -0.10919809341430664,
+    "summary": "docs/evidence/speed_arm_ab_20261125_summary.json"
+  },
+  "screen": {
+    "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d_gpu6_12e.py",
+    "work_dir": "/data/lurui/work_dirs/writeback_concat_no2d_gpu6_12e_seed0_20261125",
+    "max_epochs": 12,
+    "samples_per_gpu": 2,
+    "cumulative_iters": 6,
+    "workers_per_gpu": 4,
+    "seed": 0,
+    "deterministic": true,
+    "detect_anomaly": false,
+    "launcher_pid": 1660624,
+    "trainer_pid": 1660764,
+    "first_100_iter": {
+      "epoch": 1,
+      "iter": 100,
+      "time_s": 1.622,
+      "memory_MiB": 17544,
+      "loss": 3.6449,
+      "grad_norm": 10.2681,
+      "nan": false
+    },
+    "ap_gate": "Peak-3 Mean delta >= -0.5 vs same-protocol baseline; speed compared on matched log windows"
+  }
+}

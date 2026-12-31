@@ -1,0 +1,201 @@
+{
+  "deviation_note": "preregistered ep4/9/15 unavailable on disk (v1 interval=2 even epochs; control dir cleaned to ep12/ep18) -> paired set {12,18}, v1 single-arm even-epoch trend (coordinator-approved 2026-12-02)",
+  "entries": [
+    {
+      "arm": "v1",
+      "epoch": 2,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep2_train.pt",
+      "val_auc": 0.7275641025641025,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep2_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 4,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep4_train.pt",
+      "val_auc": 0.8936480186480187,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep4_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 6,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep6_train.pt",
+      "val_auc": 0.8378496503496504,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep6_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 8,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep8_train.pt",
+      "val_auc": 0.7980769230769231,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep8_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 10,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep10_train.pt",
+      "val_auc": 0.8111888111888111,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep10_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 12,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep12_train.pt",
+      "val_auc": 0.8433857808857808,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep12_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 14,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep14_train.pt",
+      "val_auc": 0.6921620046620046,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep14_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 16,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep16_train.pt",
+      "val_auc": 0.659965034965035,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep16_val.pt"
+    },
+    {
+      "arm": "v1",
+      "epoch": 18,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep18_train.pt",
+      "val_auc": 0.5559440559440559,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_v1_ep18_val.pt"
+    },
+    {
+      "arm": "base",
+      "epoch": 12,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_base_ep12_train.pt",
+      "val_auc": 0.7505827505827506,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_base_ep12_val.pt"
+    },
+    {
+      "arm": "base",
+      "epoch": 18,
+      "fit_train_auc": 1.0,
+      "n_train": 1669,
+      "n_train_pos": 1601,
+      "n_val": 541,
+      "n_val_pos": 528,
+      "note": null,
+      "train_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_base_ep18_train.pt",
+      "val_auc": 0.8541666666666666,
+      "val_pt": "/data/lurui/work_dirs/fw_v1_autopsy_20261202/p3_base_ep18_val.pt"
+    }
+  ],
+  "note": "logistic regression on frozen features (standardized), class_weight=balanced, C=1, lbfgs; fit on train-subset capture, evaluated on val-subset capture of the SAME arm/ckpt",
+  "paired_v1_vs_base": {
+    "12": {
+      "base_val_auc": 0.7505827505827506,
+      "delta": 0.09280303030303017,
+      "v1_val_auc": 0.8433857808857808
+    },
+    "18": {
+      "base_val_auc": 0.8541666666666666,
+      "delta": -0.2982226107226107,
+      "v1_val_auc": 0.5559440559440559
+    }
+  },
+  "probe": "P3' frozen-feature linear persistence probe",
+  "schema": "fw_v1_autopsy_p3lin_v1",
+  "v1_single_arm_trend": [
+    {
+      "epoch": 2,
+      "val_auc": 0.7275641025641025
+    },
+    {
+      "epoch": 4,
+      "val_auc": 0.8936480186480187
+    },
+    {
+      "epoch": 6,
+      "val_auc": 0.8378496503496504
+    },
+    {
+      "epoch": 8,
+      "val_auc": 0.7980769230769231
+    },
+    {
+      "epoch": 10,
+      "val_auc": 0.8111888111888111
+    },
+    {
+      "epoch": 12,
+      "val_auc": 0.8433857808857808
+    },
+    {
+      "epoch": 14,
+      "val_auc": 0.6921620046620046
+    },
+    {
+      "epoch": 16,
+      "val_auc": 0.659965034965035
+    },
+    {
+      "epoch": 18,
+      "val_auc": 0.5559440559440559
+    }
+  ]
+}

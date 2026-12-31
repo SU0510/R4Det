@@ -1,0 +1,34 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "batches_scanned": 401,
+  "valid_batches": 400,
+  "supply": {
+    "e1_pos": 7592,
+    "e1_neg": 84,
+    "e2_pos": 5399,
+    "e2_neg": 1689
+  },
+  "e2_over_e1_neg_ratio": 20.107142857142858,
+  "e1_neg_per_class": {
+    "Pedestrian": 8,
+    "Cyclist": 28,
+    "Car": 47,
+    "Truck": 1
+  },
+  "e2_neg_per_class": {
+    "Pedestrian": 17,
+    "Cyclist": 70,
+    "Car": 1466,
+    "Truck": 136
+  },
+  "neg_raw": {
+    "e1": 181,
+    "e2": 2358
+  },
+  "neg_filtered": {
+    "e1": 97,
+    "e2": 669
+  },
+  "note": "kept (post-denoise) negatives over real train batches, same targets as the training step; section 277 predicts ~5x",
+  "finished_at": "2026-12-06T10:49:52+0000"
+}

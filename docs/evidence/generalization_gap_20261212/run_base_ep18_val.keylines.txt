@@ -1,0 +1,13 @@
+# key lines of run_base_ep18_val.log (full log stays in /data/lurui/work_dirs/generalization_gap_20261212)
+3273:Converting prediction to KITTI format
+3279:3d   AP:0.1638, 0.1320, 0.1320
+3284:3d   AP:32.2986, 28.2852, 28.1887
+3289:3d   AP:33.5075, 30.6476, 30.4960
+3294:3d   AP:62.0141, 57.5213, 57.2841
+3299:3d   AP:64.8103, 64.3444, 61.8403
+3304:3d   AP:81.3542, 79.2869, 76.4059
+3309:3d   AP:35.3295, 32.1903, 28.4927
+3314:3d   AP:54.9933, 51.9093, 45.9537
+3317:Overall AP40@easy, moderate, hard:
+3320:3d   AP:48.6131, 45.5853, 43.9514
+3349:Overall AP40@easy, moderate, hard:

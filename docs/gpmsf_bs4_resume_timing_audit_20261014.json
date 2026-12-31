@@ -1,0 +1,78 @@
+{
+  "at": "2026-10-14T12:53:22.636876+00:00",
+  "serialized_weights_and_adam_exact": true,
+  "comparison_counts": {
+    "tensor": 2812,
+    "scalar": 686
+  },
+  "adam_steps": [
+    3804.0
+  ],
+  "checkpoint_epoch": 4,
+  "checkpoint_iter": 3804,
+  "warmup_excluded": 50,
+  "steady_rows": [
+    {
+      "epoch": 5,
+      "iter": 100,
+      "time": 2.6946,
+      "memory": 19647,
+      "loss": 4.02459,
+      "grad_norm": 23.63899
+    },
+    {
+      "epoch": 5,
+      "iter": 150,
+      "time": 2.67879,
+      "memory": 19647,
+      "loss": 3.85495,
+      "grad_norm": 25.41013
+    },
+    {
+      "epoch": 5,
+      "iter": 200,
+      "time": 2.76491,
+      "memory": 19647,
+      "loss": 3.76768,
+      "grad_norm": 21.60373
+    },
+    {
+      "epoch": 5,
+      "iter": 250,
+      "time": 2.76509,
+      "memory": 19647,
+      "loss": 3.65717,
+      "grad_norm": 19.28647
+    }
+  ],
+  "steady_mean_s": 2.7258475,
+  "train_epoch_minutes": 43.204682875,
+  "expected_full_epoch_minutes": [
+    55,
+    60
+  ],
+  "bs4_val_measured": false,
+  "source": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_gpmsf_seed0",
+  "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_24e_gpmsf_active_bptt0_bs4_resume_ep4_seed0",
+  "historical_val_plus_checkpoint_s": [
+    744.272,
+    746.595
+  ],
+  "historical_checkpoint_final_write_mtime_s": [
+    0.675075,
+    0.648591
+  ],
+  "checkpoint_timing_boundary": "save log timestamp to final file mtime; not fsync/durability proof",
+  "forecast_to_epoch16_from_epoch4_hours": [
+    11,
+    12
+  ],
+  "forecast_sixteen_new_epochs_hours": [
+    14.6667,
+    16
+  ],
+  "forecast_to_epoch24_from_epoch4_hours": [
+    18.3333,
+    20
+  ]
+}

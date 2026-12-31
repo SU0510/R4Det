@@ -1,0 +1,41 @@
+{
+  "ckpt": "/data/lurui/work_dirs/stageB_final_B1_seed0_gpu5_20261219/epoch_9.pth",
+  "config": "/data/lurui/source/r4det_stageB_dual_20261219/configs/r4det/TJ4D-R4Det_arch_B1_state_only_nocons_18e.py",
+  "corr_mu_q_mu_p": 0.7725723994412738,
+  "dead_fraction": 0.0,
+  "finished": "2026-12-21T03:57:57+0000",
+  "free_nats": 0.0,
+  "kl_raw_pct": {
+    "p1": 4.708766937255859e-06,
+    "p25": 0.0023821592330932617,
+    "p5": 0.00010854005813598633,
+    "p50": 0.011761367321014404,
+    "p75": 0.048843324184417725,
+    "p95": 0.3436034619808197,
+    "p99": 1.2233591079711914
+  },
+  "min_logstd_effective": false,
+  "mu_diff_rms": 0.2942277491092682,
+  "mu_p_var": 0.13831990957260132,
+  "mu_q_var": 0.21422475576400757,
+  "n_batches": 64,
+  "n_cells": 1294336,
+  "posterior_std_mean": 0.8152793049812317,
+  "posterior_std_pct": {
+    "p5": 0.31992849707603455,
+    "p50": 0.9412365555763245,
+    "p95": 1.0
+  },
+  "prior_std_mean": 0.8740480542182922,
+  "prior_std_pct": {
+    "p5": 0.4080706089735031,
+    "p50": 1.0,
+    "p95": 1.0
+  },
+  "sample_corr": {
+    "frac_channels_gt_03": 1.0,
+    "mean": 0.9577280038595727,
+    "n_channels": 256
+  },
+  "schema": "prior_structure_v1"
+}

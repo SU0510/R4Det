@@ -1,0 +1,8 @@
+{
+ "matched_mean_abs_res": 0.023965387661599266,
+ "n_pos": 7212,
+ "unmatched_mean_abs_res": 0.016620656039122158,
+ "n_neg": 158866,
+ "unmatched_frac_at_bound": 0.001737401463216148,
+ "unmatched_max_frame_frac_at_bound": 0.10622710734605789
+}

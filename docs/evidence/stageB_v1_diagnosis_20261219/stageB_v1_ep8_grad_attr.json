@@ -1,0 +1,2625 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_n3pkg_18e.py",
+  "ckpt": "/data/lurui/work_dirs/predpretrain_stageB_n3pkg_18e_seed0_gpu6_20261217/epoch_8.pth",
+  "batches_requested": 1,
+  "seed": 0,
+  "load": {
+    "missing": [],
+    "n_missing": 0,
+    "unexpected": [
+      "pts_bbox_head.sgcb_refiner._kpt_units"
+    ],
+    "n_unexpected": 1
+  },
+  "env": {
+    "python": "3.8.20",
+    "torch": "2.0.1+cu118",
+    "cuda_device": "NVIDIA GeForce RTX 4090 D",
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+    "config_sha256": "942ad110a8aaafaad40d7b895a737b955c6db5a05a2341a436af24525f5f9796",
+    "ckpt_sha256": "a929d432e2c13e90690194e5bf1c8417a82baf8cf2b31082827bc9fd9f2ecf8e"
+  },
+  "model": {
+    "fusion_class": "MotionAlignedRSSMFusion",
+    "seq_len": 3,
+    "rssm_bptt_steps": 0,
+    "use_box3d_supervision": true,
+    "use_props_supervision": true,
+    "use_depth_supervision": true,
+    "use_msk2d_supervision": true,
+    "free_nats": 1.0,
+    "kl_scale": 1.0,
+    "has_future_write": true,
+    "has_forecast": false,
+    "has_posterior_recon": false
+  },
+  "groups": {
+    "output_proj": {
+      "numel": 590080,
+      "n_params": 2
+    },
+    "posterior_mu": {
+      "numel": 1179904,
+      "n_params": 2
+    },
+    "posterior_logstd": {
+      "numel": 1179904,
+      "n_params": 2
+    },
+    "encoder": {
+      "numel": 590592,
+      "n_params": 6
+    },
+    "transition": {
+      "numel": 3539712,
+      "n_params": 6
+    },
+    "prior_mu": {
+      "numel": 590080,
+      "n_params": 2
+    },
+    "prior_logstd": {
+      "numel": 590080,
+      "n_params": 2
+    },
+    "decoder": {
+      "numel": 885504,
+      "n_params": 6
+    },
+    "align_h_deform_conv": {
+      "numel": 589824,
+      "n_params": 1
+    },
+    "align_z_deform_conv": {
+      "numel": 589824,
+      "n_params": 1
+    },
+    "rssm_all": {
+      "numel": 10640439,
+      "n_params": 40
+    }
+  },
+  "scanned": 2,
+  "skipped": 0,
+  "batches_scored": 1,
+  "elapsed_sec": 20.773481607437134,
+  "peak_memory_gib": 21.043367385864258,
+  "batches": [
+    {
+      "batch_idx": 0,
+      "sample_indices": [
+        10188,
+        5281
+      ],
+      "losses": {
+        "L_KL": 1.0022103786468506,
+        "L_recon": 0.0017600571736693382,
+        "L_fw": 0.00829449575394392,
+        "L_det": -0.16639013588428497,
+        "L_det:loss_cls": 0.12621937692165375,
+        "L_det:loss_bbox": 0.16660870611667633,
+        "L_det:loss_dir": 0.10325805097818375,
+        "L_det:loss_sgcb_nll": -0.5625540018081665,
+        "L_det:loss_sgcb_gate": 7.774614641675726e-05,
+        "L_props_former": 0.023784266784787178,
+        "L_props_former:bev_mask_ce_loss": 0.0012438911944627762,
+        "L_props_former:bev_mask_dc_loss": 0.022540375590324402,
+        "L_props_latter": 0.021146725863218307,
+        "L_props_latter:bev_mask_ce_loss": 0.0010620573302730918,
+        "L_props_latter:bev_mask_dc_loss": 0.020084667950868607,
+        "L_det_box": 0.3960861265659332,
+        "L_det_sgcb": -0.5624762773513794
+      },
+      "stats": {
+        "stat_kl_raw_mean": 0.4227170944213867,
+        "stat_kl_effective_mean": 1.0022103786468506,
+        "stat_clamped_ratio": 0.9975333213806152,
+        "stat_mu_diff_sq": 0.06909157335758209,
+        "stat_posterior_std": 0.46728119254112244,
+        "stat_prior_std": 0.8687385320663452,
+        "stat_future_write_bce": 0.00829449575394392,
+        "stat_future_write_valid_edges": 1.0,
+        "stat_future_write_pos": 10.0,
+        "stat_future_write_neg": 1.0,
+        "stat_future_write_neg_raw": 2.0,
+        "stat_future_write_neg_filtered": 1.0,
+        "stat_future_write_pos_weight": 0.20000000298023224,
+        "stat_future_write_old_bce": 0.0,
+        "stat_future_write_old_pos": 5.0,
+        "stat_future_write_old_neg": 0.0,
+        "stat_future_write_old_valid": 5.0,
+        "stat_future_write_old_available": 0.0,
+        "stat_future_write_old_pos_weight": 0.0,
+        "stat_future_write_old_logit_std": 2.913710117340088,
+        "stat_future_write_old_neg_bal_classes": 0.0,
+        "stat_future_write_old_candidates": 6.0,
+        "stat_future_write_old_radar_zero": -1.0,
+        "stat_future_write_old_neg_raw": 1.0,
+        "stat_future_write_old_neg_filtered": 1.0,
+        "stat_future_write_old_neg_cls_0": 0.0,
+        "stat_future_write_old_neg_cls_1": 0.0,
+        "stat_future_write_old_neg_cls_2": 0.0,
+        "stat_future_write_old_neg_cls_3": 0.0,
+        "stat_future_write_recent_bce": 0.00829449575394392,
+        "stat_future_write_recent_pos": 5.0,
+        "stat_future_write_recent_neg": 1.0,
+        "stat_future_write_recent_valid": 6.0,
+        "stat_future_write_recent_available": 1.0,
+        "stat_future_write_recent_pos_weight": 0.20000000298023224,
+        "stat_future_write_recent_logit_std": 2.6102824211120605,
+        "stat_future_write_recent_neg_bal_classes": 0.0,
+        "stat_future_write_recent_candidates": 6.0,
+        "stat_future_write_recent_radar_zero": -1.0,
+        "stat_future_write_recent_neg_raw": 1.0,
+        "stat_future_write_recent_neg_filtered": 0.0,
+        "stat_future_write_recent_neg_cls_0": 0.0,
+        "stat_future_write_recent_neg_cls_1": 0.0,
+        "stat_future_write_recent_neg_cls_2": 1.0,
+        "stat_future_write_recent_neg_cls_3": 0.0
+      },
+      "plain_losses": {
+        "loss_rssm_kl": 1.0022103786468506,
+        "loss_rssm_recon": 0.0017600571736693382,
+        "stat_kl_raw_mean": 0.4227170944213867,
+        "stat_kl_effective_mean": 1.0022103786468506,
+        "stat_clamped_ratio": 0.9975333213806152,
+        "stat_mu_diff_sq": 0.06909157335758209,
+        "stat_posterior_std": 0.46728119254112244,
+        "stat_prior_std": 0.8687385320663452,
+        "loss_rssm_future_write": 0.00829449575394392,
+        "stat_future_write_bce": 0.00829449575394392,
+        "stat_future_write_valid_edges": 1.0,
+        "stat_future_write_pos": 10.0,
+        "stat_future_write_neg": 1.0,
+        "stat_future_write_neg_raw": 2.0,
+        "stat_future_write_neg_filtered": 1.0,
+        "stat_future_write_pos_weight": 0.20000000298023224,
+        "stat_future_write_old_bce": 0.0,
+        "stat_future_write_old_pos": 5.0,
+        "stat_future_write_old_neg": 0.0,
+        "stat_future_write_old_valid": 5.0,
+        "stat_future_write_old_available": 0.0,
+        "stat_future_write_old_pos_weight": 0.0,
+        "stat_future_write_old_logit_std": 2.913710117340088,
+        "stat_future_write_old_neg_bal_classes": 0.0,
+        "stat_future_write_old_candidates": 6.0,
+        "stat_future_write_old_radar_zero": -1.0,
+        "stat_future_write_old_neg_raw": 1.0,
+        "stat_future_write_old_neg_filtered": 1.0,
+        "stat_future_write_old_neg_cls_0": 0.0,
+        "stat_future_write_old_neg_cls_1": 0.0,
+        "stat_future_write_old_neg_cls_2": 0.0,
+        "stat_future_write_old_neg_cls_3": 0.0,
+        "stat_future_write_recent_bce": 0.00829449575394392,
+        "stat_future_write_recent_pos": 5.0,
+        "stat_future_write_recent_neg": 1.0,
+        "stat_future_write_recent_valid": 6.0,
+        "stat_future_write_recent_available": 1.0,
+        "stat_future_write_recent_pos_weight": 0.20000000298023224,
+        "stat_future_write_recent_logit_std": 2.6102824211120605,
+        "stat_future_write_recent_neg_bal_classes": 0.0,
+        "stat_future_write_recent_candidates": 6.0,
+        "stat_future_write_recent_radar_zero": -1.0,
+        "stat_future_write_recent_neg_raw": 1.0,
+        "stat_future_write_recent_neg_filtered": 0.0,
+        "stat_future_write_recent_neg_cls_0": 0.0,
+        "stat_future_write_recent_neg_cls_1": 0.0,
+        "stat_future_write_recent_neg_cls_2": 1.0,
+        "stat_future_write_recent_neg_cls_3": 0.0,
+        "loss_mask": 0.12759749591350555,
+        "loss_sgcb_gate": 7.774614641675726e-05,
+        "bev_mask_ce_loss_former": 0.0012438911944627762,
+        "bev_mask_dc_loss_former": 0.022540375590324402,
+        "bev_mask_ce_loss_latter": 0.0010620573302730918,
+        "bev_mask_dc_loss_latter": 0.020084667950868607,
+        "range_loss_box": 0.009587245993316174,
+        "range_loss_seg": 0.015905488282442093
+      },
+      "terms": {
+        "L_KL": {
+          "loss": 1.0022103786468506,
+          "ref_loss": 1.0022103786468506,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.09256509816923238,
+              "grad_rms": 8.521654638415365e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0007302847937939901,
+              "grad_rms": 6.723089937225712e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.03523688164794727,
+              "grad_rms": 4.585151477671343e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.002745548569743628,
+              "grad_rms": 1.4593019636501782e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0018078900132122958,
+              "grad_rms": 2.3535127651531457e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0001356209745956359,
+              "grad_rms": 1.7655150070009178e-07,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0030173651045799083,
+              "grad_rms": 3.928860813255089e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0018219038863247932,
+              "grad_rms": 2.372270685318741e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 0.10530099702829075,
+              "grad_rms": 3.228142593327806e-05,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 26
+            }
+          }
+        },
+        "L_recon": {
+          "loss": 0.0017600571736693382,
+          "ref_loss": 0.0017600571736693382,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.03761476206168518,
+              "grad_rms": 3.4628603862097324e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.00010503374762473389,
+              "grad_rms": 9.669533553565344e-08,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.008570491221457914,
+              "grad_rms": 1.1152235569836891e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.00026762374937493443,
+              "grad_rms": 1.4224620437828675e-07,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0024626573158053975,
+              "grad_rms": 2.6170301096489335e-06,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0007276309176293784,
+              "grad_rms": 9.47436090663253e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 9.861457405421658e-05,
+              "grad_rms": 1.284043932997612e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 0.03867833655022407,
+              "grad_rms": 1.1857360251138042e-05,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 28
+            }
+          }
+        },
+        "L_fw": {
+          "loss": 0.00829449575394392,
+          "ref_loss": 0.00829449575394392,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.029368367026863375,
+              "grad_rms": 2.7036873081429e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.008314312769056087,
+              "grad_rms": 7.654256666387163e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.027358535949339756,
+              "grad_rms": 3.559992418975799e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.0103707080226856,
+              "grad_rms": 5.512193354991686e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0049779088668135876,
+              "grad_rms": 6.481652170330192e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.006264636567268601,
+              "grad_rms": 8.15707886363099e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 0.10943263009231662,
+              "grad_rms": 3.354803318775639e-05,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 32
+            }
+          }
+        },
+        "L_det": {
+          "loss": -0.16639013588428497,
+          "ref_loss": -0.16639013588428497,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.25900415392229365,
+              "grad_rms": 0.00033717182905430886,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.5532894464935484,
+              "grad_rms": 0.0005093649411442219,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.020016132299425966,
+              "grad_rms": 1.842709293525437e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.6783292008002199,
+              "grad_rms": 0.0008826666810279271,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.19950352277823574,
+              "grad_rms": 0.00010603923957265596,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.16057411626932608,
+              "grad_rms": 0.00020908088055901833,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.10208668729659164,
+              "grad_rms": 0.0001329253740841037,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 1.2918622807029414,
+              "grad_rms": 0.00039603762269509635,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 24
+            }
+          }
+        },
+        "L_props_former": {
+          "loss": 0.023784266784787178,
+          "ref_loss": 0.023784266784787178,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "encoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "transition": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 0
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 0
+            }
+          }
+        },
+        "L_props_latter": {
+          "loss": 0.021146725863218307,
+          "ref_loss": 0.021146725863218307,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.013571503226765999,
+              "grad_rms": 1.7667394505796285e-05,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.019364562356881696,
+              "grad_rms": 1.782724978346695e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0007599670947204359,
+              "grad_rms": 6.996348781402862e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.02641796907516105,
+              "grad_rms": 3.437602428962581e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.009973274586284431,
+              "grad_rms": 5.300951273699851e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.005983428206085879,
+              "grad_rms": 7.790922143340989e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.003964751821889732,
+              "grad_rms": 5.162437268085589e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 0.05088012367055819,
+              "grad_rms": 1.559798093180327e-05,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 24
+            }
+          }
+        },
+        "L_det_box": {
+          "loss": 0.3960861265659332,
+          "ref_loss": 0.3960861265659332,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.21035507115935914,
+              "grad_rms": 0.00027384041151297346,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.5057470955132668,
+              "grad_rms": 0.00046559687912460507,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.016976717453738757,
+              "grad_rms": 1.5628970950825028e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.5717139419078048,
+              "grad_rms": 0.0007439350200549285,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.1751007193756754,
+              "grad_rms": 9.30687682736358e-05,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.13718836109727164,
+              "grad_rms": 0.00017863067851207244,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.09222864015959102,
+              "grad_rms": 0.0001200893752078008,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 1.1313451047829721,
+              "grad_rms": 0.00034682894023516385,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 24
+            }
+          }
+        },
+        "L_det_sgcb": {
+          "loss": -0.5624762773513794,
+          "ref_loss": -0.5624762773513794,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.07906450017411897,
+              "grad_rms": 0.00010292623393588673,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.1400923034609347,
+              "grad_rms": 0.00012897066510009702,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.00537523710818931,
+              "grad_rms": 4.9485081463252e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.18240058005258586,
+              "grad_rms": 0.0002373462832245103,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.0476615662710802,
+              "grad_rms": 2.533286717871652e-05,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.04472429397911591,
+              "grad_rms": 5.823475778530718e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.025217538121822196,
+              "grad_rms": 3.283533609612265e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "rssm_all": {
+              "grad_norm": 0.3358364302521106,
+              "grad_rms": 0.00010295513959822558,
+              "numel": 10640439,
+              "n_params": 40,
+              "n_grad_params": 24
+            }
+          }
+        }
+      },
+      "kl_raw": {
+        "loss": 0.42271703481674194,
+        "grads": {
+          "output_proj": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 0
+          },
+          "posterior_mu": {
+            "grad_norm": 0.19972773890595158,
+            "grad_rms": 0.00018387176660866387,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "posterior_logstd": {
+            "grad_norm": 0.2427593097917048,
+            "grad_rms": 0.00022348715004038213,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "encoder": {
+            "grad_norm": 0.37559047009243873,
+            "grad_rms": 0.0004887320098723729,
+            "numel": 590592,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "transition": {
+            "grad_norm": 0.317896911771086,
+            "grad_rms": 0.000168967175703321,
+            "numel": 3539712,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "prior_mu": {
+            "grad_norm": 0.0997657842800654,
+            "grad_rms": 0.00012987518328698075,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "prior_logstd": {
+            "grad_norm": 0.15722594831059442,
+            "grad_rms": 0.00020467687395695603,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "decoder": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 885504,
+            "n_params": 6,
+            "n_grad_params": 0
+          },
+          "align_h_deform_conv": {
+            "grad_norm": 0.6674092197828378,
+            "grad_rms": 0.0008690224215922368,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "align_z_deform_conv": {
+            "grad_norm": 0.1209123726008299,
+            "grad_rms": 0.0001574379851573306,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "rssm_all": {
+            "grad_norm": 1.2504431802598388,
+            "grad_rms": 0.00038334004469573705,
+            "numel": 10640439,
+            "n_params": 40,
+            "n_grad_params": 26
+          }
+        }
+      },
+      "seconds": 19.766972541809082
+    }
+  ],
+  "summary": {
+    "terms": {
+      "L_KL": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.09256509816923238,
+            "mean": 0.09256509816923238,
+            "min": 0.09256509816923238,
+            "max": 0.09256509816923238,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 8.521654638415365e-05,
+            "mean": 8.521654638415365e-05,
+            "min": 8.521654638415365e-05,
+            "max": 8.521654638415365e-05,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.0007302847937939901,
+            "mean": 0.0007302847937939901,
+            "min": 0.0007302847937939901,
+            "max": 0.0007302847937939901,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 6.723089937225712e-07,
+            "mean": 6.723089937225712e-07,
+            "min": 6.723089937225712e-07,
+            "max": 6.723089937225712e-07,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.03523688164794727,
+            "mean": 0.03523688164794727,
+            "min": 0.03523688164794727,
+            "max": 0.03523688164794727,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 4.585151477671343e-05,
+            "mean": 4.585151477671343e-05,
+            "min": 4.585151477671343e-05,
+            "max": 4.585151477671343e-05,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.002745548569743628,
+            "mean": 0.002745548569743628,
+            "min": 0.002745548569743628,
+            "max": 0.002745548569743628,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.4593019636501782e-06,
+            "mean": 1.4593019636501782e-06,
+            "min": 1.4593019636501782e-06,
+            "max": 1.4593019636501782e-06,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0018078900132122958,
+            "mean": 0.0018078900132122958,
+            "min": 0.0018078900132122958,
+            "max": 0.0018078900132122958,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 2.3535127651531457e-06,
+            "mean": 2.3535127651531457e-06,
+            "min": 2.3535127651531457e-06,
+            "max": 2.3535127651531457e-06,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0001356209745956359,
+            "mean": 0.0001356209745956359,
+            "min": 0.0001356209745956359,
+            "max": 0.0001356209745956359,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.7655150070009178e-07,
+            "mean": 1.7655150070009178e-07,
+            "min": 1.7655150070009178e-07,
+            "max": 1.7655150070009178e-07,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.0030173651045799083,
+            "mean": 0.0030173651045799083,
+            "min": 0.0030173651045799083,
+            "max": 0.0030173651045799083,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.928860813255089e-06,
+            "mean": 3.928860813255089e-06,
+            "min": 3.928860813255089e-06,
+            "max": 3.928860813255089e-06,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.0018219038863247932,
+            "mean": 0.0018219038863247932,
+            "min": 0.0018219038863247932,
+            "max": 0.0018219038863247932,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 2.372270685318741e-06,
+            "mean": 2.372270685318741e-06,
+            "min": 2.372270685318741e-06,
+            "max": 2.372270685318741e-06,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.10530099702829075,
+            "mean": 0.10530099702829075,
+            "min": 0.10530099702829075,
+            "max": 0.10530099702829075,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.228142593327806e-05,
+            "mean": 3.228142593327806e-05,
+            "min": 3.228142593327806e-05,
+            "max": 3.228142593327806e-05,
+            "n": 1
+          }
+        }
+      },
+      "L_det": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.25900415392229365,
+            "mean": 0.25900415392229365,
+            "min": 0.25900415392229365,
+            "max": 0.25900415392229365,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00033717182905430886,
+            "mean": 0.00033717182905430886,
+            "min": 0.00033717182905430886,
+            "max": 0.00033717182905430886,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.5532894464935484,
+            "mean": 0.5532894464935484,
+            "min": 0.5532894464935484,
+            "max": 0.5532894464935484,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0005093649411442219,
+            "mean": 0.0005093649411442219,
+            "min": 0.0005093649411442219,
+            "max": 0.0005093649411442219,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.020016132299425966,
+            "mean": 0.020016132299425966,
+            "min": 0.020016132299425966,
+            "max": 0.020016132299425966,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.842709293525437e-05,
+            "mean": 1.842709293525437e-05,
+            "min": 1.842709293525437e-05,
+            "max": 1.842709293525437e-05,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.6783292008002199,
+            "mean": 0.6783292008002199,
+            "min": 0.6783292008002199,
+            "max": 0.6783292008002199,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0008826666810279271,
+            "mean": 0.0008826666810279271,
+            "min": 0.0008826666810279271,
+            "max": 0.0008826666810279271,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.19950352277823574,
+            "mean": 0.19950352277823574,
+            "min": 0.19950352277823574,
+            "max": 0.19950352277823574,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00010603923957265596,
+            "mean": 0.00010603923957265596,
+            "min": 0.00010603923957265596,
+            "max": 0.00010603923957265596,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.16057411626932608,
+            "mean": 0.16057411626932608,
+            "min": 0.16057411626932608,
+            "max": 0.16057411626932608,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00020908088055901833,
+            "mean": 0.00020908088055901833,
+            "min": 0.00020908088055901833,
+            "max": 0.00020908088055901833,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.10208668729659164,
+            "mean": 0.10208668729659164,
+            "min": 0.10208668729659164,
+            "max": 0.10208668729659164,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0001329253740841037,
+            "mean": 0.0001329253740841037,
+            "min": 0.0001329253740841037,
+            "max": 0.0001329253740841037,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 1.2918622807029414,
+            "mean": 1.2918622807029414,
+            "min": 1.2918622807029414,
+            "max": 1.2918622807029414,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00039603762269509635,
+            "mean": 0.00039603762269509635,
+            "min": 0.00039603762269509635,
+            "max": 0.00039603762269509635,
+            "n": 1
+          }
+        }
+      },
+      "L_det_box": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.21035507115935914,
+            "mean": 0.21035507115935914,
+            "min": 0.21035507115935914,
+            "max": 0.21035507115935914,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00027384041151297346,
+            "mean": 0.00027384041151297346,
+            "min": 0.00027384041151297346,
+            "max": 0.00027384041151297346,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.5057470955132668,
+            "mean": 0.5057470955132668,
+            "min": 0.5057470955132668,
+            "max": 0.5057470955132668,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00046559687912460507,
+            "mean": 0.00046559687912460507,
+            "min": 0.00046559687912460507,
+            "max": 0.00046559687912460507,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.016976717453738757,
+            "mean": 0.016976717453738757,
+            "min": 0.016976717453738757,
+            "max": 0.016976717453738757,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.5628970950825028e-05,
+            "mean": 1.5628970950825028e-05,
+            "min": 1.5628970950825028e-05,
+            "max": 1.5628970950825028e-05,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.5717139419078048,
+            "mean": 0.5717139419078048,
+            "min": 0.5717139419078048,
+            "max": 0.5717139419078048,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0007439350200549285,
+            "mean": 0.0007439350200549285,
+            "min": 0.0007439350200549285,
+            "max": 0.0007439350200549285,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.1751007193756754,
+            "mean": 0.1751007193756754,
+            "min": 0.1751007193756754,
+            "max": 0.1751007193756754,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 9.30687682736358e-05,
+            "mean": 9.30687682736358e-05,
+            "min": 9.30687682736358e-05,
+            "max": 9.30687682736358e-05,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.13718836109727164,
+            "mean": 0.13718836109727164,
+            "min": 0.13718836109727164,
+            "max": 0.13718836109727164,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00017863067851207244,
+            "mean": 0.00017863067851207244,
+            "min": 0.00017863067851207244,
+            "max": 0.00017863067851207244,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.09222864015959102,
+            "mean": 0.09222864015959102,
+            "min": 0.09222864015959102,
+            "max": 0.09222864015959102,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0001200893752078008,
+            "mean": 0.0001200893752078008,
+            "min": 0.0001200893752078008,
+            "max": 0.0001200893752078008,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 1.1313451047829721,
+            "mean": 1.1313451047829721,
+            "min": 1.1313451047829721,
+            "max": 1.1313451047829721,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00034682894023516385,
+            "mean": 0.00034682894023516385,
+            "min": 0.00034682894023516385,
+            "max": 0.00034682894023516385,
+            "n": 1
+          }
+        }
+      },
+      "L_det_sgcb": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.07906450017411897,
+            "mean": 0.07906450017411897,
+            "min": 0.07906450017411897,
+            "max": 0.07906450017411897,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00010292623393588673,
+            "mean": 0.00010292623393588673,
+            "min": 0.00010292623393588673,
+            "max": 0.00010292623393588673,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.1400923034609347,
+            "mean": 0.1400923034609347,
+            "min": 0.1400923034609347,
+            "max": 0.1400923034609347,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00012897066510009702,
+            "mean": 0.00012897066510009702,
+            "min": 0.00012897066510009702,
+            "max": 0.00012897066510009702,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.00537523710818931,
+            "mean": 0.00537523710818931,
+            "min": 0.00537523710818931,
+            "max": 0.00537523710818931,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 4.9485081463252e-06,
+            "mean": 4.9485081463252e-06,
+            "min": 4.9485081463252e-06,
+            "max": 4.9485081463252e-06,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.18240058005258586,
+            "mean": 0.18240058005258586,
+            "min": 0.18240058005258586,
+            "max": 0.18240058005258586,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0002373462832245103,
+            "mean": 0.0002373462832245103,
+            "min": 0.0002373462832245103,
+            "max": 0.0002373462832245103,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.0476615662710802,
+            "mean": 0.0476615662710802,
+            "min": 0.0476615662710802,
+            "max": 0.0476615662710802,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 2.533286717871652e-05,
+            "mean": 2.533286717871652e-05,
+            "min": 2.533286717871652e-05,
+            "max": 2.533286717871652e-05,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.04472429397911591,
+            "mean": 0.04472429397911591,
+            "min": 0.04472429397911591,
+            "max": 0.04472429397911591,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 5.823475778530718e-05,
+            "mean": 5.823475778530718e-05,
+            "min": 5.823475778530718e-05,
+            "max": 5.823475778530718e-05,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.025217538121822196,
+            "mean": 0.025217538121822196,
+            "min": 0.025217538121822196,
+            "max": 0.025217538121822196,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.283533609612265e-05,
+            "mean": 3.283533609612265e-05,
+            "min": 3.283533609612265e-05,
+            "max": 3.283533609612265e-05,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.3358364302521106,
+            "mean": 0.3358364302521106,
+            "min": 0.3358364302521106,
+            "max": 0.3358364302521106,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.00010295513959822558,
+            "mean": 0.00010295513959822558,
+            "min": 0.00010295513959822558,
+            "max": 0.00010295513959822558,
+            "n": 1
+          }
+        }
+      },
+      "L_fw": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.029368367026863375,
+            "mean": 0.029368367026863375,
+            "min": 0.029368367026863375,
+            "max": 0.029368367026863375,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 2.7036873081429e-05,
+            "mean": 2.7036873081429e-05,
+            "min": 2.7036873081429e-05,
+            "max": 2.7036873081429e-05,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.008314312769056087,
+            "mean": 0.008314312769056087,
+            "min": 0.008314312769056087,
+            "max": 0.008314312769056087,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 7.654256666387163e-06,
+            "mean": 7.654256666387163e-06,
+            "min": 7.654256666387163e-06,
+            "max": 7.654256666387163e-06,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.027358535949339756,
+            "mean": 0.027358535949339756,
+            "min": 0.027358535949339756,
+            "max": 0.027358535949339756,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.559992418975799e-05,
+            "mean": 3.559992418975799e-05,
+            "min": 3.559992418975799e-05,
+            "max": 3.559992418975799e-05,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.0103707080226856,
+            "mean": 0.0103707080226856,
+            "min": 0.0103707080226856,
+            "max": 0.0103707080226856,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 5.512193354991686e-06,
+            "mean": 5.512193354991686e-06,
+            "min": 5.512193354991686e-06,
+            "max": 5.512193354991686e-06,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.0049779088668135876,
+            "mean": 0.0049779088668135876,
+            "min": 0.0049779088668135876,
+            "max": 0.0049779088668135876,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 6.481652170330192e-06,
+            "mean": 6.481652170330192e-06,
+            "min": 6.481652170330192e-06,
+            "max": 6.481652170330192e-06,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.006264636567268601,
+            "mean": 0.006264636567268601,
+            "min": 0.006264636567268601,
+            "max": 0.006264636567268601,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 8.15707886363099e-06,
+            "mean": 8.15707886363099e-06,
+            "min": 8.15707886363099e-06,
+            "max": 8.15707886363099e-06,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.10943263009231662,
+            "mean": 0.10943263009231662,
+            "min": 0.10943263009231662,
+            "max": 0.10943263009231662,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.354803318775639e-05,
+            "mean": 3.354803318775639e-05,
+            "min": 3.354803318775639e-05,
+            "max": 3.354803318775639e-05,
+            "n": 1
+          }
+        }
+      },
+      "L_props_former": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        }
+      },
+      "L_props_latter": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.013571503226765999,
+            "mean": 0.013571503226765999,
+            "min": 0.013571503226765999,
+            "max": 0.013571503226765999,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.7667394505796285e-05,
+            "mean": 1.7667394505796285e-05,
+            "min": 1.7667394505796285e-05,
+            "max": 1.7667394505796285e-05,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.019364562356881696,
+            "mean": 0.019364562356881696,
+            "min": 0.019364562356881696,
+            "max": 0.019364562356881696,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.782724978346695e-05,
+            "mean": 1.782724978346695e-05,
+            "min": 1.782724978346695e-05,
+            "max": 1.782724978346695e-05,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.0007599670947204359,
+            "mean": 0.0007599670947204359,
+            "min": 0.0007599670947204359,
+            "max": 0.0007599670947204359,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 6.996348781402862e-07,
+            "mean": 6.996348781402862e-07,
+            "min": 6.996348781402862e-07,
+            "max": 6.996348781402862e-07,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.02641796907516105,
+            "mean": 0.02641796907516105,
+            "min": 0.02641796907516105,
+            "max": 0.02641796907516105,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.437602428962581e-05,
+            "mean": 3.437602428962581e-05,
+            "min": 3.437602428962581e-05,
+            "max": 3.437602428962581e-05,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.009973274586284431,
+            "mean": 0.009973274586284431,
+            "min": 0.009973274586284431,
+            "max": 0.009973274586284431,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 5.300951273699851e-06,
+            "mean": 5.300951273699851e-06,
+            "min": 5.300951273699851e-06,
+            "max": 5.300951273699851e-06,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.005983428206085879,
+            "mean": 0.005983428206085879,
+            "min": 0.005983428206085879,
+            "max": 0.005983428206085879,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 7.790922143340989e-06,
+            "mean": 7.790922143340989e-06,
+            "min": 7.790922143340989e-06,
+            "max": 7.790922143340989e-06,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 0.003964751821889732,
+            "mean": 0.003964751821889732,
+            "min": 0.003964751821889732,
+            "max": 0.003964751821889732,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 5.162437268085589e-06,
+            "mean": 5.162437268085589e-06,
+            "min": 5.162437268085589e-06,
+            "max": 5.162437268085589e-06,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.05088012367055819,
+            "mean": 0.05088012367055819,
+            "min": 0.05088012367055819,
+            "max": 0.05088012367055819,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.559798093180327e-05,
+            "mean": 1.559798093180327e-05,
+            "min": 1.559798093180327e-05,
+            "max": 1.559798093180327e-05,
+            "n": 1
+          }
+        }
+      },
+      "L_recon": {
+        "output_proj": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "posterior_mu": {
+          "grad_norm": {
+            "median": 0.03761476206168518,
+            "mean": 0.03761476206168518,
+            "min": 0.03761476206168518,
+            "max": 0.03761476206168518,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 3.4628603862097324e-05,
+            "mean": 3.4628603862097324e-05,
+            "min": 3.4628603862097324e-05,
+            "max": 3.4628603862097324e-05,
+            "n": 1
+          }
+        },
+        "posterior_logstd": {
+          "grad_norm": {
+            "median": 0.00010503374762473389,
+            "mean": 0.00010503374762473389,
+            "min": 0.00010503374762473389,
+            "max": 0.00010503374762473389,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 9.669533553565344e-08,
+            "mean": 9.669533553565344e-08,
+            "min": 9.669533553565344e-08,
+            "max": 9.669533553565344e-08,
+            "n": 1
+          }
+        },
+        "encoder": {
+          "grad_norm": {
+            "median": 0.008570491221457914,
+            "mean": 0.008570491221457914,
+            "min": 0.008570491221457914,
+            "max": 0.008570491221457914,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.1152235569836891e-05,
+            "mean": 1.1152235569836891e-05,
+            "min": 1.1152235569836891e-05,
+            "max": 1.1152235569836891e-05,
+            "n": 1
+          }
+        },
+        "transition": {
+          "grad_norm": {
+            "median": 0.00026762374937493443,
+            "mean": 0.00026762374937493443,
+            "min": 0.00026762374937493443,
+            "max": 0.00026762374937493443,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.4224620437828675e-07,
+            "mean": 1.4224620437828675e-07,
+            "min": 1.4224620437828675e-07,
+            "max": 1.4224620437828675e-07,
+            "n": 1
+          }
+        },
+        "prior_mu": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "prior_logstd": {
+          "grad_norm": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 0.0,
+            "mean": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "n": 1
+          }
+        },
+        "decoder": {
+          "grad_norm": {
+            "median": 0.0024626573158053975,
+            "mean": 0.0024626573158053975,
+            "min": 0.0024626573158053975,
+            "max": 0.0024626573158053975,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 2.6170301096489335e-06,
+            "mean": 2.6170301096489335e-06,
+            "min": 2.6170301096489335e-06,
+            "max": 2.6170301096489335e-06,
+            "n": 1
+          }
+        },
+        "align_h_deform_conv": {
+          "grad_norm": {
+            "median": 0.0007276309176293784,
+            "mean": 0.0007276309176293784,
+            "min": 0.0007276309176293784,
+            "max": 0.0007276309176293784,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 9.47436090663253e-07,
+            "mean": 9.47436090663253e-07,
+            "min": 9.47436090663253e-07,
+            "max": 9.47436090663253e-07,
+            "n": 1
+          }
+        },
+        "align_z_deform_conv": {
+          "grad_norm": {
+            "median": 9.861457405421658e-05,
+            "mean": 9.861457405421658e-05,
+            "min": 9.861457405421658e-05,
+            "max": 9.861457405421658e-05,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.284043932997612e-07,
+            "mean": 1.284043932997612e-07,
+            "min": 1.284043932997612e-07,
+            "max": 1.284043932997612e-07,
+            "n": 1
+          }
+        },
+        "rssm_all": {
+          "grad_norm": {
+            "median": 0.03867833655022407,
+            "mean": 0.03867833655022407,
+            "min": 0.03867833655022407,
+            "max": 0.03867833655022407,
+            "n": 1
+          },
+          "grad_rms": {
+            "median": 1.1857360251138042e-05,
+            "mean": 1.1857360251138042e-05,
+            "min": 1.1857360251138042e-05,
+            "max": 1.1857360251138042e-05,
+            "n": 1
+          }
+        }
+      }
+    },
+    "kl_clamp_stats": {
+      "stat_kl_raw_mean": {
+        "median": 0.4227170944213867,
+        "mean": 0.4227170944213867,
+        "min": 0.4227170944213867,
+        "max": 0.4227170944213867,
+        "n": 1
+      },
+      "stat_kl_effective_mean": {
+        "median": 1.0022103786468506,
+        "mean": 1.0022103786468506,
+        "min": 1.0022103786468506,
+        "max": 1.0022103786468506,
+        "n": 1
+      },
+      "stat_clamped_ratio": {
+        "median": 0.9975333213806152,
+        "mean": 0.9975333213806152,
+        "min": 0.9975333213806152,
+        "max": 0.9975333213806152,
+        "n": 1
+      },
+      "stat_mu_diff_sq": {
+        "median": 0.06909157335758209,
+        "mean": 0.06909157335758209,
+        "min": 0.06909157335758209,
+        "max": 0.06909157335758209,
+        "n": 1
+      },
+      "stat_posterior_std": {
+        "median": 0.46728119254112244,
+        "mean": 0.46728119254112244,
+        "min": 0.46728119254112244,
+        "max": 0.46728119254112244,
+        "n": 1
+      },
+      "stat_prior_std": {
+        "median": 0.8687385320663452,
+        "mean": 0.8687385320663452,
+        "min": 0.8687385320663452,
+        "max": 0.8687385320663452,
+        "n": 1
+      }
+    },
+    "ratios": {
+      "L_det:transition/output_proj": {
+        "median": 0.7702715178772412,
+        "mean": 0.7702715178772412,
+        "min": 0.7702715178772412,
+        "max": 0.7702715178772412,
+        "n": 1
+      },
+      "L_det:posterior_mu/output_proj": {
+        "median": 2.136218427830876,
+        "mean": 2.136218427830876,
+        "min": 2.136218427830876,
+        "max": 2.136218427830876,
+        "n": 1
+      },
+      "L_det:posterior_logstd/output_proj": {
+        "median": 0.07728112463181266,
+        "mean": 0.07728112463181266,
+        "min": 0.07728112463181266,
+        "max": 0.07728112463181266,
+        "n": 1
+      },
+      "L_det:encoder/output_proj": {
+        "median": 2.618989659153235,
+        "mean": 2.618989659153235,
+        "min": 2.618989659153235,
+        "max": 2.618989659153235,
+        "n": 1
+      },
+      "L_det:prior_mu/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_det:prior_logstd/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_det_box:transition/output_proj": {
+        "median": 0.8324055056558345,
+        "mean": 0.8324055056558345,
+        "min": 0.8324055056558345,
+        "max": 0.8324055056558345,
+        "n": 1
+      },
+      "L_det_box:posterior_mu/output_proj": {
+        "median": 2.4042543530130867,
+        "mean": 2.4042543530130867,
+        "min": 2.4042543530130867,
+        "max": 2.4042543530130867,
+        "n": 1
+      },
+      "L_det_box:posterior_logstd/output_proj": {
+        "median": 0.08070505436437836,
+        "mean": 0.08070505436437836,
+        "min": 0.08070505436437836,
+        "max": 0.08070505436437836,
+        "n": 1
+      },
+      "L_det_box:encoder/output_proj": {
+        "median": 2.7178519574395725,
+        "mean": 2.7178519574395725,
+        "min": 2.7178519574395725,
+        "max": 2.7178519574395725,
+        "n": 1
+      },
+      "L_det_box:prior_mu/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_det_box:prior_logstd/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_det_sgcb:transition/output_proj": {
+        "median": 0.6028187892937794,
+        "mean": 0.6028187892937794,
+        "min": 0.6028187892937794,
+        "max": 0.6028187892937794,
+        "n": 1
+      },
+      "L_det_sgcb:posterior_mu/output_proj": {
+        "median": 1.7718736367449095,
+        "mean": 1.7718736367449095,
+        "min": 1.7718736367449095,
+        "max": 1.7718736367449095,
+        "n": 1
+      },
+      "L_det_sgcb:posterior_logstd/output_proj": {
+        "median": 0.06798546877994233,
+        "mean": 0.06798546877994233,
+        "min": 0.06798546877994233,
+        "max": 0.06798546877994233,
+        "n": 1
+      },
+      "L_det_sgcb:encoder/output_proj": {
+        "median": 2.306984546173012,
+        "mean": 2.306984546173012,
+        "min": 2.306984546173012,
+        "max": 2.306984546173012,
+        "n": 1
+      },
+      "L_det_sgcb:prior_mu/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_det_sgcb:prior_logstd/output_proj": {
+        "median": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 1
+      },
+      "L_KL:prior_mu_clamped/raw": {
+        "median": 0.018121343166482153,
+        "mean": 0.018121343166482153,
+        "min": 0.018121343166482153,
+        "max": 0.018121343166482153,
+        "n": 1
+      },
+      "L_KL:prior_logstd_clamped/raw": {
+        "median": 0.0008625864626856716,
+        "mean": 0.0008625864626856716,
+        "min": 0.0008625864626856716,
+        "max": 0.0008625864626856716,
+        "n": 1
+      },
+      "L_KL:transition_clamped/raw": {
+        "median": 0.008636600319416337,
+        "mean": 0.008636600319416337,
+        "min": 0.008636600319416337,
+        "max": 0.008636600319416337,
+        "n": 1
+      },
+      "L_KL:encoder_clamped/raw": {
+        "median": 0.09381729424411359,
+        "mean": 0.09381729424411359,
+        "min": 0.09381729424411359,
+        "max": 0.09381729424411359,
+        "n": 1
+      },
+      "L_KL:posterior_mu_clamped/raw": {
+        "median": 0.4634563965740368,
+        "mean": 0.4634563965740368,
+        "min": 0.4634563965740368,
+        "max": 0.4634563965740368,
+        "n": 1
+      },
+      "L_KL:posterior_logstd_clamped/raw": {
+        "median": 0.003008266889622473,
+        "mean": 0.003008266889622473,
+        "min": 0.003008266889622473,
+        "max": 0.003008266889622473,
+        "n": 1
+      }
+    },
+    "kl_loss_clamped": {
+      "median": 1.0022103786468506,
+      "mean": 1.0022103786468506,
+      "min": 1.0022103786468506,
+      "max": 1.0022103786468506,
+      "n": 1
+    },
+    "kl_loss_raw": {
+      "median": 0.42271703481674194,
+      "mean": 0.42271703481674194,
+      "min": 0.42271703481674194,
+      "max": 0.42271703481674194,
+      "n": 1
+    }
+  }
+}

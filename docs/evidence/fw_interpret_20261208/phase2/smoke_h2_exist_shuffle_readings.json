@@ -1,0 +1,174 @@
+{
+  "schema": "fw_h2_exist_shuffle_readings_v1",
+  "probe": "h2 existence_head_batch_level_shuffle_causal_gate",
+  "generated": "2026-12-08T10:00:24+0000",
+  "snapshot_root": "/data/lurui/source/r4det_h2_20261206",
+  "config": "/data/lurui/source/r4det_h2_20261206/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_future_write_h2.py",
+  "checkpoint": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_10.pth",
+  "split": "train",
+  "device": "cpu",
+  "batches_requested": 2,
+  "batches_scanned": 6,
+  "n_valid_calls": 0,
+  "n_single_class_calls": 10,
+  "mean_aligned": null,
+  "mean_shuffled": null,
+  "ratio": null,
+  "per_edge": {},
+  "per_call": [
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 30,
+      "n_pos": 30,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 29,
+      "n_pos": 29,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e2",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    },
+    {
+      "edge": "e1",
+      "n": 28,
+      "n_pos": 28,
+      "n_neg": 0,
+      "aligned": -0.0,
+      "shuffled": null,
+      "kw_keys": [
+        "class_ids",
+        "neg_class_balance"
+      ],
+      "logits_requires_grad": true,
+      "loss_requires_grad": true,
+      "grad_enabled": false
+    }
+  ],
+  "defensive_backwards": 0,
+  "shuffle_caveat": "batch-level label permutation keeps class_ids/neg_class_balance row-fixed (weighting machinery held constant); only the label<->logit correlation is broken",
+  "gate_note": "G5-analog: trained head must show aligned << shuffled (ratio >> 1 = state signal used). ratio ~ 1 at late epochs = head output label-independent (pure-geometry re-read / shortcut). Causal-level companion to the E2 AUC vs 0.884 geometry bound.",
+  "elapsed_sec": 419.0
+}
