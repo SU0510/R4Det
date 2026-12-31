@@ -1,0 +1,1822 @@
+{
+  "schema": "n3v3_autopsy_grad_cosine_v1",
+  "probe": "gradient_interference_shared_trunk",
+  "generated": "2026-12-06T13:48:36+0000",
+  "snapshot_root": "/data/lurui/source/r4det_n3v3_20261204",
+  "config": "/data/lurui/source/r4det_n3v3_20261204/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "checkpoint": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_14.pth",
+  "split": "train",
+  "n_shared_params": 34,
+  "shared_param_names": [
+    "encoder.0.conv.weight",
+    "encoder.0.bn.weight",
+    "encoder.0.bn.bias",
+    "encoder.1.conv.weight",
+    "encoder.1.bn.weight",
+    "encoder.1.bn.bias",
+    "transition.reset_conv.weight",
+    "transition.reset_conv.bias",
+    "transition.update_conv.weight",
+    "transition.update_conv.bias",
+    "transition.candidate_conv.weight",
+    "transition.candidate_conv.bias",
+    "prior_mu.weight",
+    "prior_mu.bias",
+    "prior_logstd.weight",
+    "prior_logstd.bias",
+    "posterior_mu.weight",
+    "posterior_mu.bias",
+    "posterior_logstd.weight",
+    "posterior_logstd.bias",
+    "decoder.0.conv.weight",
+    "decoder.0.bn.weight",
+    "decoder.0.bn.bias",
+    "decoder.1.conv.weight",
+    "decoder.1.bn.weight",
+    "decoder.1.bn.bias",
+    "output_proj.weight",
+    "output_proj.bias",
+    "align_h_offset_mask.weight",
+    "align_h_offset_mask.bias",
+    "align_h_deform_conv.weight",
+    "align_z_offset_mask.weight",
+    "align_z_offset_mask.bias",
+    "align_z_deform_conv.weight"
+  ],
+  "batches_requested": 20,
+  "batches_scanned": 166,
+  "n_valid_batches": 20,
+  "mean_cos": 0.004090344924608394,
+  "median_cos": 0.0046431918617808555,
+  "cos_std": 0.023329544518622933,
+  "mean_cos_intersection": 0.004787637183076627,
+  "median_cos_intersection": 0.005478131074647208,
+  "mean_det_norm": 1.799510222673416,
+  "mean_write_norm": 0.19342435114085674,
+  "mean_norm_ratio": 13.348179644612207,
+  "gradient_escape_note": null,
+  "per_batch": [
+    {
+      "batch": 18,
+      "det_loss": 1.8092089891433716,
+      "write_loss": 0.011808445677161217,
+      "cos": 0.04560159399114403,
+      "cos_intersection": 0.05060821773097347,
+      "n_params_both": 22,
+      "dot": 0.014103279449045658,
+      "write_norm": 0.131700798869133,
+      "det_norm": 2.348289728164673,
+      "norm_ratio": 17.830489627463045,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.05367906764149666,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.007878268119384302,
+          "write_norm": 0.09190017666516165,
+          "det_norm": 0.8492245004496742,
+          "cos": 0.10094664637227338
+        },
+        "transition": {
+          "dot": 0.00010769181323766475,
+          "write_norm": 0.023248730955281724,
+          "det_norm": 0.3263298530642031,
+          "cos": 0.014194713530909332
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004363260423344427,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00010769922982846003,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.002472451829817146,
+          "write_norm": 0.08387970587673207,
+          "det_norm": 1.2965765230418536,
+          "cos": 0.02273383934102088
+        },
+        "posterior_logstd": {
+          "dot": -3.453870453529184e-10,
+          "write_norm": 6.323160310686297e-05,
+          "det_norm": 0.000617267520050222,
+          "cos": -0.00884908620999582
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.011690736444795112,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 1.01830936661375,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0016012460005185858,
+          "write_norm": 0.012236086701363842,
+          "det_norm": 0.8561983551047584,
+          "cos": 0.15284144087708576
+        },
+        "align_h_deform_conv": {
+          "dot": 2.233696068287827e-05,
+          "write_norm": 0.009470120224476328,
+          "det_norm": 0.45850802112539435,
+          "cos": 0.005144245065907496
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0018631272560014622,
+          "write_norm": 0.02479464221237346,
+          "det_norm": 0.9444365873073389,
+          "cos": 0.07956313190160669
+        },
+        "align_z_deform_conv": {
+          "dot": 0.00015815826191101223,
+          "write_norm": 0.02165557641781833,
+          "det_norm": 0.3651079173128969,
+          "cos": 0.02000326483639842
+        }
+      }
+    },
+    {
+      "batch": 19,
+      "det_loss": 1.689736008644104,
+      "write_loss": 0.008198531344532967,
+      "cos": -0.0017188122915970697,
+      "cos_intersection": -0.0023993660319552965,
+      "n_params_both": 12,
+      "dot": -0.00028536468744277954,
+      "write_norm": 0.08971800655126572,
+      "det_norm": 1.8505131006240845,
+      "norm_ratio": 20.625882938746347,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.07074525207281113,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.0007427937393913453,
+          "write_norm": 0.07168914336546814,
+          "det_norm": 0.6290859776973673,
+          "cos": -0.016470426254695514
+        },
+        "transition": {
+          "dot": 2.9335691635878902e-05,
+          "write_norm": 0.01043400386500933,
+          "det_norm": 0.2537317622350723,
+          "cos": 0.011080784348681465
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004400172668541964,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00017340063641661202,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.00042809486694750376,
+          "write_norm": 0.05292515894236055,
+          "det_norm": 1.1642324752367188,
+          "cos": 0.00694765333018663
+        },
+        "posterior_logstd": {
+          "dot": -1.3651936248137986e-09,
+          "write_norm": 0.00021645795993417542,
+          "det_norm": 0.0002926907490372422,
+          "cos": -0.021548234565763165
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01101540347377505,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.842442446410369,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.606315800669336,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.32558006002136075,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5951651730634336,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.2667200572736601,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 46,
+      "det_loss": 1.8356106281280518,
+      "write_loss": 0.011971819214522839,
+      "cos": -0.0057549937252164675,
+      "cos_intersection": -0.006327987308272293,
+      "n_params_both": 22,
+      "dot": -0.0014320823829621077,
+      "write_norm": 0.11204416304826736,
+      "det_norm": 2.2209250926971436,
+      "norm_ratio": 19.821872307086572,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.10759169608354568,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.002964144297038729,
+          "write_norm": 0.06464017378458559,
+          "det_norm": 0.8369568085450875,
+          "cos": -0.054789051193452225
+        },
+        "transition": {
+          "dot": 8.904909215701196e-05,
+          "write_norm": 0.03073588654337084,
+          "det_norm": 0.3234099554197117,
+          "cos": 0.008958398291861592
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0049453821450118765,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00011972537252948179,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 5.2252587920520455e-05,
+          "write_norm": 0.0732159295299875,
+          "det_norm": 1.5231808116045664,
+          "cos": 0.00046854441362211994
+        },
+        "posterior_logstd": {
+          "dot": -2.3421510841892257e-09,
+          "write_norm": 0.00019541025824342217,
+          "det_norm": 0.0002678014377721902,
+          "cos": -0.04475634815293387
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.015531043340620897,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.9233423124065512,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.002265606308583301,
+          "write_norm": 0.02697989099196267,
+          "det_norm": 0.6203838253858571,
+          "cos": 0.13535795621334887
+        },
+        "align_h_deform_conv": {
+          "dot": -9.175345439871307e-06,
+          "write_norm": 0.009603614957972436,
+          "det_norm": 0.3785249226690921,
+          "cos": -0.0025240224014639557
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0009384988666170102,
+          "write_norm": 0.023802472126839874,
+          "det_norm": 0.5600584879478481,
+          "cos": -0.07040091499418225
+        },
+        "align_z_deform_conv": {
+          "dot": 7.283096783794463e-05,
+          "write_norm": 0.026144499081176203,
+          "det_norm": 0.3356910400310502,
+          "cos": 0.008298431364415807
+        }
+      }
+    },
+    {
+      "batch": 47,
+      "det_loss": 1.7127400636672974,
+      "write_loss": 0.008993449620902538,
+      "cos": 0.010433080274195199,
+      "cos_intersection": 0.013605153628044923,
+      "n_params_both": 12,
+      "dot": 0.0019220258109271526,
+      "write_norm": 0.1100558191537857,
+      "det_norm": 1.673915982246399,
+      "norm_ratio": 15.209699906075521,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.12972266972064972,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.0006303778131950821,
+          "write_norm": 0.09074721615925188,
+          "det_norm": 0.4836006498106962,
+          "cos": -0.014364176485235167
+        },
+        "transition": {
+          "dot": 0.00014338650993295232,
+          "write_norm": 0.013269077444326313,
+          "det_norm": 0.21117576110051028,
+          "cos": 0.05117095203496928
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005531237654800414,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00011746859723872546,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.002409028369584121,
+          "write_norm": 0.06083661127936679,
+          "det_norm": 1.1867996828295744,
+          "cos": 0.03336564140007551
+        },
+        "posterior_logstd": {
+          "dot": -1.1028886026664964e-08,
+          "write_norm": 0.0002545945526007415,
+          "det_norm": 0.0006966703365847847,
+          "cos": -0.0621806449686295
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.012758124786693104,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7121780449630674,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5397973146282047,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.27552432338665095,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.42711365769093057,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.24067429836395196,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 62,
+      "det_loss": 1.4924795627593994,
+      "write_loss": 0.010900970548391342,
+      "cos": 0.023369856780518845,
+      "cos_intersection": 0.025768122799459035,
+      "n_params_both": 22,
+      "dot": 0.008221624419093132,
+      "write_norm": 0.2683398127555847,
+      "det_norm": 1.3110415935516357,
+      "norm_ratio": 4.885751316916167,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.15020397305488586,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.004615211062628077,
+          "write_norm": 0.1870298238446498,
+          "det_norm": 0.44673011050016226,
+          "cos": 0.0552376859243151
+        },
+        "transition": {
+          "dot": 0.0002870635858567283,
+          "write_norm": 0.04264314598820838,
+          "det_norm": 0.15422576396726873,
+          "cos": 0.04364876277595657
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005035043778816672,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 7.17748388065837e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.001925593358464539,
+          "write_norm": 0.17094803992861238,
+          "det_norm": 0.945272555177246,
+          "cos": 0.011916354234262476
+        },
+        "posterior_logstd": {
+          "dot": 4.055041233352874e-10,
+          "write_norm": 0.0001644950496019756,
+          "det_norm": 0.0002748955502367964,
+          "cos": 0.008967569105956459
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.010688177976911935,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5521939499249775,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0010553554675425403,
+          "write_norm": 0.04321607110609289,
+          "det_norm": 0.2573062102786144,
+          "cos": 0.09490808590433251
+        },
+        "align_h_deform_conv": {
+          "dot": 5.1119618547090795e-06,
+          "write_norm": 0.021751826619053293,
+          "det_norm": 0.1813805369045315,
+          "cos": 0.0012956902432189658
+        },
+        "align_z_offset_mask": {
+          "dot": 0.00016335234067810234,
+          "write_norm": 0.042826864802590285,
+          "det_norm": 0.42011330144761716,
+          "cos": 0.009079096814679232
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0001699351705610752,
+          "write_norm": 0.04253810228624947,
+          "det_norm": 0.14587022465184768,
+          "cos": 0.02738662459675085
+        }
+      }
+    },
+    {
+      "batch": 63,
+      "det_loss": 1.4433265924453735,
+      "write_loss": 0.009020267985761166,
+      "cos": 0.0044098427222178166,
+      "cos_intersection": 0.0055009080441262926,
+      "n_params_both": 12,
+      "dot": 0.0008355491445399821,
+      "write_norm": 0.12197043001651764,
+      "det_norm": 1.5534394979476929,
+      "norm_ratio": 12.736197599183022,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.15231244266033173,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.00016657855439916602,
+          "write_norm": 0.09959062708413406,
+          "det_norm": 0.4374794665495585,
+          "cos": -0.00382334024280746
+        },
+        "transition": {
+          "dot": -2.763980691611323e-05,
+          "write_norm": 0.01101843769145828,
+          "det_norm": 0.17545810046350516,
+          "cos": -0.014296889529618419
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005417026996859334,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 8.508365218969717e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.0010297698463546112,
+          "write_norm": 0.06954843571260892,
+          "det_norm": 1.164565907186166,
+          "cos": 0.012714191033240743
+        },
+        "posterior_logstd": {
+          "dot": -2.3334572607502935e-09,
+          "write_norm": 0.00031965188623881086,
+          "det_norm": 0.0002264884350123179,
+          "cos": -0.0322312054453905
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.013658787982392347,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5820525508701515,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.4921776416300741,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.24739093859331085,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.3946523684437957,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.19129574758366785,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 67,
+      "det_loss": 1.6013003587722778,
+      "write_loss": 0.01149133313447237,
+      "cos": 0.045495532281937805,
+      "cos_intersection": 0.06144859080255849,
+      "n_params_both": 12,
+      "dot": 0.011868137866258621,
+      "write_norm": 0.14924922585487366,
+      "det_norm": 1.7478402853012085,
+      "norm_ratio": 11.710883425290033,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.14301292598247528,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.009965593354081648,
+          "write_norm": 0.12806203969100985,
+          "det_norm": 0.6885872130976218,
+          "cos": 0.11301180030881107
+        },
+        "transition": {
+          "dot": 0.00015850986449095217,
+          "write_norm": 0.021362157544678757,
+          "det_norm": 0.2492187255581823,
+          "cos": 0.02977354246727426
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004997180192728033,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00015152604230424049,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.001744069333653897,
+          "write_norm": 0.07361265545012494,
+          "det_norm": 1.0899886492998898,
+          "cos": 0.021736483509346326
+        },
+        "posterior_logstd": {
+          "dot": -3.367726852943065e-08,
+          "write_norm": 0.0005283386779299611,
+          "det_norm": 0.0005801925468185015,
+          "cos": -0.10986321632993243
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01075613253541658,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.8825397634556206,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.44590787010026295,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.30804401637276396,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.4409527863889434,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.251845654773053,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 72,
+      "det_loss": 1.4963053464889526,
+      "write_loss": 0.00602892367169261,
+      "cos": 0.027358674338989808,
+      "cos_intersection": 0.030854664513805814,
+      "n_params_both": 22,
+      "dot": 0.0031895313877612352,
+      "write_norm": 0.0729743167757988,
+      "det_norm": 1.5975769758224487,
+      "norm_ratio": 21.892318371828445,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.149794340133667,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.0014396245815078146,
+          "write_norm": 0.04661981344404155,
+          "det_norm": 0.546425978476934,
+          "cos": 0.056512872631191105
+        },
+        "transition": {
+          "dot": 7.749823034863823e-06,
+          "write_norm": 0.01695222133942218,
+          "det_norm": 0.21244350041373958,
+          "cos": 0.002151898202600473
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004900370256782955,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 6.480037894291526e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.0013533263518183958,
+          "write_norm": 0.043705279698986674,
+          "det_norm": 1.057065684341996,
+          "cos": 0.029293189427403603
+        },
+        "posterior_logstd": {
+          "dot": 9.045631674253762e-10,
+          "write_norm": 9.048905355341026e-05,
+          "det_norm": 0.00020610799085025346,
+          "cos": 0.048500701957291247
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.012154077108783103,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7385311927252229,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0005880167133227587,
+          "write_norm": 0.008736895514037673,
+          "det_norm": 0.485125513632142,
+          "cos": 0.1387325639937595
+        },
+        "align_h_deform_conv": {
+          "dot": -3.1835934350965545e-06,
+          "write_norm": 0.004028177394282389,
+          "det_norm": 0.27328581008465413,
+          "cos": -0.002891957659774085
+        },
+        "align_z_offset_mask": {
+          "dot": -9.03559766811668e-05,
+          "write_norm": 0.022370813666128867,
+          "det_norm": 0.40716555929491194,
+          "cos": -0.009919826328044695
+        },
+        "align_z_deform_conv": {
+          "dot": -0.00010564784315647557,
+          "write_norm": 0.019007731199286643,
+          "det_norm": 0.2640736380039531,
+          "cos": -0.02104773198480162
+        }
+      }
+    },
+    {
+      "batch": 73,
+      "det_loss": 1.6980866193771362,
+      "write_loss": 0.01408359408378601,
+      "cos": -0.02390884689838532,
+      "cos_intersection": -0.0337800651601434,
+      "n_params_both": 12,
+      "dot": -0.016670851036906242,
+      "write_norm": 0.35076314210891724,
+      "det_norm": 1.9878572225570679,
+      "norm_ratio": 5.667235190691183,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.18884198367595673,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.01504545509305899,
+          "write_norm": 0.2796714182877463,
+          "det_norm": 0.647419957560332,
+          "cos": -0.08309428609890954
+        },
+        "transition": {
+          "dot": -0.00033567329182915273,
+          "write_norm": 0.044366465472088584,
+          "det_norm": 0.2547004442502248,
+          "cos": -0.0297051844761647
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005253762979083419,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00019358671730316897,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0012897243141196668,
+          "write_norm": 0.20699581088087285,
+          "det_norm": 1.2454998580202445,
+          "cos": -0.005002552424273331
+        },
+        "posterior_logstd": {
+          "dot": 2.036692481333091e-09,
+          "write_norm": 0.0017361043563818756,
+          "det_norm": 0.00033379393753363507,
+          "cos": 0.0035145618349987084
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.013146193696287634,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.9627164742211676,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7355201604379629,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.44104823219170775,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.42045204639801936,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.2774251093201887,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 86,
+      "det_loss": 1.7089072465896606,
+      "write_loss": 0.01499017234891653,
+      "cos": 0.008261456186915485,
+      "cos_intersection": 0.009418797744659101,
+      "n_params_both": 22,
+      "dot": 0.005204007960855961,
+      "write_norm": 0.3209937810897827,
+      "det_norm": 1.9623873233795166,
+      "norm_ratio": 6.11347458731804,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.2173609882593155,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.004695445550169097,
+          "write_norm": 0.24875276679444383,
+          "det_norm": 0.8645852401487477,
+          "cos": -0.021832379487779545
+        },
+        "transition": {
+          "dot": -8.401970563909344e-05,
+          "write_norm": 0.05127042748700297,
+          "det_norm": 0.266108082290023,
+          "cos": -0.006158233499670561
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0064216437535661915,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 9.033701786855416e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0017699165327940136,
+          "write_norm": 0.152924684007868,
+          "det_norm": 1.069386636063438,
+          "cos": -0.01082282015502435
+        },
+        "posterior_logstd": {
+          "dot": -1.291288090343734e-09,
+          "write_norm": 0.00013729067064032082,
+          "det_norm": 0.0002946383757036764,
+          "cos": -0.0319221994967652
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.009574101285133628,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.9423922968174705,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": -0.0013541364614866325,
+          "write_norm": 0.01959409793384689,
+          "det_norm": 0.6542614493103,
+          "cos": -0.10562964648670302
+        },
+        "align_h_deform_conv": {
+          "dot": 5.792701631435193e-05,
+          "write_norm": 0.010994418463484746,
+          "det_norm": 0.3317399598473053,
+          "cos": 0.015882216395663253
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0129917735393974,
+          "write_norm": 0.10035363271131229,
+          "det_norm": 0.6192311436424215,
+          "cos": 0.20906558736298916
+        },
+        "align_z_deform_conv": {
+          "dot": 5.7827353884931654e-05,
+          "write_norm": 0.06759279813947215,
+          "det_norm": 0.28153455432566404,
+          "cos": 0.0030387934998181766
+        }
+      }
+    },
+    {
+      "batch": 87,
+      "det_loss": 2.004899501800537,
+      "write_loss": 0.01671340875327587,
+      "cos": -0.02404352144524829,
+      "cos_intersection": -0.03340166833674985,
+      "n_params_both": 12,
+      "dot": -0.02192755974829197,
+      "write_norm": 0.40579649806022644,
+      "det_norm": 2.2474184036254883,
+      "norm_ratio": 5.5382893010869125,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.25514987111091614,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.019382160924578784,
+          "write_norm": 0.36249747568874136,
+          "det_norm": 0.9098308459519554,
+          "cos": -0.05876741012700629
+        },
+        "transition": {
+          "dot": -0.0006779896090165494,
+          "write_norm": 0.04319415091786575,
+          "det_norm": 0.32604911713849455,
+          "cos": -0.048140995630494066
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005073966646285908,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 6.0356756961359916e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0018673919839784503,
+          "write_norm": 0.17719670795196293,
+          "det_norm": 1.3315044924888177,
+          "cos": -0.007914750063882507
+        },
+        "posterior_logstd": {
+          "dot": -2.0203233752624783e-08,
+          "write_norm": 0.0014015974413841585,
+          "det_norm": 0.00037056507680232,
+          "cos": -0.03889852244313751
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.012824157610038753,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 1.0269857615091051,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7022460017842792,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.4750223129452636,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6842657711402784,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.3193423769240365,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 90,
+      "det_loss": 1.915255069732666,
+      "write_loss": 0.021742116659879684,
+      "cos": 0.0048765410013438945,
+      "cos_intersection": 0.005455354105168124,
+      "n_params_both": 22,
+      "dot": 0.004263613373041153,
+      "write_norm": 0.4646352529525757,
+      "det_norm": 1.8817147016525269,
+      "norm_ratio": 4.049875014207304,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.31076252460479736,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.00525020628265338,
+          "write_norm": 0.37094596249076384,
+          "det_norm": 0.8155005794677773,
+          "cos": -0.01735567244035736
+        },
+        "transition": {
+          "dot": -1.2968914688826771e-05,
+          "write_norm": 0.05870032589780851,
+          "det_norm": 0.2971779148542585,
+          "cos": -0.0007434411395898334
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005264803121226476,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0001657063870041015,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0025300674606114626,
+          "write_norm": 0.212251676911382,
+          "det_norm": 1.1361681073119818,
+          "cos": -0.010491519127957845
+        },
+        "posterior_logstd": {
+          "dot": -5.7741017522872085e-09,
+          "write_norm": 0.00038978092525086995,
+          "det_norm": 0.0004191274903329733,
+          "cos": -0.03534416319024581
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01137868248416715,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.8434165587127561,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": -0.00025269506886616,
+          "write_norm": 0.035632228320281206,
+          "det_norm": 0.468624901469871,
+          "cos": -0.015133118138743571
+        },
+        "align_h_deform_conv": {
+          "dot": -3.9231010305229574e-05,
+          "write_norm": 0.013129760739669408,
+          "det_norm": 0.3338941374113839,
+          "cos": -0.008948781140961372
+        },
+        "align_z_offset_mask": {
+          "dot": 0.011107016260211822,
+          "write_norm": 0.13707818328926988,
+          "det_norm": 0.5979101887792247,
+          "cos": 0.1355167923508786
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0012417729012668133,
+          "write_norm": 0.09775423379513554,
+          "det_norm": 0.3106711756658029,
+          "cos": 0.04088892014578761
+        }
+      }
+    },
+    {
+      "batch": 91,
+      "det_loss": 1.8311628103256226,
+      "write_loss": 0.019549338147044182,
+      "cos": 0.010705471418541224,
+      "cos_intersection": 0.01541406871837709,
+      "n_params_both": 12,
+      "dot": 0.008299975655972958,
+      "write_norm": 0.440460741519928,
+      "det_norm": 1.7602072954177856,
+      "norm_ratio": 3.9962864552779847,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.3706565201282501,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.010722874088969547,
+          "write_norm": 0.3954371072159696,
+          "det_norm": 0.703070656138305,
+          "cos": 0.03856868338894502
+        },
+        "transition": {
+          "dot": -0.0010534717815744443,
+          "write_norm": 0.045836899581816214,
+          "det_norm": 0.296375900301859,
+          "cos": -0.07754696167197002
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004477824848547569,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00011125759957816856,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.001369430625345558,
+          "write_norm": 0.1884999637455504,
+          "det_norm": 0.9936263237997877,
+          "cos": -0.007311486398197033
+        },
+        "posterior_logstd": {
+          "dot": 3.3960398937438185e-09,
+          "write_norm": 0.0013772557276292938,
+          "det_norm": 0.0005730121181489742,
+          "cos": 0.004303228321436895
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.009032532472337982,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.8078089011396229,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5449173778216762,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.36615262393795206,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5805249569335937,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.3289685532373706,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 105,
+      "det_loss": 1.7841516733169556,
+      "write_loss": 0.010498718358576298,
+      "cos": -0.010832484098037547,
+      "cos_intersection": -0.012411805916466035,
+      "n_params_both": 22,
+      "dot": -0.00235627475194633,
+      "write_norm": 0.10002994537353516,
+      "det_norm": 2.174542188644409,
+      "norm_ratio": 21.738912088016857,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.37769007682800293,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.00020979873170290375,
+          "write_norm": 0.06211197351896086,
+          "det_norm": 0.7332149093358066,
+          "cos": -0.004606766950172712
+        },
+        "transition": {
+          "dot": 0.00017102162085436134,
+          "write_norm": 0.02279906361763903,
+          "det_norm": 0.25989222365649517,
+          "cos": 0.02886295037866089
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005120166047993192,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 6.824798554295071e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0011524406654643826,
+          "write_norm": 0.06527742892490335,
+          "det_norm": 1.5146635941436368,
+          "cos": -0.011655726466629511
+        },
+        "posterior_logstd": {
+          "dot": 3.8572144089865645e-09,
+          "write_norm": 0.0001551676455595169,
+          "det_norm": 0.0012617198938729614,
+          "cos": 0.019701970265341675
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01703988281282879,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 1.0613659897228511,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": -6.871208370284876e-05,
+          "write_norm": 0.009246337425153343,
+          "det_norm": 0.5213923439490336,
+          "cos": -0.014252752084274331
+        },
+        "align_h_deform_conv": {
+          "dot": 1.341153506473347e-06,
+          "write_norm": 0.007808273213241843,
+          "det_norm": 0.3759790593844647,
+          "cos": 0.000456835485763283
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0010291932621839806,
+          "write_norm": 0.028283241750972153,
+          "det_norm": 0.4658165596102541,
+          "cos": -0.0781183074713111
+        },
+        "align_z_deform_conv": {
+          "dot": -6.849671626696363e-05,
+          "write_norm": 0.020511541708707243,
+          "det_norm": 0.2688284155199143,
+          "cos": -0.012422135870090422
+        }
+      }
+    },
+    {
+      "batch": 149,
+      "det_loss": 1.4794940948486328,
+      "write_loss": 0.005518392659723759,
+      "cos": -0.03622554861507276,
+      "cos_intersection": -0.03950514127793047,
+      "n_params_both": 22,
+      "dot": -0.0033905976451933384,
+      "write_norm": 0.06443331390619278,
+      "det_norm": 1.4526159763336182,
+      "norm_ratio": 22.544486512806927,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.3818679749965668,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.0012259958220965927,
+          "write_norm": 0.03758564097797216,
+          "det_norm": 0.40533175027384266,
+          "cos": -0.08047415128986313
+        },
+        "transition": {
+          "dot": -7.322207140703085e-05,
+          "write_norm": 0.017154272111785152,
+          "det_norm": 0.1613039353980941,
+          "cos": -0.026462127194610864
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0055731324592654,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00011657308212567139,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.00039778607060725335,
+          "write_norm": 0.03555992221355325,
+          "det_norm": 1.1147931147920755,
+          "cos": -0.010034471208478269
+        },
+        "posterior_logstd": {
+          "dot": 3.4917550101321027e-10,
+          "write_norm": 4.646575309341956e-05,
+          "det_norm": 0.00032541308558832943,
+          "cos": 0.023092756260531727
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01303284489321212,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5793126201708481,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": -0.0003153756447318301,
+          "write_norm": 0.008366941114027415,
+          "det_norm": 0.35175951538502453,
+          "cos": -0.10715577572982725
+        },
+        "align_h_deform_conv": {
+          "dot": -6.000479402246128e-07,
+          "write_norm": 0.004929137457736527,
+          "det_norm": 0.17598703313027658,
+          "cos": -0.0006917263985158959
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0012875909969807253,
+          "write_norm": 0.02814263832374493,
+          "det_norm": 0.38126518972585427,
+          "cos": -0.12000130442162961
+        },
+        "align_z_deform_conv": {
+          "dot": -9.002759179566056e-05,
+          "write_norm": 0.017142987217443582,
+          "det_norm": 0.2028380439465851,
+          "cos": -0.0258904570956333
+        }
+      }
+    },
+    {
+      "batch": 150,
+      "det_loss": 1.4899691343307495,
+      "write_loss": 0.010510370135307312,
+      "cos": 0.006289109091152025,
+      "cos_intersection": 0.0071620291881362595,
+      "n_params_both": 22,
+      "dot": 0.000852504454087466,
+      "write_norm": 0.08346223086118698,
+      "det_norm": 1.6241178512573242,
+      "norm_ratio": 19.459315123729805,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.39193928241729736,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.004092389141078456,
+          "write_norm": 0.04811425848808705,
+          "det_norm": 0.5617523132742835,
+          "cos": 0.1514112891169459
+        },
+        "transition": {
+          "dot": 7.022689595359566e-05,
+          "write_norm": 0.022496470606867068,
+          "det_norm": 0.18981921825901674,
+          "cos": 0.016445568988472152
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.005739792231602813,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00010278903322370209,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.00029568816353275906,
+          "write_norm": 0.05089813415834194,
+          "det_norm": 1.1253735332786647,
+          "cos": -0.0051622065879980165
+        },
+        "posterior_logstd": {
+          "dot": 1.2005524005487267e-10,
+          "write_norm": 3.297622705913485e-05,
+          "det_norm": 0.00037788767715746366,
+          "cos": 0.009634239221251102
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.013925794158376345,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7769020433448962,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0003283021931110852,
+          "write_norm": 0.012958151891274418,
+          "det_norm": 0.3777253162597524,
+          "cos": 0.0670740644904106
+        },
+        "align_h_deform_conv": {
+          "dot": -1.2779975804733112e-05,
+          "write_norm": 0.004639744830582995,
+          "det_norm": 0.23467234981668403,
+          "cos": -0.0117374569668749
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0033115220885520102,
+          "write_norm": 0.03166442679650344,
+          "det_norm": 0.4117075250567354,
+          "cos": -0.25401959579275213
+        },
+        "align_z_deform_conv": {
+          "dot": -1.8423552319291048e-05,
+          "write_norm": 0.01903083533932856,
+          "det_norm": 0.22054846585680005,
+          "cos": -0.004389463875618192
+        }
+      }
+    },
+    {
+      "batch": 151,
+      "det_loss": 1.5073562860488892,
+      "write_loss": 0.009149636141955853,
+      "cos": 0.04107325906870769,
+      "cos_intersection": 0.05288271365276339,
+      "n_params_both": 12,
+      "dot": 0.013149747624993324,
+      "write_norm": 0.175747811794281,
+      "det_norm": 1.8216642141342163,
+      "norm_ratio": 10.365217043308274,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.4000270664691925,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.012183640043076593,
+          "write_norm": 0.15272109290520225,
+          "det_norm": 0.6676700990837374,
+          "cos": 0.1194857486560161
+        },
+        "transition": {
+          "dot": -7.744033763401603e-05,
+          "write_norm": 0.01694838240849356,
+          "det_norm": 0.23206050839237335,
+          "cos": -0.019689638561691078
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004942941376196495,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 6.904091294236396e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.001043548880261369,
+          "write_norm": 0.08530106985043603,
+          "det_norm": 1.2439219576068254,
+          "cos": 0.009834792112452258
+        },
+        "posterior_logstd": {
+          "dot": -1.5277821230341715e-09,
+          "write_norm": 0.00020076594440492478,
+          "det_norm": 0.0002900732345923217,
+          "cos": -0.02623395203060309
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01340367539518177,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7968358358641834,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.43432455353384447,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.2806689432525462,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5445408710068664,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.26906132851765413,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 163,
+      "det_loss": 1.5603070259094238,
+      "write_loss": 0.009847773239016533,
+      "cos": -0.021108871406369245,
+      "cos_intersection": -0.023799076778398487,
+      "n_params_both": 22,
+      "dot": -0.00336531363427639,
+      "write_norm": 0.10786550492048264,
+      "det_norm": 1.478011965751648,
+      "norm_ratio": 13.702359867885692,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.4033447206020355,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.0018110667506334721,
+          "write_norm": 0.08129742615919941,
+          "det_norm": 0.5919283311811296,
+          "cos": -0.03763470657171863
+        },
+        "transition": {
+          "dot": -0.00011550976679775005,
+          "write_norm": 0.020167812437385003,
+          "det_norm": 0.19846527520514137,
+          "cos": -0.028858608242196205
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.003960244613475114,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00010801961750017249,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.00012432236690074205,
+          "write_norm": 0.06117840205672255,
+          "det_norm": 0.9282778834368753,
+          "cos": -0.0021891379872500064
+        },
+        "posterior_logstd": {
+          "dot": 8.566747797256191e-10,
+          "write_norm": 2.1859630732841127e-05,
+          "det_norm": 0.012158987330963747,
+          "cos": 0.003223114651353731
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.007744386495474003,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6825540647122587,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.00023929252654397715,
+          "write_norm": 0.008630938458400102,
+          "det_norm": 0.39927712650143415,
+          "cos": 0.06943791691584646
+        },
+        "align_h_deform_conv": {
+          "dot": 6.507897523988504e-06,
+          "write_norm": 0.003912615525522515,
+          "det_norm": 0.2100767481578964,
+          "cos": 0.007917636249743721
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0016131842767208582,
+          "write_norm": 0.021338015231973654,
+          "det_norm": 0.46216367207856635,
+          "cos": -0.1635814880063388
+        },
+        "align_z_deform_conv": {
+          "dot": 5.2968363888794556e-05,
+          "write_norm": 0.018194599209186434,
+          "det_norm": 0.22315664279381264,
+          "cos": 0.013045605637942846
+        }
+      }
+    },
+    {
+      "batch": 164,
+      "det_loss": 1.6245425939559937,
+      "write_loss": 0.007527414243668318,
+      "cos": -0.02539540770544951,
+      "cos_intersection": -0.034058632973583206,
+      "n_params_both": 12,
+      "dot": -0.0039395056664943695,
+      "write_norm": 0.0831804946064949,
+      "det_norm": 1.8649407625198364,
+      "norm_ratio": 22.42040963259935,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.40196147561073303,
+      "per_submodule": {
+        "encoder": {
+          "dot": -0.004962269923225904,
+          "write_norm": 0.06934391814724307,
+          "det_norm": 0.7811761074958801,
+          "cos": -0.09160581760972085
+        },
+        "transition": {
+          "dot": -0.00013960209304286764,
+          "write_norm": 0.009020718535062814,
+          "det_norm": 0.23987233495604693,
+          "cos": -0.06451647561684505
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0031562732490214127,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 9.37397136191149e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.001162328728241846,
+          "write_norm": 0.04504331639026537,
+          "det_norm": 1.1463045559224583,
+          "cos": 0.022511197323493354
+        },
+        "posterior_logstd": {
+          "dot": 3.7605194957990307e-08,
+          "write_norm": 0.0003765473263553124,
+          "det_norm": 0.03752785050745799,
+          "cos": 0.002661182055719376
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01015245909910057,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7913282024068283,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.5819931050776379,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.3245112926240431,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6003003401828856,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.25319794380892074,
+          "cos": null
+        }
+      }
+    },
+    {
+      "batch": 166,
+      "det_loss": 1.5284841060638428,
+      "write_loss": 0.007158847060054541,
+      "cos": 0.0029209675218802747,
+      "cos_intersection": 0.0033178665169595846,
+      "n_params_both": 22,
+      "dot": 0.0008990700007416308,
+      "write_norm": 0.21506573259830475,
+      "det_norm": 1.4311842918395996,
+      "norm_ratio": 6.654636582726712,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.42053303122520447,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.000832773726870073,
+          "write_norm": 0.17251481307130095,
+          "det_norm": 0.4986281815186161,
+          "cos": 0.009681079865191147
+        },
+        "transition": {
+          "dot": 3.3529221710182355e-06,
+          "write_norm": 0.03717680924088051,
+          "det_norm": 0.20662406293622004,
+          "cos": 0.0004364861447236086
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.003926337131750224,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 6.843142088375056e-05,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.0001467385736759752,
+          "write_norm": 0.1036686828485841,
+          "det_norm": 0.7878415368088281,
+          "cos": 0.0017966266547240213
+        },
+        "posterior_logstd": {
+          "dot": -5.268476627184882e-10,
+          "write_norm": 7.671941492100411e-05,
+          "det_norm": 0.00038455163740585055,
+          "cos": -0.017857683054236483
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.006820713874003665,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6787331961679914,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0007021654237178154,
+          "write_norm": 0.026313339175688694,
+          "det_norm": 0.5373794790085039,
+          "cos": 0.049657219521748515
+        },
+        "align_h_deform_conv": {
+          "dot": -4.568021904560737e-05,
+          "write_norm": 0.009929384029240531,
+          "det_norm": 0.23358474860821282,
+          "cos": -0.019695244966872
+        },
+        "align_z_offset_mask": {
+          "dot": -0.0009131926108238986,
+          "write_norm": 0.052669203819182435,
+          "det_norm": 0.5241405214411617,
+          "cos": -0.03307942096911146
+        },
+        "align_z_deform_conv": {
+          "dot": 0.00017291263793595135,
+          "write_norm": 0.028241176451924456,
+          "det_norm": 0.23972448651746814,
+          "cos": 0.025540627025094027
+        }
+      }
+    }
+  ],
+  "note": "cos(g_det, g_write) on fusion params minus future_write_head; cos ~ -1 = fully opposing updates on the shared trunk, cos ~ 0 = independent, cos > 0 = reinforcing. Gradients are pre-optimizer single-batch components of the actual training sum (total = det + weighted write).",
+  "elapsed_sec": 217.7
+}

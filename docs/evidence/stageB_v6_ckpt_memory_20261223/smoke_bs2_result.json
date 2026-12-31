@@ -1,0 +1,322 @@
+{
+  "all_iterations_ok": true,
+  "batch_size": 2,
+  "ckpt": "/data/lurui/work_dirs/predpretrain_stageA_v5d_AB_sample_logstd_seed0_gpu5_20261222/epoch_3.pth",
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_v6_readout_3e.py",
+  "config_flags": {
+    "has_igdr_fusion": false,
+    "rssm_bptt_steps": 2,
+    "seq_len": 3,
+    "use_box3d_supervision": true,
+    "use_depth_supervision": true,
+    "use_igdr": false,
+    "use_msk2d_supervision": true,
+    "use_props_supervision": true
+  },
+  "env": {
+    "gpu": "NVIDIA GeForce RTX 4090 D",
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+    "omp_num_threads": "4",
+    "python": "3.8.20",
+    "torch": "2.0.1+cu118"
+  },
+  "iterations": [
+    {
+      "all_finite": true,
+      "backward_peak_gib": 20.420851707458496,
+      "forward_peak_gib": 18.669305324554443,
+      "grads": {
+        "igdr_all": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_conv_beta": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_conv_gamma": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_gate_conv": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_project_layer": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "img_roi_head": {
+          "grad_norm": 0.620672752366009,
+          "n_grad_params": 12,
+          "n_params": 20
+        },
+        "img_rpn_head": {
+          "grad_norm": 2.417486367452642,
+          "n_grad_params": 6,
+          "n_params": 6
+        },
+        "pts_bbox_head": {
+          "grad_norm": 30.468082267721538,
+          "n_grad_params": 18,
+          "n_params": 20
+        },
+        "rssm_aligned_prior_gate": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 3
+        },
+        "rssm_aligned_prior_readout": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 2
+        },
+        "rssm_all": {
+          "grad_norm": 3.038039677535774,
+          "n_grad_params": 45,
+          "n_params": 56
+        },
+        "rssm_encoder": {
+          "grad_norm": 1.6585301666203773,
+          "n_grad_params": 6,
+          "n_params": 6
+        },
+        "rssm_history_gate": {
+          "grad_norm": 1.5791983577532371,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_output_proj": {
+          "grad_norm": 0.9000602366533121,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_posterior_logstd": {
+          "grad_norm": 0.14181522290524043,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_posterior_mu": {
+          "grad_norm": 1.2964506753582132,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_prior_logstd": {
+          "grad_norm": 0.0029512061340731532,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_prior_mu": {
+          "grad_norm": 0.0026821884381529066,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_transition": {
+          "grad_norm": 0.38360500461867714,
+          "n_grad_params": 6,
+          "n_params": 6
+        }
+      },
+      "igdr_events": [],
+      "iter": 0,
+      "losses": {
+        "bev_mask_ce_loss_former": 0.0006870309007354081,
+        "bev_mask_ce_loss_latter": 0.0004819032037630677,
+        "bev_mask_dc_loss_former": 0.014081750996410847,
+        "bev_mask_dc_loss_latter": 0.012905566953122616,
+        "depth_loss_abs": 0.037695497274398804,
+        "depth_loss_prob": 0.0955505296587944,
+        "loss_bbox": 2.4089834690093994,
+        "loss_cls": 1.1811535358428955,
+        "loss_dir": 0.1467992514371872,
+        "loss_mask": 0.12201393395662308,
+        "loss_rpn_bbox": 0.030870601534843445,
+        "loss_rpn_cls": 0.006958365440368652,
+        "loss_rssm_forecast": 0.23175634443759918,
+        "loss_rssm_kl": 0.016575392335653305,
+        "loss_rssm_post_recon": 0.005325895734131336,
+        "loss_rssm_prior_recon": 0.038034841418266296,
+        "loss_sgcb_gate": 0.0001805778156267479,
+        "loss_sgcb_nll": 0.09047858417034149,
+        "range_loss_box": 0.01010062638670206,
+        "range_loss_seg": 0.016014382243156433
+      },
+      "post_opt_peak_gib": 20.420851707458496,
+      "reserved_gib": 14.705078125,
+      "seconds": 3.672497034072876,
+      "total_loss": 4.466648578643799
+    },
+    {
+      "all_finite": true,
+      "backward_peak_gib": 21.082029342651367,
+      "forward_peak_gib": 19.355527877807617,
+      "grads": {
+        "igdr_all": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_conv_beta": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_conv_gamma": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_gate_conv": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "igdr_project_layer": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 0
+        },
+        "img_roi_head": {
+          "grad_norm": 1.0678098276647583,
+          "n_grad_params": 12,
+          "n_params": 20
+        },
+        "img_rpn_head": {
+          "grad_norm": 0.7396764803175297,
+          "n_grad_params": 6,
+          "n_params": 6
+        },
+        "pts_bbox_head": {
+          "grad_norm": 56.962581893954926,
+          "n_grad_params": 18,
+          "n_params": 20
+        },
+        "rssm_aligned_prior_gate": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 3
+        },
+        "rssm_aligned_prior_readout": {
+          "grad_norm": 0.0,
+          "n_grad_params": 0,
+          "n_params": 2
+        },
+        "rssm_all": {
+          "grad_norm": 4.4411660463533185,
+          "n_grad_params": 45,
+          "n_params": 56
+        },
+        "rssm_encoder": {
+          "grad_norm": 2.518720759682589,
+          "n_grad_params": 6,
+          "n_params": 6
+        },
+        "rssm_history_gate": {
+          "grad_norm": 2.4479130064419934,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_output_proj": {
+          "grad_norm": 1.3809235087251188,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_posterior_logstd": {
+          "grad_norm": 0.1530121433042442,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_posterior_mu": {
+          "grad_norm": 1.9179191247059493,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_prior_logstd": {
+          "grad_norm": 0.0013942882069333347,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_prior_mu": {
+          "grad_norm": 0.0017905981566923512,
+          "n_grad_params": 2,
+          "n_params": 2
+        },
+        "rssm_transition": {
+          "grad_norm": 0.6989747889049526,
+          "n_grad_params": 6,
+          "n_params": 6
+        }
+      },
+      "igdr_events": [],
+      "iter": 1,
+      "losses": {
+        "bev_mask_ce_loss_former": 0.0030239038169384003,
+        "bev_mask_ce_loss_latter": 0.0010700799757614732,
+        "bev_mask_dc_loss_former": 0.013187875039875507,
+        "bev_mask_dc_loss_latter": 0.005513361189514399,
+        "depth_loss_abs": 0.03821994364261627,
+        "depth_loss_prob": 0.17612974345684052,
+        "loss_bbox": 2.017641544342041,
+        "loss_cls": 1.1251530647277832,
+        "loss_dir": 0.1370595246553421,
+        "loss_mask": 0.18755905330181122,
+        "loss_rpn_bbox": 0.0173892043530941,
+        "loss_rpn_cls": 0.01543443650007248,
+        "loss_rssm_forecast": 0.2526759207248688,
+        "loss_rssm_kl": 0.016080141067504883,
+        "loss_rssm_post_recon": 0.0074097765609622,
+        "loss_rssm_prior_recon": 0.041576024144887924,
+        "loss_sgcb_gate": 0.00018057474517263472,
+        "loss_sgcb_nll": 0.9729695320129395,
+        "range_loss_box": 0.03544081375002861,
+        "range_loss_seg": 0.017861686646938324
+      },
+      "post_opt_peak_gib": 21.082029342651367,
+      "reserved_gib": 17.126953125,
+      "seconds": 2.7130250930786133,
+      "total_loss": 5.081576347351074
+    }
+  ],
+  "load": {
+    "igdr_missing": [],
+    "missing": [
+      "pts_bbox_head.prior_readout.0.weight",
+      "pts_bbox_head.prior_readout.0.bias",
+      "pts_bbox_head.prior_readout.2.weight",
+      "pts_bbox_head.prior_readout.2.bias",
+      "temporal_fusion.history_gate.weight",
+      "temporal_fusion.history_gate.bias",
+      "temporal_fusion.aligned_prior_readout.weight",
+      "temporal_fusion.aligned_prior_readout.bias",
+      "temporal_fusion.aligned_prior_gate.s_conv.weight",
+      "temporal_fusion.aligned_prior_gate.s_conv.bias",
+      "temporal_fusion.aligned_prior_gate.stat_conv.weight"
+    ],
+    "n_igdr_missing": 0,
+    "n_missing": 11,
+    "n_unexpected": 1,
+    "unexpected": [
+      "pts_bbox_head.sgcb_refiner._kpt_units"
+    ]
+  },
+  "model": {
+    "aligned_prior_consumer": true,
+    "fusion_class": "MotionAlignedRSSMFusion",
+    "history_consumer_enabled": true,
+    "igdr_class": "NoneType"
+  },
+  "n_batches": 2,
+  "optimizer": {
+    "n_igdr_params_in_opt": 0,
+    "n_igdr_params_total": 0,
+    "n_param_groups": 896
+  },
+  "scanned": 4,
+  "seed": 0,
+  "tool": "tools/smoke_stageB_igdr_20261221.py"
+}

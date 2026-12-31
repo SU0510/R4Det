@@ -1,0 +1,145 @@
+{
+ "experiment_id": "dpx_v2_postnms_dualhead_20261202",
+ "created": "2026-12-02",
+ "status": "FROZEN",
+ "parent": "docs/evidence/r1_dpx_prereg_20261201.json (screen FAIL, §262)",
+ "name": "DPx v2：针对 screen 三个断点的双头 v2（候选抖动对齐 + 帧内 pairwise ranking + 可表达重排的融合 + 剔除 radar_occ）",
+ "screen_failure_summary": {
+  "champion": "lr0.001_h256_B1（lr 1e-3, hidden 256, B1, 共享 trunk, unmatched 纯丢弃, 宽正例）",
+  "paired_val": "actual 43.7816 -> dpx 43.6968 (Δ=-0.0848; 主门需 +1.0, FAIL)",
+  "holdout_ap": "actual 73.2901 -> dpx 72.8352 (Δ=-0.4549; top-5 全负)",
+  "gates": "三判死门全过（logvar/h/z 非冗余、逐类 AUC≥0.955、unmatched 残差非 wild）；radar_occ 对 Head-Q 零贡献",
+  "baseline_ruler": "eval 引擎无偏（anatomy ep16 预测过本管线精确复现 42.5520）；DPx val dump 的 actual 臂 43.7816 与 anatomy capture 不同源（dump lineage 差异待查）——v2 全部配对读数只在自己管线内取 actual 臂为参考"
+ },
+ "hypothesis": "screen 的负配对 Δ 来自三个可分离的错位：(1) 分布错位——头在 train 候选（近完美，max-iou 0.88）上训练、部署在 val 候选（max-iou 0.78）上，学到的 q/残差映射对部署分布失配；(2) 目标错位——B1 分箱 BCE 学绝对质量，而部署收益（排序 oracle +8.93）是帧内重排，AP 由帧内序决定；(3) 融合形式——sqrt(s·q) 无二次 NMS 的单调重打分不改变 NMS 幸存集结构，帧内重排自由度受限。v2 逐一修正后，配对 val Δ 达到 +1.0。",
+ "error_budget_targeting": {
+  "ranking": "oracle +8.93(ep16)（同 r1）",
+  "geometry_conversion": "geo-full +6.11 / geo-near +4.46；逐类 strict Ped +17.20 / Truck +16.01 / Cyc +9.55 / Car +6.35（同 r1）",
+  "synergy": "双 oracle 协同 +28.20（同 r1）",
+  "v2_interim_attribution_inputs": "单臂分离消融（2026-12-02，docs/evidence/dpx_screen_20261201/single_arm/）：Head-Q 臂与 Head-G 臂的 holdout/val 配对 Δ 将作为 v2 各组件权重的直接证据"
+ },
+ "design_locked": {
+  "producer": "DKP ep16（C1，同 r1；冻结；全部配对读数以同管线 actual 臂为参考）",
+  "structure": "refine -> Head-Q 消费精修后框出 q -> 融合；v2 融合形式为探索矩阵三臂（见下），胜者冻结",
+  "head_Q_inputs_v2": "radar_occ 剔除（screen shuffle 门实测零贡献）；保留 SGCB logvar + RSSM h/z + box 几何量 + cls score",
+  "head_G": "零初始化残差头（identity 起点）+ 正例-only L1 不变；unmatched reg 权重 0 不变",
+  "no_gate": "继续结构禁 gate（assert_no_gate）",
+  "gradient_policy": "frozen base，头只吃 detached 特征（同 r1）",
+  "frozen_at_screen": "lr 1e-3、hidden 256、B1 分箱、共享 trunk、unmatched 纯丢弃、宽正例（IoU≥0.1 或中心距≤2m）——screen 冠军配置直接继承，v2 探索矩阵只动三个断点维度",
+  "fusion_prior": "Head-G refine 正 / sqrt 重打分 负（§263 单臂配对消融：gonly +0.31 / qonly −0.43 val 配对）"
+ },
+ "breakpoint_fixes": {
+  "1_distribution_mismatch": {
+   "primary": "候选抖动增强：头训练前对缓存候选框逐框施加抖动，并从抖动后框重算全部监督目标（iou_s、match_positives、canonical 残差）——监督恒等于抖动后决策集（§259.5 纪律）",
+   "jitter_parameterization": "每框 [dx,dy] ~ N(0,σ_t)，dz ~ N(0,0.2σ_t)，[dw,dl,dh] ~ N(0,σ_s)，dyaw ~ N(0,σ_θ)，各维独立；抖动后 w,l,h>0 否则重采样",
+   "calibration_rule": "σ 在预登记网格上按分布距离选定并冻结：网格 σ_t ∈ {0.15,0.3,0.6,1.0 m} × σ_s ∈ {0.05,0.1,0.2} × σ_θ ∈ {0.02,0.05,0.1 rad}；目标分布 = val_split 缓存逐框 iou_s 的直方图，抖动分布 = 抖动后 train-fit 逐框重算 iou_s 直方图，选 W1 距离最小者",
+   "parameter_source_and_leak_scope": "val IoU 分布 0.78（max-iou mean 0.7613 / median 0.7779，cache_health_audit.json）。val_split 缓存的只读分布统计被用于抖动定标——这是分布级统计用途（与 screen 期健康审计同类），不触碰任何 val 预测/标签/eval 选择；范围已在登记中声明，冻结前由主线程确认可接受",
+   "fallback": "若最优 σ 的抖动仍无法把 train-fit iou_s 分布 W1 距离压到 val 分布的 25% 分位以内：改用 producer 重 dump（提前 epoch 的 DKP checkpoint 重 dump train+val 两缓存，保持配对）。【冻结裁决③】不批准预执行：仅在抖动臂失败且经用户单独批准后启用。",
+   "guard": "抖动幅度上限 = 远不破坏框有效性（w,l,h>0、box 在 pc_range 内）；抖动只作用于头训练监督，从不修改缓存文件本体"
+  },
+  "2_objective_mismatch": {
+   "primary": "帧内 pairwise ranking loss 与 B1 分箱头共存：L = BCE_B1 + λ·L_pair，λ=1.0",
+   "pair_sampling": "帧内同类、score top-K（K=32）候选间两两配对；仅保留 |iou_i − iou_j| ≥ 0.05 的对，方向标签 = sign(iou_i − iou_j)；每帧随机下采样至 ≤64 对（seed 固定）；iou 差绝对值作对权重",
+   "loss_form": "L_pair = mean softplus(-(2·1[q_i>q_j]−1)·(q_i−q_j)/τ) 的 margin 形式等价 logistic，τ=0.1；q 为 Head-Q 输出",
+   "relation_to_B1": "选择共存而非替代：sqrt(s·q) 融合需要 q 保持绝对标定（B1 提供先验），pairwise 提供帧内序的直接监督；纯 pairwise 臂（替代）与 B1-only 臂（=screen 冠军）各留一条消融臂",
+   "K_choice": "K=32 主臂（覆盖 moderate AP 决策带，垃圾尾不加对）；K=64 单消融臂",
+   "fallback_note": ""
+  },
+  "3_fusion_form": {
+   "arm_a_class_gated_sqrt": "sqrt(s·q) 融合按类门控：类集合只能由 holdout 选出——规则预登记：对四类逐一在 holdout 上算该类单臂 ΔAP（配对），启用 ΔAP>0 的类，冻结后 val 只碰一次",
+   "arm_b_q_renms": "q 重打分后按 producer test_cfg 的 nms 蔽值做第二次类内 NMS（改 r1 的『无二次 NMS』锁定；这是显式解锁并预登记的变更）",
+   "selection_rule": "两融合臂在 holdout AP 上比较，胜者冻结进主门 val eval；平手取 arm_a（少一个自由参数）"
+  },
+  "4_radar_occ": "从 Head-Q 输入剔除（screen 实测零贡献）；不加回，除非 v2 探索矩阵中某臂在 holdout 上显著优于无 occ 臂（不预登记该反向臂，保持矩阵最小）"
+ },
+ "falsification_gates": {
+  "smoke": "CPU 单测（规则 8）：抖动后框有效性与 iou_s 重算一致性（抽样 64 帧对 vs GT）；pair 采样方向/权重/上限正确性；q-reNMS 臂在 32 帧上确定性；arm_mode 开关端到端",
+  "ep2_screen_kill": "同 r1 三门 + 新增：抖动定标失败（W1 未达标且未触发 fallback 决策）判分布错位未修复、停止进入主门",
+  "primary": "同管线配对 val：Overall_3D_moderate(arm) − Overall_3D_moderate(actual) ≥ +1.0，且四类 3D_moderate 降幅 ≤0.5；baseline 取同管线 actual 臂（本管线内 anatomy 复现 42.5520 已验证引擎无偏）",
+  "val_discipline": "val 缓存只在 v2 冠军冻结后 eval 一次（配对双臂）；探索期禁止任何 val 接触（抖动定标的分布级统计除外，已在 breakpoint_fixes.1 声明范围）",
+  "ceiling_tracking": "同 r1：+8.93 / +6.11(+4.46) / +28.20，报告吃下比例；新增单臂消融作为组件级 ceiling 分解"
+ },
+ "head_training_protocol": {
+  "split_discipline": "沿用 r1：train_split_fixed 全量重切 seed-0 fit/holdout（5135/571，清单 docs/evidence/dpx_screen_20261201/split_fit_holdout_seed0.json 不变）；holdout 只做选型；val 只在冠军冻结后单次 eval",
+  "determinism": "seed 0 + 确定性算法开关（同 r1）",
+  "schedule": "头训练分钟级：探索矩阵 ~14 臂 × 10 epoch（每 epoch ~4s），全 CPU",
+  "cache": "复用 train_split_fixed + val_split（无新 dump；抖动在头训练侧合成，目标即时重算）",
+  "provenance": "记录：抖动 σ 网格与选定值、pair 采样统计（帧均对数）、各臂曲线（loss/AUC/holdout AP）、seed、commit；结果写 docs/evidence/dpx_v2_20261202/"
+ },
+ "exploration_matrix_v2": {
+  "axes": {
+   "jitter_sigma": [
+    "0.5×σ*",
+    "σ*",
+    "1.5×σ*"
+   ],
+   "objective": [
+    "B1（=screen 冠军，锚臂）",
+    "B1+pairwise λ1（主）",
+    "pairwise only（消融）"
+   ],
+   "fusion": [
+    "sqrt(s·q)",
+    "类门控 sqrt（holdout 选类）",
+    "q-reNMS"
+   ],
+   "K": [
+    32,
+    64
+   ]
+  },
+  "arms": [
+   "锚臂：σ=0, B1, sqrt（复现 screen 冠军，验证管线连续性）",
+   "3 σ 档 × {B1+pair, pairwise} = 6 臂（fusion=sqrt, K=32）",
+   "主 σ 档 × B1+pair × {类门控, q-reNMS} = 2 臂",
+   "主 σ 档 × B1+pair × K=64 = 1 臂",
+   "B1-only × σ* = 1 臂（隔离 pairwise 贡献）",
+   "共 11 臂；类门控的类集合在各臂 holdout ΔAP 上选出后再比较"
+  ],
+  "selection_rule": "holdout AP 配对 Δ 为主判据、holdout AUC 辅助；胜者在 val 单次配对 eval"
+ },
+ "novelty_note": "相对 r1 的新机制点：候选抖动把头训练分布对齐到部署分布（producer 冻结下的分布迁移训练）、帧内 pairwise 监督对齐 AP 的序结构、融合形式解锁帧内重排表达；radar_occ 剔除由 screen shuffle 门证据支持",
+ "frozen": {
+  "frozen_at": "2026-12-02T03:05:00Z (UTC; 本地 UTC+8 11:05)",
+  "rulings": [
+   "① 抖动定标使用 val 只读分布统计(W1 对齐)：接受，leak 范围按草稿 breakpoint_fixes.1.parameter_source_and_leak_scope 原文声明执行；",
+   "② q-reNMS：批准解锁 r1 的\"无二次 NMS\"锁定，作为显式消融臂（其余臂仍守该锁定）；NMS 参数沿用部署 config，不得调参；",
+   "③ fallback producer 重 dump：不批准预执行，仅在抖动臂失败且经用户单独批准后启用；",
+   "④ 融合臂先验：Head-G 正 / sqrt 重打分负（§263 单臂消融），作为 v2 融合臂先验写入。"
+  ],
+  "open_points_resolved": {
+   "breakpoint_fixes.1.parameter_source_and_leak_scope": "裁决①接受，原文保留",
+   "breakpoint_fixes.3.arm_b": "裁决②批准，q-reNMS 臂生效",
+   "fallback_producer_redump": "裁决③：不预执行；冻结版写明启用条件",
+   "single_arm_prior": "裁决④：先验=Head-G 正 / sqrt 重打分负"
+  }
+ },
+ "frozen_note": "冻结后设计字段不得更改；仅允许追加 execution_log",
+ "execution_log": [
+ {
+  "t": "2026-12-02",
+  "who": "dpx_v2_screen subagent",
+  "what": "rule-8 smoke 15/15 PASS (pairwise unit checks, jitter iou_s consistency 64 frames max|d|=0, drop_occ e2e, qrenms determinism, 32-frame CLI mechanical smoke). Fixed pre-existing eval NameError (renms=arm_mode) and added drop_occ support to eval; stamped drop_occ/pair_k/level provenance into training curves."
+ },
+ {
+  "t": "2026-12-02",
+  "what": "jitter dump complete 5706/5706 (predecessor-launched GPU7 unit, untouched). Health self-check PASS: per-frame max-iou median L1 0.8572 / L2 0.7926 / L3 0.6954 / L4 0.5948, monotone decreasing, all < 0.9005."
+ },
+ {
+  "t": "2026-12-02",
+  "what": "W1 calibration (ruling-1 scope): sigma* = L2 (0.30/0.10/0.05), W1_to_val 0.0032 vs original 0.0078 (ratio 0.407; kill criterion 'best W1 >= orig' not triggered). docs/evidence/dpx_v2_screen_20261202/jitter_calibration.json."
+ },
+ {
+  "t": "2026-12-02",
+  "what": "11-arm matrix + 2 task-mandated sigma0 ablation arms, all seed=5, drop_occ, CPU only. Holdout (571, original candidates) paired dAP: ALL negative; best v2_L2_pair -0.5743 (anchor -0.5846). arm_b q-renms -6.1126 (dead); arm_a class gate selected EMPTY set (all four classes negative) -> degenerate identity arm, recorded as delta=0. Fusion winner: sqrt by elimination."
+ },
+ {
+  "t": "2026-12-02",
+  "what": "Deployment-like proxy (jittered-L2 holdout, diagnostic only): sig0_B1 +1.95, sig0_pair +1.65, L2_B1pair +5.95, L2_pair +6.24 -> jitter contribution ~+4.0..4.6, pairwise alone ~0; synergy jitter x pairwise."
+ },
+ {
+  "t": "2026-12-02",
+  "what": "CHAMPION val single paired eval (v2_L2_pair, 2040 frames): actual 43.7816 -> dpx 42.5303, dAP = -1.2513. Main gate (+1.0) FAIL; per-class sub-gate FAIL (Car -1.84, Truck -2.90; Ped +0.10, Cyc +1.20). Proxy gain (+6.24) did not transfer to real deployment distribution. Report: docs/evidence/dpx_v2_screen_20261202/REPORT.md; data: funnel.json."
+ }
+]
+}

@@ -1,0 +1,238 @@
+{
+  "schema": "n3v3_autopsy_grad_cosine_v1",
+  "probe": "gradient_interference_shared_trunk",
+  "generated": "2026-12-06T13:44:57+0000",
+  "snapshot_root": "/data/lurui/source/r4det_n3v3_20261204",
+  "config": "/data/lurui/source/r4det_n3v3_20261204/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3v3.py",
+  "checkpoint": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_14.pth",
+  "split": "train",
+  "n_shared_params": 34,
+  "shared_param_names": [
+    "encoder.0.conv.weight",
+    "encoder.0.bn.weight",
+    "encoder.0.bn.bias",
+    "encoder.1.conv.weight",
+    "encoder.1.bn.weight",
+    "encoder.1.bn.bias",
+    "transition.reset_conv.weight",
+    "transition.reset_conv.bias",
+    "transition.update_conv.weight",
+    "transition.update_conv.bias",
+    "transition.candidate_conv.weight",
+    "transition.candidate_conv.bias",
+    "prior_mu.weight",
+    "prior_mu.bias",
+    "prior_logstd.weight",
+    "prior_logstd.bias",
+    "posterior_mu.weight",
+    "posterior_mu.bias",
+    "posterior_logstd.weight",
+    "posterior_logstd.bias",
+    "decoder.0.conv.weight",
+    "decoder.0.bn.weight",
+    "decoder.0.bn.bias",
+    "decoder.1.conv.weight",
+    "decoder.1.bn.weight",
+    "decoder.1.bn.bias",
+    "output_proj.weight",
+    "output_proj.bias",
+    "align_h_offset_mask.weight",
+    "align_h_offset_mask.bias",
+    "align_h_deform_conv.weight",
+    "align_z_offset_mask.weight",
+    "align_z_offset_mask.bias",
+    "align_z_deform_conv.weight"
+  ],
+  "batches_requested": 2,
+  "batches_scanned": 19,
+  "n_valid_batches": 2,
+  "mean_cos": 0.026443120220133697,
+  "median_cos": 0.026443120220133697,
+  "cos_std": 0.012675139234767848,
+  "mean_cos_intersection": 0.03458492072272948,
+  "median_cos_intersection": 0.03458492072272948,
+  "mean_det_norm": 1.8144713640213013,
+  "mean_write_norm": 0.11167378723621368,
+  "mean_norm_ratio": 17.75254876178682,
+  "gradient_escape_note": null,
+  "per_batch": [
+    {
+      "batch": 18,
+      "det_loss": 1.6705372333526611,
+      "write_loss": 0.008562617935240269,
+      "cos": 0.013767980985365849,
+      "cos_intersection": 0.015400263842511676,
+      "n_params_both": 22,
+      "dot": 0.0018297105561941862,
+      "write_norm": 0.07674609124660492,
+      "det_norm": 1.7316330671310425,
+      "norm_ratio": 22.563143464425572,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.03720349818468094,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.0011682261906571512,
+          "write_norm": 0.048700708404098784,
+          "det_norm": 0.6045191365038992,
+          "cos": 0.03968090848478241
+        },
+        "transition": {
+          "dot": 4.1566056076192126e-05,
+          "write_norm": 0.01625765634769259,
+          "det_norm": 0.23200176657615146,
+          "cos": 0.011020202834651627
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.0051107094341529,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00011627525814688491,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": -0.0009755514765856788,
+          "write_norm": 0.05108655560099835,
+          "det_norm": 1.0742514024453578,
+          "cos": -0.017776147243113903
+        },
+        "posterior_logstd": {
+          "dot": 1.0207992957866896e-10,
+          "write_norm": 4.799167576222116e-05,
+          "det_norm": 0.0002727440066616126,
+          "cos": 0.007798646427784498
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.009968027874872797,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.7757744430716839,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0004823266588118713,
+          "write_norm": 0.006867846079630735,
+          "det_norm": 0.5317802390752057,
+          "cos": 0.13206523799920566
+        },
+        "align_h_deform_conv": {
+          "dot": 1.2265916666365229e-05,
+          "write_norm": 0.005607412296020912,
+          "det_norm": 0.28421485657041085,
+          "cos": 0.007696455176174123
+        },
+        "align_z_offset_mask": {
+          "dot": 0.001074911737759976,
+          "write_norm": 0.01586425161222663,
+          "det_norm": 0.6296331190734874,
+          "cos": 0.10761322628269876
+        },
+        "align_z_deform_conv": {
+          "dot": 2.5965320674004033e-05,
+          "write_norm": 0.017713505574524887,
+          "det_norm": 0.2516172817361638,
+          "cos": 0.00582570790718296
+        }
+      }
+    },
+    {
+      "batch": 19,
+      "det_loss": 1.7704741954803467,
+      "write_loss": 0.009658236056566238,
+      "cos": 0.03911825945490154,
+      "cos_intersection": 0.05376957760294729,
+      "n_params_both": 12,
+      "dot": 0.010880681686103344,
+      "write_norm": 0.14660148322582245,
+      "det_norm": 1.89730966091156,
+      "norm_ratio": 12.941954059148067,
+      "n_shared_params": 34,
+      "write_head_grad_norm": 0.062328193336725235,
+      "per_submodule": {
+        "encoder": {
+          "dot": 0.0034128380502806976,
+          "write_norm": 0.11595263009530386,
+          "det_norm": 0.5789106743278869,
+          "cos": 0.050842104476140924
+        },
+        "transition": {
+          "dot": 0.00011940512080599319,
+          "write_norm": 0.020062022769060644,
+          "det_norm": 0.23776277929078082,
+          "cos": 0.025032508058138923
+        },
+        "prior_mu": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.004779060731550808,
+          "cos": null
+        },
+        "prior_logstd": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.00010122219682314968,
+          "cos": null
+        },
+        "posterior_mu": {
+          "dot": 0.007348437808104791,
+          "write_norm": 0.08743253361638885,
+          "det_norm": 1.2500394107149018,
+          "cos": 0.06723544040848382
+        },
+        "posterior_logstd": {
+          "dot": 1.2717267516837438e-09,
+          "write_norm": 0.00021880375861815413,
+          "det_norm": 0.0003776365952451064,
+          "cos": 0.015390933284342307
+        },
+        "decoder": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.01283030309552738,
+          "cos": null
+        },
+        "output_proj": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.8702536977853351,
+          "cos": null
+        },
+        "align_h_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6012063060932913,
+          "cos": null
+        },
+        "align_h_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.3053481934844567,
+          "cos": null
+        },
+        "align_z_offset_mask": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.6009381653133098,
+          "cos": null
+        },
+        "align_z_deform_conv": {
+          "dot": 0.0,
+          "write_norm": 0.0,
+          "det_norm": 0.2686532411938192,
+          "cos": null
+        }
+      }
+    }
+  ],
+  "note": "cos(g_det, g_write) on fusion params minus future_write_head; cos ~ -1 = fully opposing updates on the shared trunk, cos ~ 0 = independent, cos > 0 = reinforcing. Gradients are pre-optimizer single-batch components of the actual training sum (total = det + weighted write).",
+  "elapsed_sec": 35.0
+}

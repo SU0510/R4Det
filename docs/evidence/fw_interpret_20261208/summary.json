@@ -1,0 +1,36 @@
+{
+  "failures": [
+    "h2_gpu_smoke"
+  ],
+  "generated": "2026-12-08T13:54:53+0000",
+  "gpu7_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e",
+  "h2": {},
+  "n3v4": [
+    {
+      "det_h_amp_total": null,
+      "det_h_delta": null,
+      "det_paired": false,
+      "det_readings": null,
+      "epoch": 14,
+      "h_amp_total": 0.15087890625,
+      "h_chan_rms_mean": 0.11077880859375,
+      "readings": "n3v4_bevreadout_ep14.json",
+      "z_amp_total": 0.3447265625
+    }
+  ],
+  "notes": [
+    "det control pairing exists ONLY at epochs with a det ckpt on disk (2026-12-08: ep18 only); unpaired n3v4 epochs are trend points, not paired contrasts",
+    "h2 per-edge AUC readings follow docs/fw_h2_prereg_20261206.md section 5: E1 gate >= 0.70, E2 reported vs geometry bound 0.884 (near-bound = shortcut warning, not a stop gate)",
+    "big capture .pt files live under /data/lurui/work_dirs/fw_interpret_20261208 and are NOT committed to git"
+  ],
+  "ok": false,
+  "schema": "fw_interpret_gpu7_summary_v1",
+  "step_status": {
+    "h2_full": "skipped 2026-12-08 21:50:54 +0800",
+    "h2_gpu_smoke": "failed 2026-12-08 21:50:41 +0800",
+    "n3v4_full": "succeeded 2026-12-08 21:54:53 +0800",
+    "n3v4_gpu_smoke": "succeeded 2026-12-08 21:50:53 +0800",
+    "preflight": "succeeded 2026-12-08 18:15:11 +0800",
+    "wait_gpu7": "succeeded 2026-12-08 21:50:15 +0800"
+  }
+}

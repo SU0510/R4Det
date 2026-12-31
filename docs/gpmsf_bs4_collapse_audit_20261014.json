@@ -1,0 +1,923 @@
+{
+  "status": "investigating_not_root_cause_proven",
+  "stop": {
+    "controller": 361048,
+    "training_pgid": 361348,
+    "reason": "ep5 Overall3Dmod 7.4085 vs ep4 37.1528; halt for causal diagnosis",
+    "at": 1791985525.6289792,
+    "cmdline": "bash me_rssm/sanity/run_gpmsf_bs4_resume.sh "
+  },
+  "failed_run": {
+    "last_train": {
+      "mode": "train",
+      "epoch": 6,
+      "iter": 250,
+      "lr": 0.00013,
+      "memory": 19656,
+      "data_time": 0.16606,
+      "loss_rssm_kl": 0.52412,
+      "loss_rssm_recon": 0.00903,
+      "stat_kl_raw_mean": 0.72115,
+      "stat_kl_effective_mean": 1.04824,
+      "stat_clamped_ratio": 0.98753,
+      "stat_mu_diff_sq": 0.09665,
+      "stat_posterior_std": 0.10369,
+      "stat_prior_std": 0.30457,
+      "loss_cls": 0.78129,
+      "loss_bbox": 0.92574,
+      "loss_dir": 0.10767,
+      "loss_iou": 0.05178,
+      "depth_loss_prob": 0.0,
+      "depth_loss_abs": 0.0,
+      "depth_loss_sam2": 0.0,
+      "loss_depth_relative": 0.02138,
+      "bev_mask_ce_loss_former": 0.07263,
+      "bev_mask_dc_loss_former": 0.84882,
+      "range_loss_box": 0.02505,
+      "range_loss_seg": 0.02477,
+      "loss": 3.39229,
+      "grad_norm": 15.65505,
+      "time": 2.76405
+    },
+    "validation_curve": [
+      {
+        "mode": "val",
+        "epoch": 5,
+        "iter": 170,
+        "lr": 0.00014,
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": 0.0177,
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": 0.0181,
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": 7.862,
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": 0.0177,
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": 0.0181,
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": 6.9428,
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": 0.0177,
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": 0.0181,
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": 6.934,
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": 7.2139,
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": 9.0772,
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": 10.0669,
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": 6.1521,
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": 8.2133,
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": 8.9337,
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": 6.151,
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": 8.1978,
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": 8.9026,
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": 10.9168,
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": 13.8362,
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": 18.2251,
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": 9.9189,
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": 12.594,
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": 16.367,
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": 9.8876,
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": 12.5559,
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": 16.2786,
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": 19.0781,
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": 19.2871,
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": 19.6416,
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": 17.1128,
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": 17.3904,
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": 17.5981,
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": 17.0389,
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": 17.3495,
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": 17.5428,
+        "pts_bbox/KITTI/Car_3D_easy_strict": 5.5189,
+        "pts_bbox/KITTI/Car_BEV_easy_strict": 7.0309,
+        "pts_bbox/KITTI/Car_2D_easy_strict": 7.4912,
+        "pts_bbox/KITTI/Car_3D_moderate_strict": 5.2168,
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": 6.5217,
+        "pts_bbox/KITTI/Car_2D_moderate_strict": 7.0072,
+        "pts_bbox/KITTI/Car_3D_hard_strict": 5.045,
+        "pts_bbox/KITTI/Car_BEV_hard_strict": 6.3476,
+        "pts_bbox/KITTI/Car_2D_hard_strict": 6.8135,
+        "pts_bbox/KITTI/Car_3D_easy_loose": 8.073,
+        "pts_bbox/KITTI/Car_BEV_easy_loose": 8.1758,
+        "pts_bbox/KITTI/Car_2D_easy_loose": 9.936,
+        "pts_bbox/KITTI/Car_3D_moderate_loose": 7.355,
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": 7.4955,
+        "pts_bbox/KITTI/Car_2D_moderate_loose": 9.1214,
+        "pts_bbox/KITTI/Car_3D_hard_loose": 7.1491,
+        "pts_bbox/KITTI/Car_BEV_hard_loose": 7.282,
+        "pts_bbox/KITTI/Car_2D_hard_loose": 8.8727,
+        "pts_bbox/KITTI/Truck_3D_easy_strict": 1.4572,
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": 2.6368,
+        "pts_bbox/KITTI/Truck_2D_easy_strict": 2.1851,
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": 1.1525,
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": 2.2679,
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": 1.8331,
+        "pts_bbox/KITTI/Truck_3D_hard_strict": 0.9732,
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": 1.9349,
+        "pts_bbox/KITTI/Truck_2D_hard_strict": 1.5751,
+        "pts_bbox/KITTI/Truck_3D_easy_loose": 6.8461,
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": 7.4393,
+        "pts_bbox/KITTI/Truck_2D_easy_loose": 6.1541,
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": 5.4719,
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": 6.0132,
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": 5.4751,
+        "pts_bbox/KITTI/Truck_3D_hard_loose": 4.7275,
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": 5.2283,
+        "pts_bbox/KITTI/Truck_2D_hard_loose": 4.9669,
+        "pts_bbox/KITTI/Overall_3D_easy": 8.317,
+        "pts_bbox/KITTI/Overall_BEV_easy": 9.508,
+        "pts_bbox/KITTI/Overall_2D_easy": 9.8462,
+        "pts_bbox/KITTI/Overall_3D_moderate": 7.4085,
+        "pts_bbox/KITTI/Overall_BEV_moderate": 8.5983,
+        "pts_bbox/KITTI/Overall_2D_moderate": 8.843,
+        "pts_bbox/KITTI/Overall_3D_hard": 7.302,
+        "pts_bbox/KITTI/Overall_BEV_hard": 8.4574,
+        "pts_bbox/KITTI/Overall_2D_hard": 8.7085
+      }
+    ],
+    "window": {
+      "requested": "ep12-16",
+      "complete": false,
+      "actual": "ep5",
+      "n": 1,
+      "mean": 7.4085
+    },
+    "all_epoch_peak": {
+      "epoch": 5,
+      "value": 7.4085
+    },
+    "best_saved": null,
+    "checkpoint_after_training_exists": false,
+    "gradnorm_summary": {
+      "max": 669.87802,
+      "median": 19.474815,
+      "n": 24
+    }
+  },
+  "zero_step": {
+    "checkpoint_epoch": 4,
+    "zero_optimizer_updates": true,
+    "loaded_missing": [],
+    "loaded_unexpected": [
+      "cross_attention.offset_bounds",
+      "cross_attention.z_refs",
+      "cross_attention._pos_enc"
+    ],
+    "param_order_vs_old_state_dict": {
+      "n_current": 674,
+      "n_old": 674,
+      "identical": true,
+      "first_differences": []
+    },
+    "adam_moment_shape_mismatches": [],
+    "old_vs_current_fusion_parameter_order": true,
+    "sample_ids": [
+      [
+        47,
+        48,
+        49,
+        50
+      ],
+      [
+        48,
+        49,
+        50,
+        51
+      ],
+      [
+        49,
+        50,
+        51,
+        52
+      ],
+      [
+        50,
+        51,
+        52,
+        53
+      ]
+    ],
+    "runs": {
+      "current_active_bs4": {
+        "seconds": 1.7194187641143799,
+        "head_shapes": [
+          [
+            4,
+            48,
+            248,
+            216
+          ],
+          [
+            4,
+            84,
+            248,
+            216
+          ],
+          [
+            4,
+            24,
+            248,
+            216
+          ]
+        ],
+        "head_abs_mean": [
+          9.918044090270996,
+          0.17218320071697235,
+          0.5258161425590515
+        ],
+        "detections": [
+          {
+            "n": 300,
+            "max_score": 0.3847499191761017,
+            "n_gt": 4
+          },
+          {
+            "n": 221,
+            "max_score": 0.4442330002784729,
+            "n_gt": 4
+          },
+          {
+            "n": 222,
+            "max_score": 0.4885455071926117,
+            "n_gt": 4
+          },
+          {
+            "n": 234,
+            "max_score": 0.394262433052063,
+            "n_gt": 4
+          }
+        ]
+      },
+      "current_dense_bs4": {
+        "seconds": 1.3594136238098145,
+        "head_shapes": [
+          [
+            4,
+            48,
+            248,
+            216
+          ],
+          [
+            4,
+            84,
+            248,
+            216
+          ],
+          [
+            4,
+            24,
+            248,
+            216
+          ]
+        ],
+        "head_abs_mean": [
+          9.918044090270996,
+          0.17218321561813354,
+          0.5258160829544067
+        ],
+        "detections": [
+          {
+            "n": 300,
+            "max_score": 0.3847499191761017,
+            "n_gt": 4
+          },
+          {
+            "n": 221,
+            "max_score": 0.4442330002784729,
+            "n_gt": 4
+          },
+          {
+            "n": 222,
+            "max_score": 0.4885455071926117,
+            "n_gt": 4
+          },
+          {
+            "n": 234,
+            "max_score": 0.394262433052063,
+            "n_gt": 4
+          }
+        ]
+      },
+      "frozen_ep4_bs4": {
+        "seconds": 1.3628923892974854,
+        "head_shapes": [
+          [
+            4,
+            48,
+            248,
+            216
+          ],
+          [
+            4,
+            84,
+            248,
+            216
+          ],
+          [
+            4,
+            24,
+            248,
+            216
+          ]
+        ],
+        "head_abs_mean": [
+          9.918044090270996,
+          0.17218321561813354,
+          0.5258160829544067
+        ],
+        "detections": [
+          {
+            "n": 300,
+            "max_score": 0.3847499191761017,
+            "n_gt": 4
+          },
+          {
+            "n": 221,
+            "max_score": 0.4442330002784729,
+            "n_gt": 4
+          },
+          {
+            "n": 222,
+            "max_score": 0.4885455071926117,
+            "n_gt": 4
+          },
+          {
+            "n": 234,
+            "max_score": 0.394262433052063,
+            "n_gt": 4
+          }
+        ]
+      },
+      "current_active_bs1": {
+        "seconds": 1.5886204242706299,
+        "head_shapes": [
+          [
+            4,
+            48,
+            248,
+            216
+          ],
+          [
+            4,
+            84,
+            248,
+            216
+          ],
+          [
+            4,
+            24,
+            248,
+            216
+          ]
+        ],
+        "head_abs_mean": [
+          9.921172142028809,
+          0.17264002561569214,
+          0.5263897180557251
+        ],
+        "detections": [
+          {
+            "n": 300,
+            "max_score": 0.38422077894210815,
+            "n_gt": 4
+          },
+          {
+            "n": 220,
+            "max_score": 0.444566547870636,
+            "n_gt": 4
+          },
+          {
+            "n": 223,
+            "max_score": 0.4876806139945984,
+            "n_gt": 4
+          },
+          {
+            "n": 234,
+            "max_score": 0.393961638212204,
+            "n_gt": 4
+          }
+        ]
+      }
+    },
+    "head_differences_vs_frozen_bs4": {
+      "current_active_bs4": [
+        {
+          "max_abs": 0.001003265380859375,
+          "mean_abs": 5.555248662858503e-06,
+          "relative_l2": 2.596205604277202e-06
+        },
+        {
+          "max_abs": 0.00033783912658691406,
+          "mean_abs": 7.776085340083227e-07,
+          "relative_l2": 1.2563419659272768e-05
+        },
+        {
+          "max_abs": 0.0008387565612792969,
+          "mean_abs": 2.3541479095001705e-06,
+          "relative_l2": 1.4928858036000747e-05
+        }
+      ],
+      "current_dense_bs4": [
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        }
+      ],
+      "frozen_ep4_bs4": [
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0
+        }
+      ],
+      "current_active_bs1": [
+        {
+          "max_abs": 0.8427734375,
+          "mean_abs": 0.01454195100814104,
+          "relative_l2": 0.0017778197070583701
+        },
+        {
+          "max_abs": 0.050434112548828125,
+          "mean_abs": 0.0014926670119166374,
+          "relative_l2": 0.007609027437865734
+        },
+        {
+          "max_abs": 0.1313934326171875,
+          "mean_abs": 0.005185621324926615,
+          "relative_l2": 0.010024653747677803
+        }
+      ]
+    }
+  },
+  "one_update": {
+    "bptt0_bs4": {
+      "loss_rows": [
+        {
+          "loss_rssm_kl": 1.0069352388381958,
+          "loss_rssm_recon": 0.00793828908354044,
+          "loss_cls": 0.42677247524261475,
+          "loss_bbox": 0.6875442862510681,
+          "loss_dir": 0.017547551542520523,
+          "loss_iou": 0.043902985751628876,
+          "loss_depth_relative": 0.01939449831843376,
+          "loss": 2.781801700592041
+        }
+      ],
+      "grad_norm_before_clip": 10.267745018005371,
+      "bn_only_head_max_abs": 66.4912109375,
+      "after_update_head_max_abs": 46.41748046875,
+      "after_update_old_bn_head_max_abs": 25.52227783203125,
+      "top_bn_deltas": [
+        [
+          "img_neck.lateral_convs.3.bn.running_var",
+          83767680.0
+        ],
+        [
+          "depth_net.depth_net.bn.running_var",
+          29034.126953125
+        ],
+        [
+          "img_neck.lateral_convs.3.bn.running_mean",
+          216.765380859375
+        ],
+        [
+          "depth_net.depth_net.bn.running_mean",
+          102.8155517578125
+        ],
+        [
+          "pts_voxel_encoder.pfn_layers.0.norm1.running_var",
+          69.34066772460938
+        ],
+        [
+          "depth_net.depth_net.reduce_conv.1.running_var",
+          32.42439270019531
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_concat.act.bn.running_var",
+          14.9080810546875
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_final.act.bn.running_var",
+          12.044754028320312
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv.act.bn.running_var",
+          10.772201538085938
+        ],
+        [
+          "rangeview_foreground.Backbone_2.act.bn.running_var",
+          9.494400024414062
+        ],
+        [
+          "rangeview_foreground.FFE_2.modify_high.act.bn.running_var",
+          8.224308013916016
+        ],
+        [
+          "rangeview_foreground.MPE_0.Conv_7.1.num_batches_tracked",
+          8.0
+        ],
+        [
+          "rangeview_foreground.MPE_1.Conv_7.1.num_batches_tracked",
+          8.0
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv_7.1.num_batches_tracked",
+          8.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.bn.num_batches_tracked",
+          8.0
+        ]
+      ]
+    },
+    "bptt0_bs2_cum2": {
+      "loss_rows": [
+        {
+          "loss_rssm_kl": 1.0066642761230469,
+          "loss_rssm_recon": 0.0064149838872253895,
+          "loss_cls": 0.39571601152420044,
+          "loss_bbox": 0.7361849546432495,
+          "loss_dir": 0.026145806536078453,
+          "loss_iou": 0.04863385111093521,
+          "loss_depth_relative": 0.01661538891494274,
+          "loss": 2.818042278289795
+        },
+        {
+          "loss_rssm_kl": 1.0066934823989868,
+          "loss_rssm_recon": 0.009138139896094799,
+          "loss_cls": 0.4586957097053528,
+          "loss_bbox": 0.6413359642028809,
+          "loss_dir": 0.010047118179500103,
+          "loss_iou": 0.04315468296408653,
+          "loss_depth_relative": 0.015674663707613945,
+          "loss": 2.758711576461792
+        }
+      ],
+      "grad_norm_before_clip": 10.339808464050293,
+      "bn_only_head_max_abs": 47.58306884765625,
+      "after_update_head_max_abs": 39.73040771484375,
+      "after_update_old_bn_head_max_abs": 23.2205810546875,
+      "top_bn_deltas": [
+        [
+          "img_neck.lateral_convs.3.bn.running_var",
+          123428384.0
+        ],
+        [
+          "depth_net.depth_net.bn.running_var",
+          60375.3359375
+        ],
+        [
+          "img_neck.lateral_convs.3.bn.running_mean",
+          315.900390625
+        ],
+        [
+          "depth_net.depth_net.bn.running_mean",
+          150.99856567382812
+        ],
+        [
+          "pts_voxel_encoder.pfn_layers.0.norm1.running_var",
+          125.853271484375
+        ],
+        [
+          "depth_net.depth_net.reduce_conv.1.running_var",
+          53.491973876953125
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_concat.act.bn.running_var",
+          23.808364868164062
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_final.act.bn.running_var",
+          19.036720275878906
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv.act.bn.running_var",
+          18.97980499267578
+        ],
+        [
+          "rangeview_foreground.Backbone_2.act.bn.running_var",
+          16.631256103515625
+        ],
+        [
+          "rangeview_foreground.MPE_0.Conv_7.1.num_batches_tracked",
+          16.0
+        ],
+        [
+          "rangeview_foreground.MPE_1.Conv_7.1.num_batches_tracked",
+          16.0
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv_7.1.num_batches_tracked",
+          16.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.bn.num_batches_tracked",
+          16.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.act.bn.num_batches_tracked",
+          16.0
+        ]
+      ]
+    },
+    "bptt1_bs2_cum2": {
+      "loss_rows": [
+        {
+          "loss_rssm_kl": 1.0065516233444214,
+          "loss_rssm_recon": 0.006205764599144459,
+          "loss_cls": 0.39571601152420044,
+          "loss_bbox": 0.7361849546432495,
+          "loss_dir": 0.026145806536078453,
+          "loss_iou": 0.04863385111093521,
+          "loss_depth_relative": 0.01661538891494274,
+          "loss": 2.817720413208008
+        },
+        {
+          "loss_rssm_kl": 1.0066978931427002,
+          "loss_rssm_recon": 0.009034215472638607,
+          "loss_cls": 0.4586957097053528,
+          "loss_bbox": 0.6413359642028809,
+          "loss_dir": 0.010047118179500103,
+          "loss_iou": 0.04315468296408653,
+          "loss_depth_relative": 0.015674663707613945,
+          "loss": 2.7586119174957275
+        }
+      ],
+      "grad_norm_before_clip": 10.520085334777832,
+      "bn_only_head_max_abs": 47.58306884765625,
+      "after_update_head_max_abs": 31.546875,
+      "after_update_old_bn_head_max_abs": 29.68817138671875,
+      "top_bn_deltas": [
+        [
+          "img_neck.lateral_convs.3.bn.running_var",
+          123428384.0
+        ],
+        [
+          "depth_net.depth_net.bn.running_var",
+          60375.3359375
+        ],
+        [
+          "img_neck.lateral_convs.3.bn.running_mean",
+          315.900390625
+        ],
+        [
+          "depth_net.depth_net.bn.running_mean",
+          150.99856567382812
+        ],
+        [
+          "pts_voxel_encoder.pfn_layers.0.norm1.running_var",
+          125.853271484375
+        ],
+        [
+          "depth_net.depth_net.reduce_conv.1.running_var",
+          53.491973876953125
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_concat.act.bn.running_var",
+          19.965713500976562
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv.act.bn.running_var",
+          16.049911499023438
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_final.act.bn.running_var",
+          16.016067504882812
+        ],
+        [
+          "rangeview_foreground.Backbone_2.act.bn.running_var",
+          13.642570495605469
+        ],
+        [
+          "rangeview_foreground.MPE_0.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.MPE_1.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.bn.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.act.bn.num_batches_tracked",
+          12.0
+        ]
+      ]
+    },
+    "frozen_bptt1_bs2_cum2": {
+      "loss_rows": [
+        {
+          "loss_rssm_kl": 1.006551742553711,
+          "loss_rssm_recon": 0.006205796264111996,
+          "loss_cls": 0.3957171142101288,
+          "loss_bbox": 0.7361828684806824,
+          "loss_dir": 0.0261459331959486,
+          "loss_iou": 0.0486331433057785,
+          "loss_depth_relative": 0.01661538891494274,
+          "loss": 2.817718982696533
+        },
+        {
+          "loss_rssm_kl": 1.0066978931427002,
+          "loss_rssm_recon": 0.00903424434363842,
+          "loss_cls": 0.45869937539100647,
+          "loss_bbox": 0.6413272619247437,
+          "loss_dir": 0.010046612471342087,
+          "loss_iou": 0.043154217302799225,
+          "loss_depth_relative": 0.015674663707613945,
+          "loss": 2.7586069107055664
+        }
+      ],
+      "grad_norm_before_clip": 10.520101547241211,
+      "bn_only_head_max_abs": 47.58355712890625,
+      "after_update_head_max_abs": 31.49139404296875,
+      "after_update_old_bn_head_max_abs": 29.67938232421875,
+      "top_bn_deltas": [
+        [
+          "img_neck.lateral_convs.3.bn.running_var",
+          123428384.0
+        ],
+        [
+          "depth_net.depth_net.bn.running_var",
+          60375.3359375
+        ],
+        [
+          "img_neck.lateral_convs.3.bn.running_mean",
+          315.900390625
+        ],
+        [
+          "depth_net.depth_net.bn.running_mean",
+          150.99856567382812
+        ],
+        [
+          "pts_voxel_encoder.pfn_layers.0.norm1.running_var",
+          125.853271484375
+        ],
+        [
+          "depth_net.depth_net.reduce_conv.1.running_var",
+          53.491973876953125
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_concat.act.bn.running_var",
+          19.965713500976562
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv.act.bn.running_var",
+          16.049911499023438
+        ],
+        [
+          "rangeview_foreground.FFD_2.conv_final.act.bn.running_var",
+          16.016067504882812
+        ],
+        [
+          "rangeview_foreground.Backbone_2.act.bn.running_var",
+          13.642570495605469
+        ],
+        [
+          "rangeview_foreground.MPE_0.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.MPE_1.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.MPE_2.Conv_7.1.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.bn.num_batches_tracked",
+          12.0
+        ],
+        [
+          "rangeview_foreground.FFE_1.conv_block.0.act.bn.num_batches_tracked",
+          12.0
+        ]
+      ]
+    }
+  },
+  "replay_limits": [
+    "single GPU, not DDP3",
+    "one update, four related real sequences",
+    "no AP from head-output deltas",
+    "KL scale default1 rather than live0.4; replay losses not matched protocol",
+    "BS2/4 RNG draws and sample grouping differ",
+    "BN effects on old control also large; do not attribute collapse to BN alone"
+  ],
+  "next_required": [
+    "complete zero-step ep4 full val",
+    "same-recipe bs2 BPTT1 engineering continuation with per-epoch weights and paired short check",
+    "isolate BS4 vs BPTT0 with single-variable probes; no unattended24e"
+  ],
+  "zero_update_full_validation": {
+    "checkpoint_epoch": 4,
+    "zero_training_updates": true,
+    "recipe": "current active cells BPTT0 bs4 eval",
+    "evaluation_protocol": "single_gpu_test bs4; dataset.evaluate; known historical offline/evalhook discrepancy recorded in section51",
+    "inference_s": 530.9847514629364,
+    "evaluation_s": 506.1033363342285,
+    "metrics": {
+      "pts_bbox/KITTI/Pedestrian_3D_easy_strict": 0.0899,
+      "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": 0.2908,
+      "pts_bbox/KITTI/Pedestrian_2D_easy_strict": 30.8349,
+      "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": 0.0876,
+      "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": 0.2448,
+      "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": 27.1571,
+      "pts_bbox/KITTI/Pedestrian_3D_hard_strict": 0.0876,
+      "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": 0.2445,
+      "pts_bbox/KITTI/Pedestrian_2D_hard_strict": 27.1176,
+      "pts_bbox/KITTI/Pedestrian_3D_easy_loose": 28.26,
+      "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": 29.4834,
+      "pts_bbox/KITTI/Pedestrian_2D_easy_loose": 34.105,
+      "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": 24.8014,
+      "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": 25.8197,
+      "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": 30.1224,
+      "pts_bbox/KITTI/Pedestrian_3D_hard_loose": 24.737,
+      "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": 25.6954,
+      "pts_bbox/KITTI/Pedestrian_2D_hard_loose": 30.0543,
+      "pts_bbox/KITTI/Cyclist_3D_easy_strict": 26.231,
+      "pts_bbox/KITTI/Cyclist_BEV_easy_strict": 37.2171,
+      "pts_bbox/KITTI/Cyclist_2D_easy_strict": 49.2602,
+      "pts_bbox/KITTI/Cyclist_3D_moderate_strict": 23.8654,
+      "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": 34.1886,
+      "pts_bbox/KITTI/Cyclist_2D_moderate_strict": 44.9542,
+      "pts_bbox/KITTI/Cyclist_3D_hard_strict": 23.7715,
+      "pts_bbox/KITTI/Cyclist_BEV_hard_strict": 34.054,
+      "pts_bbox/KITTI/Cyclist_2D_hard_strict": 44.7633,
+      "pts_bbox/KITTI/Cyclist_3D_easy_loose": 52.976,
+      "pts_bbox/KITTI/Cyclist_BEV_easy_loose": 53.7859,
+      "pts_bbox/KITTI/Cyclist_2D_easy_loose": 56.5375,
+      "pts_bbox/KITTI/Cyclist_3D_moderate_loose": 48.8177,
+      "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": 49.6509,
+      "pts_bbox/KITTI/Cyclist_2D_moderate_loose": 52.6341,
+      "pts_bbox/KITTI/Cyclist_3D_hard_loose": 48.6139,
+      "pts_bbox/KITTI/Cyclist_BEV_hard_loose": 49.4235,
+      "pts_bbox/KITTI/Cyclist_2D_hard_loose": 52.4744,
+      "pts_bbox/KITTI/Car_3D_easy_strict": 48.5037,
+      "pts_bbox/KITTI/Car_BEV_easy_strict": 68.5358,
+      "pts_bbox/KITTI/Car_2D_easy_strict": 63.3848,
+      "pts_bbox/KITTI/Car_3D_moderate_strict": 48.3638,
+      "pts_bbox/KITTI/Car_BEV_moderate_strict": 67.4574,
+      "pts_bbox/KITTI/Car_2D_moderate_strict": 63.8167,
+      "pts_bbox/KITTI/Car_3D_hard_strict": 46.5048,
+      "pts_bbox/KITTI/Car_BEV_hard_strict": 64.9435,
+      "pts_bbox/KITTI/Car_2D_hard_strict": 61.5357,
+      "pts_bbox/KITTI/Car_3D_easy_loose": 74.2664,
+      "pts_bbox/KITTI/Car_BEV_easy_loose": 74.5165,
+      "pts_bbox/KITTI/Car_2D_easy_loose": 72.5882,
+      "pts_bbox/KITTI/Car_3D_moderate_loose": 72.9048,
+      "pts_bbox/KITTI/Car_BEV_moderate_loose": 73.3178,
+      "pts_bbox/KITTI/Car_2D_moderate_loose": 72.8115,
+      "pts_bbox/KITTI/Car_3D_hard_loose": 70.1036,
+      "pts_bbox/KITTI/Car_BEV_hard_loose": 70.6186,
+      "pts_bbox/KITTI/Car_2D_hard_loose": 70.4248,
+      "pts_bbox/KITTI/Truck_3D_easy_strict": 29.1612,
+      "pts_bbox/KITTI/Truck_BEV_easy_strict": 44.1474,
+      "pts_bbox/KITTI/Truck_2D_easy_strict": 34.3549,
+      "pts_bbox/KITTI/Truck_3D_moderate_strict": 26.6283,
+      "pts_bbox/KITTI/Truck_BEV_moderate_strict": 39.0734,
+      "pts_bbox/KITTI/Truck_2D_moderate_strict": 32.027,
+      "pts_bbox/KITTI/Truck_3D_hard_strict": 23.3814,
+      "pts_bbox/KITTI/Truck_BEV_hard_strict": 34.3818,
+      "pts_bbox/KITTI/Truck_2D_hard_strict": 28.4044,
+      "pts_bbox/KITTI/Truck_3D_easy_loose": 53.4522,
+      "pts_bbox/KITTI/Truck_BEV_easy_loose": 55.502,
+      "pts_bbox/KITTI/Truck_2D_easy_loose": 48.3238,
+      "pts_bbox/KITTI/Truck_3D_moderate_loose": 47.2448,
+      "pts_bbox/KITTI/Truck_BEV_moderate_loose": 49.0468,
+      "pts_bbox/KITTI/Truck_2D_moderate_loose": 44.5348,
+      "pts_bbox/KITTI/Truck_3D_hard_loose": 41.6725,
+      "pts_bbox/KITTI/Truck_BEV_hard_loose": 43.2753,
+      "pts_bbox/KITTI/Truck_2D_hard_loose": 40.2612,
+      "pts_bbox/KITTI/Overall_3D_easy": 39.7252,
+      "pts_bbox/KITTI/Overall_BEV_easy": 48.9881,
+      "pts_bbox/KITTI/Overall_2D_easy": 47.0956,
+      "pts_bbox/KITTI/Overall_3D_moderate": 37.1528,
+      "pts_bbox/KITTI/Overall_BEV_moderate": 45.5003,
+      "pts_bbox/KITTI/Overall_2D_moderate": 44.65,
+      "pts_bbox/KITTI/Overall_3D_hard": 35.8093,
+      "pts_bbox/KITTI/Overall_BEV_hard": 43.6111,
+      "pts_bbox/KITTI/Overall_2D_hard": 43.1172
+    }
+  },
+  "conclusion": "Old epoch4 current-code zero-update full val Overall3Dmod=37.1528; first renewed epoch val7.4085. Checkpoint forward retains high AP, failure follows renewed training; attribution BS4/BPTT/BN unresolved."
+}

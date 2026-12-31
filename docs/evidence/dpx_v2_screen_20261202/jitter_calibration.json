@@ -1,0 +1,58 @@
+{
+ "levels": {
+  "L1": 5135,
+  "L2": 5135,
+  "L3": 5135,
+  "L4": 5135
+ },
+ "n_frames": {
+  "L1": 5135,
+  "L2": 5135,
+  "L3": 5135,
+  "L4": 5135
+ },
+ "max_iou_median": {
+  "L1": 0.8571924567222595,
+  "L2": 0.7926156520843506,
+  "L3": 0.6954392194747925,
+  "L4": 0.5948052406311035
+ },
+ "w1_to_val": {
+  "L1": 0.0063415247321723465,
+  "L2": 0.00319221298345179,
+  "L3": 0.003694209205869683,
+  "L4": 0.010150695309540644
+ },
+ "val": {
+  "n_frames": 2040,
+  "n_boxes": 606473,
+  "max_iou_median": 0.7778502106666565,
+  "pooled_mean": 0.026168961733970975
+ },
+ "orig_fit": {
+  "n_frames": 5135,
+  "n_boxes": 1509841,
+  "max_iou_median": 0.9001694917678833,
+  "pooled_mean": 0.03412940465341949,
+  "w1_to_val": 0.00784586856705298
+ },
+ "health": {
+  "max_iou_median_monotone_decreasing": true,
+  "all_below_original_max_iou_median": true,
+  "original_max_iou_median_reference": 0.9005,
+  "max_iou_median_by_level": {
+   "L1": 0.8571924567222595,
+   "L2": 0.7926156520843506,
+   "L3": 0.6954392194747925,
+   "L4": 0.5948052406311035
+  },
+  "orig_fit_max_iou_median": 0.9001694917678833,
+  "val_max_iou_median": 0.7778502106666565
+ },
+ "sigma_star": {
+  "level": "L2",
+  "w1_ratio_best_vs_orig": 0.40686546762417036,
+  "calibration_failed": false,
+  "note": "sigma* = argmin W1 over dumped levels (per-box iou_s histogram, 0.01 bins, vs val_split); fail iff best W1 >= original W1. Health medians are per-frame max-iou (the 0.9005 ruler)."
+ }
+}

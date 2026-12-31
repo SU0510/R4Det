@@ -1,0 +1,3 @@
+path	size_bytes	sha256	mtime_utc	reason
+/data/lurui/work_dirs/stageB_v6_stageAmax_max_v9_baseline_trend250_20261226/ckpts/step100.pth	1109557442	b65f43821c7aba6b3d13532e549e6dc162dfc7aaadf80d0e6c02cb0a5264e2c3	2026-12-26T13:11:45Z	tier1 Dec26 v9 baseline trend250 short diagnostic checkpoint; logs/json/config retained; no active/load_from/evidence refs found
+/data/lurui/work_dirs/stageB_v6_stageAmax_max_v9_baseline_trend250_20261226/ckpts/step250.pth	1109557442	142db203e17b9bc52e3fead29791f08ad13efb90822def1b6a8d64efc529790f	2026-12-26T13:18:30Z	tier1 Dec26 v9 baseline trend250 short diagnostic checkpoint; logs/json/config retained; no active/load_from/evidence refs found

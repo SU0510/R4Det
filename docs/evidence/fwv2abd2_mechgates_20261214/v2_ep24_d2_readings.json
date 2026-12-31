@@ -1,0 +1,73 @@
+{
+ "schema": "d2_hard_exist_readings_v1",
+ "adapter": "n3_same_target_20261214",
+ "capture": "/data/lurui/work_dirs/fwv2abd2_mechgates_20261214/v2_ep24_d2_capture.pt",
+ "dump_dir": "/data/lurui/work_dirs/go2_gtquality_fwv1_ep14_20261205",
+ "adapter_notes": {
+  "records": 600,
+  "records_used": 599,
+  "edges": 1197,
+  "dropped_align": 0,
+  "dropped_no_logits": 0
+ },
+ "join": {
+  "records": 1197,
+  "records_with_rows": 1197,
+  "rows_seen": 9862,
+  "joined": 9862,
+  "no_frame": 0,
+  "no_match": 0,
+  "cls_disagree": 0
+ },
+ "n_joined": 9862,
+ "head_logits_aligned": true,
+ "cls_check": false,
+ "ruler": "go2_gtquality_fwv1_ep14 (fixed difficulty ruler, see docstring)",
+ "subsets": {
+  "hard": {
+   "n": 426,
+   "n_pos": 395,
+   "n_neg": 31,
+   "probe_auc": 0.8748832866479925,
+   "n_test": 128,
+   "head_auc": 0.7329522253981218
+  },
+  "mid": {
+   "n": 1914,
+   "n_pos": 1684,
+   "n_neg": 230,
+   "probe_auc": 0.8591396001603941,
+   "n_test": 575,
+   "head_auc": 0.7438577920066095
+  },
+  "easy": {
+   "n": 7522,
+   "n_pos": 6874,
+   "n_neg": 648,
+   "probe_auc": 0.9044055549170209,
+   "n_test": 2257,
+   "head_auc": 0.875284216424746
+  },
+  "all": {
+   "n": 9862,
+   "n_pos": 8953,
+   "n_neg": 909,
+   "probe_auc": 0.8696538011504504,
+   "n_test": 2959,
+   "head_auc": 0.8465881660208912
+  }
+ },
+ "gate": {
+  "n_hard": 426,
+  "n_hard_neg": 31,
+  "head_gap_pos": -1.2422131299972534,
+  "state_difficulty_auc": 0.9311551972874503,
+  "verdict": "GO",
+  "n_hard_pos": 395
+ },
+ "anchors": {
+  "hard_head_auc_anchor": 0.59,
+  "head_gap_pos_anchor": -2.84,
+  "easy_head_auc_anchor": 0.888
+ }
+}

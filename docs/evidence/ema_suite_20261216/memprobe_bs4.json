@@ -1,0 +1,11 @@
+{
+  "mode": "mem-probe",
+  "recal_bs": 4,
+  "peak_alloc_gb": 11.7,
+  "peak_reserved_gb": 16.1,
+  "gate": true,
+  "batches": 20,
+  "loss_first": 2.0211,
+  "loss_last": 1.4823,
+  "minutes": 0.75
+}

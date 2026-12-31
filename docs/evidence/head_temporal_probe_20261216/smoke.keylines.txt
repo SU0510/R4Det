@@ -1,0 +1,11 @@
+[probe][SMOKE] frames=3 total_boxes=900 finite=True
+[probe] SMOKE {"bypass_calls": 0, "feat_norm_mean": 1799.93701171875, "finite": true, "frames": 3, "fusion_calls": 5, "mode": "a", "residual_norm_mean": 8884.13408203125, "residual_ratio_mean": 5.014517317652697, "smoke": true, "state_rolls": true, "total_boxes": 900}
+[probe][SMOKE] frames=3 total_boxes=900 finite=True
+A=46.6452 (logged 46.7306, delta 0.085 <= 0.3 sanity PASS; residual_ratio~6.9)
+B=35.3343  (bypass: head sees current-frame feat only)        d(B-A)=-11.31
+B'=1.9751  (residual -> per-channel mean+std matched noise)   d(B'-A)=-44.67
+VERDICT: GREEN by prereg gate (d<=-2) AND B' confirms CONTENT dependence
+  (amplitude-matched noise far worse than removal -> head consumes spatial
+   structure of the temporal residual, not just its magnitude)
+caveat: co-adaptation (head trained with this RSSM) still bounds the
+  counterfactual; gate-level conclusion only.

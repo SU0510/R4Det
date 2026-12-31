@@ -1,0 +1,115 @@
+{
+  "schema": "box_query_corrected_pilot_evidence/v1",
+  "generated_utc": "2026-11-04T04:38:30Z",
+  "scope": "contract-only corrected N3/BPTT0 seed0 ep24 Q-off current-frame box-query preflight; no training, validation AP, seed, or performance claim",
+  "status": "cpu_preflight_passed_real_data_smoke_not_run",
+  "review_scope": "CPU, plan, and tests only",
+  "real_data": false,
+  "launch_ready": false,
+  "source_arm": "corrected N3/BPTT0 seed0 epoch24; Q-off",
+  "q_condition": "Q-off",
+  "reader_scope": {
+    "target_classes": [2, 3],
+    "target_class_names": ["Car", "Truck"],
+    "use_image": true,
+    "use_radar": true,
+    "current_frame_only": true,
+    "persistent_query": false
+  },
+  "assets": {
+    "config": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+    "config_sha256": "b3bd56ca5064d3e3a1b167988592032bccd7341808306b38e60a91bf4b071ecf",
+    "checkpoint": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/epoch_24.pth",
+    "checkpoint_sha256": "b7fdfae2f14db8f910a637be2211a081c8fb0898fa1a772761fea6b786628fed",
+    "source_parameter_sha256": "fbf0ae96fbee6c9439020ae320107a1c8493d4e02e728e6ed1265564a9dddd8b",
+    "split": "docs/box_query_v1_split_20261018.json",
+    "split_sha256": "a8f7245fe84a0f7fd0c944c8d6d2c32008759fac6f164fb8e5e45a0346664dd1"
+  },
+  "plan": {
+    "path": "me_rssm/box_query/experiment_corrected_pilot_20261104.json",
+    "sha256": "a6d4c109df4fe1e86e9b318f0256a83686834c7a3b0da44fbaeb092a27a855cf"
+  },
+  "tests": {
+    "initial": {
+      "result": "2 failed, 60 passed in 26.09s",
+      "root_cause": "test stub predict lacked reg_feats"
+    },
+    "stub_fix": {
+      "file": "tests/test_box_query_adapter.py",
+      "change": "predict(..., reg_feats=None) plus assert reg_feats is None",
+      "production_changed": false
+    },
+    "final_command": "rtk proxy env OMP_NUM_THREADS=4 PYTHONWARNINGS=ignore /home/lurui/envs/miniforge3/envs/r4det/bin/python -m pytest -q -p no:hydra_pytest tests/test_box_query_reader.py tests/test_box_query_adapter.py tests/test_box_query_screen.py tests/test_box_query_protocol.py tests/test_box_query_batch_replay.py",
+    "final_result": "62 passed in 26.94s",
+    "returncode": 0,
+    "test_files": 5
+  },
+  "cpu_preflight": {
+    "status": "passed_cpu_contract",
+    "command": "rtk proxy env CUDA_VISIBLE_DEVICES=6 OMP_NUM_THREADS=4 PYTHONWARNINGS=ignore /home/lurui/envs/miniforge3/envs/r4det/bin/python tools/box_query.py --plan me_rssm/box_query/experiment_corrected_pilot_20261104.json preflight --build-source --production-shapes --out /data/lurui/work_dirs/box_query_corrected_pilot_20261104/preflight.json",
+    "report": "/data/lurui/work_dirs/box_query_corrected_pilot_20261104/preflight.json",
+    "report_sha256": "3865445e8f672c3f8eb5eefe5d6c4b1007a90617c340ba8c96c7a2b7d0893926",
+    "source_loaded_exactly": true,
+    "source_parameter_sha256_observed": "fbf0ae96fbee6c9439020ae320107a1c8493d4e02e728e6ed1265564a9dddd8b",
+    "missing_non_reader": 0,
+    "unexpected": 0,
+    "reader_expected_missing": 79,
+    "frozen_trainable_names": 77,
+    "reader_parameters": 645086,
+    "synthetic_production_cpu": {
+      "queries": 300,
+      "radar_points": 2500,
+      "zero_identity": true,
+      "interpretation": "synthetic reader identity only; not real candidate, native detector, or evaluator parity",
+      "finite_backward": true,
+      "seconds": 2.627984046936035,
+      "max_rss_mib": 1398.5234375
+    }
+  },
+  "split_audit": {
+    "fit": 4340,
+    "calibration": 1366,
+    "fit_calibration_intersection": 0,
+    "screen_fit": 432,
+    "screen_calibration": 112,
+    "screen_fit_screen_calibration_intersection": 0,
+    "screen_union_subset_train": true,
+    "all_train_internal": true,
+    "validation_used": false,
+    "scope": "train-internal screen only; not a validation evaluation"
+  },
+  "real_data_smoke": {
+    "status": "not_run",
+    "frames_requested_max": 3,
+    "reason": "GPU5/6/7 used memory exceeded the 1024 MiB stock guard and/or utilization exceeded 5%; no bypass or monkeypatch was allowed",
+    "gpu_guard_snapshot": {
+      "gpu5": {"used_mib": 13054, "utilization_pct": 85},
+      "gpu6": {"used_mib": 13052, "utilization_pct": 65},
+      "gpu7": {"used_mib": 12528, "utilization_pct": 48}
+    },
+    "gpu_processes_killed": false
+  },
+  "not_run": [
+    "real_data_smoke",
+    "real_data_output_parity",
+    "forward_frozen_digest_after_real_forward",
+    "history_reset_runtime",
+    "real_augmented_projection_parity",
+    "full_val_source_AP_replay",
+    "oracle_effect_space",
+    "persistent_query_claim"
+  ],
+  "recording_convention": {
+    "interval_mean": "N/A",
+    "all_epoch_peak": "N/A",
+    "best_saved": "N/A",
+    "ap_produced": false,
+    "training_run": false,
+    "seed_claim": false,
+    "why": "CPU contract preflight only; real-data smoke was blocked before execution and no performance output exists"
+  },
+  "source_reports": {
+    "pilot_report": "/data/lurui/work_dirs/box_query_corrected_pilot_20261104/pilot_report.json",
+    "pilot_report_sha256": "dcc4b0f206ee4e6217a0f2c48977e5fed628bddaa8f06c63eb7cfe1c85977588"
+  }
+}

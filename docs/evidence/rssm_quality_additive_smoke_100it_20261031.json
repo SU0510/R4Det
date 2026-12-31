@@ -1,0 +1,81 @@
+{
+  "config": "/data/lurui/source/r4det_rssm_quality_additive_ep24_three_20261031/me_rssm/sanity/rssm_quality_additive_smoke_100iter.py",
+  "config_sha256": "5897381570ee067fa1933e320b6105127e589693a99d900b1eb47e953de6cc21",
+  "date_utc": "2026-10-31",
+  "experiment": "additive bias-free RSSM quality residual on frozen Q-only, 100-iteration S0",
+  "freeze_contract": {
+    "conv_iou_bit_equal_to_qonly": true,
+    "conv_iou_trainable": false,
+    "final_projection_bias_absent": true,
+    "temporal_fusion_training": false
+  },
+  "notes": [
+    "final residual weight is non-zero after starting from exact zero, proving a live gradient path to a non-degenerate detached h/z context",
+    "conv_iou is bit-identical to the frozen Q-only source checkpoint",
+    "the zero context is mathematically identical to Q-only because the residual final conv has no bias"
+  ],
+  "qonly_checkpoint": "/data/lurui/work_dirs/qonly_ep24_threeproducer_seed0_20261031/epoch_4.pth",
+  "qonly_checkpoint_sha256": "636320795b1a7183a9ab74d9188fa1d655e1716bd898a731a1ecc69db9a6cb56",
+  "residual_parameter_stats_after_100it": {
+    "pts_bbox_head.rssm_quality_proj.0.weight": {
+      "abs_max": 0.047884125262498856,
+      "abs_mean": 0.008284174837172031,
+      "nonzero": 32768,
+      "shape": [
+        64,
+        512,
+        1,
+        1
+      ]
+    },
+    "pts_bbox_head.rssm_quality_proj.2.weight": {
+      "abs_max": 0.008364314213395119,
+      "abs_mean": 0.0024195967707782984,
+      "nonzero": 3072,
+      "shape": [
+        48,
+        64,
+        1,
+        1
+      ]
+    }
+  },
+  "runtime": {
+    "detect_anomaly_effective": false,
+    "exit_code": 0,
+    "finished_at": "2026-10-31T12:17:38.406093+00:00",
+    "started_at": "2026-10-31T12:15:54.116581+00:00",
+    "status": "completed"
+  },
+  "runtime_receipt": "/data/lurui/work_dirs/rssm_quality_additive_smoke100_seed0_20261031_r2/runtime_receipts/rank_0_pid_2583232.json",
+  "smoke_checkpoint": "/data/lurui/work_dirs/rssm_quality_additive_smoke100_seed0_20261031_r2/iter_100.pth",
+  "smoke_checkpoint_sha256": "a299254938076c5b5c47a701f8182f887de264ad8c93eae3b23f4829cd7e53f4",
+  "source_commit": "b1726a1f23816e1d7b400c8248b5ef12a1524030",
+  "source_tree": "bcf61827954d955a7fd621be378f09424822c410",
+  "tests": {
+    "smoke": "3 shell scripts bash -n PASS",
+    "targeted": "51 passed"
+  },
+  "train_log_points": [
+    {
+      "grad_norm": 0.0054,
+      "iter": 50,
+      "loss": 1.5066,
+      "loss_iou": 0.0838
+    },
+    {
+      "grad_norm": 0.0056,
+      "iter": 100,
+      "loss": 1.4925,
+      "loss_iou": 0.0786
+    }
+  ],
+  "trainable_parameters": {
+    "count": 35840,
+    "names": [
+      "pts_bbox_head.rssm_quality_proj.0.weight",
+      "pts_bbox_head.rssm_quality_proj.2.weight"
+    ]
+  },
+  "verdict": "S0_PASS"
+}
