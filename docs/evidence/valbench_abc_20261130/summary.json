@@ -1,0 +1,28 @@
+{
+ "date": "2026-11-30",
+ "gpu": "GPU0-3 4卡分片 UUID锁定",
+ "ckpt": "hz64 epoch_18.pth",
+ "config": "hz64_speed18e",
+ "frames": 2040,
+ "deterministic": true,
+ "timing_s": {
+  "A_bs2_ec_on": 266.6,
+  "B_bs2_ec_off": 261.6,
+  "C_bs4_ec_off": 251.6
+ },
+ "bit_identity": {
+  "A_vs_B": true,
+  "B_vs_C": false,
+  "A_vs_C": false
+ },
+ "ap_3d_moderate": {
+  "A": 44.1313,
+  "B": 44.1313,
+  "C": 44.2303
+ },
+ "verdicts": {
+  "B_vs_A": "逐位相同+AP全等 → empty_cache 移除数值安全，但提速仅5s(2%)，预估20-35%错误；结论：不改，保留防御代码",
+  "C_vs_B": "不逐位且AP漂移+0.099 → bs4 判负：不得用于补评入档；审计用途须注明AP会漂~0.1"
+ },
+ "note": "empty_cache瓶颈假设被证伪(val 23.5min瓶颈在别处：前向/.cpu()搬运/AP)"
+}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="880" viewBox="0 0 1560 880">
+<rect width="1560" height="880" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<defs><marker id="arrInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#172033"/></marker><marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2F5F9E"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2E7D5B"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B5474F"/></marker></defs>
+<text x="70" y="62" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">02 · AUXILIARY SUPERVISION</text>
+<text x="70" y="116" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">Three grounded targets, one balanced gradient budget</text>
+<text x="70" y="148" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">forecast / posterior_occ / prior_occ · weights are PathB / PathC</text>
+<line x1="70" y1="172" x2="1490" y2="172" stroke="#D8DEE7" stroke-width="1.6"/>
+<rect x="70" y="200" width="810" height="118" rx="6" fill="#FFFFFF" stroke="#D8DEE7" stroke-width="1.6"/>
+<rect x="70" y="200" width="7" height="118" rx="0" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<text x="104" y="242" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#172033" text-anchor="start">② Forecast occ.</text>
+<text x="856" y="242" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#2E7D5B" text-anchor="end">BCE fg×5 · 2.0 / 1.8</text>
+<text x="104" y="278" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#334155" text-anchor="start">pre-align h_{t−1}  →  radar occ_t</text>
+<text x="856" y="278" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#B5474F" text-anchor="end">no x_t</text>
+<rect x="70" y="338" width="810" height="118" rx="6" fill="#FFFFFF" stroke="#D8DEE7" stroke-width="1.6"/>
+<rect x="70" y="338" width="7" height="118" rx="0" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="104" y="380" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#172033" text-anchor="start">③ Posterior_occ</text>
+<text x="856" y="380" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#2F5F9E" text-anchor="end">masked L1 · 1.0 / 0.9</text>
+<text x="104" y="416" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#334155" text-anchor="start">[h_t, z_t]  →  4ch radar</text>
+<text x="104" y="441" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#2F5F9E" text-anchor="start">occ .7 · vel 1.8 · z 2.6 · rcs 1.5</text>
+<rect x="70" y="476" width="810" height="118" rx="6" fill="#FFFFFF" stroke="#D8DEE7" stroke-width="1.6"/>
+<rect x="70" y="476" width="7" height="118" rx="0" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="104" y="518" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#172033" text-anchor="start">④ Prior_occ</text>
+<text x="856" y="518" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#2F5F9E" text-anchor="end">masked L1 · 0.5 · PathC</text>
+<text x="104" y="554" font-family="DejaVu Sans" font-size="19" font-weight="normal" fill="#334155" text-anchor="start">[h_t, μ_p]  →  4ch radar</text>
+<text x="104" y="579" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#2F5F9E" text-anchor="start">direct prior signal</text>
+<text x="950" y="220" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">Gradient shares vs L_forecast</text>
+<text x="950" y="247" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">Stage A v4 ep3 · per-channel</text>
+<text x="950" y="311" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">post occ</text>
+<rect x="1085" y="292" width="143.84" height="26" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1240.84" y="313" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.124</text>
+<text x="950" y="353" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">post vel</text>
+<rect x="1085" y="334" width="229.68" height="26" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1326.68" y="355" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.198</text>
+<text x="950" y="395" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">post z</text>
+<rect x="1085" y="376" width="158.92000000000002" height="26" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1255.92" y="397" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.137</text>
+<text x="950" y="437" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">post rcs</text>
+<rect x="1085" y="418" width="241.28" height="26" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1338.28" y="439" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.208</text>
+<line x1="950" y1="455" x2="1490" y2="455" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="950" y="497" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">KL</text>
+<rect x="1085" y="478" width="96.28" height="26" rx="2" fill="#B5474F" stroke="#B5474F" stroke-width="0"/>
+<text x="1193.28" y="499" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.083</text>
+<text x="950" y="539" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">props</text>
+<rect x="1085" y="520" width="271.44" height="26" rx="2" fill="#334155" stroke="#334155" stroke-width="0"/>
+<text x="1368.44" y="541" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">0.234</text>
+<line x1="950" y1="585" x2="1490" y2="585" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="950" y="620" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">Stage A v4 · ep3 val</text>
+<text x="950" y="680" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">0.936</text>
+<text x="950" y="709" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">post occ IoU</text>
+<text x="1220" y="680" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">0.966</text>
+<text x="1220" y="709" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">post occ F1</text>
+<text x="950" y="770" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">0.872</text>
+<text x="950" y="799" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">velocity R²</text>
+<text x="1220" y="770" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">0.964 ms</text>
+<text x="1220" y="799" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">velocity MAE</text>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "schema": "cleanup_manifest_v1",
+  "generated_utc8": "2026-12-08 17:5x (UTC+8)",
+  "context": "Phase2 interpretation-probe prep (docs/training_runs_full.md section 291). h2 epoch_12.pth is a 0-byte stale file created 2026-12-08 08:54:19 UTC during the post-289 restart sequence of h2-18e.service (three restart logs 08:55/08:57/09:14; the live run is redoing epoch 11, latest.pth -> epoch_10.pth, no process holds an fd on the file). It is not referenced by any resume lineage and would be selected by existence-only checkpoint enumeration, crashing any probe run that picks it. mmcv will overwrite the path with a fresh complete file when the live run finishes epoch 12.",
+  "files": [
+    {
+      "path": "/data/lurui/work_dirs/horizon_h2_18e_seed0_20261206/epoch_12.pth",
+      "size_bytes": 0,
+      "mtime_utc": "2026-12-08T08:54:19Z",
+      "reason": "truncated/empty checkpoint artifact of a crashed restart attempt; unrecoverable and unreferenced (latest.pth points to epoch_10.pth)",
+      "action": "delete"
+    }
+  ],
+  "verified_before_delete": [
+    "size 0 bytes (ls -la)",
+    "latest.pth symlink -> epoch_10.pth",
+    "no /proc/<h2 pid>/fd entry references any epoch_*.pth",
+    "h2-18e.service active running epoch [11] (journal 09:26 UTC), so no in-progress save targets epoch_12 for hours"
+  ]
+}

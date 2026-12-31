@@ -1,0 +1,170 @@
+{
+  "date_utc8": "2026-11-25 23:30:00",
+  "status": "18e arm running on GPU6 UUID; first iteration healthy; AP pending",
+  "cpu_build": {
+    "config": "TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_hz64_speed18e.py",
+    "max_epochs": 18,
+    "runner_max_epochs": 18,
+    "lr_policy": "CosineAnnealing",
+    "samples_per_gpu": 2,
+    "workers_per_gpu": 4,
+    "cumulative_iters": 6,
+    "kl_start_epoch": 0,
+    "kl_end_epoch": 8,
+    "checkpoint_interval": 4,
+    "load_from": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+    "resume_from": null,
+    "params_M": 85.911363,
+    "baseline_params_M": 112.086955,
+    "with_rpn": false,
+    "with_roi_head": false,
+    "aliases_none": true,
+    "external_channels": 256,
+    "h_dim": 64,
+    "latent_dim": 64,
+    "sgcb_ctx_channels": 64,
+    "sgcb_chunk": 16384,
+    "sgcb_norecompute": true,
+    "sgcb_fused": false,
+    "cuda_initialized": false
+  },
+  "gpu_short_ab": {
+    "baseline": {
+      "time_median_s": 1.5548319406807423,
+      "time_mean_s": 1.5626947845021883,
+      "memory_peak_allocated_MiB": 20375.26904296875,
+      "memory_peak_reserved_MiB": 22930.0,
+      "loss_median": 0.8416327834129333,
+      "grad_norm_median": 10.20797061920166,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "baseline_repeat": {
+      "time_median_s": 1.544938468374312,
+      "time_mean_s": 1.5557126608211547,
+      "memory_peak_allocated_MiB": 20375.26904296875,
+      "memory_peak_reserved_MiB": 22930.0,
+      "loss_median": 0.5306520164012909,
+      "grad_norm_median": 12.538590908050537,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "fused": {
+      "time_median_s": 1.4946983642876148,
+      "time_mean_s": 1.5220862367500863,
+      "memory_peak_allocated_MiB": 20266.72607421875,
+      "memory_peak_reserved_MiB": 22762.0,
+      "loss_median": 0.7645996809005737,
+      "grad_norm_median": 10.188236236572266,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz128": {
+      "time_median_s": 1.2665693741291761,
+      "time_mean_s": 1.2687905990829071,
+      "memory_peak_allocated_MiB": 18335.6689453125,
+      "memory_peak_reserved_MiB": 21498.0,
+      "loss_median": 1.918976902961731,
+      "grad_norm_median": 12.483722686767578,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz128_fused": {
+      "time_median_s": 1.26177972368896,
+      "time_mean_s": 1.2632088491072258,
+      "memory_peak_allocated_MiB": 18334.3369140625,
+      "memory_peak_reserved_MiB": 21484.0,
+      "loss_median": 1.9193956851959229,
+      "grad_norm_median": 12.488794326782227,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz128_norecompute": {
+      "time_median_s": 1.1995073780417442,
+      "time_mean_s": 1.2007672775536775,
+      "memory_peak_allocated_MiB": 18333.77880859375,
+      "memory_peak_reserved_MiB": 21340.0,
+      "loss_median": 1.9190313816070557,
+      "grad_norm_median": 12.477441787719727,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz64": {
+      "time_median_s": 1.1835181172937155,
+      "time_mean_s": 1.1872257215281328,
+      "memory_peak_allocated_MiB": 17301.505859375,
+      "memory_peak_reserved_MiB": 20540.0,
+      "loss_median": 1.7536438703536987,
+      "grad_norm_median": 11.085699081420898,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz64_fused": {
+      "time_median_s": 1.2001946363598108,
+      "time_mean_s": 1.2021389366437991,
+      "memory_peak_allocated_MiB": 17299.5732421875,
+      "memory_peak_reserved_MiB": 20602.0,
+      "loss_median": 1.7537736892700195,
+      "grad_norm_median": 10.930057525634766,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz64_fused_norecompute": {
+      "time_median_s": 1.1424933951348066,
+      "time_mean_s": 1.1464155729860068,
+      "memory_peak_allocated_MiB": 17302.232421875,
+      "memory_peak_reserved_MiB": 20534.0,
+      "loss_median": 1.7544642686843872,
+      "grad_norm_median": 11.001460075378418,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz64_norecompute": {
+      "time_median_s": 1.131354920566082,
+      "time_mean_s": 1.1390487786382437,
+      "memory_peak_allocated_MiB": 17302.0322265625,
+      "memory_peak_reserved_MiB": 20516.0,
+      "loss_median": 1.7536687850952148,
+      "grad_norm_median": 10.952595710754395,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "hz64_norecompute_repeat": {
+      "time_median_s": 1.1396844740957022,
+      "time_mean_s": 1.1413198041729629,
+      "memory_peak_allocated_MiB": 17302.0322265625,
+      "memory_peak_reserved_MiB": 20516.0,
+      "loss_median": 1.2081329822540283,
+      "grad_norm_median": 10.409329891204834,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    },
+    "no2d_chunk16384": {
+      "time_median_s": 1.4491988830268383,
+      "time_mean_s": 1.4793096762150526,
+      "memory_peak_allocated_MiB": 20267.47607421875,
+      "memory_peak_reserved_MiB": 22720.0,
+      "loss_median": 0.7641990184783936,
+      "grad_norm_median": 10.177327156066895,
+      "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2"
+    }
+  },
+  "decision": {
+    "arm": "no2d + h/z64 + sample_norecompute",
+    "speedup_pct": 26.23107667873953,
+    "peak_allocated_saving_GiB": 3.0012078285217285,
+    "peak_reserved_saving_GiB": 2.357421875,
+    "tf32": false,
+    "fused_sampling": false,
+    "ap": "pending 18e validation against sgcbv1 control"
+  },
+  "cpu_tests": {
+    "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python -m pytest -q tests/test_sgcb_speed_candidates.py",
+    "result": "2 passed",
+    "coverage": [
+      "compressed h/z64 keeps external 256ch output and finite gradients",
+      "fused sampling forward/bbox-gradient equality and parameter-gradient tolerance"
+    ]
+  },
+  "launch": {
+    "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2",
+    "launcher_pid": 1767707,
+    "trainer_pid": 1767827,
+    "launch_time_utc8": "2026-11-25 23:32:20",
+    "work_dir": "/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125",
+    "config": "/data/lurui/source/r4det_laca_sgcb_20261105/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_hz64_speed18e.py",
+    "receipt": "/data/lurui/work_dirs/sgcbv1_hz64_speed18e_gpu6_seed0_20261125/runtime_receipts/rank_0_pid_1767827.json",
+    "first_log": "Epoch [1][50/5706], 2.424 s/iter, 17717 MiB, loss 4.6054, grad_norm 21.3729",
+    "detect_anomaly_effective": false,
+    "tf32": false
+  }
+}

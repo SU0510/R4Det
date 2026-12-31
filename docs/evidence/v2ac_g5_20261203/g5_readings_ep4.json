@@ -1,0 +1,117 @@
+{
+  "schema": "v2ac_g5_disp_shuffle_v1",
+  "probe": "disp_shuffle_causal_gate",
+  "generated": "2026-12-04T02:08:10+0000",
+  "checkpoint": "/data/lurui/work_dirs/v2ac_18e_seed0_20261203/epoch_4.pth",
+  "split": "train",
+  "batches_requested": 20,
+  "batches_scanned": 21,
+  "n_disp_valid_batches": 20,
+  "mean_aligned": 0.005959196714684367,
+  "mean_shuffled": 0.0065715539967641234,
+  "ratio": 1.1027583601277693,
+  "per_batch": [
+    {
+      "aligned": 0.007657486945390701,
+      "shuffled": 0.008367632515728474,
+      "n_valid": 30
+    },
+    {
+      "aligned": 0.005984829273074865,
+      "shuffled": 0.007185996975749731,
+      "n_valid": 30
+    },
+    {
+      "aligned": 0.005891083739697933,
+      "shuffled": 0.007416256703436375,
+      "n_valid": 30
+    },
+    {
+      "aligned": 0.004612085875123739,
+      "shuffled": 0.00578330410644412,
+      "n_valid": 29
+    },
+    {
+      "aligned": 0.004282408393919468,
+      "shuffled": 0.005872692447155714,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.004383431747555733,
+      "shuffled": 0.005953259766101837,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.007147591561079025,
+      "shuffled": 0.007169616408646107,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.0048818341456353664,
+      "shuffled": 0.005376322660595179,
+      "n_valid": 27
+    },
+    {
+      "aligned": 0.005705042276531458,
+      "shuffled": 0.006289664655923843,
+      "n_valid": 26
+    },
+    {
+      "aligned": 0.006210272666066885,
+      "shuffled": 0.00609528599306941,
+      "n_valid": 25
+    },
+    {
+      "aligned": 0.007868749089539051,
+      "shuffled": 0.007174288388341665,
+      "n_valid": 26
+    },
+    {
+      "aligned": 0.005819351878017187,
+      "shuffled": 0.006803363095968962,
+      "n_valid": 26
+    },
+    {
+      "aligned": 0.005523175932466984,
+      "shuffled": 0.006075037643313408,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.005653237458318472,
+      "shuffled": 0.005614948458969593,
+      "n_valid": 30
+    },
+    {
+      "aligned": 0.006195488851517439,
+      "shuffled": 0.00624046241864562,
+      "n_valid": 30
+    },
+    {
+      "aligned": 0.006242440082132816,
+      "shuffled": 0.00569693511351943,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.005734782665967941,
+      "shuffled": 0.007459356915205717,
+      "n_valid": 28
+    },
+    {
+      "aligned": 0.007311814930289984,
+      "shuffled": 0.006334283389151096,
+      "n_valid": 26
+    },
+    {
+      "aligned": 0.005313266534358263,
+      "shuffled": 0.006658665370196104,
+      "n_valid": 26
+    },
+    {
+      "aligned": 0.006765560247004032,
+      "shuffled": 0.007863706909120083,
+      "n_valid": 26
+    }
+  ],
+  "gate_note": "prereg \u00a74.5: shuffled must be significantly greater than aligned; compare against init-time smoke G5 (aligned\u2248shuffled). Mechanistic pass = aligned below init level while shuffled stays at init level.",
+  "elapsed_sec": 59.1
+}

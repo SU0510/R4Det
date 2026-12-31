@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="900" viewBox="0 0 1560 900">
+<rect width="1560" height="900" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<defs><marker id="arrInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#172033"/></marker><marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2F5F9E"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2E7D5B"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B5474F"/></marker></defs>
+<text x="70" y="62" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">04 · KL / PRIOR RESCUE</text>
+<text x="70" y="116" font-family="DejaVu Sans" font-size="32" font-weight="bold" fill="#172033" text-anchor="start">Free-nats clamped 99.9% of KL — removing it revived prior</text>
+<text x="70" y="148" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">Stage A v4 ep3 · before → fix → after</text>
+<line x1="70" y1="172" x2="1490" y2="172" stroke="#D8DEE7" stroke-width="1.6"/>
+<text x="70" y="225" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#2F5F9E" text-anchor="start">1</text>
+<text x="102" y="225" font-family="DejaVu Sans" font-size="21" font-weight="bold" fill="#172033" text-anchor="start">free_nats = 0</text>
+<text x="70" y="256" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">remove per-element clamp</text>
+<text x="400" y="225" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#2F5F9E" text-anchor="start">2</text>
+<text x="432" y="225" font-family="DejaVu Sans" font-size="21" font-weight="bold" fill="#172033" text-anchor="start">split KL</text>
+<text x="400" y="256" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">L_dyn = KL(sg(q)‖p)</text>
+<text x="400" y="281" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">L_rep = KL(q‖sg(p))</text>
+<text x="720" y="225" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#2F5F9E" text-anchor="start">3</text>
+<text x="752" y="225" font-family="DejaVu Sans" font-size="21" font-weight="bold" fill="#172033" text-anchor="start">aux balance</text>
+<text x="720" y="256" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">forecast 2.0 · post_occ 2.0</text>
+<text x="720" y="281" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">occ .7 · vel 1.8 · z 2.6 · rcs 1.5</text>
+<text x="1080" y="225" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#2F5F9E" text-anchor="start">4</text>
+<text x="1112" y="225" font-family="DejaVu Sans" font-size="21" font-weight="bold" fill="#172033" text-anchor="start">prior_occ 0.5</text>
+<text x="1080" y="256" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">[h_t, μ_p] → 4ch radar</text>
+<text x="1080" y="281" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">v5d logσ share 5.9% → 79.9%</text>
+<line x1="70" y1="314" x2="1490" y2="314" stroke="#D8DEE7" stroke-width="1.4"/>
+<text x="70" y="365" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#B5474F" text-anchor="start">BEFORE · free-nats clamp</text>
+<text x="70" y="468" font-family="DejaVu Sans" font-size="68" font-weight="bold" fill="#B5474F" text-anchor="start">99.9%</text>
+<text x="360" y="468" font-family="DejaVu Sans" font-size="24" font-weight="bold" fill="#172033" text-anchor="start">KL clamped</text>
+<rect x="70" y="500" width="560" height="26" rx="2" fill="#E7EBF0" stroke="#E7EBF0" stroke-width="0"/>
+<rect x="70" y="500" width="559.44" height="26" rx="2" fill="#B5474F" stroke="#B5474F" stroke-width="0"/>
+<text x="70" y="580" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#334155" text-anchor="start">prior gradient share</text>
+<text x="70" y="641" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">prior_mu</text>
+<rect x="260" y="620" width="280" height="26" rx="2" fill="#E7EBF0" stroke="#E7EBF0" stroke-width="0"/>
+<rect x="260" y="620" width="2.24" height="26" rx="2" fill="#B5474F" stroke="#B5474F" stroke-width="0"/>
+<text x="560" y="643" font-family="DejaVu Sans" font-size="25" font-weight="bold" fill="#B5474F" text-anchor="end">0.8%</text>
+<text x="70" y="706" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#172033" text-anchor="start">prior_logσ</text>
+<rect x="260" y="685" width="280" height="26" rx="2" fill="#E7EBF0" stroke="#E7EBF0" stroke-width="0"/>
+<rect x="260" y="685" width="2" height="26" rx="2" fill="#B5474F" stroke="#B5474F" stroke-width="0"/>
+<text x="560" y="708" font-family="DejaVu Sans" font-size="25" font-weight="bold" fill="#B5474F" text-anchor="end">0.02%</text>
+<line x1="700" y1="350" x2="700" y2="820" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="745" y="365" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#2E7D5B" text-anchor="start">AFTER · split KL + prior_occ</text>
+<text x="745" y="468" font-family="DejaVu Sans" font-size="46" font-weight="bold" fill="#2E7D5B" text-anchor="start">0</text>
+<text x="745" y="499" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#334155" text-anchor="start">clamp ratio</text>
+<text x="935" y="468" font-family="DejaVu Sans" font-size="46" font-weight="bold" fill="#2E7D5B" text-anchor="start">0</text>
+<text x="935" y="499" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#334155" text-anchor="start">dead_fraction</text>
+<text x="1120" y="468" font-family="DejaVu Sans" font-size="46" font-weight="bold" fill="#2E7D5B" text-anchor="start">.898</text>
+<text x="1120" y="499" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#334155" text-anchor="start">corr(μ_q, μ_p)</text>
+<text x="1335" y="462" font-family="DejaVu Sans" font-size="34" font-weight="bold" fill="#172033" text-anchor="start">.922 / .892</text>
+<text x="1335" y="493" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#334155" text-anchor="start">prior / post std</text>
+<line x1="745" y1="535" x2="1490" y2="535" stroke="#D8DEE7" stroke-width="1.2"/>
+<text x="745" y="580" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">Prior-only rollout · occ IoU</text>
+<rect x="1235" y="568" width="15" height="15" rx="2" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<text x="1258" y="582" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">aligned prior</text>
+<rect x="1370" y="568" width="15" height="15" rx="2" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1393" y="582" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#334155" text-anchor="start">posterior</text>
+<text x="745" y="642" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">H1</text>
+<rect x="815" y="625" width="280.44" height="16" rx="1.5" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<rect x="815" y="644" width="279.99" height="16" rx="1.5" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1133" y="642" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2E7D5B" text-anchor="start">0.935</text>
+<text x="1205" y="642" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">0.933</text>
+<text x="745" y="712" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">H2</text>
+<rect x="815" y="695" width="278.94" height="16" rx="1.5" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<rect x="815" y="714" width="280.2" height="16" rx="1.5" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1133" y="712" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2E7D5B" text-anchor="start">0.930</text>
+<text x="1205" y="712" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">0.934</text>
+<text x="745" y="782" font-family="DejaVu Sans" font-size="20" font-weight="bold" fill="#172033" text-anchor="start">H3</text>
+<rect x="815" y="765" width="279.06" height="16" rx="1.5" fill="#2E7D5B" stroke="#2E7D5B" stroke-width="0"/>
+<rect x="815" y="784" width="279.99" height="16" rx="1.5" fill="#2F5F9E" stroke="#2F5F9E" stroke-width="0"/>
+<text x="1133" y="782" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2E7D5B" text-anchor="start">0.930</text>
+<text x="1205" y="782" font-family="DejaVu Sans" font-size="17" font-weight="bold" fill="#2F5F9E" text-anchor="start">0.933</text>
+<text x="745" y="825" font-family="DejaVu Sans" font-size="16.5" font-weight="bold" fill="#334155" text-anchor="start">H1–H3 aligned prior .935 / .930 / .930 vs posterior .933 / .934 / .933</text>
+</svg>

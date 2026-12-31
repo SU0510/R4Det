@@ -1,0 +1,51 @@
+{
+  "builder": "laca me_rssm.future_write.build_future_write_target (existence semantics) on writeback-tree data pipeline",
+  "elapsed_sec": 0.0,
+  "generated": "2026-12-03T15:06:37+0000",
+  "match_dist": 2.0,
+  "n3_config": "/data/lurui/source/r4det_e271dbe_writeback_20261113/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_gpu6base_det_future_write_n3.py",
+  "n_ann_box_label_mismatch_skipped": 0,
+  "n_neg": 5,
+  "n_pairs": 20,
+  "neg_mode_x_class": {
+    "flags_unknown": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "near_range_edge": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "occluded_ge2": {
+      "Car": 0,
+      "Cyclist": 3,
+      "Pedestrian": 0,
+      "Truck": 0
+    },
+    "true_disappear": {
+      "Car": 0,
+      "Cyclist": 0,
+      "Pedestrian": 1,
+      "Truck": 0
+    },
+    "truncated_ge08": {
+      "Car": 1,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 0
+    }
+  },
+  "note": "existence-semantics census for line-revival intelligence; n3 actual objective is median-split residual (\u00a7264.1) whose labels are matched pairs only",
+  "pos_per_class": {
+    "Car": 128,
+    "Cyclist": 80,
+    "Pedestrian": 76,
+    "Truck": 0
+  },
+  "probe": "P4n3_writeback_existence_census",
+  "schema": "fw_v1_autopsy_p4n3_v1"
+}

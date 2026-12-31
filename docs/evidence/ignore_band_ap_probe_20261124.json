@@ -1,0 +1,98 @@
+{
+ "protocol": "oracle suppression of final detections with neg_iou_thr <= same-class 3D IoU < pos_iou_thr; post-NMS, not deployable",
+ "per_class": {
+  "Pedestrian": {
+   "n": 50300,
+   "total_gt": 227,
+   "ap_base": 0.320821896031955,
+   "ap_drop_ignore": 0.16086361323803589,
+   "delta": -0.1599582827939191,
+   "dropped": 368,
+   "tp_base": 140,
+   "fp_base": 50160,
+   "tp_after": 99,
+   "fp_after": 49833,
+   "band_n": 368,
+   "band_score": {
+    "<0.05": 135,
+    "0.05-0.1": 87,
+    "0.1-0.3": 78,
+    ">=0.3": 68
+   },
+   "neg_thr": 0.2,
+   "pos_thr": 0.35,
+   "ap_thr": 0.25
+  },
+  "Cyclist": {
+   "n": 67490,
+   "total_gt": 483,
+   "ap_base": 0.6209138579118901,
+   "ap_drop_ignore": 0.5812288254192525,
+   "delta": -0.03968503249263766,
+   "dropped": 2278,
+   "tp_base": 408,
+   "fp_base": 67082,
+   "tp_after": 388,
+   "fp_after": 64824,
+   "band_n": 2278,
+   "band_score": {
+    "<0.05": 780,
+    "0.05-0.1": 698,
+    "0.1-0.3": 665,
+    ">=0.3": 135
+   },
+   "neg_thr": 0.2,
+   "pos_thr": 0.35,
+   "ap_thr": 0.25
+  },
+  "Car": {
+   "n": 15276,
+   "total_gt": 1017,
+   "ap_base": 0.577869510159142,
+   "ap_drop_ignore": 0.6058939434357308,
+   "delta": 0.028024433276588767,
+   "dropped": 488,
+   "tp_base": 688,
+   "fp_base": 14588,
+   "tp_after": 688,
+   "fp_after": 14100,
+   "band_n": 488,
+   "band_score": {
+    "<0.05": 160,
+    "0.05-0.1": 129,
+    "0.1-0.3": 101,
+    ">=0.3": 98
+   },
+   "neg_thr": 0.35,
+   "pos_thr": 0.5,
+   "ap_thr": 0.5
+  },
+  "Truck": {
+   "n": 10577,
+   "total_gt": 327,
+   "ap_base": 0.26696351382943984,
+   "ap_drop_ignore": 0.3037156834409276,
+   "delta": 0.03675216961148775,
+   "dropped": 132,
+   "tp_base": 123,
+   "fp_base": 10454,
+   "tp_after": 123,
+   "fp_after": 10322,
+   "band_n": 132,
+   "band_score": {
+    "<0.05": 33,
+    "0.05-0.1": 22,
+    "0.1-0.3": 32,
+    ">=0.3": 45
+   },
+   "neg_thr": 0.35,
+   "pos_thr": 0.5,
+   "ap_thr": 0.5
+  }
+ },
+ "overall": {
+  "ap_base": 0.4466421944831067,
+  "ap_drop_ignore": 0.4129255163834867,
+  "delta": -0.033716678099620034
+ }
+}

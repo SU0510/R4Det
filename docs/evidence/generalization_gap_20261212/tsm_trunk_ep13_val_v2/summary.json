@@ -1,0 +1,122 @@
+{
+  "protocol": {
+    "results": "/data/lurui/work_dirs/generalization_gap_20261212/res_trunk_ep13_val.pkl",
+    "config": "/data/lurui/source/r4det_n3v4_20261206/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_fw_n3pkg.py",
+    "frames": 2040,
+    "gate_m": 0.5,
+    "deg": 2,
+    "windows": [
+      5,
+      10
+    ],
+    "modes": [
+      "centered",
+      "causal"
+    ],
+    "min_points": 4,
+    "n_dets": 602160,
+    "n_links": 324058,
+    "n_tracks": 278102,
+    "tracks_len_ge2": {
+      "Pedestrian": 42417,
+      "Cyclist": 63632,
+      "Car": 16513,
+      "Truck": 11272
+    },
+    "track_len_p50": {
+      "Pedestrian": 1.0,
+      "Cyclist": 2.0,
+      "Car": 1.0,
+      "Truck": 1.0
+    },
+    "n_modified": {
+      "actual": 0,
+      "centered_w5": 229982,
+      "centered_w10": 229982,
+      "causal_w5": 123875,
+      "causal_w10": 123875
+    },
+    "mmdet3d_file": "/data/lurui/source/r4det_n3v4_20261206/mmdet3d/__init__.py",
+    "box_impl": "legacy (training_old_version, official caliber)"
+  },
+  "eval": {
+    "actual": {
+      "Overall_3D_moderate": 46.8185,
+      "Pedestrian_3D_moderate_loose": 29.2327,
+      "Cyclist_3D_moderate_loose": 55.6622,
+      "Car_3D_moderate_strict": 64.0908,
+      "Truck_3D_moderate_strict": 38.2884
+    },
+    "centered_w5": {
+      "Overall_3D_moderate": 46.1887,
+      "Pedestrian_3D_moderate_loose": 27.6799,
+      "Cyclist_3D_moderate_loose": 55.1785,
+      "Car_3D_moderate_strict": 63.9204,
+      "Truck_3D_moderate_strict": 37.9761
+    },
+    "centered_w10": {
+      "Overall_3D_moderate": 46.1456,
+      "Pedestrian_3D_moderate_loose": 27.526,
+      "Cyclist_3D_moderate_loose": 55.1054,
+      "Car_3D_moderate_strict": 63.9749,
+      "Truck_3D_moderate_strict": 37.9761
+    },
+    "causal_w5": {
+      "Overall_3D_moderate": 46.587,
+      "Pedestrian_3D_moderate_loose": 28.5237,
+      "Cyclist_3D_moderate_loose": 55.3832,
+      "Car_3D_moderate_strict": 64.1527,
+      "Truck_3D_moderate_strict": 38.2884
+    },
+    "causal_w10": {
+      "Overall_3D_moderate": 46.5562,
+      "Pedestrian_3D_moderate_loose": 28.357,
+      "Cyclist_3D_moderate_loose": 55.4124,
+      "Car_3D_moderate_strict": 64.1671,
+      "Truck_3D_moderate_strict": 38.2884
+    }
+  },
+  "delta_vs_actual": {
+    "actual": {
+      "Overall_3D_moderate": 0.0,
+      "Pedestrian_3D_moderate_loose": 0.0,
+      "Cyclist_3D_moderate_loose": 0.0,
+      "Car_3D_moderate_strict": 0.0,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    "centered_w5": {
+      "Overall_3D_moderate": -0.629800000000003,
+      "Pedestrian_3D_moderate_loose": -1.5528000000000013,
+      "Cyclist_3D_moderate_loose": -0.4836999999999989,
+      "Car_3D_moderate_strict": -0.17040000000000077,
+      "Truck_3D_moderate_strict": -0.31230000000000047
+    },
+    "centered_w10": {
+      "Overall_3D_moderate": -0.6728999999999985,
+      "Pedestrian_3D_moderate_loose": -1.7067000000000014,
+      "Cyclist_3D_moderate_loose": -0.5567999999999955,
+      "Car_3D_moderate_strict": -0.11590000000000344,
+      "Truck_3D_moderate_strict": -0.31230000000000047
+    },
+    "causal_w5": {
+      "Overall_3D_moderate": -0.23149999999999693,
+      "Pedestrian_3D_moderate_loose": -0.7089999999999996,
+      "Cyclist_3D_moderate_loose": -0.27899999999999636,
+      "Car_3D_moderate_strict": 0.06189999999999429,
+      "Truck_3D_moderate_strict": 0.0
+    },
+    "causal_w10": {
+      "Overall_3D_moderate": -0.2623000000000033,
+      "Pedestrian_3D_moderate_loose": -0.8757000000000019,
+      "Cyclist_3D_moderate_loose": -0.24980000000000047,
+      "Car_3D_moderate_strict": 0.07630000000000337,
+      "Truck_3D_moderate_strict": 0.0
+    }
+  },
+  "parity": {
+    "gpu_overall": 46.8185,
+    "actual": 46.8185,
+    "abs_diff": 0.0,
+    "pass_": true
+  }
+}
