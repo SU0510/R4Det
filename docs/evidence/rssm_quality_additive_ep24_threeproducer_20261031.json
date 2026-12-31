@@ -1,0 +1,4537 @@
+{
+  "checks": {
+    "frozen_tensors_ok": true,
+    "guard_ok": false,
+    "per_producer_equivalence": {
+      "0": {
+        "additive_epoch4": "/data/lurui/work_dirs/rssm_quality_additive_ep24_threeproducer_seed0_20261031/epoch_4.pth",
+        "changed_keys": [],
+        "common_frozen_tensors": 1127,
+        "common_frozen_tensors_bit_equal": true,
+        "conv_iou_preserved": true,
+        "frozen_tensors_changed": 0,
+        "residual_keys": [
+          "pts_bbox_head._iou3d_supervised_batches",
+          "pts_bbox_head.rssm_quality_proj.0.weight",
+          "pts_bbox_head.rssm_quality_proj.2.weight"
+        ],
+        "source_qonly": "/data/lurui/work_dirs/qonly_ep24_threeproducer_seed0_20261031/epoch_4.pth"
+      },
+      "1": {
+        "additive_epoch4": "/data/lurui/work_dirs/rssm_quality_additive_ep24_threeproducer_seed1_20261031/epoch_4.pth",
+        "changed_keys": [],
+        "common_frozen_tensors": 1127,
+        "common_frozen_tensors_bit_equal": true,
+        "conv_iou_preserved": true,
+        "frozen_tensors_changed": 0,
+        "residual_keys": [
+          "pts_bbox_head._iou3d_supervised_batches",
+          "pts_bbox_head.rssm_quality_proj.0.weight",
+          "pts_bbox_head.rssm_quality_proj.2.weight"
+        ],
+        "source_qonly": "/data/lurui/work_dirs/qonly_ep24_threeproducer_seed1_20261031/epoch_4.pth"
+      },
+      "2": {
+        "additive_epoch4": "/data/lurui/work_dirs/rssm_quality_additive_ep24_threeproducer_seed2_20261031/epoch_4.pth",
+        "changed_keys": [],
+        "common_frozen_tensors": 1127,
+        "common_frozen_tensors_bit_equal": true,
+        "conv_iou_preserved": true,
+        "frozen_tensors_changed": 0,
+        "residual_keys": [
+          "pts_bbox_head._iou3d_supervised_batches",
+          "pts_bbox_head.rssm_quality_proj.0.weight",
+          "pts_bbox_head.rssm_quality_proj.2.weight"
+        ],
+        "source_qonly": "/data/lurui/work_dirs/qonly_ep24_threeproducer_seed2_20261031/epoch_4.pth"
+      }
+    },
+    "qonly_zero_max_abs": 0.0,
+    "qonly_zero_ok": true
+  },
+  "comparisons": {
+    "real_vs_qoff": {
+      "all_81_ap": {
+        "pts_bbox/KITTI/Car_2D_easy_loose": {
+          "max_delta": -1.6462,
+          "mean_delta": -1.962567,
+          "min_delta": -2.5825,
+          "per_producer_delta": {
+            "0": -1.6462,
+            "1": -2.5825,
+            "2": -1.659
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_easy_strict": {
+          "max_delta": -1.4476,
+          "mean_delta": -1.919267,
+          "min_delta": -2.3637,
+          "per_producer_delta": {
+            "0": -1.9465,
+            "1": -2.3637,
+            "2": -1.4476
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_loose": {
+          "max_delta": -1.4562,
+          "mean_delta": -1.8758,
+          "min_delta": -2.3436,
+          "per_producer_delta": {
+            "0": -1.8276,
+            "1": -2.3436,
+            "2": -1.4562
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_strict": {
+          "max_delta": -1.0494,
+          "mean_delta": -1.513533,
+          "min_delta": -1.7841,
+          "per_producer_delta": {
+            "0": -1.7071,
+            "1": -1.7841,
+            "2": -1.0494
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_loose": {
+          "max_delta": -1.4901,
+          "mean_delta": -1.8622,
+          "min_delta": -2.378,
+          "per_producer_delta": {
+            "0": -1.7185,
+            "1": -2.378,
+            "2": -1.4901
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_strict": {
+          "max_delta": -1.0655,
+          "mean_delta": -1.540467,
+          "min_delta": -1.7813,
+          "per_producer_delta": {
+            "0": -1.7746,
+            "1": -1.7813,
+            "2": -1.0655
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_loose": {
+          "max_delta": -1.5683,
+          "mean_delta": -1.954033,
+          "min_delta": -2.6121,
+          "per_producer_delta": {
+            "0": -1.6817,
+            "1": -2.6121,
+            "2": -1.5683
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_strict": {
+          "max_delta": 1.0619,
+          "mean_delta": 0.535067,
+          "min_delta": -0.4889,
+          "per_producer_delta": {
+            "0": 1.0322,
+            "1": -0.4889,
+            "2": 1.0619
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_loose": {
+          "max_delta": -1.3348,
+          "mean_delta": -1.813367,
+          "min_delta": -2.4002,
+          "per_producer_delta": {
+            "0": -1.7051,
+            "1": -2.4002,
+            "2": -1.3348
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_strict": {
+          "max_delta": 0.822,
+          "mean_delta": 0.5682,
+          "min_delta": 0.1,
+          "per_producer_delta": {
+            "0": 0.7826,
+            "1": 0.1,
+            "2": 0.822
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_loose": {
+          "max_delta": -1.3458,
+          "mean_delta": -1.760667,
+          "min_delta": -2.3694,
+          "per_producer_delta": {
+            "0": -1.5668,
+            "1": -2.3694,
+            "2": -1.3458
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_strict": {
+          "max_delta": 0.9195,
+          "mean_delta": 0.594033,
+          "min_delta": 0.0593,
+          "per_producer_delta": {
+            "0": 0.8033,
+            "1": 0.0593,
+            "2": 0.9195
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_loose": {
+          "max_delta": -1.7371,
+          "mean_delta": -2.0489,
+          "min_delta": -2.61,
+          "per_producer_delta": {
+            "0": -1.7996,
+            "1": -2.61,
+            "2": -1.7371
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_strict": {
+          "max_delta": 0.2737,
+          "mean_delta": -0.6511,
+          "min_delta": -1.1242,
+          "per_producer_delta": {
+            "0": -1.1028,
+            "1": -1.1242,
+            "2": 0.2737
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_loose": {
+          "max_delta": -1.6612,
+          "mean_delta": -1.933367,
+          "min_delta": -2.3509,
+          "per_producer_delta": {
+            "0": -1.788,
+            "1": -2.3509,
+            "2": -1.6612
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_strict": {
+          "max_delta": 0.3792,
+          "mean_delta": -0.524967,
+          "min_delta": -0.9888,
+          "per_producer_delta": {
+            "0": -0.9653,
+            "1": -0.9888,
+            "2": 0.3792
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": {
+          "max_delta": -1.5629,
+          "mean_delta": -1.8944,
+          "min_delta": -2.3034,
+          "per_producer_delta": {
+            "0": -1.8169,
+            "1": -2.3034,
+            "2": -1.5629
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": {
+          "max_delta": 0.4735,
+          "mean_delta": -0.498633,
+          "min_delta": -1.0467,
+          "per_producer_delta": {
+            "0": -1.0467,
+            "1": -0.9227,
+            "2": 0.4735
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": {
+          "max_delta": -0.0334,
+          "mean_delta": -0.046767,
+          "min_delta": -0.0574,
+          "per_producer_delta": {
+            "0": -0.0574,
+            "1": -0.0495,
+            "2": -0.0334
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": {
+          "max_delta": -0.0332,
+          "mean_delta": -0.047933,
+          "min_delta": -0.0593,
+          "per_producer_delta": {
+            "0": -0.0513,
+            "1": -0.0332,
+            "2": -0.0593
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": {
+          "max_delta": -0.0232,
+          "mean_delta": -0.036267,
+          "min_delta": -0.0495,
+          "per_producer_delta": {
+            "0": -0.0361,
+            "1": -0.0495,
+            "2": -0.0232
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": {
+          "max_delta": -0.0306,
+          "mean_delta": -0.035567,
+          "min_delta": -0.0414,
+          "per_producer_delta": {
+            "0": -0.0414,
+            "1": -0.0306,
+            "2": -0.0347
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": {
+          "max_delta": -0.0245,
+          "mean_delta": -0.0338,
+          "min_delta": -0.042,
+          "per_producer_delta": {
+            "0": -0.0349,
+            "1": -0.042,
+            "2": -0.0245
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": {
+          "max_delta": -0.0333,
+          "mean_delta": -0.042,
+          "min_delta": -0.0571,
+          "per_producer_delta": {
+            "0": -0.0571,
+            "1": -0.0333,
+            "2": -0.0356
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": {
+          "max_delta": -0.0236,
+          "mean_delta": -0.0291,
+          "min_delta": -0.0389,
+          "per_producer_delta": {
+            "0": -0.0389,
+            "1": -0.0248,
+            "2": -0.0236
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": {
+          "max_delta": 0.0115,
+          "mean_delta": 0.008633,
+          "min_delta": 0.0055,
+          "per_producer_delta": {
+            "0": 0.0115,
+            "1": 0.0089,
+            "2": 0.0055
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": {
+          "max_delta": 0.0014,
+          "mean_delta": -0.0325,
+          "min_delta": -0.0584,
+          "per_producer_delta": {
+            "0": -0.0584,
+            "1": 0.0014,
+            "2": -0.0405
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": {
+          "max_delta": 0.0124,
+          "mean_delta": -0.000367,
+          "min_delta": -0.022,
+          "per_producer_delta": {
+            "0": 0.0124,
+            "1": -0.022,
+            "2": 0.0085
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+          "max_delta": 0.0043,
+          "mean_delta": -0.0288,
+          "min_delta": -0.0502,
+          "per_producer_delta": {
+            "0": -0.0502,
+            "1": 0.0043,
+            "2": -0.0405
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+          "max_delta": 0.0139,
+          "mean_delta": 0.010433,
+          "min_delta": 0.0086,
+          "per_producer_delta": {
+            "0": 0.0139,
+            "1": 0.0088,
+            "2": 0.0086
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": {
+          "max_delta": -0.0129,
+          "mean_delta": -0.034,
+          "min_delta": -0.0627,
+          "per_producer_delta": {
+            "0": -0.0627,
+            "1": -0.0129,
+            "2": -0.0264
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": {
+          "max_delta": 0.012,
+          "mean_delta": -0.018533,
+          "min_delta": -0.0408,
+          "per_producer_delta": {
+            "0": -0.0268,
+            "1": 0.012,
+            "2": -0.0408
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": {
+          "max_delta": -0.018,
+          "mean_delta": -0.0315,
+          "min_delta": -0.0452,
+          "per_producer_delta": {
+            "0": -0.0313,
+            "1": -0.0452,
+            "2": -0.018
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": {
+          "max_delta": 0.0164,
+          "mean_delta": 0.0002,
+          "min_delta": -0.0133,
+          "per_producer_delta": {
+            "0": -0.0025,
+            "1": 0.0164,
+            "2": -0.0133
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": {
+          "max_delta": -0.0316,
+          "mean_delta": -0.041567,
+          "min_delta": -0.0477,
+          "per_producer_delta": {
+            "0": -0.0316,
+            "1": -0.0454,
+            "2": -0.0477
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": {
+          "max_delta": 0.0166,
+          "mean_delta": 0.001767,
+          "min_delta": -0.0105,
+          "per_producer_delta": {
+            "0": -0.0008,
+            "1": 0.0166,
+            "2": -0.0105
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_easy": {
+          "max_delta": -0.6932,
+          "mean_delta": -0.789467,
+          "min_delta": -0.9745,
+          "per_producer_delta": {
+            "0": -0.6932,
+            "1": -0.9745,
+            "2": -0.7007
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_hard": {
+          "max_delta": -0.3986,
+          "mean_delta": -0.5002,
+          "min_delta": -0.579,
+          "per_producer_delta": {
+            "0": -0.3986,
+            "1": -0.579,
+            "2": -0.523
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_moderate": {
+          "max_delta": -0.4009,
+          "mean_delta": -0.471833,
+          "min_delta": -0.5912,
+          "per_producer_delta": {
+            "0": -0.4009,
+            "1": -0.5912,
+            "2": -0.4234
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_easy": {
+          "max_delta": 1.1143,
+          "mean_delta": 0.825,
+          "min_delta": 0.5699,
+          "per_producer_delta": {
+            "0": 0.7908,
+            "1": 0.5699,
+            "2": 1.1143
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_hard": {
+          "max_delta": 0.7338,
+          "mean_delta": 0.635033,
+          "min_delta": 0.5235,
+          "per_producer_delta": {
+            "0": 0.6478,
+            "1": 0.5235,
+            "2": 0.7338
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_moderate": {
+          "max_delta": 1.0098,
+          "mean_delta": 0.754733,
+          "min_delta": 0.4997,
+          "per_producer_delta": {
+            "0": 0.7547,
+            "1": 0.4997,
+            "2": 1.0098
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_easy": {
+          "max_delta": 0.4471,
+          "mean_delta": 0.313033,
+          "min_delta": 0.2032,
+          "per_producer_delta": {
+            "0": 0.2888,
+            "1": 0.2032,
+            "2": 0.4471
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_hard": {
+          "max_delta": 0.3834,
+          "mean_delta": 0.272133,
+          "min_delta": 0.1441,
+          "per_producer_delta": {
+            "0": 0.2889,
+            "1": 0.1441,
+            "2": 0.3834
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_moderate": {
+          "max_delta": 0.4597,
+          "mean_delta": 0.320533,
+          "min_delta": 0.1752,
+          "per_producer_delta": {
+            "0": 0.3267,
+            "1": 0.1752,
+            "2": 0.4597
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": {
+          "max_delta": 0.0001,
+          "mean_delta": -0.036133,
+          "min_delta": -0.106,
+          "per_producer_delta": {
+            "0": 0.0001,
+            "1": -0.106,
+            "2": -0.0025
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": {
+          "max_delta": -0.0127,
+          "mean_delta": -0.048933,
+          "min_delta": -0.0901,
+          "per_producer_delta": {
+            "0": -0.0127,
+            "1": -0.0901,
+            "2": -0.044
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": {
+          "max_delta": -0.0221,
+          "mean_delta": -0.074933,
+          "min_delta": -0.1693,
+          "per_producer_delta": {
+            "0": -0.0334,
+            "1": -0.1693,
+            "2": -0.0221
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": {
+          "max_delta": -0.0463,
+          "mean_delta": -0.082067,
+          "min_delta": -0.1489,
+          "per_producer_delta": {
+            "0": -0.0463,
+            "1": -0.1489,
+            "2": -0.051
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": {
+          "max_delta": -0.0271,
+          "mean_delta": -0.0747,
+          "min_delta": -0.1581,
+          "per_producer_delta": {
+            "0": -0.0389,
+            "1": -0.1581,
+            "2": -0.0271
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": {
+          "max_delta": -0.0404,
+          "mean_delta": -0.073267,
+          "min_delta": -0.1276,
+          "per_producer_delta": {
+            "0": -0.0518,
+            "1": -0.1276,
+            "2": -0.0404
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": {
+          "max_delta": -0.0113,
+          "mean_delta": -0.030867,
+          "min_delta": -0.0625,
+          "per_producer_delta": {
+            "0": -0.0113,
+            "1": -0.0625,
+            "2": -0.0188
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": {
+          "max_delta": 0.0032,
+          "mean_delta": -0.001133,
+          "min_delta": -0.0039,
+          "per_producer_delta": {
+            "0": -0.0039,
+            "1": 0.0032,
+            "2": -0.0027
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": {
+          "max_delta": 0.0573,
+          "mean_delta": 0.008767,
+          "min_delta": -0.0608,
+          "per_producer_delta": {
+            "0": 0.0298,
+            "1": -0.0608,
+            "2": 0.0573
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": {
+          "max_delta": 0.0058,
+          "mean_delta": 0.003367,
+          "min_delta": 0.0013,
+          "per_producer_delta": {
+            "0": 0.003,
+            "1": 0.0013,
+            "2": 0.0058
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+          "max_delta": 0.0573,
+          "mean_delta": 0.004467,
+          "min_delta": -0.0765,
+          "per_producer_delta": {
+            "0": 0.0326,
+            "1": -0.0765,
+            "2": 0.0573
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+          "max_delta": 0.0058,
+          "mean_delta": 0.003367,
+          "min_delta": 0.0013,
+          "per_producer_delta": {
+            "0": 0.003,
+            "1": 0.0013,
+            "2": 0.0058
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": {
+          "max_delta": 0.035,
+          "mean_delta": -0.008933,
+          "min_delta": -0.0792,
+          "per_producer_delta": {
+            "0": 0.0174,
+            "1": -0.0792,
+            "2": 0.035
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": {
+          "max_delta": 0.0057,
+          "mean_delta": -0.006533,
+          "min_delta": -0.0169,
+          "per_producer_delta": {
+            "0": -0.0084,
+            "1": -0.0169,
+            "2": 0.0057
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": {
+          "max_delta": 0.0281,
+          "mean_delta": -0.018633,
+          "min_delta": -0.0944,
+          "per_producer_delta": {
+            "0": 0.0281,
+            "1": -0.0944,
+            "2": 0.0104
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": {
+          "max_delta": 0.0051,
+          "mean_delta": -0.003,
+          "min_delta": -0.019,
+          "per_producer_delta": {
+            "0": 0.0049,
+            "1": -0.019,
+            "2": 0.0051
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": {
+          "max_delta": 0.0396,
+          "mean_delta": -0.017033,
+          "min_delta": -0.0968,
+          "per_producer_delta": {
+            "0": 0.0396,
+            "1": -0.0968,
+            "2": 0.0061
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": {
+          "max_delta": 0.0051,
+          "mean_delta": -0.003,
+          "min_delta": -0.019,
+          "per_producer_delta": {
+            "0": 0.0049,
+            "1": -0.019,
+            "2": 0.0051
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_loose": {
+          "max_delta": -0.4715,
+          "mean_delta": -0.848967,
+          "min_delta": -1.2121,
+          "per_producer_delta": {
+            "0": -1.2121,
+            "1": -0.4715,
+            "2": -0.8633
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_strict": {
+          "max_delta": -0.7689,
+          "mean_delta": -1.155633,
+          "min_delta": -1.3788,
+          "per_producer_delta": {
+            "0": -0.7689,
+            "1": -1.3788,
+            "2": -1.3192
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_loose": {
+          "max_delta": 0.3876,
+          "mean_delta": -0.186433,
+          "min_delta": -0.9171,
+          "per_producer_delta": {
+            "0": -0.0298,
+            "1": 0.3876,
+            "2": -0.9171
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_strict": {
+          "max_delta": 0.1823,
+          "mean_delta": -0.376133,
+          "min_delta": -0.9976,
+          "per_producer_delta": {
+            "0": 0.1823,
+            "1": -0.3131,
+            "2": -0.9976
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": {
+          "max_delta": 0.0334,
+          "mean_delta": -0.357167,
+          "min_delta": -0.9054,
+          "per_producer_delta": {
+            "0": -0.1995,
+            "1": 0.0334,
+            "2": -0.9054
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": {
+          "max_delta": 0.2447,
+          "mean_delta": -0.2384,
+          "min_delta": -0.5765,
+          "per_producer_delta": {
+            "0": 0.2447,
+            "1": -0.3834,
+            "2": -0.5765
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_loose": {
+          "max_delta": 0.6854,
+          "mean_delta": 0.350933,
+          "min_delta": 0.1778,
+          "per_producer_delta": {
+            "0": 0.1896,
+            "1": 0.6854,
+            "2": 0.1778
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_strict": {
+          "max_delta": 3.4377,
+          "mean_delta": 2.824933,
+          "min_delta": 2.1812,
+          "per_producer_delta": {
+            "0": 2.1812,
+            "1": 2.8559,
+            "2": 3.4377
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_loose": {
+          "max_delta": 0.7175,
+          "mean_delta": 0.369567,
+          "min_delta": -0.1888,
+          "per_producer_delta": {
+            "0": 0.58,
+            "1": 0.7175,
+            "2": -0.1888
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_strict": {
+          "max_delta": 2.0963,
+          "mean_delta": 1.9955,
+          "min_delta": 1.837,
+          "per_producer_delta": {
+            "0": 1.837,
+            "1": 2.0532,
+            "2": 2.0963
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+          "max_delta": 0.9224,
+          "mean_delta": 0.556233,
+          "min_delta": -0.1445,
+          "per_producer_delta": {
+            "0": 0.9224,
+            "1": 0.8908,
+            "2": -0.1445
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+          "max_delta": 3.1028,
+          "mean_delta": 2.449167,
+          "min_delta": 2.0118,
+          "per_producer_delta": {
+            "0": 2.2329,
+            "1": 2.0118,
+            "2": 3.1028
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": {
+          "max_delta": -0.238,
+          "mean_delta": -0.457367,
+          "min_delta": -0.7193,
+          "per_producer_delta": {
+            "0": -0.4148,
+            "1": -0.238,
+            "2": -0.7193
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": {
+          "max_delta": 2.3032,
+          "mean_delta": 1.946067,
+          "min_delta": 1.5059,
+          "per_producer_delta": {
+            "0": 2.3032,
+            "1": 2.0291,
+            "2": 1.5059
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": {
+          "max_delta": 0.3156,
+          "mean_delta": 0.015067,
+          "min_delta": -0.4369,
+          "per_producer_delta": {
+            "0": 0.1665,
+            "1": 0.3156,
+            "2": -0.4369
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": {
+          "max_delta": 2.1239,
+          "mean_delta": 1.6634,
+          "min_delta": 1.1618,
+          "per_producer_delta": {
+            "0": 2.1239,
+            "1": 1.7045,
+            "2": 1.1618
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": {
+          "max_delta": 0.3718,
+          "mean_delta": -0.031333,
+          "min_delta": -0.6492,
+          "per_producer_delta": {
+            "0": 0.3718,
+            "1": 0.1834,
+            "2": -0.6492
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": {
+          "max_delta": 2.3458,
+          "mean_delta": 1.839367,
+          "min_delta": 1.4067,
+          "per_producer_delta": {
+            "0": 2.3458,
+            "1": 1.7656,
+            "2": 1.4067
+          }
+        }
+      },
+      "headline": {
+        "car_3d_moderate_strict": {
+          "max_delta": 0.9195,
+          "mean_delta": 0.594033,
+          "min_delta": 0.0593,
+          "per_producer_delta": {
+            "0": 0.8033,
+            "1": 0.0593,
+            "2": 0.9195
+          },
+          "positive_count": 3
+        },
+        "cyclist_3d_moderate_strict": {
+          "max_delta": 0.0139,
+          "mean_delta": 0.010433,
+          "min_delta": 0.0086,
+          "per_producer_delta": {
+            "0": 0.0139,
+            "1": 0.0088,
+            "2": 0.0086
+          },
+          "positive_count": 3
+        },
+        "overall_2d_moderate": {
+          "max_delta": -0.4009,
+          "mean_delta": -0.471833,
+          "min_delta": -0.5912,
+          "per_producer_delta": {
+            "0": -0.4009,
+            "1": -0.5912,
+            "2": -0.4234
+          },
+          "positive_count": 0
+        },
+        "overall_3d_moderate": {
+          "max_delta": 1.0098,
+          "mean_delta": 0.754733,
+          "min_delta": 0.4997,
+          "per_producer_delta": {
+            "0": 0.7547,
+            "1": 0.4997,
+            "2": 1.0098
+          },
+          "positive_count": 3
+        },
+        "overall_bev_moderate": {
+          "max_delta": 0.4597,
+          "mean_delta": 0.320533,
+          "min_delta": 0.1752,
+          "per_producer_delta": {
+            "0": 0.3267,
+            "1": 0.1752,
+            "2": 0.4597
+          },
+          "positive_count": 3
+        },
+        "pedestrian_3d_moderate_strict": {
+          "max_delta": 0.0058,
+          "mean_delta": 0.003367,
+          "min_delta": 0.0013,
+          "per_producer_delta": {
+            "0": 0.003,
+            "1": 0.0013,
+            "2": 0.0058
+          },
+          "positive_count": 3
+        },
+        "truck_3d_moderate_strict": {
+          "max_delta": 3.1028,
+          "mean_delta": 2.449167,
+          "min_delta": 2.0118,
+          "per_producer_delta": {
+            "0": 2.2329,
+            "1": 2.0118,
+            "2": 3.1028
+          },
+          "positive_count": 3
+        }
+      }
+    },
+    "real_vs_shift": {
+      "all_81_ap": {
+        "pts_bbox/KITTI/Car_2D_easy_loose": {
+          "max_delta": 64.0431,
+          "mean_delta": 59.520867,
+          "min_delta": 54.8895,
+          "per_producer_delta": {
+            "0": 54.8895,
+            "1": 64.0431,
+            "2": 59.63
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_easy_strict": {
+          "max_delta": 52.8894,
+          "mean_delta": 49.453767,
+          "min_delta": 45.0953,
+          "per_producer_delta": {
+            "0": 45.0953,
+            "1": 52.8894,
+            "2": 50.3766
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_loose": {
+          "max_delta": 60.8468,
+          "mean_delta": 56.3746,
+          "min_delta": 50.7196,
+          "per_producer_delta": {
+            "0": 50.7196,
+            "1": 60.8468,
+            "2": 57.5574
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_strict": {
+          "max_delta": 51.8986,
+          "mean_delta": 48.8537,
+          "min_delta": 43.7984,
+          "per_producer_delta": {
+            "0": 43.7984,
+            "1": 51.8986,
+            "2": 50.8641
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_loose": {
+          "max_delta": 63.1674,
+          "mean_delta": 58.4756,
+          "min_delta": 52.5767,
+          "per_producer_delta": {
+            "0": 52.5767,
+            "1": 63.1674,
+            "2": 59.6827
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_strict": {
+          "max_delta": 54.0246,
+          "mean_delta": 50.792367,
+          "min_delta": 45.3984,
+          "per_producer_delta": {
+            "0": 45.3984,
+            "1": 54.0246,
+            "2": 52.9541
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_loose": {
+          "max_delta": 69.233,
+          "mean_delta": 65.8406,
+          "min_delta": 61.5194,
+          "per_producer_delta": {
+            "0": 61.5194,
+            "1": 69.233,
+            "2": 66.7694
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_strict": {
+          "max_delta": 48.1455,
+          "mean_delta": 47.042367,
+          "min_delta": 45.0496,
+          "per_producer_delta": {
+            "0": 45.0496,
+            "1": 48.1455,
+            "2": 47.932
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_loose": {
+          "max_delta": 64.2396,
+          "mean_delta": 61.127233,
+          "min_delta": 56.0805,
+          "per_producer_delta": {
+            "0": 56.0805,
+            "1": 64.2396,
+            "2": 63.0616
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_strict": {
+          "max_delta": 45.5722,
+          "mean_delta": 43.693467,
+          "min_delta": 40.4918,
+          "per_producer_delta": {
+            "0": 40.4918,
+            "1": 45.0164,
+            "2": 45.5722
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_loose": {
+          "max_delta": 67.0062,
+          "mean_delta": 63.572433,
+          "min_delta": 58.3103,
+          "per_producer_delta": {
+            "0": 58.3103,
+            "1": 67.0062,
+            "2": 65.4008
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_strict": {
+          "max_delta": 47.629,
+          "mean_delta": 45.549833,
+          "min_delta": 42.1203,
+          "per_producer_delta": {
+            "0": 42.1203,
+            "1": 46.9002,
+            "2": 47.629
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_loose": {
+          "max_delta": 69.3124,
+          "mean_delta": 65.8206,
+          "min_delta": 61.4571,
+          "per_producer_delta": {
+            "0": 61.4571,
+            "1": 69.3124,
+            "2": 66.6923
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_strict": {
+          "max_delta": 61.9075,
+          "mean_delta": 59.908033,
+          "min_delta": 56.4227,
+          "per_producer_delta": {
+            "0": 56.4227,
+            "1": 61.9075,
+            "2": 61.3939
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_loose": {
+          "max_delta": 64.7279,
+          "mean_delta": 61.292,
+          "min_delta": 56.1813,
+          "per_producer_delta": {
+            "0": 56.1813,
+            "1": 64.7279,
+            "2": 62.9668
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_strict": {
+          "max_delta": 58.205,
+          "mean_delta": 55.6761,
+          "min_delta": 51.1425,
+          "per_producer_delta": {
+            "0": 51.1425,
+            "1": 58.205,
+            "2": 57.6808
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": {
+          "max_delta": 67.5186,
+          "mean_delta": 63.964333,
+          "min_delta": 58.5363,
+          "per_producer_delta": {
+            "0": 58.5363,
+            "1": 67.5186,
+            "2": 65.8381
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": {
+          "max_delta": 60.7253,
+          "mean_delta": 57.905367,
+          "min_delta": 53.0791,
+          "per_producer_delta": {
+            "0": 53.0791,
+            "1": 60.7253,
+            "2": 59.9117
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": {
+          "max_delta": -0.0457,
+          "mean_delta": -0.0598,
+          "min_delta": -0.0672,
+          "per_producer_delta": {
+            "0": -0.0672,
+            "1": -0.0457,
+            "2": -0.0665
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": {
+          "max_delta": -0.034,
+          "mean_delta": -0.066833,
+          "min_delta": -0.0843,
+          "per_producer_delta": {
+            "0": -0.0822,
+            "1": -0.034,
+            "2": -0.0843
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": {
+          "max_delta": -0.0367,
+          "mean_delta": -0.041867,
+          "min_delta": -0.0489,
+          "per_producer_delta": {
+            "0": -0.0489,
+            "1": -0.04,
+            "2": -0.0367
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": {
+          "max_delta": -0.0351,
+          "mean_delta": -0.056933,
+          "min_delta": -0.0752,
+          "per_producer_delta": {
+            "0": -0.0752,
+            "1": -0.0351,
+            "2": -0.0605
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": {
+          "max_delta": -0.0359,
+          "mean_delta": -0.042133,
+          "min_delta": -0.0508,
+          "per_producer_delta": {
+            "0": -0.0508,
+            "1": -0.0359,
+            "2": -0.0397
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": {
+          "max_delta": -0.0387,
+          "mean_delta": -0.058133,
+          "min_delta": -0.0745,
+          "per_producer_delta": {
+            "0": -0.0745,
+            "1": -0.0387,
+            "2": -0.0612
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": {
+          "max_delta": -0.0511,
+          "mean_delta": -0.0601,
+          "min_delta": -0.0715,
+          "per_producer_delta": {
+            "0": -0.0715,
+            "1": -0.0577,
+            "2": -0.0511
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": {
+          "max_delta": 0.0036,
+          "mean_delta": -0.002933,
+          "min_delta": -0.0074,
+          "per_producer_delta": {
+            "0": 0.0036,
+            "1": -0.005,
+            "2": -0.0074
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": {
+          "max_delta": -0.0613,
+          "mean_delta": -0.067433,
+          "min_delta": -0.0761,
+          "per_producer_delta": {
+            "0": -0.0761,
+            "1": -0.0613,
+            "2": -0.0649
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": {
+          "max_delta": 0.0035,
+          "mean_delta": -0.010733,
+          "min_delta": -0.0316,
+          "per_producer_delta": {
+            "0": 0.0035,
+            "1": -0.0316,
+            "2": -0.0041
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+          "max_delta": -0.06,
+          "mean_delta": -0.064567,
+          "min_delta": -0.0685,
+          "per_producer_delta": {
+            "0": -0.0685,
+            "1": -0.06,
+            "2": -0.0652
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+          "max_delta": 0.0049,
+          "mean_delta": -0.0008,
+          "min_delta": -0.0043,
+          "per_producer_delta": {
+            "0": 0.0049,
+            "1": -0.003,
+            "2": -0.0043
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": {
+          "max_delta": -0.0573,
+          "mean_delta": -0.072333,
+          "min_delta": -0.0869,
+          "per_producer_delta": {
+            "0": -0.0869,
+            "1": -0.0728,
+            "2": -0.0573
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": {
+          "max_delta": -0.0317,
+          "mean_delta": -0.043367,
+          "min_delta": -0.0527,
+          "per_producer_delta": {
+            "0": -0.0527,
+            "1": -0.0317,
+            "2": -0.0457
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": {
+          "max_delta": -0.0463,
+          "mean_delta": -0.062967,
+          "min_delta": -0.0775,
+          "per_producer_delta": {
+            "0": -0.0651,
+            "1": -0.0775,
+            "2": -0.0463
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": {
+          "max_delta": -0.0246,
+          "mean_delta": -0.027633,
+          "min_delta": -0.0314,
+          "per_producer_delta": {
+            "0": -0.0246,
+            "1": -0.0269,
+            "2": -0.0314
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": {
+          "max_delta": -0.0672,
+          "mean_delta": -0.073067,
+          "min_delta": -0.0775,
+          "per_producer_delta": {
+            "0": -0.0672,
+            "1": -0.0775,
+            "2": -0.0745
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": {
+          "max_delta": -0.0215,
+          "mean_delta": -0.025833,
+          "min_delta": -0.0283,
+          "per_producer_delta": {
+            "0": -0.0215,
+            "1": -0.0283,
+            "2": -0.0277
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_easy": {
+          "max_delta": 21.7717,
+          "mean_delta": 20.550933,
+          "min_delta": 18.93,
+          "per_producer_delta": {
+            "0": 18.93,
+            "1": 21.7717,
+            "2": 20.9511
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_hard": {
+          "max_delta": 20.2951,
+          "mean_delta": 19.3027,
+          "min_delta": 17.9242,
+          "per_producer_delta": {
+            "0": 17.9242,
+            "1": 20.2951,
+            "2": 19.6888
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_moderate": {
+          "max_delta": 21.7155,
+          "mean_delta": 20.7305,
+          "min_delta": 19.2676,
+          "per_producer_delta": {
+            "0": 19.2676,
+            "1": 21.7155,
+            "2": 21.2084
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_easy": {
+          "max_delta": 18.8603,
+          "mean_delta": 18.643833,
+          "min_delta": 18.3027,
+          "per_producer_delta": {
+            "0": 18.8603,
+            "1": 18.3027,
+            "2": 18.7685
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_hard": {
+          "max_delta": 16.6787,
+          "mean_delta": 16.3059,
+          "min_delta": 16.042,
+          "per_producer_delta": {
+            "0": 16.197,
+            "1": 16.042,
+            "2": 16.6787
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_moderate": {
+          "max_delta": 18.0716,
+          "mean_delta": 17.567233,
+          "min_delta": 17.1956,
+          "per_producer_delta": {
+            "0": 17.4345,
+            "1": 17.1956,
+            "2": 18.0716
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_easy": {
+          "max_delta": 24.4325,
+          "mean_delta": 23.8895,
+          "min_delta": 23.1664,
+          "per_producer_delta": {
+            "0": 23.1664,
+            "1": 24.4325,
+            "2": 24.0696
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_hard": {
+          "max_delta": 21.5146,
+          "mean_delta": 20.955633,
+          "min_delta": 20.0752,
+          "per_producer_delta": {
+            "0": 20.0752,
+            "1": 21.5146,
+            "2": 21.2771
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_moderate": {
+          "max_delta": 23.079,
+          "mean_delta": 22.459567,
+          "min_delta": 21.5474,
+          "per_producer_delta": {
+            "0": 21.5474,
+            "1": 23.079,
+            "2": 22.7523
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": {
+          "max_delta": 0.0096,
+          "mean_delta": -0.031067,
+          "min_delta": -0.0902,
+          "per_producer_delta": {
+            "0": -0.0126,
+            "1": -0.0902,
+            "2": 0.0096
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": {
+          "max_delta": -0.0088,
+          "mean_delta": -0.0465,
+          "min_delta": -0.1071,
+          "per_producer_delta": {
+            "0": -0.0088,
+            "1": -0.1071,
+            "2": -0.0236
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": {
+          "max_delta": -0.0254,
+          "mean_delta": -0.056033,
+          "min_delta": -0.102,
+          "per_producer_delta": {
+            "0": -0.0254,
+            "1": -0.102,
+            "2": -0.0407
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": {
+          "max_delta": -0.0275,
+          "mean_delta": -0.071833,
+          "min_delta": -0.1508,
+          "per_producer_delta": {
+            "0": -0.0275,
+            "1": -0.1508,
+            "2": -0.0372
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": {
+          "max_delta": -0.0289,
+          "mean_delta": -0.054533,
+          "min_delta": -0.0932,
+          "per_producer_delta": {
+            "0": -0.0289,
+            "1": -0.0932,
+            "2": -0.0415
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": {
+          "max_delta": -0.0314,
+          "mean_delta": -0.071433,
+          "min_delta": -0.1498,
+          "per_producer_delta": {
+            "0": -0.0331,
+            "1": -0.1498,
+            "2": -0.0314
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": {
+          "max_delta": -0.0239,
+          "mean_delta": -0.054833,
+          "min_delta": -0.1081,
+          "per_producer_delta": {
+            "0": -0.0239,
+            "1": -0.1081,
+            "2": -0.0325
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": {
+          "max_delta": 0.0065,
+          "mean_delta": 0.0021,
+          "min_delta": -0.0002,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0065,
+            "2": -0.0002
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": {
+          "max_delta": 0.0319,
+          "mean_delta": -0.021967,
+          "min_delta": -0.0917,
+          "per_producer_delta": {
+            "0": -0.0061,
+            "1": -0.0917,
+            "2": 0.0319
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": {
+          "max_delta": 0.0056,
+          "mean_delta": 0.000867,
+          "min_delta": -0.0067,
+          "per_producer_delta": {
+            "0": 0.0056,
+            "1": -0.0067,
+            "2": 0.0037
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+          "max_delta": 0.027,
+          "mean_delta": -0.023667,
+          "min_delta": -0.0948,
+          "per_producer_delta": {
+            "0": -0.0032,
+            "1": -0.0948,
+            "2": 0.027
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+          "max_delta": 0.0056,
+          "mean_delta": 0.000867,
+          "min_delta": -0.0067,
+          "per_producer_delta": {
+            "0": 0.0056,
+            "1": -0.0067,
+            "2": 0.0037
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": {
+          "max_delta": 0.0249,
+          "mean_delta": -0.0394,
+          "min_delta": -0.1466,
+          "per_producer_delta": {
+            "0": 0.0035,
+            "1": -0.1466,
+            "2": 0.0249
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": {
+          "max_delta": 0.0042,
+          "mean_delta": -0.007567,
+          "min_delta": -0.0247,
+          "per_producer_delta": {
+            "0": -0.0022,
+            "1": -0.0247,
+            "2": 0.0042
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": {
+          "max_delta": -0.0044,
+          "mean_delta": -0.055567,
+          "min_delta": -0.1567,
+          "per_producer_delta": {
+            "0": -0.0056,
+            "1": -0.1567,
+            "2": -0.0044
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": {
+          "max_delta": 0.0037,
+          "mean_delta": -0.008533,
+          "min_delta": -0.0271,
+          "per_producer_delta": {
+            "0": 0.0037,
+            "1": -0.0271,
+            "2": -0.0022
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": {
+          "max_delta": 0.0018,
+          "mean_delta": -0.053433,
+          "min_delta": -0.1538,
+          "per_producer_delta": {
+            "0": 0.0018,
+            "1": -0.1538,
+            "2": -0.0083
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": {
+          "max_delta": 0.0037,
+          "mean_delta": -0.008533,
+          "min_delta": -0.0271,
+          "per_producer_delta": {
+            "0": 0.0037,
+            "1": -0.0271,
+            "2": -0.0022
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_loose": {
+          "max_delta": 41.537,
+          "mean_delta": 39.039767,
+          "min_delta": 37.1622,
+          "per_producer_delta": {
+            "0": 38.4201,
+            "1": 41.537,
+            "2": 37.1622
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_strict": {
+          "max_delta": 34.3331,
+          "mean_delta": 32.840833,
+          "min_delta": 30.7046,
+          "per_producer_delta": {
+            "0": 30.7046,
+            "1": 34.3331,
+            "2": 33.4848
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_loose": {
+          "max_delta": 37.0933,
+          "mean_delta": 34.237367,
+          "min_delta": 31.5736,
+          "per_producer_delta": {
+            "0": 34.0452,
+            "1": 37.0933,
+            "2": 31.5736
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_strict": {
+          "max_delta": 29.4239,
+          "mean_delta": 28.454967,
+          "min_delta": 27.9684,
+          "per_producer_delta": {
+            "0": 27.9726,
+            "1": 29.4239,
+            "2": 27.9684
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": {
+          "max_delta": 41.0593,
+          "mean_delta": 38.2738,
+          "min_delta": 35.6462,
+          "per_producer_delta": {
+            "0": 38.1159,
+            "1": 41.0593,
+            "2": 35.6462
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": {
+          "max_delta": 32.9666,
+          "mean_delta": 32.226367,
+          "min_delta": 31.7518,
+          "per_producer_delta": {
+            "0": 31.7518,
+            "1": 32.9666,
+            "2": 31.9607
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_loose": {
+          "max_delta": 53.9762,
+          "mean_delta": 51.691333,
+          "min_delta": 49.6419,
+          "per_producer_delta": {
+            "0": 49.6419,
+            "1": 51.4559,
+            "2": 53.9762
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_strict": {
+          "max_delta": 30.4871,
+          "mean_delta": 27.648,
+          "min_delta": 25.2311,
+          "per_producer_delta": {
+            "0": 30.4871,
+            "1": 25.2311,
+            "2": 27.2258
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_loose": {
+          "max_delta": 42.4596,
+          "mean_delta": 41.677567,
+          "min_delta": 40.7949,
+          "per_producer_delta": {
+            "0": 40.7949,
+            "1": 42.4596,
+            "2": 41.7782
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_strict": {
+          "max_delta": 24.3783,
+          "mean_delta": 21.619433,
+          "min_delta": 19.3046,
+          "per_producer_delta": {
+            "0": 24.3783,
+            "1": 19.3046,
+            "2": 21.1754
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+          "max_delta": 47.772,
+          "mean_delta": 47.256033,
+          "min_delta": 46.4551,
+          "per_producer_delta": {
+            "0": 46.4551,
+            "1": 47.772,
+            "2": 47.541
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+          "max_delta": 27.6893,
+          "mean_delta": 24.807167,
+          "min_delta": 22.0369,
+          "per_producer_delta": {
+            "0": 27.6893,
+            "1": 22.0369,
+            "2": 24.6953
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": {
+          "max_delta": 55.0763,
+          "mean_delta": 52.9549,
+          "min_delta": 50.3917,
+          "per_producer_delta": {
+            "0": 50.3917,
+            "1": 53.3967,
+            "2": 55.0763
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": {
+          "max_delta": 36.3265,
+          "mean_delta": 35.7617,
+          "min_delta": 34.9167,
+          "per_producer_delta": {
+            "0": 36.3265,
+            "1": 36.0419,
+            "2": 34.9167
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": {
+          "max_delta": 44.0306,
+          "mean_delta": 42.735767,
+          "min_delta": 41.3969,
+          "per_producer_delta": {
+            "0": 41.3969,
+            "1": 44.0306,
+            "2": 42.7798
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": {
+          "max_delta": 29.2293,
+          "mean_delta": 28.265133,
+          "min_delta": 27.4785,
+          "per_producer_delta": {
+            "0": 29.2293,
+            "1": 28.0876,
+            "2": 27.4785
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": {
+          "max_delta": 49.5175,
+          "mean_delta": 48.344233,
+          "min_delta": 47.0459,
+          "per_producer_delta": {
+            "0": 47.0459,
+            "1": 49.5175,
+            "2": 48.4693
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": {
+          "max_delta": 33.1763,
+          "mean_delta": 32.059467,
+          "min_delta": 31.1801,
+          "per_producer_delta": {
+            "0": 33.1763,
+            "1": 31.822,
+            "2": 31.1801
+          }
+        }
+      },
+      "headline": {
+        "car_3d_moderate_strict": {
+          "max_delta": 47.629,
+          "mean_delta": 45.549833,
+          "min_delta": 42.1203,
+          "per_producer_delta": {
+            "0": 42.1203,
+            "1": 46.9002,
+            "2": 47.629
+          },
+          "positive_count": 3
+        },
+        "cyclist_3d_moderate_strict": {
+          "max_delta": 0.0049,
+          "mean_delta": -0.0008,
+          "min_delta": -0.0043,
+          "per_producer_delta": {
+            "0": 0.0049,
+            "1": -0.003,
+            "2": -0.0043
+          },
+          "positive_count": 1
+        },
+        "overall_2d_moderate": {
+          "max_delta": 21.7155,
+          "mean_delta": 20.7305,
+          "min_delta": 19.2676,
+          "per_producer_delta": {
+            "0": 19.2676,
+            "1": 21.7155,
+            "2": 21.2084
+          },
+          "positive_count": 3
+        },
+        "overall_3d_moderate": {
+          "max_delta": 18.0716,
+          "mean_delta": 17.567233,
+          "min_delta": 17.1956,
+          "per_producer_delta": {
+            "0": 17.4345,
+            "1": 17.1956,
+            "2": 18.0716
+          },
+          "positive_count": 3
+        },
+        "overall_bev_moderate": {
+          "max_delta": 23.079,
+          "mean_delta": 22.459567,
+          "min_delta": 21.5474,
+          "per_producer_delta": {
+            "0": 21.5474,
+            "1": 23.079,
+            "2": 22.7523
+          },
+          "positive_count": 3
+        },
+        "pedestrian_3d_moderate_strict": {
+          "max_delta": 0.0056,
+          "mean_delta": 0.000867,
+          "min_delta": -0.0067,
+          "per_producer_delta": {
+            "0": 0.0056,
+            "1": -0.0067,
+            "2": 0.0037
+          },
+          "positive_count": 2
+        },
+        "truck_3d_moderate_strict": {
+          "max_delta": 27.6893,
+          "mean_delta": 24.807167,
+          "min_delta": 22.0369,
+          "per_producer_delta": {
+            "0": 27.6893,
+            "1": 22.0369,
+            "2": 24.6953
+          },
+          "positive_count": 3
+        }
+      }
+    },
+    "real_vs_zero": {
+      "all_81_ap": {
+        "pts_bbox/KITTI/Car_2D_easy_loose": {
+          "max_delta": -1.225,
+          "mean_delta": -1.707367,
+          "min_delta": -2.1756,
+          "per_producer_delta": {
+            "0": -2.1756,
+            "1": -1.7215,
+            "2": -1.225
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_easy_strict": {
+          "max_delta": -1.4815,
+          "mean_delta": -1.753033,
+          "min_delta": -2.1451,
+          "per_producer_delta": {
+            "0": -2.1451,
+            "1": -1.6325,
+            "2": -1.4815
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_loose": {
+          "max_delta": -1.1689,
+          "mean_delta": -1.540033,
+          "min_delta": -1.8209,
+          "per_producer_delta": {
+            "0": -1.8209,
+            "1": -1.6303,
+            "2": -1.1689
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_strict": {
+          "max_delta": -1.0438,
+          "mean_delta": -1.362867,
+          "min_delta": -1.7021,
+          "per_producer_delta": {
+            "0": -1.7021,
+            "1": -1.3427,
+            "2": -1.0438
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_loose": {
+          "max_delta": -1.211,
+          "mean_delta": -1.529067,
+          "min_delta": -1.8095,
+          "per_producer_delta": {
+            "0": -1.8095,
+            "1": -1.5667,
+            "2": -1.211
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_strict": {
+          "max_delta": -1.0959,
+          "mean_delta": -1.41,
+          "min_delta": -1.8041,
+          "per_producer_delta": {
+            "0": -1.8041,
+            "1": -1.33,
+            "2": -1.0959
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_loose": {
+          "max_delta": -1.02,
+          "mean_delta": -1.258433,
+          "min_delta": -1.482,
+          "per_producer_delta": {
+            "0": -1.482,
+            "1": -1.02,
+            "2": -1.2733
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_strict": {
+          "max_delta": 0.39,
+          "mean_delta": 0.065867,
+          "min_delta": -0.1203,
+          "per_producer_delta": {
+            "0": -0.1203,
+            "1": 0.39,
+            "2": -0.0721
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_loose": {
+          "max_delta": -1.0599,
+          "mean_delta": -1.2216,
+          "min_delta": -1.3127,
+          "per_producer_delta": {
+            "0": -1.3127,
+            "1": -1.2922,
+            "2": -1.0599
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_strict": {
+          "max_delta": 0.5449,
+          "mean_delta": 0.116267,
+          "min_delta": -0.2701,
+          "per_producer_delta": {
+            "0": 0.074,
+            "1": 0.5449,
+            "2": -0.2701
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_loose": {
+          "max_delta": -1.0902,
+          "mean_delta": -1.210067,
+          "min_delta": -1.3515,
+          "per_producer_delta": {
+            "0": -1.3515,
+            "1": -1.1885,
+            "2": -1.0902
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_strict": {
+          "max_delta": 0.5157,
+          "mean_delta": 0.113667,
+          "min_delta": -0.1906,
+          "per_producer_delta": {
+            "0": 0.0159,
+            "1": 0.5157,
+            "2": -0.1906
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_loose": {
+          "max_delta": -1.2039,
+          "mean_delta": -1.331567,
+          "min_delta": -1.5733,
+          "per_producer_delta": {
+            "0": -1.5733,
+            "1": -1.2039,
+            "2": -1.2175
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_strict": {
+          "max_delta": -0.4366,
+          "mean_delta": -0.693833,
+          "min_delta": -0.9343,
+          "per_producer_delta": {
+            "0": -0.9343,
+            "1": -0.7106,
+            "2": -0.4366
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_loose": {
+          "max_delta": -1.2638,
+          "mean_delta": -1.3435,
+          "min_delta": -1.4445,
+          "per_producer_delta": {
+            "0": -1.4445,
+            "1": -1.3222,
+            "2": -1.2638
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_strict": {
+          "max_delta": -0.5797,
+          "mean_delta": -0.7849,
+          "min_delta": -0.896,
+          "per_producer_delta": {
+            "0": -0.879,
+            "1": -0.896,
+            "2": -0.5797
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": {
+          "max_delta": -1.156,
+          "mean_delta": -1.2849,
+          "min_delta": -1.4516,
+          "per_producer_delta": {
+            "0": -1.4516,
+            "1": -1.2471,
+            "2": -1.156
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": {
+          "max_delta": -0.5938,
+          "mean_delta": -0.811567,
+          "min_delta": -0.9484,
+          "per_producer_delta": {
+            "0": -0.9484,
+            "1": -0.8925,
+            "2": -0.5938
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": {
+          "max_delta": 0.0622,
+          "mean_delta": 0.017567,
+          "min_delta": -0.0088,
+          "per_producer_delta": {
+            "0": -0.0007,
+            "1": -0.0088,
+            "2": 0.0622
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": {
+          "max_delta": 0.0903,
+          "mean_delta": 0.069,
+          "min_delta": 0.0515,
+          "per_producer_delta": {
+            "0": 0.0515,
+            "1": 0.0652,
+            "2": 0.0903
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": {
+          "max_delta": 0.1233,
+          "mean_delta": 0.050467,
+          "min_delta": -0.0197,
+          "per_producer_delta": {
+            "0": 0.0478,
+            "1": -0.0197,
+            "2": 0.1233
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": {
+          "max_delta": 0.1139,
+          "mean_delta": 0.1038,
+          "min_delta": 0.0867,
+          "per_producer_delta": {
+            "0": 0.0867,
+            "1": 0.1139,
+            "2": 0.1108
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": {
+          "max_delta": 0.084,
+          "mean_delta": 0.036567,
+          "min_delta": 0.0086,
+          "per_producer_delta": {
+            "0": 0.0086,
+            "1": 0.0171,
+            "2": 0.084
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": {
+          "max_delta": 0.1075,
+          "mean_delta": 0.086867,
+          "min_delta": 0.0487,
+          "per_producer_delta": {
+            "0": 0.0487,
+            "1": 0.1075,
+            "2": 0.1044
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": {
+          "max_delta": 0.1226,
+          "mean_delta": 0.0792,
+          "min_delta": 0.0304,
+          "per_producer_delta": {
+            "0": 0.0304,
+            "1": 0.1226,
+            "2": 0.0846
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": {
+          "max_delta": 0.0654,
+          "mean_delta": 0.0489,
+          "min_delta": 0.0376,
+          "per_producer_delta": {
+            "0": 0.0437,
+            "1": 0.0654,
+            "2": 0.0376
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": {
+          "max_delta": 0.1066,
+          "mean_delta": 0.093867,
+          "min_delta": 0.0807,
+          "per_producer_delta": {
+            "0": 0.0943,
+            "1": 0.1066,
+            "2": 0.0807
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": {
+          "max_delta": 0.0495,
+          "mean_delta": 0.0374,
+          "min_delta": 0.0264,
+          "per_producer_delta": {
+            "0": 0.0495,
+            "1": 0.0264,
+            "2": 0.0363
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+          "max_delta": 0.1075,
+          "mean_delta": 0.100067,
+          "min_delta": 0.0864,
+          "per_producer_delta": {
+            "0": 0.1063,
+            "1": 0.1075,
+            "2": 0.0864
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+          "max_delta": 0.0602,
+          "mean_delta": 0.051633,
+          "min_delta": 0.0381,
+          "per_producer_delta": {
+            "0": 0.0566,
+            "1": 0.0602,
+            "2": 0.0381
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": {
+          "max_delta": 0.0891,
+          "mean_delta": 0.0719,
+          "min_delta": 0.0449,
+          "per_producer_delta": {
+            "0": 0.0449,
+            "1": 0.0891,
+            "2": 0.0817
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": {
+          "max_delta": 0.0759,
+          "mean_delta": 0.053067,
+          "min_delta": 0.0085,
+          "per_producer_delta": {
+            "0": 0.0085,
+            "1": 0.0759,
+            "2": 0.0748
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": {
+          "max_delta": 0.1359,
+          "mean_delta": 0.109067,
+          "min_delta": 0.0868,
+          "per_producer_delta": {
+            "0": 0.0868,
+            "1": 0.1359,
+            "2": 0.1045
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": {
+          "max_delta": 0.1495,
+          "mean_delta": 0.091833,
+          "min_delta": 0.0347,
+          "per_producer_delta": {
+            "0": 0.0347,
+            "1": 0.1495,
+            "2": 0.0913
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": {
+          "max_delta": 0.0945,
+          "mean_delta": 0.087033,
+          "min_delta": 0.0785,
+          "per_producer_delta": {
+            "0": 0.0881,
+            "1": 0.0945,
+            "2": 0.0785
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": {
+          "max_delta": 0.0959,
+          "mean_delta": 0.072067,
+          "min_delta": 0.0383,
+          "per_producer_delta": {
+            "0": 0.0383,
+            "1": 0.082,
+            "2": 0.0959
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_easy": {
+          "max_delta": -0.4804,
+          "mean_delta": -0.582467,
+          "min_delta": -0.6965,
+          "per_producer_delta": {
+            "0": -0.6965,
+            "1": -0.5705,
+            "2": -0.4804
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_hard": {
+          "max_delta": -0.4335,
+          "mean_delta": -0.501933,
+          "min_delta": -0.5428,
+          "per_producer_delta": {
+            "0": -0.5428,
+            "1": -0.5295,
+            "2": -0.4335
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_moderate": {
+          "max_delta": -0.3848,
+          "mean_delta": -0.498767,
+          "min_delta": -0.5802,
+          "per_producer_delta": {
+            "0": -0.5802,
+            "1": -0.5313,
+            "2": -0.3848
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_easy": {
+          "max_delta": 0.1955,
+          "mean_delta": 0.089433,
+          "min_delta": -0.0041,
+          "per_producer_delta": {
+            "0": 0.1955,
+            "1": -0.0041,
+            "2": 0.0769
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_hard": {
+          "max_delta": 0.1787,
+          "mean_delta": 0.076967,
+          "min_delta": -0.0251,
+          "per_producer_delta": {
+            "0": 0.1787,
+            "1": 0.0773,
+            "2": -0.0251
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_moderate": {
+          "max_delta": 0.1614,
+          "mean_delta": 0.091767,
+          "min_delta": 0.0299,
+          "per_producer_delta": {
+            "0": 0.1614,
+            "1": 0.0299,
+            "2": 0.084
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_easy": {
+          "max_delta": 0.0251,
+          "mean_delta": -0.226067,
+          "min_delta": -0.4312,
+          "per_producer_delta": {
+            "0": -0.4312,
+            "1": 0.0251,
+            "2": -0.2721
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_hard": {
+          "max_delta": -0.0642,
+          "mean_delta": -0.2011,
+          "min_delta": -0.2902,
+          "per_producer_delta": {
+            "0": -0.2902,
+            "1": -0.0642,
+            "2": -0.2489
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_moderate": {
+          "max_delta": -0.0947,
+          "mean_delta": -0.2529,
+          "min_delta": -0.3527,
+          "per_producer_delta": {
+            "0": -0.3527,
+            "1": -0.0947,
+            "2": -0.3113
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": {
+          "max_delta": 0.1351,
+          "mean_delta": 0.114067,
+          "min_delta": 0.1012,
+          "per_producer_delta": {
+            "0": 0.1012,
+            "1": 0.1059,
+            "2": 0.1351
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": {
+          "max_delta": 0.1346,
+          "mean_delta": 0.114433,
+          "min_delta": 0.0908,
+          "per_producer_delta": {
+            "0": 0.1179,
+            "1": 0.1346,
+            "2": 0.0908
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": {
+          "max_delta": 0.1239,
+          "mean_delta": 0.104467,
+          "min_delta": 0.088,
+          "per_producer_delta": {
+            "0": 0.1239,
+            "1": 0.088,
+            "2": 0.1015
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": {
+          "max_delta": 0.1267,
+          "mean_delta": 0.1044,
+          "min_delta": 0.09,
+          "per_producer_delta": {
+            "0": 0.1267,
+            "1": 0.09,
+            "2": 0.0965
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": {
+          "max_delta": 0.118,
+          "mean_delta": 0.1038,
+          "min_delta": 0.0915,
+          "per_producer_delta": {
+            "0": 0.118,
+            "1": 0.0915,
+            "2": 0.1019
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": {
+          "max_delta": 0.1288,
+          "mean_delta": 0.109,
+          "min_delta": 0.087,
+          "per_producer_delta": {
+            "0": 0.1288,
+            "1": 0.087,
+            "2": 0.1112
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": {
+          "max_delta": 0.1526,
+          "mean_delta": 0.088267,
+          "min_delta": -0.0318,
+          "per_producer_delta": {
+            "0": 0.1526,
+            "1": 0.144,
+            "2": -0.0318
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": {
+          "max_delta": 0.0066,
+          "mean_delta": -0.002533,
+          "min_delta": -0.0076,
+          "per_producer_delta": {
+            "0": -0.0076,
+            "1": 0.0066,
+            "2": -0.0066
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": {
+          "max_delta": 0.1315,
+          "mean_delta": 0.090967,
+          "min_delta": 0.0699,
+          "per_producer_delta": {
+            "0": 0.1315,
+            "1": 0.0699,
+            "2": 0.0715
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": {
+          "max_delta": 0.0041,
+          "mean_delta": -0.0046,
+          "min_delta": -0.0094,
+          "per_producer_delta": {
+            "0": 0.0041,
+            "1": -0.0094,
+            "2": -0.0085
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+          "max_delta": 0.1375,
+          "mean_delta": 0.0952,
+          "min_delta": 0.0737,
+          "per_producer_delta": {
+            "0": 0.1375,
+            "1": 0.0737,
+            "2": 0.0744
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+          "max_delta": 0.0041,
+          "mean_delta": -0.0046,
+          "min_delta": -0.0094,
+          "per_producer_delta": {
+            "0": 0.0041,
+            "1": -0.0094,
+            "2": -0.0085
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": {
+          "max_delta": 0.1434,
+          "mean_delta": 0.0992,
+          "min_delta": 0.0643,
+          "per_producer_delta": {
+            "0": 0.1434,
+            "1": 0.0899,
+            "2": 0.0643
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": {
+          "max_delta": 0.02,
+          "mean_delta": 0.011667,
+          "min_delta": 0.002,
+          "per_producer_delta": {
+            "0": 0.02,
+            "1": 0.013,
+            "2": 0.002
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": {
+          "max_delta": 0.113,
+          "mean_delta": 0.084633,
+          "min_delta": 0.057,
+          "per_producer_delta": {
+            "0": 0.113,
+            "1": 0.0839,
+            "2": 0.057
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": {
+          "max_delta": 0.0189,
+          "mean_delta": -0.003133,
+          "min_delta": -0.0151,
+          "per_producer_delta": {
+            "0": 0.0189,
+            "1": -0.0132,
+            "2": -0.0151
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": {
+          "max_delta": 0.1341,
+          "mean_delta": 0.0914,
+          "min_delta": 0.0533,
+          "per_producer_delta": {
+            "0": 0.1341,
+            "1": 0.0868,
+            "2": 0.0533
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": {
+          "max_delta": 0.0189,
+          "mean_delta": -0.003133,
+          "min_delta": -0.0151,
+          "per_producer_delta": {
+            "0": 0.0189,
+            "1": -0.0132,
+            "2": -0.0151
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_loose": {
+          "max_delta": -0.626,
+          "mean_delta": -0.759133,
+          "min_delta": -0.8567,
+          "per_producer_delta": {
+            "0": -0.626,
+            "1": -0.7947,
+            "2": -0.8567
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_strict": {
+          "max_delta": -0.6372,
+          "mean_delta": -0.708433,
+          "min_delta": -0.7465,
+          "per_producer_delta": {
+            "0": -0.7416,
+            "1": -0.7465,
+            "2": -0.6372
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_loose": {
+          "max_delta": -0.4615,
+          "mean_delta": -0.841933,
+          "min_delta": -1.2862,
+          "per_producer_delta": {
+            "0": -0.4615,
+            "1": -0.7781,
+            "2": -1.2862
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_strict": {
+          "max_delta": -0.6407,
+          "mean_delta": -0.799867,
+          "min_delta": -0.9153,
+          "per_producer_delta": {
+            "0": -0.6407,
+            "1": -0.8436,
+            "2": -0.9153
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": {
+          "max_delta": -0.625,
+          "mean_delta": -0.9703,
+          "min_delta": -1.2193,
+          "per_producer_delta": {
+            "0": -0.625,
+            "1": -1.0666,
+            "2": -1.2193
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": {
+          "max_delta": -0.629,
+          "mean_delta": -0.7253,
+          "min_delta": -0.9036,
+          "per_producer_delta": {
+            "0": -0.6433,
+            "1": -0.9036,
+            "2": -0.629
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_loose": {
+          "max_delta": -0.5357,
+          "mean_delta": -0.615,
+          "min_delta": -0.6957,
+          "per_producer_delta": {
+            "0": -0.5357,
+            "1": -0.6957,
+            "2": -0.6136
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_strict": {
+          "max_delta": 0.7193,
+          "mean_delta": 0.1245,
+          "min_delta": -0.6729,
+          "per_producer_delta": {
+            "0": 0.7193,
+            "1": -0.6729,
+            "2": 0.3271
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_loose": {
+          "max_delta": -0.3593,
+          "mean_delta": -0.6207,
+          "min_delta": -0.8285,
+          "per_producer_delta": {
+            "0": -0.3593,
+            "1": -0.6743,
+            "2": -0.8285
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_strict": {
+          "max_delta": 0.4149,
+          "mean_delta": 0.006667,
+          "min_delta": -0.4123,
+          "per_producer_delta": {
+            "0": 0.4149,
+            "1": -0.4123,
+            "2": 0.0174
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+          "max_delta": -0.371,
+          "mean_delta": -0.6935,
+          "min_delta": -0.9402,
+          "per_producer_delta": {
+            "0": -0.371,
+            "1": -0.7693,
+            "2": -0.9402
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+          "max_delta": 0.3857,
+          "mean_delta": 0.057967,
+          "min_delta": -0.5773,
+          "per_producer_delta": {
+            "0": 0.3857,
+            "1": -0.5773,
+            "2": 0.3655
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": {
+          "max_delta": -0.4891,
+          "mean_delta": -0.8568,
+          "min_delta": -1.2146,
+          "per_producer_delta": {
+            "0": -0.4891,
+            "1": -1.2146,
+            "2": -0.8667
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": {
+          "max_delta": 0.6319,
+          "mean_delta": -0.381533,
+          "min_delta": -0.9786,
+          "per_producer_delta": {
+            "0": -0.9786,
+            "1": 0.6319,
+            "2": -0.7979
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": {
+          "max_delta": -0.3854,
+          "mean_delta": -0.7383,
+          "min_delta": -1.0288,
+          "per_producer_delta": {
+            "0": -0.3854,
+            "1": -1.0288,
+            "2": -0.8007
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": {
+          "max_delta": 0.4193,
+          "mean_delta": -0.213167,
+          "min_delta": -0.5773,
+          "per_producer_delta": {
+            "0": -0.4815,
+            "1": 0.4193,
+            "2": -0.5773
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": {
+          "max_delta": -0.4577,
+          "mean_delta": -0.872833,
+          "min_delta": -1.0852,
+          "per_producer_delta": {
+            "0": -0.4577,
+            "1": -1.0756,
+            "2": -1.0852
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": {
+          "max_delta": 0.3323,
+          "mean_delta": -0.3785,
+          "min_delta": -0.7834,
+          "per_producer_delta": {
+            "0": -0.6844,
+            "1": 0.3323,
+            "2": -0.7834
+          }
+        }
+      },
+      "headline": {
+        "car_3d_moderate_strict": {
+          "max_delta": 0.5157,
+          "mean_delta": 0.113667,
+          "min_delta": -0.1906,
+          "per_producer_delta": {
+            "0": 0.0159,
+            "1": 0.5157,
+            "2": -0.1906
+          },
+          "positive_count": 2
+        },
+        "cyclist_3d_moderate_strict": {
+          "max_delta": 0.0602,
+          "mean_delta": 0.051633,
+          "min_delta": 0.0381,
+          "per_producer_delta": {
+            "0": 0.0566,
+            "1": 0.0602,
+            "2": 0.0381
+          },
+          "positive_count": 3
+        },
+        "overall_2d_moderate": {
+          "max_delta": -0.3848,
+          "mean_delta": -0.498767,
+          "min_delta": -0.5802,
+          "per_producer_delta": {
+            "0": -0.5802,
+            "1": -0.5313,
+            "2": -0.3848
+          },
+          "positive_count": 0
+        },
+        "overall_3d_moderate": {
+          "max_delta": 0.1614,
+          "mean_delta": 0.091767,
+          "min_delta": 0.0299,
+          "per_producer_delta": {
+            "0": 0.1614,
+            "1": 0.0299,
+            "2": 0.084
+          },
+          "positive_count": 3
+        },
+        "overall_bev_moderate": {
+          "max_delta": -0.0947,
+          "mean_delta": -0.2529,
+          "min_delta": -0.3527,
+          "per_producer_delta": {
+            "0": -0.3527,
+            "1": -0.0947,
+            "2": -0.3113
+          },
+          "positive_count": 0
+        },
+        "pedestrian_3d_moderate_strict": {
+          "max_delta": 0.0041,
+          "mean_delta": -0.0046,
+          "min_delta": -0.0094,
+          "per_producer_delta": {
+            "0": 0.0041,
+            "1": -0.0094,
+            "2": -0.0085
+          },
+          "positive_count": 1
+        },
+        "truck_3d_moderate_strict": {
+          "max_delta": 0.3857,
+          "mean_delta": 0.057967,
+          "min_delta": -0.5773,
+          "per_producer_delta": {
+            "0": 0.3857,
+            "1": -0.5773,
+            "2": 0.3655
+          },
+          "positive_count": 2
+        }
+      }
+    },
+    "zero_vs_qoff": {
+      "all_81_ap": {
+        "pts_bbox/KITTI/Car_2D_easy_loose": {
+          "max_delta": 0.5294,
+          "mean_delta": -0.2552,
+          "min_delta": -0.861,
+          "per_producer_delta": {
+            "0": 0.5294,
+            "1": -0.861,
+            "2": -0.434
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_easy_strict": {
+          "max_delta": 0.1986,
+          "mean_delta": -0.166233,
+          "min_delta": -0.7312,
+          "per_producer_delta": {
+            "0": 0.1986,
+            "1": -0.7312,
+            "2": 0.0339
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_loose": {
+          "max_delta": -0.0067,
+          "mean_delta": -0.335767,
+          "min_delta": -0.7133,
+          "per_producer_delta": {
+            "0": -0.0067,
+            "1": -0.7133,
+            "2": -0.2873
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_strict": {
+          "max_delta": -0.005,
+          "mean_delta": -0.150667,
+          "min_delta": -0.4414,
+          "per_producer_delta": {
+            "0": -0.005,
+            "1": -0.4414,
+            "2": -0.0056
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_loose": {
+          "max_delta": 0.091,
+          "mean_delta": -0.333133,
+          "min_delta": -0.8113,
+          "per_producer_delta": {
+            "0": 0.091,
+            "1": -0.8113,
+            "2": -0.2791
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_strict": {
+          "max_delta": 0.0304,
+          "mean_delta": -0.130467,
+          "min_delta": -0.4513,
+          "per_producer_delta": {
+            "0": 0.0295,
+            "1": -0.4513,
+            "2": 0.0304
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_loose": {
+          "max_delta": -0.1997,
+          "mean_delta": -0.6956,
+          "min_delta": -1.5921,
+          "per_producer_delta": {
+            "0": -0.1997,
+            "1": -1.5921,
+            "2": -0.295
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_strict": {
+          "max_delta": 1.1525,
+          "mean_delta": 0.4692,
+          "min_delta": -0.8789,
+          "per_producer_delta": {
+            "0": 1.1525,
+            "1": -0.8789,
+            "2": 1.134
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_loose": {
+          "max_delta": -0.2749,
+          "mean_delta": -0.591767,
+          "min_delta": -1.108,
+          "per_producer_delta": {
+            "0": -0.3924,
+            "1": -1.108,
+            "2": -0.2749
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_strict": {
+          "max_delta": 1.0921,
+          "mean_delta": 0.451933,
+          "min_delta": -0.4449,
+          "per_producer_delta": {
+            "0": 0.7086,
+            "1": -0.4449,
+            "2": 1.0921
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_loose": {
+          "max_delta": -0.2153,
+          "mean_delta": -0.5506,
+          "min_delta": -1.1809,
+          "per_producer_delta": {
+            "0": -0.2153,
+            "1": -1.1809,
+            "2": -0.2556
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_strict": {
+          "max_delta": 1.1101,
+          "mean_delta": 0.480367,
+          "min_delta": -0.4564,
+          "per_producer_delta": {
+            "0": 0.7874,
+            "1": -0.4564,
+            "2": 1.1101
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_loose": {
+          "max_delta": -0.2263,
+          "mean_delta": -0.717333,
+          "min_delta": -1.4061,
+          "per_producer_delta": {
+            "0": -0.2263,
+            "1": -1.4061,
+            "2": -0.5196
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_strict": {
+          "max_delta": 0.7103,
+          "mean_delta": 0.042733,
+          "min_delta": -0.4136,
+          "per_producer_delta": {
+            "0": -0.1685,
+            "1": -0.4136,
+            "2": 0.7103
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_loose": {
+          "max_delta": -0.3435,
+          "mean_delta": -0.589867,
+          "min_delta": -1.0287,
+          "per_producer_delta": {
+            "0": -0.3435,
+            "1": -1.0287,
+            "2": -0.3974
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_strict": {
+          "max_delta": 0.9589,
+          "mean_delta": 0.259933,
+          "min_delta": -0.0928,
+          "per_producer_delta": {
+            "0": -0.0863,
+            "1": -0.0928,
+            "2": 0.9589
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": {
+          "max_delta": -0.3653,
+          "mean_delta": -0.6095,
+          "min_delta": -1.0563,
+          "per_producer_delta": {
+            "0": -0.3653,
+            "1": -1.0563,
+            "2": -0.4069
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": {
+          "max_delta": 1.0673,
+          "mean_delta": 0.312933,
+          "min_delta": -0.0983,
+          "per_producer_delta": {
+            "0": -0.0983,
+            "1": -0.0302,
+            "2": 1.0673
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": {
+          "max_delta": -0.0407,
+          "mean_delta": -0.064333,
+          "min_delta": -0.0956,
+          "per_producer_delta": {
+            "0": -0.0567,
+            "1": -0.0407,
+            "2": -0.0956
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": {
+          "max_delta": -0.0984,
+          "mean_delta": -0.116933,
+          "min_delta": -0.1496,
+          "per_producer_delta": {
+            "0": -0.1028,
+            "1": -0.0984,
+            "2": -0.1496
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": {
+          "max_delta": -0.0298,
+          "mean_delta": -0.086733,
+          "min_delta": -0.1465,
+          "per_producer_delta": {
+            "0": -0.0839,
+            "1": -0.0298,
+            "2": -0.1465
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": {
+          "max_delta": -0.1281,
+          "mean_delta": -0.139367,
+          "min_delta": -0.1455,
+          "per_producer_delta": {
+            "0": -0.1281,
+            "1": -0.1445,
+            "2": -0.1455
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": {
+          "max_delta": -0.0435,
+          "mean_delta": -0.070367,
+          "min_delta": -0.1085,
+          "per_producer_delta": {
+            "0": -0.0435,
+            "1": -0.0591,
+            "2": -0.1085
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": {
+          "max_delta": -0.1058,
+          "mean_delta": -0.128867,
+          "min_delta": -0.1408,
+          "per_producer_delta": {
+            "0": -0.1058,
+            "1": -0.1408,
+            "2": -0.14
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": {
+          "max_delta": -0.0693,
+          "mean_delta": -0.1083,
+          "min_delta": -0.1474,
+          "per_producer_delta": {
+            "0": -0.0693,
+            "1": -0.1474,
+            "2": -0.1082
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": {
+          "max_delta": -0.0321,
+          "mean_delta": -0.040267,
+          "min_delta": -0.0565,
+          "per_producer_delta": {
+            "0": -0.0322,
+            "1": -0.0565,
+            "2": -0.0321
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": {
+          "max_delta": -0.1052,
+          "mean_delta": -0.126367,
+          "min_delta": -0.1527,
+          "per_producer_delta": {
+            "0": -0.1527,
+            "1": -0.1052,
+            "2": -0.1212
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": {
+          "max_delta": -0.0278,
+          "mean_delta": -0.037767,
+          "min_delta": -0.0484,
+          "per_producer_delta": {
+            "0": -0.0371,
+            "1": -0.0484,
+            "2": -0.0278
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+          "max_delta": -0.1032,
+          "mean_delta": -0.128867,
+          "min_delta": -0.1565,
+          "per_producer_delta": {
+            "0": -0.1565,
+            "1": -0.1032,
+            "2": -0.1269
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+          "max_delta": -0.0295,
+          "mean_delta": -0.0412,
+          "min_delta": -0.0514,
+          "per_producer_delta": {
+            "0": -0.0427,
+            "1": -0.0514,
+            "2": -0.0295
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": {
+          "max_delta": -0.102,
+          "mean_delta": -0.1059,
+          "min_delta": -0.1081,
+          "per_producer_delta": {
+            "0": -0.1076,
+            "1": -0.102,
+            "2": -0.1081
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": {
+          "max_delta": -0.0353,
+          "mean_delta": -0.0716,
+          "min_delta": -0.1156,
+          "per_producer_delta": {
+            "0": -0.0353,
+            "1": -0.0639,
+            "2": -0.1156
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": {
+          "max_delta": -0.1181,
+          "mean_delta": -0.140567,
+          "min_delta": -0.1811,
+          "per_producer_delta": {
+            "0": -0.1181,
+            "1": -0.1811,
+            "2": -0.1225
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": {
+          "max_delta": -0.0372,
+          "mean_delta": -0.091633,
+          "min_delta": -0.1331,
+          "per_producer_delta": {
+            "0": -0.0372,
+            "1": -0.1331,
+            "2": -0.1046
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": {
+          "max_delta": -0.1197,
+          "mean_delta": -0.1286,
+          "min_delta": -0.1399,
+          "per_producer_delta": {
+            "0": -0.1197,
+            "1": -0.1399,
+            "2": -0.1262
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": {
+          "max_delta": -0.0391,
+          "mean_delta": -0.0703,
+          "min_delta": -0.1064,
+          "per_producer_delta": {
+            "0": -0.0391,
+            "1": -0.0654,
+            "2": -0.1064
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_easy": {
+          "max_delta": 0.0033,
+          "mean_delta": -0.207,
+          "min_delta": -0.404,
+          "per_producer_delta": {
+            "0": 0.0033,
+            "1": -0.404,
+            "2": -0.2203
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_hard": {
+          "max_delta": 0.1442,
+          "mean_delta": 0.001733,
+          "min_delta": -0.0895,
+          "per_producer_delta": {
+            "0": 0.1442,
+            "1": -0.0495,
+            "2": -0.0895
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_moderate": {
+          "max_delta": 0.1793,
+          "mean_delta": 0.026933,
+          "min_delta": -0.0599,
+          "per_producer_delta": {
+            "0": 0.1793,
+            "1": -0.0599,
+            "2": -0.0386
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_easy": {
+          "max_delta": 1.0374,
+          "mean_delta": 0.735567,
+          "min_delta": 0.574,
+          "per_producer_delta": {
+            "0": 0.5953,
+            "1": 0.574,
+            "2": 1.0374
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_hard": {
+          "max_delta": 0.7589,
+          "mean_delta": 0.558067,
+          "min_delta": 0.4462,
+          "per_producer_delta": {
+            "0": 0.4691,
+            "1": 0.4462,
+            "2": 0.7589
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_moderate": {
+          "max_delta": 0.9258,
+          "mean_delta": 0.662967,
+          "min_delta": 0.4698,
+          "per_producer_delta": {
+            "0": 0.5933,
+            "1": 0.4698,
+            "2": 0.9258
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_easy": {
+          "max_delta": 0.72,
+          "mean_delta": 0.5391,
+          "min_delta": 0.1781,
+          "per_producer_delta": {
+            "0": 0.72,
+            "1": 0.1781,
+            "2": 0.7192
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_hard": {
+          "max_delta": 0.6323,
+          "mean_delta": 0.473233,
+          "min_delta": 0.2083,
+          "per_producer_delta": {
+            "0": 0.5791,
+            "1": 0.2083,
+            "2": 0.6323
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_moderate": {
+          "max_delta": 0.771,
+          "mean_delta": 0.573433,
+          "min_delta": 0.2699,
+          "per_producer_delta": {
+            "0": 0.6794,
+            "1": 0.2699,
+            "2": 0.771
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": {
+          "max_delta": -0.1011,
+          "mean_delta": -0.1502,
+          "min_delta": -0.2119,
+          "per_producer_delta": {
+            "0": -0.1011,
+            "1": -0.2119,
+            "2": -0.1376
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": {
+          "max_delta": -0.1306,
+          "mean_delta": -0.163367,
+          "min_delta": -0.2247,
+          "per_producer_delta": {
+            "0": -0.1306,
+            "1": -0.2247,
+            "2": -0.1348
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": {
+          "max_delta": -0.1236,
+          "mean_delta": -0.1794,
+          "min_delta": -0.2573,
+          "per_producer_delta": {
+            "0": -0.1573,
+            "1": -0.2573,
+            "2": -0.1236
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": {
+          "max_delta": -0.1475,
+          "mean_delta": -0.186467,
+          "min_delta": -0.2389,
+          "per_producer_delta": {
+            "0": -0.173,
+            "1": -0.2389,
+            "2": -0.1475
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": {
+          "max_delta": -0.129,
+          "mean_delta": -0.1785,
+          "min_delta": -0.2496,
+          "per_producer_delta": {
+            "0": -0.1569,
+            "1": -0.2496,
+            "2": -0.129
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": {
+          "max_delta": -0.1516,
+          "mean_delta": -0.182267,
+          "min_delta": -0.2146,
+          "per_producer_delta": {
+            "0": -0.1806,
+            "1": -0.2146,
+            "2": -0.1516
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": {
+          "max_delta": 0.013,
+          "mean_delta": -0.119133,
+          "min_delta": -0.2065,
+          "per_producer_delta": {
+            "0": -0.1639,
+            "1": -0.2065,
+            "2": 0.013
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": {
+          "max_delta": 0.0039,
+          "mean_delta": 0.0014,
+          "min_delta": -0.0034,
+          "per_producer_delta": {
+            "0": 0.0037,
+            "1": -0.0034,
+            "2": 0.0039
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": {
+          "max_delta": -0.0142,
+          "mean_delta": -0.0822,
+          "min_delta": -0.1307,
+          "per_producer_delta": {
+            "0": -0.1017,
+            "1": -0.1307,
+            "2": -0.0142
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": {
+          "max_delta": 0.0143,
+          "mean_delta": 0.007967,
+          "min_delta": -0.0011,
+          "per_producer_delta": {
+            "0": -0.0011,
+            "1": 0.0107,
+            "2": 0.0143
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+          "max_delta": -0.0171,
+          "mean_delta": -0.090733,
+          "min_delta": -0.1502,
+          "per_producer_delta": {
+            "0": -0.1049,
+            "1": -0.1502,
+            "2": -0.0171
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+          "max_delta": 0.0143,
+          "mean_delta": 0.007967,
+          "min_delta": -0.0011,
+          "per_producer_delta": {
+            "0": -0.0011,
+            "1": 0.0107,
+            "2": 0.0143
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": {
+          "max_delta": -0.0293,
+          "mean_delta": -0.108133,
+          "min_delta": -0.1691,
+          "per_producer_delta": {
+            "0": -0.126,
+            "1": -0.1691,
+            "2": -0.0293
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": {
+          "max_delta": 0.0037,
+          "mean_delta": -0.0182,
+          "min_delta": -0.0299,
+          "per_producer_delta": {
+            "0": -0.0284,
+            "1": -0.0299,
+            "2": 0.0037
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": {
+          "max_delta": -0.0466,
+          "mean_delta": -0.103267,
+          "min_delta": -0.1783,
+          "per_producer_delta": {
+            "0": -0.0849,
+            "1": -0.1783,
+            "2": -0.0466
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": {
+          "max_delta": 0.0202,
+          "mean_delta": 0.000133,
+          "min_delta": -0.014,
+          "per_producer_delta": {
+            "0": -0.014,
+            "1": -0.0058,
+            "2": 0.0202
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": {
+          "max_delta": -0.0472,
+          "mean_delta": -0.108433,
+          "min_delta": -0.1836,
+          "per_producer_delta": {
+            "0": -0.0945,
+            "1": -0.1836,
+            "2": -0.0472
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": {
+          "max_delta": 0.0202,
+          "mean_delta": 0.000133,
+          "min_delta": -0.014,
+          "per_producer_delta": {
+            "0": -0.014,
+            "1": -0.0058,
+            "2": 0.0202
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_loose": {
+          "max_delta": 0.3232,
+          "mean_delta": -0.089833,
+          "min_delta": -0.5861,
+          "per_producer_delta": {
+            "0": -0.5861,
+            "1": 0.3232,
+            "2": -0.0066
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_strict": {
+          "max_delta": -0.0273,
+          "mean_delta": -0.4472,
+          "min_delta": -0.682,
+          "per_producer_delta": {
+            "0": -0.0273,
+            "1": -0.6323,
+            "2": -0.682
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_loose": {
+          "max_delta": 1.1657,
+          "mean_delta": 0.6555,
+          "min_delta": 0.3691,
+          "per_producer_delta": {
+            "0": 0.4317,
+            "1": 1.1657,
+            "2": 0.3691
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_strict": {
+          "max_delta": 0.823,
+          "mean_delta": 0.423733,
+          "min_delta": -0.0823,
+          "per_producer_delta": {
+            "0": 0.823,
+            "1": 0.5305,
+            "2": -0.0823
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": {
+          "max_delta": 1.1,
+          "mean_delta": 0.613133,
+          "min_delta": 0.3139,
+          "per_producer_delta": {
+            "0": 0.4255,
+            "1": 1.1,
+            "2": 0.3139
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": {
+          "max_delta": 0.888,
+          "mean_delta": 0.4869,
+          "min_delta": 0.0525,
+          "per_producer_delta": {
+            "0": 0.888,
+            "1": 0.5202,
+            "2": 0.0525
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_loose": {
+          "max_delta": 1.3811,
+          "mean_delta": 0.965933,
+          "min_delta": 0.7253,
+          "per_producer_delta": {
+            "0": 0.7253,
+            "1": 1.3811,
+            "2": 0.7914
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_strict": {
+          "max_delta": 3.5288,
+          "mean_delta": 2.700433,
+          "min_delta": 1.4619,
+          "per_producer_delta": {
+            "0": 1.4619,
+            "1": 3.5288,
+            "2": 3.1106
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_loose": {
+          "max_delta": 1.3918,
+          "mean_delta": 0.990267,
+          "min_delta": 0.6397,
+          "per_producer_delta": {
+            "0": 0.9393,
+            "1": 1.3918,
+            "2": 0.6397
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_strict": {
+          "max_delta": 2.4655,
+          "mean_delta": 1.988833,
+          "min_delta": 1.4221,
+          "per_producer_delta": {
+            "0": 1.4221,
+            "1": 2.4655,
+            "2": 2.0789
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+          "max_delta": 1.6601,
+          "mean_delta": 1.249733,
+          "min_delta": 0.7957,
+          "per_producer_delta": {
+            "0": 1.2934,
+            "1": 1.6601,
+            "2": 0.7957
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+          "max_delta": 2.7373,
+          "mean_delta": 2.3912,
+          "min_delta": 1.8472,
+          "per_producer_delta": {
+            "0": 1.8472,
+            "1": 2.5891,
+            "2": 2.7373
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": {
+          "max_delta": 0.9766,
+          "mean_delta": 0.399433,
+          "min_delta": 0.0743,
+          "per_producer_delta": {
+            "0": 0.0743,
+            "1": 0.9766,
+            "2": 0.1474
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": {
+          "max_delta": 3.2818,
+          "mean_delta": 2.3276,
+          "min_delta": 1.3972,
+          "per_producer_delta": {
+            "0": 3.2818,
+            "1": 1.3972,
+            "2": 2.3038
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": {
+          "max_delta": 1.3444,
+          "mean_delta": 0.753367,
+          "min_delta": 0.3638,
+          "per_producer_delta": {
+            "0": 0.5519,
+            "1": 1.3444,
+            "2": 0.3638
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": {
+          "max_delta": 2.6054,
+          "mean_delta": 1.876567,
+          "min_delta": 1.2852,
+          "per_producer_delta": {
+            "0": 2.6054,
+            "1": 1.2852,
+            "2": 1.7391
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": {
+          "max_delta": 1.259,
+          "mean_delta": 0.8415,
+          "min_delta": 0.436,
+          "per_producer_delta": {
+            "0": 0.8295,
+            "1": 1.259,
+            "2": 0.436
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": {
+          "max_delta": 3.0302,
+          "mean_delta": 2.217867,
+          "min_delta": 1.4333,
+          "per_producer_delta": {
+            "0": 3.0302,
+            "1": 1.4333,
+            "2": 2.1901
+          }
+        }
+      },
+      "headline": {
+        "car_3d_moderate_strict": {
+          "max_delta": 1.1101,
+          "mean_delta": 0.480367,
+          "min_delta": -0.4564,
+          "per_producer_delta": {
+            "0": 0.7874,
+            "1": -0.4564,
+            "2": 1.1101
+          },
+          "positive_count": 2
+        },
+        "cyclist_3d_moderate_strict": {
+          "max_delta": -0.0295,
+          "mean_delta": -0.0412,
+          "min_delta": -0.0514,
+          "per_producer_delta": {
+            "0": -0.0427,
+            "1": -0.0514,
+            "2": -0.0295
+          },
+          "positive_count": 0
+        },
+        "overall_2d_moderate": {
+          "max_delta": 0.1793,
+          "mean_delta": 0.026933,
+          "min_delta": -0.0599,
+          "per_producer_delta": {
+            "0": 0.1793,
+            "1": -0.0599,
+            "2": -0.0386
+          },
+          "positive_count": 1
+        },
+        "overall_3d_moderate": {
+          "max_delta": 0.9258,
+          "mean_delta": 0.662967,
+          "min_delta": 0.4698,
+          "per_producer_delta": {
+            "0": 0.5933,
+            "1": 0.4698,
+            "2": 0.9258
+          },
+          "positive_count": 3
+        },
+        "overall_bev_moderate": {
+          "max_delta": 0.771,
+          "mean_delta": 0.573433,
+          "min_delta": 0.2699,
+          "per_producer_delta": {
+            "0": 0.6794,
+            "1": 0.2699,
+            "2": 0.771
+          },
+          "positive_count": 3
+        },
+        "pedestrian_3d_moderate_strict": {
+          "max_delta": 0.0143,
+          "mean_delta": 0.007967,
+          "min_delta": -0.0011,
+          "per_producer_delta": {
+            "0": -0.0011,
+            "1": 0.0107,
+            "2": 0.0143
+          },
+          "positive_count": 2
+        },
+        "truck_3d_moderate_strict": {
+          "max_delta": 2.7373,
+          "mean_delta": 2.3912,
+          "min_delta": 1.8472,
+          "per_producer_delta": {
+            "0": 1.8472,
+            "1": 2.5891,
+            "2": 2.7373
+          },
+          "positive_count": 3
+        }
+      }
+    },
+    "zero_vs_qonly": {
+      "all_81_ap": {
+        "pts_bbox/KITTI/Car_2D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_2D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_3D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Car_BEV_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_2D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_3D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Cyclist_BEV_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_easy": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_hard": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_2D_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_easy": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_hard": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_3D_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_easy": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_hard": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Overall_BEV_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_2D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_3D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Pedestrian_BEV_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_2D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_3D_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_easy_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_hard_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_loose": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        },
+        "pts_bbox/KITTI/Truck_BEV_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          }
+        }
+      },
+      "headline": {
+        "car_3d_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "cyclist_3d_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "overall_2d_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "overall_3d_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "overall_bev_moderate": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "pedestrian_3d_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        },
+        "truck_3d_moderate_strict": {
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "min_delta": 0.0,
+          "per_producer_delta": {
+            "0": 0.0,
+            "1": 0.0,
+            "2": 0.0
+          },
+          "positive_count": 0
+        }
+      }
+    }
+  },
+  "conclusion": {
+    "harness": "zero reproduced Q-only exactly; 1127 common frozen tensors bit-identical; conv_iou preserved.",
+    "interpretation": "The residual adds only +0.0918 beyond an exact local zero control and trades away 2D/BEV, so it is not retained and the additive global-RSSM consumer line is closed.",
+    "primary": "real_vs_zero Overall 3D moderate mean +0.0918, below +0.10 mechanism gate; all three producers positive.",
+    "safety": "Overall 2D guard failed: per-producer deltas -0.5802/-0.5313/-0.3848, threshold -0.50.",
+    "total": "real_vs_qoff mean +0.7547; Q-only alone already gives zero_vs_qoff +0.6630.",
+    "verdict": "FAIL"
+  },
+  "evidence_created_at_utc": "2026-10-31T18:32:20.134811+00:00",
+  "experiment": "additive bias-free RSSM residual on frozen Q-only, ep24 three producers",
+  "producer_seeds": [
+    0,
+    1,
+    2
+  ],
+  "quality_training_seed": 0,
+  "record_scope": "seed0 producer checkpoints from three Q-only producer seeds; one Q-readout training seed",
+  "verdict": "FAIL"
+}

@@ -1,0 +1,3671 @@
+/home/lurui/envs/miniforge3/envs/r4det/lib/python3.8/site-packages/mmcv/__init__.py:20: UserWarning: On January 1, 2023, MMCV will release v2.0.0, in which it will remove components related to the training process and add a data transformation module. In addition, it will rename the package names mmcv to mmcv-lite and mmcv-full to mmcv. See https://github.com/open-mmlab/mmcv/blob/master/docs/en/compatibility.md for more details.
+  warnings.warn(
+/home/lurui/envs/miniforge3/envs/r4det/lib/python3.8/site-packages/timm/models/layers/__init__.py:48: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/kitti_utils/eval.py:9: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  def get_thresholds(scores: np.ndarray, num_gt, num_sample_pts=41):
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:11: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:16: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:], float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:22: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], int32)')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:32: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], int32)')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:74: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit(
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:120: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit(
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:162: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32, float32, float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:181: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:], float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:205: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:232: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:])')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/rotate_iou_cpu.py:248: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit('(float32[:], float32[:], int32)')
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/kitti_official_evaluate.py:9: NumbaDeprecationWarning: [1mThe 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  def get_thresholds(scores: np.ndarray, num_gt,
+/data/lurui/source/r4det_predpretrain_20261217/mmdet3d/core/evaluation/vod_utils/kitti_official_evaluate.py:190: NumbaDeprecationWarning: [1mThe keyword argument 'nopython=False' was supplied. From Numba 0.59.0 the default is being changed to True and use of 'nopython=False' will raise a warning as the argument will have no effect. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.[0m
+  @numba.jit(nopython=False)
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.0.conv.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.0.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.0.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.1.conv.weight - torch.Size([256, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+encoder.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.reset_conv.weight - torch.Size([256, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.reset_conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.update_conv.weight - torch.Size([256, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.update_conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.candidate_conv.weight - torch.Size([256, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+transition.candidate_conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+prior_mu.weight - torch.Size([256, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+prior_mu.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+prior_logstd.weight - torch.Size([256, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+prior_logstd.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+posterior_mu.weight - torch.Size([256, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+posterior_mu.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+posterior_logstd.weight - torch.Size([256, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+posterior_logstd.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.0.conv.weight - torch.Size([128, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.0.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.0.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.1.conv.weight - torch.Size([256, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+decoder.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+output_proj.weight - torch.Size([256, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,031 - mmcv - INFO - 
+output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,155 - mmcv - INFO - initialize SECOND with init_cfg {'type': 'Kaiming', 'layer': 'Conv2d'}
+2026-12-17 01:33:00,172 - mmcv - INFO - initialize SECONDFPN with init_cfg [{'type': 'Kaiming', 'layer': 'ConvTranspose2d'}, {'type': 'Constant', 'layer': 'NaiveSyncBatchNorm2d', 'val': 1.0}]
+2026-12-17 01:33:00,175 - mmcv - INFO - initialize SGCBAnchor3DHead with init_cfg {'type': 'Normal', 'layer': 'Conv2d', 'std': 0.01, 'override': {'type': 'Normal', 'name': 'conv_cls', 'std': 0.01, 'bias_prob': 0.01}}
+2026-12-17 01:33:00,176 - mmcv - INFO - initialize ResNet with init_cfg [{'type': 'Kaiming', 'layer': 'Conv2d'}, {'type': 'Constant', 'val': 1, 'layer': ['_BatchNorm', 'GroupNorm']}]
+2026-12-17 01:33:00,268 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,268 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,269 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,269 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,269 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,270 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,270 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,271 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,271 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,272 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,272 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,272 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,273 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,274 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,275 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,276 - mmcv - INFO - initialize Bottleneck with init_cfg {'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+2026-12-17 01:33:00,280 - mmcv - INFO - initialize FPN with init_cfg {'type': 'Xavier', 'layer': 'Conv2d', 'distribution': 'uniform'}
+2026-12-17 01:33:00,293 - mmcv - INFO - initialize RPNHead with init_cfg {'type': 'Normal', 'layer': 'Conv2d', 'std': 0.01}
+2026-12-17 01:33:00,296 - mmcv - INFO - initialize Shared2FCBBoxHead with init_cfg [{'type': 'Normal', 'std': 0.01, 'override': {'name': 'fc_cls'}}, {'type': 'Normal', 'std': 0.001, 'override': {'name': 'fc_reg'}}, {'type': 'Xavier', 'distribution': 'uniform', 'override': [{'name': 'shared_fcs'}, {'name': 'cls_fcs'}, {'name': 'reg_fcs'}]}]
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm1.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm1.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm2.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm2.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm3.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.norm3.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.linear1.weight - torch.Size([32, 8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.linear2.weight - torch.Size([16, 2]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_voxel_encoder.pfn_layers.0.linear3.weight - torch.Size([16, 2]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_backbone.blocks.0.0.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_backbone.blocks.0.1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_backbone.blocks.0.1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,421 - mmcv - INFO - 
+pts_backbone.blocks.0.3.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.4.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.4.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.6.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.7.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.7.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.9.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.10.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.0.10.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.0.weight - torch.Size([128, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.3.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.4.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.4.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.6.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.7.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.7.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.9.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.10.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.10.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.12.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.13.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.13.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.15.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.16.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.1.16.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.0.weight - torch.Size([256, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.3.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.4.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.4.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.6.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.7.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.7.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,422 - mmcv - INFO - 
+pts_backbone.blocks.2.9.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.10.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.10.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.12.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.13.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.13.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.15.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.16.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_backbone.blocks.2.16.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.0.0.weight - torch.Size([64, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.0.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.0.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.1.0.weight - torch.Size([128, 128, 2, 2]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.1.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.1.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.2.0.weight - torch.Size([256, 128, 4, 4]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.2.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_neck.deblocks.2.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_cls.weight - torch.Size([32, 256, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=-4.59511985013459 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_cls.bias - torch.Size([32]): 
+NormalInit: mean=0, std=0.01, bias=-4.59511985013459 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_reg.weight - torch.Size([56, 256, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_reg.bias - torch.Size([56]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_dir_cls.weight - torch.Size([16, 256, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.conv_dir_cls.bias - torch.Size([16]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.trunk.0.weight - torch.Size([256, 769]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.trunk.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.trunk.2.weight - torch.Size([256, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.trunk.2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.delta_head.weight - torch.Size([7, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.delta_head.bias - torch.Size([7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.logvar_head.weight - torch.Size([7, 256]): 
+Initialized by user-defined `init_weights` in SGCBAnchor3DHead  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.logvar_head.bias - torch.Size([7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.gate_head.weight - torch.Size([1, 256]): 
+Initialized by user-defined `init_weights` in SGCBAnchor3DHead  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+pts_bbox_head.sgcb_refiner.gate_head.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,423 - mmcv - INFO - 
+img_backbone.conv1.weight - torch.Size([64, 3, 7, 7]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.bn1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.bn1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.conv1.weight - torch.Size([64, 64, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.conv2.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn2.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn2.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.conv3.weight - torch.Size([256, 64, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn3.weight - torch.Size([256]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.bn3.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.downsample.0.weight - torch.Size([256, 64, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.downsample.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.0.downsample.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.conv1.weight - torch.Size([64, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.conv2.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn2.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn2.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.conv3.weight - torch.Size([256, 64, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn3.weight - torch.Size([256]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.1.bn3.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.conv1.weight - torch.Size([64, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.conv2.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn2.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn2.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.conv3.weight - torch.Size([256, 64, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn3.weight - torch.Size([256]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer1.2.bn3.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer2.0.conv1.weight - torch.Size([128, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer2.0.bn1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer2.0.bn1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,424 - mmcv - INFO - 
+img_backbone.layer2.0.conv2.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.bn2.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.bn2.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.conv3.weight - torch.Size([512, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.bn3.weight - torch.Size([512]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.bn3.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.downsample.0.weight - torch.Size([512, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.downsample.1.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.0.downsample.1.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.conv1.weight - torch.Size([128, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.conv2.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn2.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn2.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.conv3.weight - torch.Size([512, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn3.weight - torch.Size([512]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.1.bn3.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.conv1.weight - torch.Size([128, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.conv2.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn2.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn2.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.conv3.weight - torch.Size([512, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn3.weight - torch.Size([512]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.2.bn3.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.conv1.weight - torch.Size([128, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.conv2.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn2.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn2.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.conv3.weight - torch.Size([512, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn3.weight - torch.Size([512]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer2.3.bn3.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.conv1.weight - torch.Size([256, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.downsample.0.weight - torch.Size([1024, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.downsample.1.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.0.downsample.1.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.conv1.weight - torch.Size([256, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,425 - mmcv - INFO - 
+img_backbone.layer3.1.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.1.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.1.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.1.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.conv1.weight - torch.Size([256, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.2.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.conv1.weight - torch.Size([256, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.3.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.conv1.weight - torch.Size([256, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.4.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.conv1.weight - torch.Size([256, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.conv2.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn2.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.conv3.weight - torch.Size([1024, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn3.weight - torch.Size([1024]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer3.5.bn3.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,426 - mmcv - INFO - 
+img_backbone.layer4.0.conv1.weight - torch.Size([512, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn1.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn1.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.conv2.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn2.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn2.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.conv3.weight - torch.Size([2048, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn3.weight - torch.Size([2048]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.bn3.bias - torch.Size([2048]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.downsample.0.weight - torch.Size([2048, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.downsample.1.weight - torch.Size([2048]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.0.downsample.1.bias - torch.Size([2048]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.conv1.weight - torch.Size([512, 2048, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn1.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn1.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.conv2.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn2.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn2.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.conv3.weight - torch.Size([2048, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn3.weight - torch.Size([2048]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.1.bn3.bias - torch.Size([2048]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.conv1.weight - torch.Size([512, 2048, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn1.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn1.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.conv2.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn2.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn2.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.conv3.weight - torch.Size([2048, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn3.weight - torch.Size([2048]): 
+ConstantInit: val=0, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_backbone.layer4.2.bn3.bias - torch.Size([2048]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.0.conv.weight - torch.Size([256, 256, 1, 1]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.0.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.0.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.1.conv.weight - torch.Size([256, 512, 1, 1]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,427 - mmcv - INFO - 
+img_neck.lateral_convs.2.conv.weight - torch.Size([256, 1024, 1, 1]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.lateral_convs.2.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.lateral_convs.2.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.lateral_convs.3.conv.weight - torch.Size([256, 2048, 1, 1]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.lateral_convs.3.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.lateral_convs.3.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.0.conv.weight - torch.Size([256, 256, 3, 3]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.0.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.0.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.2.conv.weight - torch.Size([256, 256, 3, 3]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.2.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.2.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.3.conv.weight - torch.Size([256, 256, 3, 3]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.3.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_neck.fpn_convs.3.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_conv.weight - torch.Size([256, 256, 3, 3]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_conv.bias - torch.Size([256]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_cls.weight - torch.Size([3, 256, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_cls.bias - torch.Size([3]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_reg.weight - torch.Size([12, 256, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_rpn_head.rpn_reg.bias - torch.Size([12]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.fc_cls.weight - torch.Size([5, 1024]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.fc_cls.bias - torch.Size([5]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.fc_reg.weight - torch.Size([16, 1024]): 
+NormalInit: mean=0, std=0.001, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.fc_reg.bias - torch.Size([16]): 
+NormalInit: mean=0, std=0.001, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.shared_fcs.0.weight - torch.Size([1024, 12544]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.shared_fcs.0.bias - torch.Size([1024]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.shared_fcs.1.weight - torch.Size([1024, 1024]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.bbox_head.shared_fcs.1.bias - torch.Size([1024]): 
+XavierInit: gain=1, distribution=uniform, bias=0 
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.mask_head.convs.0.conv.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in ConvModule  
+ 
+2026-12-17 01:33:00,428 - mmcv - INFO - 
+img_roi_head.mask_head.convs.0.conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in ConvModule  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.1.conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.2.conv.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in ConvModule  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.2.conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.3.conv.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in ConvModule  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.convs.3.conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.upsample.weight - torch.Size([256, 256, 2, 2]): 
+Initialized by user-defined `init_weights` in FCNMaskHead  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.upsample.bias - torch.Size([256]): 
+Initialized by user-defined `init_weights` in FCNMaskHead  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.conv_logits.weight - torch.Size([4, 256, 1, 1]): 
+Initialized by user-defined `init_weights` in FCNMaskHead  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+img_roi_head.mask_head.conv_logits.bias - torch.Size([4]): 
+Initialized by user-defined `init_weights` in FCNMaskHead  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.stem.0.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.stem.1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.stem.1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.0.weight - torch.Size([144, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.0.weight - torch.Size([144, 144, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.0.weight - torch.Size([288, 144, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.weight - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.bias - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.0.weight - torch.Size([288, 288, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.weight - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.bias - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv5.0.weight - torch.Size([288, 144, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv6.0.weight - torch.Size([144, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,429 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir1.0.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir2.0.weight - torch.Size([144, 144, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.conv_out.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_volume_encoder.conv_out.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_mono.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_mono.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_stereo.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_stereo.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stem.weight - torch.Size([72, 2, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stem.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.gamma - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.rpb - torch.Size([1, 9, 9]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.weight - torch.Size([72, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.weight - torch.Size([144, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.weight - torch.Size([72, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.gamma - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.rpb - torch.Size([1, 9, 9]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.weight - torch.Size([72, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.weight - torch.Size([144, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.weight - torch.Size([72, 72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv1.0.0.weight - torch.Size([144, 72, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv2.0.0.weight - torch.Size([144, 144, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv3.0.0.weight - torch.Size([288, 144, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.weight - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,430 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.bias - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv4.0.0.weight - torch.Size([288, 288, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.weight - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.bias - torch.Size([288]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv5.0.weight - torch.Size([288, 144, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv5.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv5.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv6.0.weight - torch.Size([144, 72, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv6.1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.conv6.1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir1.0.weight - torch.Size([72, 72, 1, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir1.1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir1.1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir2.0.weight - torch.Size([144, 144, 1, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir2.1.weight - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.UNet_3D.redir2.1.bias - torch.Size([144]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.layer_scale - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv1.0.weight - torch.Size([72, 72, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv1.0.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv1.2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv1.2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv2.0.weight - torch.Size([9, 72, 1, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv2.0.bias - torch.Size([9]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv2.2.weight - torch.Size([72, 9, 1, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv2.2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv.0.weight - torch.Size([72, 72, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv.0.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv.2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.channel_attention.conv.2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.out_conv.weight - torch.Size([1, 72, 3, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.out_conv.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_out.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.radar_depth_aggregation.mapping_out.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.depth_net.reduce_conv.0.weight - torch.Size([256, 1280, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,431 - mmcv - INFO - 
+depth_net.depth_net.reduce_conv.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.reduce_conv.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.reduce_conv.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.bn.weight - torch.Size([33]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.bn.bias - torch.Size([33]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_mlp.fc1.weight - torch.Size([256, 33]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_mlp.fc1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_mlp.fc2.weight - torch.Size([256, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_mlp.fc2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_se.conv_reduce.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_se.conv_reduce.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_se.conv_expand.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_se.conv_expand.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_mlp.fc1.weight - torch.Size([256, 33]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_mlp.fc1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_mlp.fc2.weight - torch.Size([256, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_mlp.fc2.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_se.conv_reduce.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_se.conv_reduce.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_se.conv_expand.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_se.conv_expand.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_conv.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.context_conv.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.conv1.weight - torch.Size([72, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.bn1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.bn1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.conv2.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.bn2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.bn2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.downsample.weight - torch.Size([72, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.0.downsample.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.conv1.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.bn1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.bn1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,432 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.conv2.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.bn2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.1.bn2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.conv1.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.bn1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.bn1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.conv2.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.bn2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.2.bn2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp1.atrous_conv.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp1.bn.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp1.bn.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp2.atrous_conv.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp2.bn.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp2.bn.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp3.atrous_conv.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp3.bn.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp3.bn.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp4.atrous_conv.weight - torch.Size([72, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp4.bn.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.aspp4.bn.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.global_avg_pool.1.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.global_avg_pool.2.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.global_avg_pool.2.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.conv1.weight - torch.Size([72, 360, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.bn1.weight - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.3.bn1.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.4.weight - torch.Size([72, 18, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.4.conv_offset.weight - torch.Size([18, 72, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.4.conv_offset.bias - torch.Size([18]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.5.weight - torch.Size([72, 72, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+depth_net.depth_net.depth_conv.5.bias - torch.Size([72]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.conv.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,433 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.act.weight - torch.Size([128, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.act.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_0.act.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.conv.weight - torch.Size([256, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.downsample.conv_fusion.weight - torch.Size([256, 1280, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.downsample.conv_fusion.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.downsample.batch_norm.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_1.downsample.batch_norm.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.conv.weight - torch.Size([512, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.downsample.conv_fusion.weight - torch.Size([512, 2560, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.downsample.conv_fusion.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.downsample.batch_norm.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.Backbone_2.downsample.batch_norm.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_3.0.weight - torch.Size([32, 32, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_3.0.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_3.1.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_3.1.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_5.0.weight - torch.Size([32, 32, 5, 5]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_5.0.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_5.1.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_5.1.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_7.0.weight - torch.Size([32, 32, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_7.0.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_7.1.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv_7.1.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.conv.weight - torch.Size([128, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,434 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.act.weight - torch.Size([128, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.act.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.Conv.act.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.se.fc.0.weight - torch.Size([8, 128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_0.se.fc.2.weight - torch.Size([128, 8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_3.0.weight - torch.Size([64, 64, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_3.0.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_3.1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_3.1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_5.0.weight - torch.Size([64, 64, 5, 5]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_5.0.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_5.1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_5.1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_7.0.weight - torch.Size([64, 64, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_7.0.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_7.1.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv_7.1.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.conv.weight - torch.Size([256, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.Conv.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.se.fc.0.weight - torch.Size([16, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_1.se.fc.2.weight - torch.Size([256, 16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_3.0.weight - torch.Size([128, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_3.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_3.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_3.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_5.0.weight - torch.Size([128, 128, 5, 5]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_5.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_5.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_5.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_7.0.weight - torch.Size([128, 128, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_7.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_7.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv_7.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.conv.weight - torch.Size([512, 1024, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.Conv.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.se.fc.0.weight - torch.Size([32, 512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.MPE_2.se.fc.2.weight - torch.Size([512, 32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.FFE_1.downsample.conv_fusion.weight - torch.Size([128, 640, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,435 - mmcv - INFO - 
+rangeview_foreground.FFE_1.downsample.conv_fusion.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.downsample.batch_norm.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.downsample.batch_norm.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.conv.weight - torch.Size([16, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.act.weight - torch.Size([16, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.act.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.0.act.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.1.weight - torch.Size([1, 16, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_block.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.conv.weight - torch.Size([256, 128, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_low.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.conv.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.modify_high.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.conv.weight - torch.Size([256, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_1.conv_sum.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.downsample.conv_fusion.weight - torch.Size([256, 1280, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.downsample.conv_fusion.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.downsample.batch_norm.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.downsample.batch_norm.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.conv.weight - torch.Size([32, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.act.weight - torch.Size([32, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.act.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.0.act.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.1.weight - torch.Size([1, 32, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_block.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.conv.weight - torch.Size([512, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_low.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.conv.weight - torch.Size([512, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,436 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.modify_high.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.conv.weight - torch.Size([512, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFE_2.conv_sum.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.conv.weight - torch.Size([32, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.act.weight - torch.Size([32, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.act.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.0.act.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.1.weight - torch.Size([1, 32, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_low.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.conv.weight - torch.Size([32, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.act.weight - torch.Size([32, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.act.bn.weight - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.0.act.bn.bias - torch.Size([32]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.1.weight - torch.Size([1, 32, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_block_high.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_spatial.0.weight - torch.Size([1, 3, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_spatial.0.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_channel.0.weight - torch.Size([256, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_channel.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.conv.weight - torch.Size([256, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_final.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.conv.weight - torch.Size([512, 1024, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.act.weight - torch.Size([512, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.act.bn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_2.conv_concat.act.bn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.conv.weight - torch.Size([16, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.act.weight - torch.Size([16, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.act.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.0.act.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.1.weight - torch.Size([1, 16, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_low.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.conv.weight - torch.Size([16, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,437 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.act.weight - torch.Size([16, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.act.bn.weight - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.0.act.bn.bias - torch.Size([16]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.1.weight - torch.Size([1, 16, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_block_high.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_spatial.0.weight - torch.Size([1, 3, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_spatial.0.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_channel.0.weight - torch.Size([128, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_channel.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.conv.weight - torch.Size([128, 256, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.act.weight - torch.Size([128, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.act.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_final.act.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.conv.weight - torch.Size([256, 512, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.act.weight - torch.Size([256, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.act.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_1.conv_concat.act.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.conv.weight - torch.Size([8, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.bn.weight - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.bn.bias - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.act.weight - torch.Size([8, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.act.bn.weight - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.0.act.bn.bias - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.1.weight - torch.Size([1, 8, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_low.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.conv.weight - torch.Size([8, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.bn.weight - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.bn.bias - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.act.weight - torch.Size([8, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.act.bn.weight - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.0.act.bn.bias - torch.Size([8]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.1.weight - torch.Size([1, 8, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_block_high.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_spatial.0.weight - torch.Size([1, 3, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_spatial.0.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_channel.0.weight - torch.Size([128, 128, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_channel.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.conv.weight - torch.Size([128, 128, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.act.weight - torch.Size([128, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.act.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_final.act.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,438 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.conv.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.act.weight - torch.Size([128, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.act.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.FFD_final.conv_concat.act.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.bn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.bn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.act.weight - torch.Size([64, 1, 7, 7]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.act.bn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.0.act.bn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.1.weight - torch.Size([1, 64, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+rangeview_foreground.final.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+cross_attention.att_img.0.weight - torch.Size([1, 2, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+cross_attention.att_radar.0.weight - torch.Size([1, 2, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+cross_attention.reduce_mixBEV.conv.weight - torch.Size([256, 640, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+cross_attention.reduce_mixBEV.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+cross_attention.reduce_mixBEV.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.0.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.3.weight - torch.Size([1, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_former.mask_net.3.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.0.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.3.weight - torch.Size([1, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+proposal_layer_latter.mask_net.3.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.bev_embedding.weight - torch.Size([53568, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.positional_encoding.row_embed.weight - torch.Size([216, 128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.positional_encoding.col_embed.weight - torch.Size([248, 128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.level_embeds - torch.Size([4, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.cams_embeds - torch.Size([1, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.weight - torch.Size([128, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.weight - torch.Size([64, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.weight - torch.Size([64, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.weight - torch.Size([512, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,439 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.weight - torch.Size([256, 512]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.norms.0.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.norms.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.norms.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.0.norms.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.weight - torch.Size([128, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.weight - torch.Size([64, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.weight - torch.Size([64, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.weight - torch.Size([512, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.weight - torch.Size([256, 512]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.norms.0.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.norms.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.norms.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.1.norms.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.weight - torch.Size([128, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.weight - torch.Size([64, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.weight - torch.Size([64, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.weight - torch.Size([512, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.weight - torch.Size([256, 512]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.norms.0.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.norms.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.norms.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.cross_transformer.encoder.layers.2.norms.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.weight - torch.Size([256, 512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.weight - torch.Size([128, 512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,440 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.weight - torch.Size([512, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.weight - torch.Size([256, 512]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.norms.0.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.norms.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.norms.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.0.norms.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.weight - torch.Size([256, 512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.weight - torch.Size([128, 512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.weight - torch.Size([256, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.weight - torch.Size([512, 256]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.weight - torch.Size([256, 512]): 
+Initialized by user-defined `init_weights` in BackwardProjection  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.norms.0.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.norms.0.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.norms.1.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.self_transformer.encoder.layers.1.norms.1.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.0.weight - torch.Size([128, 256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.0.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.1.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.1.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.3.weight - torch.Size([256, 128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+backward_projection.mlp_prior.3.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.0.conv.weight - torch.Size([128, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.0.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.0.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.1.conv.weight - torch.Size([256, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.encoder.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.reset_conv.weight - torch.Size([256, 512, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.reset_conv.bias - torch.Size([256]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.update_conv.weight - torch.Size([256, 512, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.update_conv.bias - torch.Size([256]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.candidate_conv.weight - torch.Size([256, 512, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.transition.candidate_conv.bias - torch.Size([256]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.prior_mu.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.prior_mu.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.prior_logstd.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.prior_logstd.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,441 - mmcv - INFO - 
+temporal_fusion.posterior_mu.weight - torch.Size([256, 512, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.posterior_mu.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.posterior_logstd.weight - torch.Size([256, 512, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.posterior_logstd.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.0.conv.weight - torch.Size([128, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.0.bn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.0.bn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.1.conv.weight - torch.Size([256, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.1.bn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.decoder.1.bn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.output_proj.weight - torch.Size([256, 256, 3, 3]): 
+Initialized by user-defined `init_weights` in MotionAlignedRSSMFusion  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.output_proj.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.occ_pred_head.0.conv.weight - torch.Size([64, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.occ_pred_head.0.bn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.occ_pred_head.0.bn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.occ_pred_head.1.weight - torch.Size([1, 64, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.occ_pred_head.1.bias - torch.Size([1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_h_offset_mask.weight - torch.Size([27, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_h_offset_mask.bias - torch.Size([27]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_h_deform_conv.weight - torch.Size([256, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_z_offset_mask.weight - torch.Size([27, 512, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_z_offset_mask.bias - torch.Size([27]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+temporal_fusion.align_z_deform_conv.weight - torch.Size([256, 256, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.0.weight - torch.Size([384, 2048, 1, 1]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.0.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.conv1.weight - torch.Size([384, 384, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.bn1.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.bn1.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.conv2.weight - torch.Size([384, 384, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.bn2.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+adaptive_collapse_conv.1.bn2.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.conv1.weight - torch.Size([384, 768, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.bn1.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.bn1.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.conv2.weight - torch.Size([384, 384, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.bn2.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.bn2.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.downsample.weight - torch.Size([384, 768, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.0.downsample.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.conv1.weight - torch.Size([384, 384, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.bn1.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.bn1.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.conv2.weight - torch.Size([384, 384, 3, 3]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.bn2.weight - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:00,442 - mmcv - INFO - 
+PaintBEVFusion.1.bn2.bias - torch.Size([384]): 
+The value is the same before and after calling `init_weights` of R4Det  
+ 
+2026-12-17 01:33:01,052 - root - INFO - DeformConv2dPack depth_net.depth_net.depth_conv.4 is upgraded to version 2.
+Initialized Custom LoadVLSAMAnnotations with IoU threshold: 0.1
+verdict=PASS forecast=0.02785 static=0.04445 rel=+0.373 occ_frac=0.00242
+written: /home/lurui/workspace/R4Det/docs/evidence/rssm_predictive_staticcopy_20261217/staticcopy_stageA_product.json

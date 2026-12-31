@@ -1,0 +1,2032 @@
+{
+  "schema_version": 1,
+  "experiment": "Phase-1 corrected matched GRU three-seed final paired analysis",
+  "created_at_utc": "2026-11-03T03:10:46.995012+00:00",
+  "scope": "Read-only log/receipt analysis; no inference, training, checkpoint mutation or network change. Compact final settlement; full epoch metrics through ep22 remain in interim_evidence and the raw log hashes below cover all 24 epochs.",
+  "sign": "RSSM minus GRU",
+  "preregistration": "/home/lurui/workspace/R4Det/docs/n3_gru_matched_3seed_prereg_20261101.md",
+  "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+  "interim_evidence": {
+    "path": "/home/lurui/workspace/R4Det/docs/evidence/phase1_gru_three_seed_interim_20261103.json",
+    "sha256": "7677356e4135731f643d968d8deed299a0d9177e3dff127ee6487c25ff0db9e3"
+  },
+  "runs": {
+    "RSSM": {
+      "0": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022",
+        "manifest_path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/run_manifest.json",
+        "manifest": {
+          "created_at_utc": "2026-10-22T18:09:47Z",
+          "purpose": "final-source matched 24e N3 no2d/noIGDR BPTT ablation",
+          "pair_id": "n3_postfix_matched24e_seed0_20261022",
+          "arm": "BPTT0",
+          "unique_variable": "rssm_bptt_steps 0 vs 1",
+          "pre_fix_exploratory_excluded": "507aa96",
+          "gate_work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt1_postfix_1e_seed0_20261022",
+          "final_experiment_source": "a502959",
+          "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+          "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+          "config": "configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+          "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+          "source_checkpoint": "checkpoints/pretrained_tj4d.pth",
+          "source_checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+          "eval_tools_sha256": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+          "entry_sha256": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+          "runtime_wrapper_sha256": "a3e11080df8aab2289a6d0b44f66e8939f9e542e4db953ece1a8e4da2208f12a",
+          "gpus": [
+            5,
+            6,
+            7
+          ],
+          "ranks": 3,
+          "seed": 0,
+          "deterministic": true,
+          "detect_anomaly": false,
+          "model": "N3 no2d noIGDR BPTT0",
+          "max_epochs": 24,
+          "checkpoint_interval": 2,
+          "validation_interval": 1,
+          "validation_frames_per_epoch": 2040
+        },
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/20261022_181000.log.json",
+            "sha256": "acb3acfbce079a8c799aebb4da41a01758eccc15d49e48439ffe37ed67a58c76",
+            "bytes": 771896
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/runtime_receipts/rank_0_pid_976965.json",
+            "rank": "0",
+            "pid": 976965,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-22T18:09:49.843010+00:00",
+            "finished_at": "2026-10-23T08:13:14.673190+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/runtime_receipts/rank_1_pid_976966.json",
+            "rank": "1",
+            "pid": 976966,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-22T18:09:49.772558+00:00",
+            "finished_at": "2026-10-23T08:13:14.715633+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022/runtime_receipts/rank_2_pid_976967.json",
+            "rank": "2",
+            "pid": 976967,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-22T18:09:49.771397+00:00",
+            "finished_at": "2026-10-23T08:13:14.688133+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 38.54532,
+              "Overall_BEV_moderate": 45.98558,
+              "Overall_2D_moderate": 47.229279999999996,
+              "Car_3D_moderate_strict": 52.63134,
+              "Truck_3D_moderate_strict": 27.160000000000004,
+              "Pedestrian_3D_moderate_loose": 26.95082,
+              "Cyclist_3D_moderate_loose": 47.43906
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 39.20834285714285,
+              "Overall_BEV_moderate": 46.25382857142858,
+              "Overall_2D_moderate": 47.552299999999995,
+              "Car_3D_moderate_strict": 52.859071428571426,
+              "Truck_3D_moderate_strict": 28.424342857142857,
+              "Pedestrian_3D_moderate_loose": 27.633214285714285,
+              "Cyclist_3D_moderate_loose": 47.91665714285714
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 38.6048,
+              "Overall_BEV_moderate": 44.590714285714284,
+              "Overall_2D_moderate": 47.16722857142857,
+              "Car_3D_moderate_strict": 51.02357142857143,
+              "Truck_3D_moderate_strict": 31.476971428571428,
+              "Pedestrian_3D_moderate_loose": 25.872228571428575,
+              "Cyclist_3D_moderate_loose": 46.0464
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 42.1409,
+            "epoch": 9
+          },
+          "Overall_BEV_moderate": {
+            "value": 49.0178,
+            "epoch": 9
+          },
+          "Overall_2D_moderate": {
+            "value": 49.8405,
+            "epoch": 9
+          },
+          "Car_3D_moderate_strict": {
+            "value": 58.7045,
+            "epoch": 9
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 32.7928,
+            "epoch": 20
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 31.0712,
+            "epoch": 7
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 54.7042,
+            "epoch": 5
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 41.39,
+            "epoch": 18
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.5694,
+            "epoch": 6
+          },
+          "Overall_2D_moderate": {
+            "value": 49.2273,
+            "epoch": 6
+          },
+          "Car_3D_moderate_strict": {
+            "value": 58.1162,
+            "epoch": 6
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 32.7928,
+            "epoch": 20
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 29.8229,
+            "epoch": 8
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 51.8003,
+            "epoch": 6
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 37.7956,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 43.7908,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 46.5719,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 50.0824,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.8241,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 25.1331,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 45.143,
+            "epoch": 24
+          }
+        }
+      },
+      "1": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027",
+        "manifest_path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/run_manifest.json",
+        "manifest": {
+          "created_at_utc": "2026-10-27T10:02:41Z",
+          "purpose": "seed-noise calibration for the N3/BPTT0 mainline (not a mechanism arm)",
+          "pair_id": "n3_postfix_matched24e_seed1_20261027",
+          "arm": "seed1",
+          "unique_variable": "seed 1 vs 0 (identical config, source snapshot, starting checkpoint and protocol)",
+          "prereg": "docs/n3_seed_replicate_prereg_20261027.md",
+          "reference_run": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022",
+          "final_experiment_source_snapshot": "/data/lurui/source/r4det_b403963_20261022",
+          "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+          "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+          "config": "configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_bptt0.py",
+          "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+          "source_checkpoint": "checkpoints/pretrained_tj4d.pth",
+          "source_checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+          "eval_tools_sha256": "af4079a3beeec967e9c7786ca511693490de653cd28316cce56e3de11e873152",
+          "gpus": [
+            5,
+            6,
+            7
+          ],
+          "ranks": 3,
+          "seed": 1,
+          "deterministic": true,
+          "detect_anomaly": false,
+          "model": "N3 no2d noIGDR BPTT0",
+          "max_epochs": 24,
+          "checkpoint_interval": 2,
+          "validation_interval": 1,
+          "validation_frames_per_epoch": 2040,
+          "provenance_verification": {
+            "verified_at_utc": "2026-10-27T10:38:49Z",
+            "checks": {
+              "source_commit_equal_to_reference": true,
+              "source_tree_equal_to_reference": true,
+              "config_sha256_equal_to_reference": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+              "pretrained_checkpoint_sha256_recomputed": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+              "eval_tools_sha256_equal_to_reference": true,
+              "config_snapshot_diff_scope": "only work_dir/figures_path, _repo_root/_base/_cfg_dir path prefixes; no model, data or protocol keys",
+              "live_process_seed": "rank cmdline --seed 1, env SEED=1, --deterministic present"
+            },
+            "reference_run": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed0_20261022",
+            "note": "the one intended difference is the seed; everything else is hash-identical to the reference run"
+          }
+        },
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/20261027_100301.log.json",
+            "sha256": "262adecedcbc35c6001771b73b5870d139c4db6194e039057afe550138f3a4c3",
+            "bytes": 771877
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/runtime_receipts/rank_0_pid_3617454.json",
+            "rank": "0",
+            "pid": 3617454,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-27T10:02:51.610200+00:00",
+            "finished_at": "2026-10-27T23:58:28.805266+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/runtime_receipts/rank_1_pid_3617455.json",
+            "rank": "1",
+            "pid": 3617455,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-27T10:02:51.615113+00:00",
+            "finished_at": "2026-10-27T23:58:28.823179+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed1_20261027/runtime_receipts/rank_2_pid_3617456.json",
+            "rank": "2",
+            "pid": 3617456,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-27T10:02:51.614568+00:00",
+            "finished_at": "2026-10-27T23:58:28.805187+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 38.071259999999995,
+              "Overall_BEV_moderate": 46.536739999999995,
+              "Overall_2D_moderate": 48.51574000000001,
+              "Car_3D_moderate_strict": 52.82496000000001,
+              "Truck_3D_moderate_strict": 24.965,
+              "Pedestrian_3D_moderate_loose": 29.663940000000004,
+              "Cyclist_3D_moderate_loose": 44.831039999999994
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 37.60727142857143,
+              "Overall_BEV_moderate": 45.85904285714285,
+              "Overall_2D_moderate": 48.43294285714286,
+              "Car_3D_moderate_strict": 52.28588571428572,
+              "Truck_3D_moderate_strict": 24.722657142857145,
+              "Pedestrian_3D_moderate_loose": 28.90791428571429,
+              "Cyclist_3D_moderate_loose": 44.51252857142856
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 34.7009,
+              "Overall_BEV_moderate": 42.24868571428571,
+              "Overall_2D_moderate": 46.25474285714285,
+              "Car_3D_moderate_strict": 49.81761428571429,
+              "Truck_3D_moderate_strict": 23.13187142857143,
+              "Pedestrian_3D_moderate_loose": 25.62577142857143,
+              "Cyclist_3D_moderate_loose": 40.228257142857146
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 40.0658,
+            "epoch": 9
+          },
+          "Overall_BEV_moderate": {
+            "value": 48.621,
+            "epoch": 13
+          },
+          "Overall_2D_moderate": {
+            "value": 49.9481,
+            "epoch": 16
+          },
+          "Car_3D_moderate_strict": {
+            "value": 56.8505,
+            "epoch": 8
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.1741,
+            "epoch": 9
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 32.0853,
+            "epoch": 13
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 47.117,
+            "epoch": 4
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 39.5026,
+            "epoch": 8
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.1253,
+            "epoch": 8
+          },
+          "Overall_2D_moderate": {
+            "value": 49.9481,
+            "epoch": 16
+          },
+          "Car_3D_moderate_strict": {
+            "value": 56.8505,
+            "epoch": 8
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 29.9669,
+            "epoch": 8
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 30.1111,
+            "epoch": 12
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 47.117,
+            "epoch": 4
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 34.8116,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 42.5396,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 46.3194,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 49.2949,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 22.5576,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 27.1952,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 40.1986,
+            "epoch": 24
+          }
+        }
+      },
+      "2": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028",
+        "manifest_path": null,
+        "manifest": null,
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/20261028_025055.log.json",
+            "sha256": "b1004225e4c87f7479836113f33d9aebc4fbb83ce8da4fdba3cb7b0b950bef84",
+            "bytes": 771888
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/runtime_receipts/rank_0_pid_646824.json",
+            "rank": "0",
+            "pid": 646824,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-28T02:50:45.764765+00:00",
+            "finished_at": "2026-10-28T16:57:59.651746+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/runtime_receipts/rank_1_pid_646825.json",
+            "rank": "1",
+            "pid": 646825,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-28T02:50:45.767667+00:00",
+            "finished_at": "2026-10-28T16:57:59.670797+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_seed2_20261028/runtime_receipts/rank_2_pid_646826.json",
+            "rank": "2",
+            "pid": 646826,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "0c6b1799a6f4eebfcbc4a0585e92f458938e9399895177c1508406ad24ae9330",
+            "started_at": "2026-10-28T02:50:45.832287+00:00",
+            "finished_at": "2026-10-28T16:57:59.655636+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 36.961639999999996,
+              "Overall_BEV_moderate": 43.65402,
+              "Overall_2D_moderate": 46.073980000000006,
+              "Car_3D_moderate_strict": 54.51074,
+              "Truck_3D_moderate_strict": 26.199,
+              "Pedestrian_3D_moderate_loose": 27.269079999999995,
+              "Cyclist_3D_moderate_loose": 39.86774
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 36.52108571428571,
+              "Overall_BEV_moderate": 43.1371,
+              "Overall_2D_moderate": 45.716414285714286,
+              "Car_3D_moderate_strict": 53.7066,
+              "Truck_3D_moderate_strict": 25.443071428571432,
+              "Pedestrian_3D_moderate_loose": 27.277999999999995,
+              "Cyclist_3D_moderate_loose": 39.65662857142856
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 34.732485714285716,
+              "Overall_BEV_moderate": 41.49211428571429,
+              "Overall_2D_moderate": 44.91601428571429,
+              "Car_3D_moderate_strict": 51.64084285714286,
+              "Truck_3D_moderate_strict": 23.871828571428573,
+              "Pedestrian_3D_moderate_loose": 25.462757142857146,
+              "Cyclist_3D_moderate_loose": 37.95445714285715
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 39.3082,
+            "epoch": 7
+          },
+          "Overall_BEV_moderate": {
+            "value": 45.6565,
+            "epoch": 7
+          },
+          "Overall_2D_moderate": {
+            "value": 48.3723,
+            "epoch": 14
+          },
+          "Car_3D_moderate_strict": {
+            "value": 58.9965,
+            "epoch": 8
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.3629,
+            "epoch": 7
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 29.8349,
+            "epoch": 5
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 45.2163,
+            "epoch": 11
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 38.6254,
+            "epoch": 8
+          },
+          "Overall_BEV_moderate": {
+            "value": 45.0234,
+            "epoch": 14
+          },
+          "Overall_2D_moderate": {
+            "value": 48.3723,
+            "epoch": 14
+          },
+          "Car_3D_moderate_strict": {
+            "value": 58.9965,
+            "epoch": 8
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 28.6136,
+            "epoch": 10
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 28.9146,
+            "epoch": 14
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 44.5804,
+            "epoch": 6
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 34.2083,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 40.9832,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 44.9397,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 50.8647,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 24.1447,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 24.5528,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 37.271,
+            "epoch": 24
+          }
+        }
+      }
+    },
+    "GRU": {
+      "0": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101",
+        "manifest_path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/run_manifest.json",
+        "manifest": {
+          "arm": "temporal_deformable_gru",
+          "checkpoint_interval": 2,
+          "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+          "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+          "created_at_utc": "2026-11-01T18:33:57Z",
+          "detect_anomaly": false,
+          "deterministic": true,
+          "gpus": [
+            5,
+            6,
+            7
+          ],
+          "max_epochs": 24,
+          "model": "N3 no2d noIGDR BPTT0 matched GRU",
+          "pair_id": "n3_bptt0_matched_gru_seed0_20261101",
+          "purpose": "preregistered corrected-dataflow matched GRU control",
+          "ranks": 3,
+          "seed": 0,
+          "source_checkpoint": "checkpoints/pretrained_tj4d.pth",
+          "source_checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+          "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+          "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+          "unique_variable": "MotionAlignedRSSMFusion vs TemporalDeformableFusionBaseline; RSSM KL hook removed",
+          "validation_frames_per_epoch": 2040,
+          "validation_interval": 1
+        },
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/20261101_183410.log.json",
+            "sha256": "b080e56a84fddc3662b83661c5a1381da9fb757239c85163e98188f721199790",
+            "bytes": 558120
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/runtime_receipts/rank_0_pid_1821287.json",
+            "rank": "0",
+            "pid": 1821287,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-01T18:33:59.699794+00:00",
+            "finished_at": "2026-11-02T05:24:35.190476+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/runtime_receipts/rank_1_pid_1821288.json",
+            "rank": "1",
+            "pid": 1821288,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-01T18:33:59.694842+00:00",
+            "finished_at": "2026-11-02T05:24:35.225573+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed0_20261101/runtime_receipts/rank_2_pid_1821289.json",
+            "rank": "2",
+            "pid": 1821289,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-01T18:33:59.695354+00:00",
+            "finished_at": "2026-11-02T05:24:35.199855+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 36.69538,
+              "Overall_BEV_moderate": 44.47090000000001,
+              "Overall_2D_moderate": 46.438579999999995,
+              "Car_3D_moderate_strict": 51.02682,
+              "Truck_3D_moderate_strict": 23.30188,
+              "Pedestrian_3D_moderate_loose": 27.719720000000002,
+              "Cyclist_3D_moderate_loose": 44.7331
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 37.14275714285714,
+              "Overall_BEV_moderate": 44.82372857142858,
+              "Overall_2D_moderate": 46.64402857142857,
+              "Car_3D_moderate_strict": 51.30667142857143,
+              "Truck_3D_moderate_strict": 24.70147142857143,
+              "Pedestrian_3D_moderate_loose": 27.90247142857143,
+              "Cyclist_3D_moderate_loose": 44.660399999999996
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 36.61315714285714,
+              "Overall_BEV_moderate": 44.028971428571424,
+              "Overall_2D_moderate": 46.218785714285715,
+              "Car_3D_moderate_strict": 50.98231428571429,
+              "Truck_3D_moderate_strict": 25.093299999999996,
+              "Pedestrian_3D_moderate_loose": 27.570185714285714,
+              "Cyclist_3D_moderate_loose": 42.80682857142857
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 39.0101,
+            "epoch": 9
+          },
+          "Overall_BEV_moderate": {
+            "value": 46.042,
+            "epoch": 17
+          },
+          "Overall_2D_moderate": {
+            "value": 47.5971,
+            "epoch": 9
+          },
+          "Car_3D_moderate_strict": {
+            "value": 54.7542,
+            "epoch": 4
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 29.4964,
+            "epoch": 17
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 30.2143,
+            "epoch": 7
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 48.9908,
+            "epoch": 5
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 38.3388,
+            "epoch": 18
+          },
+          "Overall_BEV_moderate": {
+            "value": 45.3696,
+            "epoch": 18
+          },
+          "Overall_2D_moderate": {
+            "value": 47.062,
+            "epoch": 18
+          },
+          "Car_3D_moderate_strict": {
+            "value": 54.7542,
+            "epoch": 4
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 26.9045,
+            "epoch": 18
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 29.7754,
+            "epoch": 6
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 47.2674,
+            "epoch": 8
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 35.9873,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 43.3531,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 45.4929,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 50.7744,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 23.998,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 27.6439,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 41.5327,
+            "epoch": 24
+          }
+        }
+      },
+      "1": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101",
+        "manifest_path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/run_manifest.json",
+        "manifest": {
+          "arm": "temporal_deformable_gru",
+          "checkpoint_interval": 2,
+          "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+          "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+          "created_at_utc": "2026-11-02T05:24:37Z",
+          "detect_anomaly": false,
+          "deterministic": true,
+          "gpus": [
+            5,
+            6,
+            7
+          ],
+          "max_epochs": 24,
+          "model": "N3 no2d noIGDR BPTT0 matched GRU",
+          "pair_id": "n3_bptt0_matched_gru_seed1_20261101",
+          "purpose": "preregistered corrected-dataflow matched GRU control",
+          "ranks": 3,
+          "seed": 1,
+          "source_checkpoint": "checkpoints/pretrained_tj4d.pth",
+          "source_checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+          "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+          "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+          "unique_variable": "MotionAlignedRSSMFusion vs TemporalDeformableFusionBaseline; RSSM KL hook removed",
+          "validation_frames_per_epoch": 2040,
+          "validation_interval": 1
+        },
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/20261102_052448.log.json",
+            "sha256": "abcbcafa18d2dee3964ffdb8bfa1f07cee62c0101bd8c2944e66d4eb543009b0",
+            "bytes": 558114
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/runtime_receipts/rank_0_pid_2463016.json",
+            "rank": "0",
+            "pid": 2463016,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T05:24:39.087770+00:00",
+            "finished_at": "2026-11-02T16:00:09.373165+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/runtime_receipts/rank_1_pid_2463017.json",
+            "rank": "1",
+            "pid": 2463017,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T05:24:39.091264+00:00",
+            "finished_at": "2026-11-02T16:00:09.396005+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed1_20261101/runtime_receipts/rank_2_pid_2463018.json",
+            "rank": "2",
+            "pid": 2463018,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T05:24:39.090195+00:00",
+            "finished_at": "2026-11-02T16:00:09.392513+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 38.2682,
+              "Overall_BEV_moderate": 45.23201999999999,
+              "Overall_2D_moderate": 47.45312,
+              "Car_3D_moderate_strict": 52.07766,
+              "Truck_3D_moderate_strict": 27.189840000000004,
+              "Pedestrian_3D_moderate_loose": 26.8202,
+              "Cyclist_3D_moderate_loose": 46.98506
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 37.97402857142857,
+              "Overall_BEV_moderate": 44.75362857142857,
+              "Overall_2D_moderate": 47.30404285714285,
+              "Car_3D_moderate_strict": 51.36788571428571,
+              "Truck_3D_moderate_strict": 26.953314285714292,
+              "Pedestrian_3D_moderate_loose": 26.564442857142858,
+              "Cyclist_3D_moderate_loose": 47.0104
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 36.926114285714284,
+              "Overall_BEV_moderate": 43.62145714285714,
+              "Overall_2D_moderate": 46.84395714285715,
+              "Car_3D_moderate_strict": 49.99277142857143,
+              "Truck_3D_moderate_strict": 26.354185714285713,
+              "Pedestrian_3D_moderate_loose": 25.415357142857147,
+              "Cyclist_3D_moderate_loose": 45.9422
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 40.9025,
+            "epoch": 8
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.1121,
+            "epoch": 8
+          },
+          "Overall_2D_moderate": {
+            "value": 48.5398,
+            "epoch": 11
+          },
+          "Car_3D_moderate_strict": {
+            "value": 55.5221,
+            "epoch": 12
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.608,
+            "epoch": 10
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 31.1181,
+            "epoch": 8
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 50.4661,
+            "epoch": 11
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 40.9025,
+            "epoch": 8
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.1121,
+            "epoch": 8
+          },
+          "Overall_2D_moderate": {
+            "value": 48.1395,
+            "epoch": 10
+          },
+          "Car_3D_moderate_strict": {
+            "value": 55.5221,
+            "epoch": 12
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.608,
+            "epoch": 10
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 31.1181,
+            "epoch": 8
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 49.0283,
+            "epoch": 6
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 37.3543,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 44.1747,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 46.7412,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 50.7941,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 26.9281,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 26.009,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 45.6862,
+            "epoch": 24
+          }
+        }
+      },
+      "2": {
+        "work_dir": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101",
+        "manifest_path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/run_manifest.json",
+        "manifest": {
+          "arm": "temporal_deformable_gru",
+          "checkpoint_interval": 2,
+          "config": "/home/lurui/workspace/R4Det/configs/r4det/TJ4D-R4Det_fgfull_N3_2x4_24e_pretrained_v2_head_no2d_igdr_temporal_baseline.py",
+          "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+          "created_at_utc": "2026-11-02T16:00:15Z",
+          "detect_anomaly": false,
+          "deterministic": true,
+          "gpus": [
+            5,
+            6,
+            7
+          ],
+          "max_epochs": 24,
+          "model": "N3 no2d noIGDR BPTT0 matched GRU",
+          "pair_id": "n3_bptt0_matched_gru_seed2_20261101",
+          "purpose": "preregistered corrected-dataflow matched GRU control",
+          "ranks": 3,
+          "seed": 2,
+          "source_checkpoint": "checkpoints/pretrained_tj4d.pth",
+          "source_checkpoint_sha256": "5e158ff5108bf120e9352a0918190e568c9bad9ae791e9eef598f3395754a09b",
+          "source_commit": "b403963099c1f092c95182bc72bbdde9c85e83f1",
+          "source_tree": "a6ae2f0bce276ddda119e01865105180d72e7d44",
+          "unique_variable": "MotionAlignedRSSMFusion vs TemporalDeformableFusionBaseline; RSSM KL hook removed",
+          "validation_frames_per_epoch": 2040,
+          "validation_interval": 1
+        },
+        "log_sources": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/20261102_160026.log.json",
+            "sha256": "be401847a7b0bba93a73bc9e716be1778547369e17d0764ab84fdfefeb4a1a29",
+            "bytes": 558139
+          }
+        ],
+        "receipts": [
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/runtime_receipts/rank_0_pid_3430793.json",
+            "rank": "0",
+            "pid": 3430793,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T16:00:16.971497+00:00",
+            "finished_at": "2026-11-03T02:50:36.856836+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/runtime_receipts/rank_1_pid_3430794.json",
+            "rank": "1",
+            "pid": 3430794,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T16:00:17.000923+00:00",
+            "finished_at": "2026-11-03T02:50:36.893035+00:00"
+          },
+          {
+            "path": "/data/lurui/work_dirs/fgfull_N3_no2d_igdr_bptt0_postfix_matched24e_gru_seed2_20261101/runtime_receipts/rank_2_pid_3430795.json",
+            "rank": "2",
+            "pid": 3430795,
+            "status": "completed",
+            "exit_code": 0,
+            "detect_anomaly_effective": false,
+            "config_sha256": "2d92fdff412fa7b70b27af84c5d917b90c52fb82f8424ff21eebbae364a4e133",
+            "started_at": "2026-11-02T16:00:16.990885+00:00",
+            "finished_at": "2026-11-03T02:50:36.877925+00:00"
+          }
+        ],
+        "runtime_complete": true,
+        "epoch24_checkpoint_exists": true,
+        "latest_checkpoint": "epoch_24.pth",
+        "validation_epochs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "windows": {
+          "ep12_16": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "n": 5,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 39.00398,
+              "Overall_BEV_moderate": 45.22622,
+              "Overall_2D_moderate": 46.98822,
+              "Car_3D_moderate_strict": 56.52256,
+              "Truck_3D_moderate_strict": 28.92978,
+              "Pedestrian_3D_moderate_loose": 27.022180000000002,
+              "Cyclist_3D_moderate_loose": 43.541380000000004
+            }
+          },
+          "ep12_18": {
+            "epochs": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 38.80305714285714,
+              "Overall_BEV_moderate": 44.90231428571428,
+              "Overall_2D_moderate": 46.8783,
+              "Car_3D_moderate_strict": 56.8272,
+              "Truck_3D_moderate_strict": 28.723071428571426,
+              "Pedestrian_3D_moderate_loose": 26.67837142857143,
+              "Cyclist_3D_moderate_loose": 42.98358571428572
+            }
+          },
+          "ep18_24": {
+            "epochs": [
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "n": 7,
+            "complete": true,
+            "means": {
+              "Overall_3D_moderate": 37.7665,
+              "Overall_BEV_moderate": 43.81551428571429,
+              "Overall_2D_moderate": 46.44662857142857,
+              "Car_3D_moderate_strict": 56.54028571428572,
+              "Truck_3D_moderate_strict": 27.85124285714286,
+              "Pedestrian_3D_moderate_loose": 25.863914285714287,
+              "Cyclist_3D_moderate_loose": 40.81058571428572
+            }
+          }
+        },
+        "observed_peak": {
+          "Overall_3D_moderate": {
+            "value": 41.5683,
+            "epoch": 7
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.9936,
+            "epoch": 7
+          },
+          "Overall_2D_moderate": {
+            "value": 48.4234,
+            "epoch": 7
+          },
+          "Car_3D_moderate_strict": {
+            "value": 60.0036,
+            "epoch": 15
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 30.949,
+            "epoch": 7
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 30.5453,
+            "epoch": 8
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 49.3906,
+            "epoch": 8
+          }
+        },
+        "best_saved_every_2_epochs": {
+          "Overall_3D_moderate": {
+            "value": 40.3852,
+            "epoch": 8
+          },
+          "Overall_BEV_moderate": {
+            "value": 47.1736,
+            "epoch": 10
+          },
+          "Overall_2D_moderate": {
+            "value": 48.0951,
+            "epoch": 10
+          },
+          "Car_3D_moderate_strict": {
+            "value": 58.7176,
+            "epoch": 18
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 29.8166,
+            "epoch": 16
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 30.5453,
+            "epoch": 8
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 49.3906,
+            "epoch": 8
+          }
+        },
+        "last": {
+          "Overall_3D_moderate": {
+            "value": 36.8303,
+            "epoch": 24
+          },
+          "Overall_BEV_moderate": {
+            "value": 43.1648,
+            "epoch": 24
+          },
+          "Overall_2D_moderate": {
+            "value": 46.132,
+            "epoch": 24
+          },
+          "Car_3D_moderate_strict": {
+            "value": 55.2867,
+            "epoch": 24
+          },
+          "Truck_3D_moderate_strict": {
+            "value": 26.5026,
+            "epoch": 24
+          },
+          "Pedestrian_3D_moderate_loose": {
+            "value": 25.55,
+            "epoch": 24
+          },
+          "Cyclist_3D_moderate_loose": {
+            "value": 39.982,
+            "epoch": 24
+          }
+        }
+      }
+    }
+  },
+  "paired_windows": {
+    "ep12_16": {
+      "Overall_3D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.8499399999999966,
+          -0.196940000000005,
+          -2.042340000000003
+        ],
+        "mean": -0.12978000000000378,
+        "sample_std": 1.9470089236570025,
+        "t95_df2_interval": [
+          -4.966418292552678,
+          4.7068582925526705
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Overall_BEV_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.5146799999999914,
+          1.3047200000000032,
+          -1.5721999999999952
+        ],
+        "mean": 0.4157333333333331,
+        "sample_std": 1.7247985400426675,
+        "t95_df2_interval": [
+          -3.8689037653197045,
+          4.700370431986371
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Overall_2D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          0.7907000000000011,
+          1.0626200000000097,
+          -0.9142399999999924
+        ],
+        "mean": 0.3130266666666728,
+        "sample_std": 1.0715048879652076,
+        "t95_df2_interval": [
+          -2.3487390339526146,
+          2.97479236728596
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Car_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.6045200000000008,
+          0.7473000000000098,
+          -2.01182
+        ],
+        "mean": 0.11333333333333684,
+        "sample_std": 1.8896862304978943,
+        "t95_df2_interval": [
+          -4.580907495398348,
+          4.807574162065022
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Truck_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          3.858120000000003,
+          -2.224840000000004,
+          -2.7307799999999993
+        ],
+        "mean": -0.3658333333333334,
+        "sample_std": 3.6667874416897077,
+        "t95_df2_interval": [
+          -9.474638298549811,
+          8.742971631883146
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          -0.7689000000000021,
+          2.843740000000004,
+          0.24689999999999301
+        ],
+        "mean": 0.7739133333333316,
+        "sample_std": 1.8630886271279068,
+        "t95_df2_interval": [
+          -3.8542553858223054,
+          5.402082052488969
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Cyclist_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          2.7059599999999975,
+          -2.1540200000000027,
+          -3.673640000000006
+        ],
+        "mean": -1.0405666666666704,
+        "sample_std": 3.3323651936925134,
+        "t95_df2_interval": [
+          -9.318620713953754,
+          7.237487380620413
+        ],
+        "positive": 1,
+        "negative": 2
+      }
+    },
+    "ep12_18": {
+      "Overall_3D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          2.06558571428571,
+          -0.36675714285713923,
+          -2.281971428571431
+        ],
+        "mean": -0.19438095238095343,
+        "sample_std": 2.178898446666193,
+        "t95_df2_interval": [
+          -5.607064754022217,
+          5.2183028492603105
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Overall_BEV_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.430099999999996,
+          1.1054142857142821,
+          -1.7652142857142863
+        ],
+        "mean": 0.2567666666666639,
+        "sample_std": 1.7585961537854098,
+        "t95_df2_interval": [
+          -4.111828358855048,
+          4.625361692188376
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Overall_2D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          0.9082714285714246,
+          1.1289000000000087,
+          -1.1618857142857166
+        ],
+        "mean": 0.29176190476190556,
+        "sample_std": 1.2637198233409057,
+        "t95_df2_interval": [
+          -2.8474921656037635,
+          3.4310159751275746
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Car_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.5523999999999987,
+          0.9180000000000064,
+          -3.120599999999996
+        ],
+        "mean": -0.21673333333333034,
+        "sample_std": 2.534747926980773,
+        "t95_df2_interval": [
+          -6.513396248764043,
+          6.079929582097383
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Truck_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          3.722871428571427,
+          -2.2306571428571473,
+          -3.279999999999994
+        ],
+        "mean": -0.5959285714285715,
+        "sample_std": 3.7768115107798494,
+        "t95_df2_interval": [
+          -9.978048475882375,
+          8.786191333025233
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          -0.2692571428571462,
+          2.3434714285714335,
+          0.5996285714285641
+        ],
+        "mean": 0.8912809523809505,
+        "sample_std": 1.3305575825480849,
+        "t95_df2_interval": [
+          -2.4140073162064044,
+          4.196569220968305
+        ],
+        "positive": 2,
+        "negative": 1
+      },
+      "Cyclist_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          3.2562571428571445,
+          -2.497871428571436,
+          -3.326957142857154
+        ],
+        "mean": -0.8561904761904818,
+        "sample_std": 3.5855285307700497,
+        "t95_df2_interval": [
+          -9.763137116368085,
+          8.05075616398712
+        ],
+        "positive": 1,
+        "negative": 2
+      }
+    },
+    "ep18_24": {
+      "Overall_3D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          1.9916428571428568,
+          -2.225214285714287,
+          -3.034014285714285
+        ],
+        "mean": -1.0891952380952385,
+        "sample_std": 2.6985573714121256,
+        "t95_df2_interval": [
+          -7.792783371994048,
+          5.6143928958035705
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Overall_BEV_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          0.5617428571428604,
+          -1.3727714285714256,
+          -2.3234000000000066
+        ],
+        "mean": -1.0448095238095239,
+        "sample_std": 1.4702658211228055,
+        "t95_df2_interval": [
+          -4.697152296495606,
+          2.6075332488765586
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Overall_2D_moderate": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          0.948442857142858,
+          -0.5892142857142986,
+          -1.5306142857142788
+        ],
+        "mean": -0.39046190476190645,
+        "sample_std": 1.2514223751749172,
+        "t95_df2_interval": [
+          -3.4991674203789995,
+          2.7182436108551866
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Car_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          0.041257142857141105,
+          -0.17515714285713813,
+          -4.899442857142866
+        ],
+        "mean": -1.6777809523809541,
+        "sample_std": 2.7921385813048243,
+        "t95_df2_interval": [
+          -8.613837698894184,
+          5.258275794132275
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Truck_3D_moderate_strict": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          6.383671428571432,
+          -3.2223142857142832,
+          -3.979414285714288
+        ],
+        "mean": -0.27268571428571303,
+        "sample_std": 5.7769903853519615,
+        "t95_df2_interval": [
+          -14.623525391497294,
+          14.07815396292587
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Pedestrian_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          -1.6979571428571383,
+          0.21041428571428256,
+          -0.40115714285714077
+        ],
+        "mean": -0.6295666666666655,
+        "sample_std": 0.974473478485742,
+        "t95_df2_interval": [
+          -3.050292983764659,
+          1.7911596504313279
+        ],
+        "positive": 1,
+        "negative": 2
+      },
+      "Cyclist_3D_moderate_loose": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "n_seeds": 3,
+        "deltas": [
+          3.2395714285714305,
+          -5.713942857142854,
+          -2.8561285714285702
+        ],
+        "mean": -1.7768333333333313,
+        "sample_std": 4.573293471269228,
+        "t95_df2_interval": [
+          -13.137524112642042,
+          9.583857445975381
+        ],
+        "positive": 1,
+        "negative": 2
+      }
+    }
+  },
+  "preregistered_gate": {
+    "primary_mean_ge_0_30": false,
+    "positive_seeds_ge_2": false,
+    "guards": {
+      "Overall_BEV_moderate": true,
+      "Overall_2D_moderate": true,
+      "Car_3D_moderate_strict": true,
+      "Truck_3D_moderate_strict": false,
+      "Pedestrian_3D_moderate_loose": true,
+      "Cyclist_3D_moderate_loose": false
+    },
+    "all_guards_pass": false,
+    "equivalence_ci_inside_plusminus0_30": false,
+    "gru_favored_mean_le_minus0_30_and_two_negative": false,
+    "verdict": "UNRESOLVED",
+    "interpretation": "No demonstrated stable RSSM superiority; not equivalence, not formal GRU superiority, not an isolated stochastic-latent test."
+  },
+  "all_training_complete": true
+}

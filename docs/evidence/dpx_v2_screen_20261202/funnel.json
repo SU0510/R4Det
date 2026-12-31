@@ -1,0 +1,266 @@
+{
+ "ruler": "holdout AP 配对 Δ(dpx-actual, 571帧重切口径, actual 臂恒 73.2901);主判据;AUC 辅助;val 仅冠军单次",
+ "funnel": {
+  "v2_sig0_B1": {
+   "actual": 73.2901,
+   "dpx": 72.7055,
+   "delta": -0.5845999999999947,
+   "delta_per_class": {
+    "Pedestrian": 0.5171,
+    "Cyclist": -1.5413,
+    "Car": 0.6817,
+    "Truck": -0.2406
+   },
+   "level": "sigma0",
+   "objective": "B1",
+   "fusion": "sqrt K32",
+   "note": "锚臂=screen冠军配置(drop_occ)",
+   "auc_ep10": 0.9619936089393533
+  },
+  "v2_sig0_B1pair": {
+   "actual": 73.2901,
+   "dpx": 72.398,
+   "delta": -0.8920999999999992,
+   "delta_per_class": {
+    "Pedestrian": 0.3953,
+    "Cyclist": -0.7129,
+    "Car": 0.2164,
+    "Truck": -0.5822
+   },
+   "level": "sigma0",
+   "objective": "B1+pair",
+   "fusion": "sqrt K32",
+   "note": "消融补臂(任务书②)",
+   "auc_ep10": 0.9241537536851503
+  },
+  "v2_sig0_pair": {
+   "actual": 73.2901,
+   "dpx": 72.3719,
+   "delta": -0.9181999999999988,
+   "delta_per_class": {
+    "Pedestrian": -0.4669,
+    "Cyclist": -0.692,
+    "Car": -0.562,
+    "Truck": -0.4541
+   },
+   "level": "sigma0",
+   "objective": "pair",
+   "fusion": "sqrt K32",
+   "note": "消融补臂(任务书②)",
+   "auc_ep10": 0.9062512601008902
+  },
+  "v2_L1_B1pair": {
+   "actual": 73.2901,
+   "dpx": 72.0954,
+   "delta": -1.1946999999999974,
+   "delta_per_class": {
+    "Pedestrian": -0.5495,
+    "Cyclist": -0.5116,
+    "Car": -0.0608,
+    "Truck": -0.3831
+   },
+   "level": "L1=0.5σ*",
+   "objective": "B1+pair",
+   "fusion": "sqrt K32",
+   "note": "",
+   "auc_ep10": 0.9257586869857147
+  },
+  "v2_L1_pair": {
+   "actual": 73.2901,
+   "dpx": 72.6194,
+   "delta": -0.6706999999999965,
+   "delta_per_class": {
+    "Pedestrian": -0.5031,
+    "Cyclist": -0.6256,
+    "Car": 0.019,
+    "Truck": -0.2532
+   },
+   "level": "L1=0.5σ*",
+   "objective": "pair",
+   "fusion": "sqrt K32",
+   "note": "",
+   "auc_ep10": 0.9067039033872195
+  },
+  "v2_L2_B1pair": {
+   "actual": 73.2901,
+   "dpx": 71.8465,
+   "delta": -1.4435999999999893,
+   "delta_per_class": {
+    "Pedestrian": -1.6784,
+    "Cyclist": -1.501,
+    "Car": -0.278,
+    "Truck": -0.6052
+   },
+   "level": "L2=σ*",
+   "objective": "B1+pair",
+   "fusion": "sqrt K32",
+   "note": "",
+   "auc_ep10": 0.9200336391879227
+  },
+  "v2_L2_pair": {
+   "actual": 73.2901,
+   "dpx": 72.7158,
+   "delta": -0.5742999999999938,
+   "delta_per_class": {
+    "Pedestrian": -1.9775,
+    "Cyclist": -0.5196,
+    "Car": 0.2836,
+    "Truck": -0.1157
+   },
+   "level": "L2=σ*",
+   "objective": "pair",
+   "fusion": "sqrt K32",
+   "note": "冠军",
+   "auc_ep10": 0.897641210891353
+  },
+  "v2_L2_B1pair_k64": {
+   "actual": 73.2901,
+   "dpx": 71.6249,
+   "delta": -1.6651999999999987,
+   "delta_per_class": {
+    "Pedestrian": -2.5802,
+    "Cyclist": -2.394,
+    "Car": -0.2308,
+    "Truck": -1.4603
+   },
+   "level": "L2=σ*",
+   "objective": "B1+pair",
+   "fusion": "sqrt K64",
+   "note": "",
+   "auc_ep10": 0.9226043600352911
+  },
+  "v2_L2_B1": {
+   "actual": 73.2901,
+   "dpx": 72.1418,
+   "delta": -1.1482999999999919,
+   "delta_per_class": {
+    "Pedestrian": 1.5699,
+    "Cyclist": -3.9925,
+    "Car": 0.21,
+    "Truck": 0.9095
+   },
+   "level": "L2=σ*",
+   "objective": "B1",
+   "fusion": "sqrt K32",
+   "note": "B1-only@σ*",
+   "auc_ep10": 0.953793227823239
+  },
+  "v2_L3_B1pair": {
+   "actual": 73.2901,
+   "dpx": 71.2568,
+   "delta": -2.033299999999997,
+   "delta_per_class": {
+    "Pedestrian": -0.1336,
+    "Cyclist": -8.7643,
+    "Car": -1.8457,
+    "Truck": -0.5509
+   },
+   "level": "L3≈1.5σ*",
+   "objective": "B1+pair",
+   "fusion": "sqrt K32",
+   "note": "1.5σ*=0.45未dump,L3=0.60最近档",
+   "auc_ep10": 0.9147617543884113
+  },
+  "v2_L3_pair": {
+   "actual": 73.2901,
+   "dpx": 72.2524,
+   "delta": -1.037700000000001,
+   "delta_per_class": {
+    "Pedestrian": -2.0461,
+    "Cyclist": -7.2429,
+    "Car": -0.4243,
+    "Truck": 0.3863
+   },
+   "level": "L3≈1.5σ*",
+   "objective": "pair",
+   "fusion": "sqrt K32",
+   "note": "",
+   "auc_ep10": 0.8962028769231284
+  },
+  "v2_L2_B1pair_qrenms": {
+   "level": "L2=σ*",
+   "objective": "B1+pair",
+   "fusion": "q-reNMS",
+   "note": "arm_b",
+   "actual": 73.2901,
+   "dpx": 67.1775,
+   "delta": -6.1126000000000005,
+   "delta_per_class": {
+    "Pedestrian": -4.6015,
+    "Cyclist": -5.776,
+    "Car": -6.2243,
+    "Truck": -0.9404
+   }
+  },
+  "v2_L2_B1pair_classgated": {
+   "level": "L2=σ*",
+   "objective": "B1+pair",
+   "fusion": "类门控",
+   "note": "arm_a; L2_B1pair holdout 逐类 ΔAP 全负(Ped-1.68 Cyc-1.50 Car-0.28 Truck-0.61)→门控集合=∅,退化为 identity(Δ=0 恒等,未跑 eval)",
+   "actual": 73.2901,
+   "dpx": 73.2901,
+   "delta": 0.0,
+   "delta_per_class": null
+  }
+ },
+ "jittered_L2_holdout_proxy": {
+  "desc": "部署形态代理:571 holdout 帧取 L2 抖动缓存(框/特征按抖动档,GT 不变),actual 臂=抖动框+原分数,非选型判据",
+  "actual_overall": 50.8604,
+  "arms": {
+   "v2_L2_pair": 6.238300000000002,
+   "v2_L2_B1pair": 5.948500000000003,
+   "v2_sig0_B1": 1.950800000000001,
+   "v2_sig0_pair": 1.650500000000001
+  },
+  "delta_per_class": {
+   "v2_L2_pair": {
+    "Pedestrian": 1.0362,
+    "Cyclist": 3.7173,
+    "Car": 7.8382,
+    "Truck": 3.4531
+   },
+   "v2_L2_B1pair": {
+    "Pedestrian": 1.6133,
+    "Cyclist": 5.2114,
+    "Car": 8.3424,
+    "Truck": 1.4346
+   },
+   "v2_sig0_B1": {
+    "Pedestrian": 0.794,
+    "Cyclist": 0.9602,
+    "Car": 1.5385,
+    "Truck": -0.7658
+   },
+   "v2_sig0_pair": {
+    "Pedestrian": 0.7837,
+    "Cyclist": 0.0194,
+    "Car": 0.2593,
+    "Truck": 0.0951
+   }
+  }
+ },
+ "champion_val_paired": {
+  "actual": 43.7816,
+  "dpx": 42.5303,
+  "delta": -1.2513000000000005,
+  "delta_per_class": {
+   "Pedestrian": 0.1007,
+   "Cyclist": 1.205,
+   "Car": -1.8355,
+   "Truck": -2.8966
+  }
+ },
+ "gates": {
+  "main_gate": "Overall_3D_moderate 配对 Δ >= +1.0",
+  "value": -1.2513000000000005,
+  "verdict": "FAIL",
+  "per_class_gate": "四类 3D_moderate 降幅 <= 0.5",
+  "per_class_value": {
+   "Pedestrian": 0.1007,
+   "Cyclist": 1.205,
+   "Car": -1.8355,
+   "Truck": -2.8966
+  },
+  "per_class_verdict": "FAIL"
+ }
+}

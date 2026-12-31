@@ -1,0 +1,10 @@
+EMABNFixHook deterministic recal loader smoke (2026-12-16, a1a4 snapshot, CPU-side)
+env: OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES=GPU-a29849fe-add2...
+config: configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_a1a4_18e.py
+outer len: 11412            (RepeatDataset 2x5706; hook unwraps -> 5706, assert 过)
+subset len=300              (600 frames / bs=2)
+  batch1 indices: ['040059.png', '040060.png', '040061.png', '430061.png']
+first-batch identical=True  (两次独立 build_dataloader, shuffle=False, 帧 meta 身份逐一致)
+SMOKE-VERDICT: PASS
+note: 点云字节比对必然 FAIL——train 管线随机增广逐次重抽; 确定性目标是
+      子集+顺序, 增广内容残差由 3-窗口方差探针量化(GPU6 空后)

@@ -1,0 +1,2035 @@
+{
+  "checked_at_utc": "2026-10-14T15:34:40.392782+00:00",
+  "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+  "source_commit": "e786aae60fb5982ed5dc4433fccdd404887f6d9b",
+  "effective_config": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+  "effective": {
+    "load_from": "checkpoints/pretrained_tj4d.pth",
+    "resume_from": null,
+    "auto_resume": null,
+    "optimizer": {
+      "type": "AdamW",
+      "lr": 0.00015,
+      "betas": [
+        0.95,
+        0.99
+      ],
+      "weight_decay": 0.01
+    },
+    "optimizer_config": {
+      "type": "OptimizerHook",
+      "grad_clip": {
+        "max_norm": 35,
+        "norm_type": 2
+      }
+    },
+    "lr_config": {
+      "policy": "CosineAnnealing",
+      "warmup": null,
+      "warmup_iters": 500,
+      "warmup_ratio": 0.1,
+      "min_lr_ratio": 1e-05
+    },
+    "runner": {
+      "type": "EpochBasedRunner",
+      "max_epochs": 24
+    },
+    "custom_hooks": [
+      {
+        "type": "KLScaleSchedulerHook",
+        "start_epoch": 0,
+        "end_epoch": 10,
+        "start_value": 0.0,
+        "end_value": 1.0
+      }
+    ],
+    "checkpoint_config": {
+      "interval": 1
+    },
+    "evaluation": {
+      "interval": 1,
+      "pipeline": [
+        {
+          "type": "LoadPointsFromFile",
+          "coord_type": "LIDAR",
+          "load_dim": 8,
+          "use_dim": [
+            0,
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "type": "LoadImageFromFile",
+          "to_float32": true
+        },
+        {
+          "type": "LoadAnnotations3D",
+          "with_bbox_3d": true,
+          "with_label_3d": true
+        },
+        {
+          "type": "ImageAug3D2",
+          "data_aug_conf": {
+            "resize_lim": [
+              0.4,
+              0.5
+            ],
+            "final_dim": [
+              480,
+              640
+            ],
+            "final_dim_test": [
+              480,
+              640
+            ],
+            "bot_pct_lim": [
+              0.0,
+              0.0
+            ],
+            "top_pct_lim": [
+              0.0,
+              0.1
+            ],
+            "rot_lim": [
+              -2.7,
+              2.7
+            ],
+            "rand_flip": true
+          },
+          "is_train": false
+        },
+        {
+          "type": "GlobalRotScaleTransFlipAll",
+          "bda_aug_conf": {
+            "rot_range": [
+              -0.3925,
+              0.3925
+            ],
+            "scale_ratio_range": [
+              0.95,
+              1.05
+            ],
+            "translation_std": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "flip_dx_ratio": 0.0,
+            "flip_dy_ratio": 0.5
+          },
+          "is_train": false
+        },
+        {
+          "type": "PointsRangeFilter",
+          "point_cloud_range": [
+            0,
+            -39.68,
+            -4,
+            69.12,
+            39.68,
+            2
+          ]
+        },
+        {
+          "type": "Normalize",
+          "mean": [
+            103.53,
+            116.28,
+            123.675
+          ],
+          "std": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "to_rgb": false
+        },
+        {
+          "type": "Pad",
+          "size_divisor": 32
+        },
+        {
+          "type": "DefaultFormatBundle3D",
+          "class_names": [
+            "Pedestrian",
+            "Cyclist",
+            "Car",
+            "Truck"
+          ],
+          "with_label": false
+        },
+        {
+          "type": "CustomCollect3D2",
+          "keys": [
+            "points",
+            "img",
+            "gt_bboxes_3d",
+            "gt_labels_3d"
+          ],
+          "meta_keys": [
+            "filename",
+            "ori_shape",
+            "img_shape",
+            "lidar2img",
+            "depth2img",
+            "cam2img",
+            "pad_shape",
+            "scale_factor",
+            "flip",
+            "pcd_horizontal_flip",
+            "pcd_vertical_flip",
+            "box_mode_3d",
+            "box_type_3d",
+            "img_norm_cfg",
+            "pcd_trans",
+            "sample_idx",
+            "pcd_scale_factor",
+            "pcd_rotation",
+            "pts_filename",
+            "transformation_3d_flow",
+            "img_aug_matrix",
+            "lidar_aug_matrix",
+            "lidar2cam",
+            "gt_depths",
+            "cam_aware",
+            "bda_rot"
+          ]
+        }
+      ]
+    },
+    "fp16": null,
+    "auto_scale_lr": null,
+    "find_unused_parameters": true
+  },
+  "model": {
+    "type": "R4Det",
+    "seq_len": 4,
+    "rssm_bptt_steps": 0,
+    "temporal_fusion": {
+      "type": "MotionAlignedRSSMFusion",
+      "in_channels": 256,
+      "out_channels": 256,
+      "kernel_size": 3,
+      "latent_dim": 256,
+      "hidden_dim": 128,
+      "action_dim": 0,
+      "kl_scale": 1.0,
+      "free_nats": 1.0,
+      "min_std": 0.1,
+      "init_std": 0.2,
+      "align_kernel_size": 3,
+      "align_deform_groups": 1,
+      "align_z_state": true,
+      "norm_cfg": {
+        "type": "BN",
+        "requires_grad": true
+      },
+      "act_cfg": {
+        "type": "ReLU",
+        "inplace": true
+      }
+    },
+    "RCFusion": {
+      "type": "GeometryPairedMultiScaleFusion",
+      "img_channels": 256,
+      "rad_channels": 384,
+      "out_channels": 256,
+      "kernel_size": 3,
+      "norm_cfg": {
+        "type": "BN",
+        "eps": 0.001,
+        "momentum": 0.01
+      },
+      "act_cfg": {
+        "type": "ReLU",
+        "inplace": true
+      },
+      "bev_shape": [
+        248,
+        216
+      ],
+      "bev_origin": [
+        0.0,
+        -39.68
+      ],
+      "bev_cell": 0.32,
+      "radar_origin": [
+        0.08,
+        -39.6
+      ],
+      "radar_base_cell": 0.16,
+      "radar_base_shape": [
+        496,
+        432
+      ],
+      "radar_level_channels": [
+        64,
+        128,
+        256
+      ],
+      "radar_level_steps": [
+        0.32,
+        0.64,
+        1.28
+      ],
+      "image_channels": 256,
+      "image_size": [
+        480,
+        640
+      ],
+      "image_level_strides": [
+        4,
+        8,
+        16
+      ],
+      "depth_downsample": 8,
+      "embed_dim": 64,
+      "num_heads": 4,
+      "num_offsets": 4,
+      "height_refs": [
+        -1.1230436265,
+        -0.300377965,
+        0.6601446867
+      ],
+      "gamma_init": 1.0,
+      "null_score_init": 0.0,
+      "query_chunk": 4096,
+      "grad_checkpoint": true,
+      "new_param_seed": 20261013,
+      "require_geo": true,
+      "active_cells_only": true
+    },
+    "img_rpn_head": null,
+    "img_roi_head": null
+  },
+  "data": {
+    "samples_per_gpu": 4,
+    "workers_per_gpu": 2,
+    "train_seq_len": 4,
+    "val_seq_len": 4,
+    "test_seq_len": 4,
+    "train_ann_file": "data/TJ4D/TJ4D_infos_train.pkl",
+    "val_ann_file": "data/TJ4D/TJ4D_infos_val.pkl",
+    "val_batch": 4
+  },
+  "model_diff_vs_mainline": [
+    {
+      "key": "model.RCFusion.act_cfg",
+      "old": "<absent>",
+      "new": {
+        "type": "ReLU",
+        "inplace": true
+      }
+    },
+    {
+      "key": "model.RCFusion.active_cells_only",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.bev_cell",
+      "old": "<absent>",
+      "new": 0.32
+    },
+    {
+      "key": "model.RCFusion.bev_origin",
+      "old": "<absent>",
+      "new": [
+        0.0,
+        -39.68
+      ]
+    },
+    {
+      "key": "model.RCFusion.bev_shape",
+      "old": "<absent>",
+      "new": [
+        248,
+        216
+      ]
+    },
+    {
+      "key": "model.RCFusion.depth_downsample",
+      "old": "<absent>",
+      "new": 8
+    },
+    {
+      "key": "model.RCFusion.embed_dim",
+      "old": "<absent>",
+      "new": 64
+    },
+    {
+      "key": "model.RCFusion.gamma_init",
+      "old": "<absent>",
+      "new": 1.0
+    },
+    {
+      "key": "model.RCFusion.grad_checkpoint",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.height_refs",
+      "old": "<absent>",
+      "new": [
+        -1.1230436265,
+        -0.300377965,
+        0.6601446867
+      ]
+    },
+    {
+      "key": "model.RCFusion.image_channels",
+      "old": "<absent>",
+      "new": 256
+    },
+    {
+      "key": "model.RCFusion.image_level_strides",
+      "old": "<absent>",
+      "new": [
+        4,
+        8,
+        16
+      ]
+    },
+    {
+      "key": "model.RCFusion.image_size",
+      "old": "<absent>",
+      "new": [
+        480,
+        640
+      ]
+    },
+    {
+      "key": "model.RCFusion.new_param_seed",
+      "old": "<absent>",
+      "new": 20261013
+    },
+    {
+      "key": "model.RCFusion.norm_cfg",
+      "old": "<absent>",
+      "new": {
+        "type": "BN",
+        "eps": 0.001,
+        "momentum": 0.01
+      }
+    },
+    {
+      "key": "model.RCFusion.null_score_init",
+      "old": "<absent>",
+      "new": 0.0
+    },
+    {
+      "key": "model.RCFusion.num_heads",
+      "old": "<absent>",
+      "new": 4
+    },
+    {
+      "key": "model.RCFusion.num_offsets",
+      "old": "<absent>",
+      "new": 4
+    },
+    {
+      "key": "model.RCFusion.query_chunk",
+      "old": "<absent>",
+      "new": 4096
+    },
+    {
+      "key": "model.RCFusion.radar_base_cell",
+      "old": "<absent>",
+      "new": 0.16
+    },
+    {
+      "key": "model.RCFusion.radar_base_shape",
+      "old": "<absent>",
+      "new": [
+        496,
+        432
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_level_channels",
+      "old": "<absent>",
+      "new": [
+        64,
+        128,
+        256
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_level_steps",
+      "old": "<absent>",
+      "new": [
+        0.32,
+        0.64,
+        1.28
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_origin",
+      "old": "<absent>",
+      "new": [
+        0.08,
+        -39.6
+      ]
+    },
+    {
+      "key": "model.RCFusion.require_geo",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.type",
+      "old": "ConcatConvFusion",
+      "new": "GeometryPairedMultiScaleFusion"
+    },
+    {
+      "key": "model.meta_info",
+      "old": "<absent>",
+      "new": {
+        "figures_path": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/figures_path",
+        "project_name": "TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch"
+      }
+    },
+    {
+      "key": "model.rssm_bptt_steps",
+      "old": "<absent>",
+      "new": 0
+    }
+  ],
+  "model_diff_vs_historical_43_run": [
+    {
+      "key": "model.RCFusion.act_cfg",
+      "old": "<absent>",
+      "new": {
+        "type": "ReLU",
+        "inplace": true
+      }
+    },
+    {
+      "key": "model.RCFusion.active_cells_only",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.bev_cell",
+      "old": "<absent>",
+      "new": 0.32
+    },
+    {
+      "key": "model.RCFusion.bev_origin",
+      "old": "<absent>",
+      "new": [
+        0.0,
+        -39.68
+      ]
+    },
+    {
+      "key": "model.RCFusion.bev_shape",
+      "old": "<absent>",
+      "new": [
+        248,
+        216
+      ]
+    },
+    {
+      "key": "model.RCFusion.depth_downsample",
+      "old": "<absent>",
+      "new": 8
+    },
+    {
+      "key": "model.RCFusion.embed_dim",
+      "old": "<absent>",
+      "new": 64
+    },
+    {
+      "key": "model.RCFusion.gamma_init",
+      "old": "<absent>",
+      "new": 1.0
+    },
+    {
+      "key": "model.RCFusion.grad_checkpoint",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.height_refs",
+      "old": "<absent>",
+      "new": [
+        -1.1230436265,
+        -0.300377965,
+        0.6601446867
+      ]
+    },
+    {
+      "key": "model.RCFusion.image_channels",
+      "old": "<absent>",
+      "new": 256
+    },
+    {
+      "key": "model.RCFusion.image_level_strides",
+      "old": "<absent>",
+      "new": [
+        4,
+        8,
+        16
+      ]
+    },
+    {
+      "key": "model.RCFusion.image_size",
+      "old": "<absent>",
+      "new": [
+        480,
+        640
+      ]
+    },
+    {
+      "key": "model.RCFusion.new_param_seed",
+      "old": "<absent>",
+      "new": 20261013
+    },
+    {
+      "key": "model.RCFusion.norm_cfg",
+      "old": "<absent>",
+      "new": {
+        "type": "BN",
+        "eps": 0.001,
+        "momentum": 0.01
+      }
+    },
+    {
+      "key": "model.RCFusion.null_score_init",
+      "old": "<absent>",
+      "new": 0.0
+    },
+    {
+      "key": "model.RCFusion.num_heads",
+      "old": "<absent>",
+      "new": 4
+    },
+    {
+      "key": "model.RCFusion.num_offsets",
+      "old": "<absent>",
+      "new": 4
+    },
+    {
+      "key": "model.RCFusion.query_chunk",
+      "old": "<absent>",
+      "new": 4096
+    },
+    {
+      "key": "model.RCFusion.radar_base_cell",
+      "old": "<absent>",
+      "new": 0.16
+    },
+    {
+      "key": "model.RCFusion.radar_base_shape",
+      "old": "<absent>",
+      "new": [
+        496,
+        432
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_level_channels",
+      "old": "<absent>",
+      "new": [
+        64,
+        128,
+        256
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_level_steps",
+      "old": "<absent>",
+      "new": [
+        0.32,
+        0.64,
+        1.28
+      ]
+    },
+    {
+      "key": "model.RCFusion.radar_origin",
+      "old": "<absent>",
+      "new": [
+        0.08,
+        -39.6
+      ]
+    },
+    {
+      "key": "model.RCFusion.require_geo",
+      "old": "<absent>",
+      "new": true
+    },
+    {
+      "key": "model.RCFusion.type",
+      "old": "ConcatConvFusion",
+      "new": "GeometryPairedMultiScaleFusion"
+    },
+    {
+      "key": "model.meta_info.figures_path",
+      "old": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/figures_path",
+      "new": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/figures_path"
+    },
+    {
+      "key": "model.meta_info.project_name",
+      "old": "TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr",
+      "new": "TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch"
+    },
+    {
+      "key": "model.rssm_bptt_steps",
+      "old": "<absent>",
+      "new": 0
+    }
+  ],
+  "other_diff_vs_historical": {
+    "optimizer": [],
+    "optimizer_config": [
+      {
+        "key": "optimizer_config.cumulative_iters",
+        "old": 2,
+        "new": "<absent>"
+      },
+      {
+        "key": "optimizer_config.type",
+        "old": "GradientCumulativeOptimizerHook",
+        "new": "OptimizerHook"
+      }
+    ],
+    "lr_config": [],
+    "runner": [],
+    "custom_hooks": [],
+    "data": [
+      {
+        "key": "data.samples_per_gpu",
+        "old": 2,
+        "new": 4
+      },
+      {
+        "key": "data.val.samples_per_gpu",
+        "old": "<absent>",
+        "new": 4
+      }
+    ],
+    "evaluation": []
+  },
+  "runtime_receipts": [
+    {
+      "argv_forwarded": [
+        "--local-rank=0",
+        "--config",
+        "me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+        "--seed",
+        "0",
+        "--launcher",
+        "pytorch",
+        "--seed",
+        "0",
+        "--deterministic",
+        "--work-dir",
+        "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0"
+      ],
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+      "config_sha256": "1835c7c7c555747a210d12a99344fd25a30acacbcf9394da0f1980d54973c17b",
+      "detect_anomaly_effective": false,
+      "detect_anomaly_requested": "off",
+      "entry": "/home/lurui/workspace/R4Det/tools/train_vod.py",
+      "entry_sha256": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+      "exit_code": null,
+      "main_started_at": "2026-10-14T15:16:04.202083+00:00",
+      "pid": 503491,
+      "rank": "0",
+      "started_at": "2026-10-14T15:15:56.795129+00:00",
+      "status": "running",
+      "torch_version": "2.0.1+cu118",
+      "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "wrapper": "/home/lurui/workspace/R4Det/tools/train_vod_runtime.py",
+      "wrapper_sha256": "59487ee9be72edb0f7a8372af11efd8d94dcb835d8f98e66283d5293d8f02cd3"
+    },
+    {
+      "argv_forwarded": [
+        "--local-rank=1",
+        "--config",
+        "me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+        "--seed",
+        "0",
+        "--launcher",
+        "pytorch",
+        "--seed",
+        "0",
+        "--deterministic",
+        "--work-dir",
+        "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0"
+      ],
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+      "config_sha256": "1835c7c7c555747a210d12a99344fd25a30acacbcf9394da0f1980d54973c17b",
+      "detect_anomaly_effective": false,
+      "detect_anomaly_requested": "off",
+      "entry": "/home/lurui/workspace/R4Det/tools/train_vod.py",
+      "entry_sha256": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+      "exit_code": null,
+      "main_started_at": "2026-10-14T15:16:04.353515+00:00",
+      "pid": 503492,
+      "rank": "1",
+      "started_at": "2026-10-14T15:15:56.846901+00:00",
+      "status": "running",
+      "torch_version": "2.0.1+cu118",
+      "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "wrapper": "/home/lurui/workspace/R4Det/tools/train_vod_runtime.py",
+      "wrapper_sha256": "59487ee9be72edb0f7a8372af11efd8d94dcb835d8f98e66283d5293d8f02cd3"
+    },
+    {
+      "argv_forwarded": [
+        "--local-rank=2",
+        "--config",
+        "me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+        "--seed",
+        "0",
+        "--launcher",
+        "pytorch",
+        "--seed",
+        "0",
+        "--deterministic",
+        "--work-dir",
+        "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0"
+      ],
+      "config": "/home/lurui/workspace/R4Det/me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py",
+      "config_sha256": "1835c7c7c555747a210d12a99344fd25a30acacbcf9394da0f1980d54973c17b",
+      "detect_anomaly_effective": false,
+      "detect_anomaly_requested": "off",
+      "entry": "/home/lurui/workspace/R4Det/tools/train_vod.py",
+      "entry_sha256": "5bd4483235401fa47966aa65167c69a69baff2188f28f6344af1f455863992d5",
+      "exit_code": null,
+      "main_started_at": "2026-10-14T15:16:04.163760+00:00",
+      "pid": 503493,
+      "rank": "2",
+      "started_at": "2026-10-14T15:15:56.850481+00:00",
+      "status": "running",
+      "torch_version": "2.0.1+cu118",
+      "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "wrapper": "/home/lurui/workspace/R4Det/tools/train_vod_runtime.py",
+      "wrapper_sha256": "59487ee9be72edb0f7a8372af11efd8d94dcb835d8f98e66283d5293d8f02cd3"
+    }
+  ],
+  "frozen_sources": {
+    "count": 847,
+    "mismatches": []
+  },
+  "checkpoint_load_log": [
+    "2026-10-14 15:16:14,370 - mmdet - INFO - load checkpoint from local path: checkpoints/pretrained_tj4d.pth",
+    "size mismatch for pts_bbox_head.conv_cls.weight: copying a param with shape torch.Size([32, 256, 1, 1]) from checkpoint, the shape in current model is torch.Size([48, 256, 1, 1]).",
+    "size mismatch for pts_bbox_head.conv_cls.bias: copying a param with shape torch.Size([32]) from checkpoint, the shape in current model is torch.Size([48]).",
+    "size mismatch for pts_bbox_head.conv_reg.weight: copying a param with shape torch.Size([56, 256, 1, 1]) from checkpoint, the shape in current model is torch.Size([84, 256, 1, 1]).",
+    "size mismatch for pts_bbox_head.conv_reg.bias: copying a param with shape torch.Size([56]) from checkpoint, the shape in current model is torch.Size([84]).",
+    "size mismatch for pts_bbox_head.conv_dir_cls.weight: copying a param with shape torch.Size([16, 256, 1, 1]) from checkpoint, the shape in current model is torch.Size([24, 256, 1, 1]).",
+    "size mismatch for pts_bbox_head.conv_dir_cls.bias: copying a param with shape torch.Size([16]) from checkpoint, the shape in current model is torch.Size([24]).",
+    "unexpected key in source state_dict: img_rpn_head.rpn_conv.weight, img_rpn_head.rpn_conv.bias, img_rpn_head.rpn_cls.weight, img_rpn_head.rpn_cls.bias, img_rpn_head.rpn_reg.weight, img_rpn_head.rpn_reg.bias, img_roi_head.bbox_head.fc_cls.weight, img_roi_head.bbox_head.fc_cls.bias, img_roi_head.bbox_head.fc_reg.weight, img_roi_head.bbox_head.fc_reg.bias, img_roi_head.bbox_head.shared_fcs.0.weight, img_roi_head.bbox_head.shared_fcs.0.bias, img_roi_head.bbox_head.shared_fcs.1.weight, img_roi_head.bbox_head.shared_fcs.1.bias, img_roi_head.mask_head.convs.0.conv.weight, img_roi_head.mask_head.convs.0.conv.bias, img_roi_head.mask_head.convs.1.conv.weight, img_roi_head.mask_head.convs.1.conv.bias, img_roi_head.mask_head.convs.2.conv.weight, img_roi_head.mask_head.convs.2.conv.bias, img_roi_head.mask_head.convs.3.conv.weight, img_roi_head.mask_head.convs.3.conv.bias, img_roi_head.mask_head.upsample.weight, img_roi_head.mask_head.upsample.bias, img_roi_head.mask_head.conv_logits.weight, img_roi_head.mask_head.conv_logits.bias, roi_head.bbox_head.fc_cls.weight, roi_head.bbox_head.fc_cls.bias, roi_head.bbox_head.fc_reg.weight, roi_head.bbox_head.fc_reg.bias, roi_head.bbox_head.shared_fcs.0.weight, roi_head.bbox_head.shared_fcs.0.bias, roi_head.bbox_head.shared_fcs.1.weight, roi_head.bbox_head.shared_fcs.1.bias, roi_head.mask_head.convs.0.conv.weight, roi_head.mask_head.convs.0.conv.bias, roi_head.mask_head.convs.1.conv.weight, roi_head.mask_head.convs.1.conv.bias, roi_head.mask_head.convs.2.conv.weight, roi_head.mask_head.convs.2.conv.bias, roi_head.mask_head.convs.3.conv.weight, roi_head.mask_head.convs.3.conv.bias, roi_head.mask_head.upsample.weight, roi_head.mask_head.upsample.bias, roi_head.mask_head.conv_logits.weight, roi_head.mask_head.conv_logits.bias, rpn_head.rpn_conv.weight, rpn_head.rpn_conv.bias, rpn_head.rpn_cls.weight, rpn_head.rpn_cls.bias, rpn_head.rpn_reg.weight, rpn_head.rpn_reg.bias, proposal_layer_latter.mask_net.0.weight, proposal_layer_latter.mask_net.0.bias, proposal_layer_latter.mask_net.1.weight, proposal_layer_latter.mask_net.1.bias, proposal_layer_latter.mask_net.1.running_mean, proposal_layer_latter.mask_net.1.running_var, proposal_layer_latter.mask_net.1.num_batches_tracked, proposal_layer_latter.mask_net.3.weight, proposal_layer_latter.mask_net.3.bias, proposal_layer_latter.ce_loss.pos_weight, backward_projection.bev_embedding.weight, backward_projection.positional_encoding.row_embed.weight, backward_projection.positional_encoding.col_embed.weight, backward_projection.cross_transformer.level_embeds, backward_projection.cross_transformer.cams_embeds, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.weight, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.bias, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.weight, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.bias, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.weight, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.bias, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.weight, backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.bias, backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.weight, backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.bias, backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.weight, backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.bias, backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.weight, backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.bias, backward_projection.cross_transformer.encoder.layers.0.norms.0.weight, backward_projection.cross_transformer.encoder.layers.0.norms.0.bias, backward_projection.cross_transformer.encoder.layers.0.norms.1.weight, backward_projection.cross_transformer.encoder.layers.0.norms.1.bias, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.weight, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.bias, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.weight, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.bias, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.weight, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.bias, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.weight, backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.bias, backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.weight, backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.bias, backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.weight, backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.bias, backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.weight, backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.bias, backward_projection.cross_transformer.encoder.layers.1.norms.0.weight, backward_projection.cross_transformer.encoder.layers.1.norms.0.bias, backward_projection.cross_transformer.encoder.layers.1.norms.1.weight, backward_projection.cross_transformer.encoder.layers.1.norms.1.bias, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.weight, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.bias, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.weight, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.bias, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.weight, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.bias, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.weight, backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.bias, backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.weight, backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.bias, backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.weight, backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.bias, backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.weight, backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.bias, backward_projection.cross_transformer.encoder.layers.2.norms.0.weight, backward_projection.cross_transformer.encoder.layers.2.norms.0.bias, backward_projection.cross_transformer.encoder.layers.2.norms.1.weight, backward_projection.cross_transformer.encoder.layers.2.norms.1.bias, backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.weight, backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.bias, backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.weight, backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.bias, backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.weight, backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.bias, backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.weight, backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.bias, backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.weight, backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.bias, backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.weight, backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.bias, backward_projection.self_transformer.encoder.layers.0.norms.0.weight, backward_projection.self_transformer.encoder.layers.0.norms.0.bias, backward_projection.self_transformer.encoder.layers.0.norms.1.weight, backward_projection.self_transformer.encoder.layers.0.norms.1.bias, backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.weight, backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.bias, backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.weight, backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.bias, backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.weight, backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.bias, backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.weight, backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.bias, backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.weight, backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.bias, backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.weight, backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.bias, backward_projection.self_transformer.encoder.layers.1.norms.0.weight, backward_projection.self_transformer.encoder.layers.1.norms.0.bias, backward_projection.self_transformer.encoder.layers.1.norms.1.weight, backward_projection.self_transformer.encoder.layers.1.norms.1.bias, backward_projection.mlp_prior.0.weight, backward_projection.mlp_prior.0.bias, backward_projection.mlp_prior.1.weight, backward_projection.mlp_prior.1.bias, backward_projection.mlp_prior.3.weight, backward_projection.mlp_prior.3.bias, adaptive_collapse_conv.0.weight, adaptive_collapse_conv.0.bias, adaptive_collapse_conv.1.conv1.weight, adaptive_collapse_conv.1.bn1.weight, adaptive_collapse_conv.1.bn1.bias, adaptive_collapse_conv.1.bn1.running_mean, adaptive_collapse_conv.1.bn1.running_var, adaptive_collapse_conv.1.bn1.num_batches_tracked, adaptive_collapse_conv.1.conv2.weight, adaptive_collapse_conv.1.bn2.weight, adaptive_collapse_conv.1.bn2.bias, adaptive_collapse_conv.1.bn2.running_mean, adaptive_collapse_conv.1.bn2.running_var, adaptive_collapse_conv.1.bn2.num_batches_tracked, PaintBEVFusion.0.conv1.weight, PaintBEVFusion.0.bn1.weight, PaintBEVFusion.0.bn1.bias, PaintBEVFusion.0.bn1.running_mean, PaintBEVFusion.0.bn1.running_var, PaintBEVFusion.0.bn1.num_batches_tracked, PaintBEVFusion.0.conv2.weight, PaintBEVFusion.0.bn2.weight, PaintBEVFusion.0.bn2.bias, PaintBEVFusion.0.bn2.running_mean, PaintBEVFusion.0.bn2.running_var, PaintBEVFusion.0.bn2.num_batches_tracked, PaintBEVFusion.0.downsample.weight, PaintBEVFusion.0.downsample.bias, PaintBEVFusion.1.conv1.weight, PaintBEVFusion.1.bn1.weight, PaintBEVFusion.1.bn1.bias, PaintBEVFusion.1.bn1.running_mean, PaintBEVFusion.1.bn1.running_var, PaintBEVFusion.1.bn1.num_batches_tracked, PaintBEVFusion.1.conv2.weight, PaintBEVFusion.1.bn2.weight, PaintBEVFusion.1.bn2.bias, PaintBEVFusion.1.bn2.running_mean, PaintBEVFusion.1.bn2.running_var, PaintBEVFusion.1.bn2.num_batches_tracked, pts_bbox_head.cls_gamma_gen.weight, pts_bbox_head.cls_gamma_gen.bias, pts_bbox_head.cls_beta_gen.weight, pts_bbox_head.cls_beta_gen.bias, pts_bbox_head.reg_gamma_gen.weight, pts_bbox_head.reg_gamma_gen.bias, pts_bbox_head.reg_beta_gen.weight, pts_bbox_head.reg_beta_gen.bias, depth_net.radar_depth_volume_encoder.stem.0.weight, depth_net.radar_depth_volume_encoder.stem.1.weight, depth_net.radar_depth_volume_encoder.stem.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv5.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_mean, depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_var, depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.num_batches_tracked, depth_net.radar_depth_volume_encoder.Unet.0.conv6.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_mean, depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_var, depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.num_batches_tracked, depth_net.radar_depth_volume_encoder.Unet.0.redir1.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.bias, depth_net.radar_depth_volume_encoder.Unet.0.redir2.0.weight, depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.weight, depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.bias, depth_net.radar_depth_volume_encoder.conv_out.weight, depth_net.radar_depth_volume_encoder.conv_out.bias, depth_net.radar_depth_aggregation.mapping_mono.weight, depth_net.radar_depth_aggregation.mapping_mono.bias, depth_net.radar_depth_aggregation.mapping_stereo.weight, depth_net.radar_depth_aggregation.mapping_stereo.bias, depth_net.radar_depth_aggregation.stem.weight, depth_net.radar_depth_aggregation.stem.bias, depth_net.radar_depth_aggregation.mono_stereo_attention.gamma, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.rpb, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.weight, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.bias, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.weight, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.bias, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.weight, depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.bias, depth_net.radar_depth_aggregation.stereo_mono_attention.gamma, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.rpb, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.weight, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.bias, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.weight, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.bias, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.weight, depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.bias, depth_net.radar_depth_aggregation.UNet_3D.conv1.0.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv2.0.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv3.0.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv4.0.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv5.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv5.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv5.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_mean, depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_var, depth_net.radar_depth_aggregation.UNet_3D.conv5.1.num_batches_tracked, depth_net.radar_depth_aggregation.UNet_3D.conv6.0.weight, depth_net.radar_depth_aggregation.UNet_3D.conv6.1.weight, depth_net.radar_depth_aggregation.UNet_3D.conv6.1.bias, depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_mean, depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_var, depth_net.radar_depth_aggregation.UNet_3D.conv6.1.num_batches_tracked, depth_net.radar_depth_aggregation.UNet_3D.redir1.0.weight, depth_net.radar_depth_aggregation.UNet_3D.redir1.1.weight, depth_net.radar_depth_aggregation.UNet_3D.redir1.1.bias, depth_net.radar_depth_aggregation.UNet_3D.redir2.0.weight, depth_net.radar_depth_aggregation.UNet_3D.redir2.1.weight, depth_net.radar_depth_aggregation.UNet_3D.redir2.1.bias, depth_net.radar_depth_aggregation.channel_attention.layer_scale, depth_net.radar_depth_aggregation.channel_attention.conv1.0.weight, depth_net.radar_depth_aggregation.channel_attention.conv1.0.bias, depth_net.radar_depth_aggregation.channel_attention.conv1.2.weight, depth_net.radar_depth_aggregation.channel_attention.conv1.2.bias, depth_net.radar_depth_aggregation.channel_attention.conv2.0.weight, depth_net.radar_depth_aggregation.channel_attention.conv2.0.bias, depth_net.radar_depth_aggregation.channel_attention.conv2.2.weight, depth_net.radar_depth_aggregation.channel_attention.conv2.2.bias, depth_net.radar_depth_aggregation.channel_attention.conv.0.weight, depth_net.radar_depth_aggregation.channel_attention.conv.0.bias, depth_net.radar_depth_aggregation.channel_attention.conv.2.weight, depth_net.radar_depth_aggregation.channel_attention.conv.2.bias, depth_net.radar_depth_aggregation.out_conv.weight, depth_net.radar_depth_aggregation.out_conv.bias, depth_net.radar_depth_aggregation.mapping_out.weight, depth_net.radar_depth_aggregation.mapping_out.bias, cross_attention.att_img.0.weight, cross_attention.att_radar.0.weight, cross_attention.reduce_mixBEV.conv.weight, cross_attention.reduce_mixBEV.bn.weight, cross_attention.reduce_mixBEV.bn.bias, cross_attention.reduce_mixBEV.bn.running_mean, cross_attention.reduce_mixBEV.bn.running_var, cross_attention.reduce_mixBEV.bn.num_batches_tracked, temporal_fusion.offset_mask_generator.weight, temporal_fusion.offset_mask_generator.bias, temporal_fusion.deform_conv.weight, temporal_fusion.conv_z.conv.weight, temporal_fusion.conv_z.bn.weight, temporal_fusion.conv_z.bn.bias, temporal_fusion.conv_z.bn.running_mean, temporal_fusion.conv_z.bn.running_var, temporal_fusion.conv_z.bn.num_batches_tracked, temporal_fusion.conv_r.conv.weight, temporal_fusion.conv_r.bn.weight, temporal_fusion.conv_r.bn.bias, temporal_fusion.conv_r.bn.running_mean, temporal_fusion.conv_r.bn.running_var, temporal_fusion.conv_r.bn.num_batches_tracked, temporal_fusion.conv_h.conv.weight, temporal_fusion.conv_h.bn.weight, temporal_fusion.conv_h.bn.bias, temporal_fusion.conv_h.bn.running_mean, temporal_fusion.conv_h.bn.running_var, temporal_fusion.conv_h.bn.num_batches_tracked, temporal_fusion.output_layer.conv.weight, temporal_fusion.output_layer.bn.weight, temporal_fusion.output_layer.bn.bias, temporal_fusion.output_layer.bn.running_mean, temporal_fusion.output_layer.bn.running_var, temporal_fusion.output_layer.bn.num_batches_tracked",
+    "missing keys in source state_dict: pts_bbox_head.conv_iou.weight, pts_bbox_head.conv_iou.bias, cross_attention.level_rad_bias, cross_attention.level_img_bias, cross_attention.gamma_raw, cross_attention.null_rad, cross_attention.null_img, cross_attention.fusion_conv.conv.weight, cross_attention.fusion_conv.bn.weight, cross_attention.fusion_conv.bn.bias, cross_attention.fusion_conv.bn.running_mean, cross_attention.fusion_conv.bn.running_var, cross_attention.proj_cam.weight, cross_attention.proj_cam.bias, cross_attention.proj_rad.weight, cross_attention.proj_rad.bias, cross_attention.proj_rad_levels.0.weight, cross_attention.proj_rad_levels.0.bias, cross_attention.proj_rad_levels.1.weight, cross_attention.proj_rad_levels.1.bias, cross_attention.proj_rad_levels.2.weight, cross_attention.proj_rad_levels.2.bias, cross_attention.proj_img_levels.0.weight, cross_attention.proj_img_levels.0.bias, cross_attention.proj_img_levels.1.weight, cross_attention.proj_img_levels.1.bias, cross_attention.proj_img_levels.2.weight, cross_attention.proj_img_levels.2.bias, cross_attention.norm_cam.weight, cross_attention.norm_cam.bias, cross_attention.norm_rad.weight, cross_attention.norm_rad.bias, cross_attention.offset_conv.0.weight, cross_attention.offset_conv.0.bias, cross_attention.offset_conv.2.weight, cross_attention.offset_conv.2.bias, cross_attention.key_rad.0.weight, cross_attention.key_rad.0.bias, cross_attention.key_rad.1.weight, cross_attention.key_rad.1.bias, cross_attention.key_rad.2.weight, cross_attention.key_rad.2.bias, cross_attention.key_rad.3.weight, cross_attention.key_rad.3.bias, cross_attention.key_img.0.weight, cross_attention.key_img.0.bias, cross_attention.key_img.1.weight, cross_attention.key_img.1.bias, cross_attention.key_img.2.weight, cross_attention.key_img.2.bias, cross_attention.key_img.3.weight, cross_attention.key_img.3.bias, cross_attention.geom_score.0.weight, cross_attention.geom_score.0.bias, cross_attention.geom_score.2.weight, cross_attention.geom_score.2.bias, cross_attention.depth_score.0.weight, cross_attention.depth_score.0.bias, cross_attention.depth_score.2.weight, cross_attention.depth_score.2.bias, cross_attention.proj_r2c.weight, cross_attention.proj_r2c.bias, cross_attention.proj_i2r.weight, cross_attention.proj_i2r.bias, temporal_fusion.encoder.0.conv.weight, temporal_fusion.encoder.0.bn.weight, temporal_fusion.encoder.0.bn.bias, temporal_fusion.encoder.0.bn.running_mean, temporal_fusion.encoder.0.bn.running_var, temporal_fusion.encoder.1.conv.weight, temporal_fusion.encoder.1.bn.weight, temporal_fusion.encoder.1.bn.bias, temporal_fusion.encoder.1.bn.running_mean, temporal_fusion.encoder.1.bn.running_var, temporal_fusion.transition.reset_conv.weight, temporal_fusion.transition.reset_conv.bias, temporal_fusion.transition.update_conv.weight, temporal_fusion.transition.update_conv.bias, temporal_fusion.transition.candidate_conv.weight, temporal_fusion.transition.candidate_conv.bias, temporal_fusion.prior_mu.weight, temporal_fusion.prior_mu.bias, temporal_fusion.prior_logstd.weight, temporal_fusion.prior_logstd.bias, temporal_fusion.posterior_mu.weight, temporal_fusion.posterior_mu.bias, temporal_fusion.posterior_logstd.weight, temporal_fusion.posterior_logstd.bias, temporal_fusion.decoder.0.conv.weight, temporal_fusion.decoder.0.bn.weight, temporal_fusion.decoder.0.bn.bias, temporal_fusion.decoder.0.bn.running_mean, temporal_fusion.decoder.0.bn.running_var, temporal_fusion.decoder.1.conv.weight, temporal_fusion.decoder.1.bn.weight, temporal_fusion.decoder.1.bn.bias, temporal_fusion.decoder.1.bn.running_mean, temporal_fusion.decoder.1.bn.running_var, temporal_fusion.output_proj.weight, temporal_fusion.output_proj.bias, temporal_fusion.align_h_offset_mask.weight, temporal_fusion.align_h_offset_mask.bias, temporal_fusion.align_h_deform_conv.weight, temporal_fusion.align_z_offset_mask.weight, temporal_fusion.align_z_offset_mask.bias, temporal_fusion.align_z_deform_conv.weight"
+  ],
+  "cpu_startup": {
+    "b0": {
+      "state_entries": 1129,
+      "pretrained_entries_loaded": 1069,
+      "pretrained_tensor_mismatches": [],
+      "shape_errors": [
+        "pts_bbox_head.conv_cls.weight",
+        "pts_bbox_head.conv_cls.bias",
+        "pts_bbox_head.conv_reg.weight",
+        "pts_bbox_head.conv_reg.bias",
+        "pts_bbox_head.conv_dir_cls.weight",
+        "pts_bbox_head.conv_dir_cls.bias"
+      ],
+      "missing_from_pretrained": [
+        "pts_bbox_head.conv_iou.weight",
+        "pts_bbox_head.conv_iou.bias",
+        "cross_attention.fusion_conv.conv.weight",
+        "cross_attention.fusion_conv.bn.weight",
+        "cross_attention.fusion_conv.bn.bias",
+        "cross_attention.fusion_conv.bn.running_mean",
+        "cross_attention.fusion_conv.bn.running_var",
+        "cross_attention.fusion_conv.bn.num_batches_tracked",
+        "temporal_fusion.encoder.0.conv.weight",
+        "temporal_fusion.encoder.0.bn.weight",
+        "temporal_fusion.encoder.0.bn.bias",
+        "temporal_fusion.encoder.0.bn.running_mean",
+        "temporal_fusion.encoder.0.bn.running_var",
+        "temporal_fusion.encoder.0.bn.num_batches_tracked",
+        "temporal_fusion.encoder.1.conv.weight",
+        "temporal_fusion.encoder.1.bn.weight",
+        "temporal_fusion.encoder.1.bn.bias",
+        "temporal_fusion.encoder.1.bn.running_mean",
+        "temporal_fusion.encoder.1.bn.running_var",
+        "temporal_fusion.encoder.1.bn.num_batches_tracked",
+        "temporal_fusion.transition.reset_conv.weight",
+        "temporal_fusion.transition.reset_conv.bias",
+        "temporal_fusion.transition.update_conv.weight",
+        "temporal_fusion.transition.update_conv.bias",
+        "temporal_fusion.transition.candidate_conv.weight",
+        "temporal_fusion.transition.candidate_conv.bias",
+        "temporal_fusion.prior_mu.weight",
+        "temporal_fusion.prior_mu.bias",
+        "temporal_fusion.prior_logstd.weight",
+        "temporal_fusion.prior_logstd.bias",
+        "temporal_fusion.posterior_mu.weight",
+        "temporal_fusion.posterior_mu.bias",
+        "temporal_fusion.posterior_logstd.weight",
+        "temporal_fusion.posterior_logstd.bias",
+        "temporal_fusion.decoder.0.conv.weight",
+        "temporal_fusion.decoder.0.bn.weight",
+        "temporal_fusion.decoder.0.bn.bias",
+        "temporal_fusion.decoder.0.bn.running_mean",
+        "temporal_fusion.decoder.0.bn.running_var",
+        "temporal_fusion.decoder.0.bn.num_batches_tracked",
+        "temporal_fusion.decoder.1.conv.weight",
+        "temporal_fusion.decoder.1.bn.weight",
+        "temporal_fusion.decoder.1.bn.bias",
+        "temporal_fusion.decoder.1.bn.running_mean",
+        "temporal_fusion.decoder.1.bn.running_var",
+        "temporal_fusion.decoder.1.bn.num_batches_tracked",
+        "temporal_fusion.output_proj.weight",
+        "temporal_fusion.output_proj.bias",
+        "temporal_fusion.align_h_offset_mask.weight",
+        "temporal_fusion.align_h_offset_mask.bias",
+        "temporal_fusion.align_h_deform_conv.weight",
+        "temporal_fusion.align_z_offset_mask.weight",
+        "temporal_fusion.align_z_offset_mask.bias",
+        "temporal_fusion.align_z_deform_conv.weight"
+      ],
+      "unexpected_pretrained": [
+        "pts_bbox_head.cls_gamma_gen.weight",
+        "pts_bbox_head.cls_gamma_gen.bias",
+        "pts_bbox_head.cls_beta_gen.weight",
+        "pts_bbox_head.cls_beta_gen.bias",
+        "pts_bbox_head.reg_gamma_gen.weight",
+        "pts_bbox_head.reg_gamma_gen.bias",
+        "pts_bbox_head.reg_beta_gen.weight",
+        "pts_bbox_head.reg_beta_gen.bias",
+        "img_rpn_head.rpn_conv.weight",
+        "img_rpn_head.rpn_conv.bias",
+        "img_rpn_head.rpn_cls.weight",
+        "img_rpn_head.rpn_cls.bias",
+        "img_rpn_head.rpn_reg.weight",
+        "img_rpn_head.rpn_reg.bias",
+        "img_roi_head.bbox_head.fc_cls.weight",
+        "img_roi_head.bbox_head.fc_cls.bias",
+        "img_roi_head.bbox_head.fc_reg.weight",
+        "img_roi_head.bbox_head.fc_reg.bias",
+        "img_roi_head.bbox_head.shared_fcs.0.weight",
+        "img_roi_head.bbox_head.shared_fcs.0.bias",
+        "img_roi_head.bbox_head.shared_fcs.1.weight",
+        "img_roi_head.bbox_head.shared_fcs.1.bias",
+        "img_roi_head.mask_head.convs.0.conv.weight",
+        "img_roi_head.mask_head.convs.0.conv.bias",
+        "img_roi_head.mask_head.convs.1.conv.weight",
+        "img_roi_head.mask_head.convs.1.conv.bias",
+        "img_roi_head.mask_head.convs.2.conv.weight",
+        "img_roi_head.mask_head.convs.2.conv.bias",
+        "img_roi_head.mask_head.convs.3.conv.weight",
+        "img_roi_head.mask_head.convs.3.conv.bias",
+        "img_roi_head.mask_head.upsample.weight",
+        "img_roi_head.mask_head.upsample.bias",
+        "img_roi_head.mask_head.conv_logits.weight",
+        "img_roi_head.mask_head.conv_logits.bias",
+        "roi_head.bbox_head.fc_cls.weight",
+        "roi_head.bbox_head.fc_cls.bias",
+        "roi_head.bbox_head.fc_reg.weight",
+        "roi_head.bbox_head.fc_reg.bias",
+        "roi_head.bbox_head.shared_fcs.0.weight",
+        "roi_head.bbox_head.shared_fcs.0.bias",
+        "roi_head.bbox_head.shared_fcs.1.weight",
+        "roi_head.bbox_head.shared_fcs.1.bias",
+        "roi_head.mask_head.convs.0.conv.weight",
+        "roi_head.mask_head.convs.0.conv.bias",
+        "roi_head.mask_head.convs.1.conv.weight",
+        "roi_head.mask_head.convs.1.conv.bias",
+        "roi_head.mask_head.convs.2.conv.weight",
+        "roi_head.mask_head.convs.2.conv.bias",
+        "roi_head.mask_head.convs.3.conv.weight",
+        "roi_head.mask_head.convs.3.conv.bias",
+        "roi_head.mask_head.upsample.weight",
+        "roi_head.mask_head.upsample.bias",
+        "roi_head.mask_head.conv_logits.weight",
+        "roi_head.mask_head.conv_logits.bias",
+        "rpn_head.rpn_conv.weight",
+        "rpn_head.rpn_conv.bias",
+        "rpn_head.rpn_cls.weight",
+        "rpn_head.rpn_cls.bias",
+        "rpn_head.rpn_reg.weight",
+        "rpn_head.rpn_reg.bias",
+        "depth_net.radar_depth_volume_encoder.stem.0.weight",
+        "depth_net.radar_depth_volume_encoder.stem.1.weight",
+        "depth_net.radar_depth_volume_encoder.stem.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_mean",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_var",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.num_batches_tracked",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_mean",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_var",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.num_batches_tracked",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.bias",
+        "depth_net.radar_depth_volume_encoder.conv_out.weight",
+        "depth_net.radar_depth_volume_encoder.conv_out.bias",
+        "depth_net.radar_depth_aggregation.mapping_mono.weight",
+        "depth_net.radar_depth_aggregation.mapping_mono.bias",
+        "depth_net.radar_depth_aggregation.mapping_stereo.weight",
+        "depth_net.radar_depth_aggregation.mapping_stereo.bias",
+        "depth_net.radar_depth_aggregation.stem.weight",
+        "depth_net.radar_depth_aggregation.stem.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.gamma",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.rpb",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.gamma",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.rpb",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_mean",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_var",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.num_batches_tracked",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_mean",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_var",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.num_batches_tracked",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.1.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.layer_scale",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.2.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.2.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.2.bias",
+        "depth_net.radar_depth_aggregation.out_conv.weight",
+        "depth_net.radar_depth_aggregation.out_conv.bias",
+        "depth_net.radar_depth_aggregation.mapping_out.weight",
+        "depth_net.radar_depth_aggregation.mapping_out.bias",
+        "cross_attention.att_img.0.weight",
+        "cross_attention.att_radar.0.weight",
+        "cross_attention.reduce_mixBEV.conv.weight",
+        "cross_attention.reduce_mixBEV.bn.weight",
+        "cross_attention.reduce_mixBEV.bn.bias",
+        "cross_attention.reduce_mixBEV.bn.running_mean",
+        "cross_attention.reduce_mixBEV.bn.running_var",
+        "cross_attention.reduce_mixBEV.bn.num_batches_tracked",
+        "proposal_layer_latter.mask_net.0.weight",
+        "proposal_layer_latter.mask_net.0.bias",
+        "proposal_layer_latter.mask_net.1.weight",
+        "proposal_layer_latter.mask_net.1.bias",
+        "proposal_layer_latter.mask_net.1.running_mean",
+        "proposal_layer_latter.mask_net.1.running_var",
+        "proposal_layer_latter.mask_net.1.num_batches_tracked",
+        "proposal_layer_latter.mask_net.3.weight",
+        "proposal_layer_latter.mask_net.3.bias",
+        "proposal_layer_latter.ce_loss.pos_weight",
+        "backward_projection.bev_embedding.weight",
+        "backward_projection.positional_encoding.row_embed.weight",
+        "backward_projection.positional_encoding.col_embed.weight",
+        "backward_projection.cross_transformer.level_embeds",
+        "backward_projection.cross_transformer.cams_embeds",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.1.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.weight",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.bias",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.weight",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.bias",
+        "backward_projection.self_transformer.encoder.layers.0.norms.0.weight",
+        "backward_projection.self_transformer.encoder.layers.0.norms.0.bias",
+        "backward_projection.self_transformer.encoder.layers.0.norms.1.weight",
+        "backward_projection.self_transformer.encoder.layers.0.norms.1.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.weight",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.bias",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.weight",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.bias",
+        "backward_projection.self_transformer.encoder.layers.1.norms.0.weight",
+        "backward_projection.self_transformer.encoder.layers.1.norms.0.bias",
+        "backward_projection.self_transformer.encoder.layers.1.norms.1.weight",
+        "backward_projection.self_transformer.encoder.layers.1.norms.1.bias",
+        "backward_projection.mlp_prior.0.weight",
+        "backward_projection.mlp_prior.0.bias",
+        "backward_projection.mlp_prior.1.weight",
+        "backward_projection.mlp_prior.1.bias",
+        "backward_projection.mlp_prior.3.weight",
+        "backward_projection.mlp_prior.3.bias",
+        "temporal_fusion.offset_mask_generator.weight",
+        "temporal_fusion.offset_mask_generator.bias",
+        "temporal_fusion.deform_conv.weight",
+        "temporal_fusion.conv_z.conv.weight",
+        "temporal_fusion.conv_z.bn.weight",
+        "temporal_fusion.conv_z.bn.bias",
+        "temporal_fusion.conv_z.bn.running_mean",
+        "temporal_fusion.conv_z.bn.running_var",
+        "temporal_fusion.conv_z.bn.num_batches_tracked",
+        "temporal_fusion.conv_r.conv.weight",
+        "temporal_fusion.conv_r.bn.weight",
+        "temporal_fusion.conv_r.bn.bias",
+        "temporal_fusion.conv_r.bn.running_mean",
+        "temporal_fusion.conv_r.bn.running_var",
+        "temporal_fusion.conv_r.bn.num_batches_tracked",
+        "temporal_fusion.conv_h.conv.weight",
+        "temporal_fusion.conv_h.bn.weight",
+        "temporal_fusion.conv_h.bn.bias",
+        "temporal_fusion.conv_h.bn.running_mean",
+        "temporal_fusion.conv_h.bn.running_var",
+        "temporal_fusion.conv_h.bn.num_batches_tracked",
+        "temporal_fusion.output_layer.conv.weight",
+        "temporal_fusion.output_layer.bn.weight",
+        "temporal_fusion.output_layer.bn.bias",
+        "temporal_fusion.output_layer.bn.running_mean",
+        "temporal_fusion.output_layer.bn.running_var",
+        "temporal_fusion.output_layer.bn.num_batches_tracked",
+        "adaptive_collapse_conv.0.weight",
+        "adaptive_collapse_conv.0.bias",
+        "adaptive_collapse_conv.1.conv1.weight",
+        "adaptive_collapse_conv.1.bn1.weight",
+        "adaptive_collapse_conv.1.bn1.bias",
+        "adaptive_collapse_conv.1.bn1.running_mean",
+        "adaptive_collapse_conv.1.bn1.running_var",
+        "adaptive_collapse_conv.1.bn1.num_batches_tracked",
+        "adaptive_collapse_conv.1.conv2.weight",
+        "adaptive_collapse_conv.1.bn2.weight",
+        "adaptive_collapse_conv.1.bn2.bias",
+        "adaptive_collapse_conv.1.bn2.running_mean",
+        "adaptive_collapse_conv.1.bn2.running_var",
+        "adaptive_collapse_conv.1.bn2.num_batches_tracked",
+        "PaintBEVFusion.0.conv1.weight",
+        "PaintBEVFusion.0.bn1.weight",
+        "PaintBEVFusion.0.bn1.bias",
+        "PaintBEVFusion.0.bn1.running_mean",
+        "PaintBEVFusion.0.bn1.running_var",
+        "PaintBEVFusion.0.bn1.num_batches_tracked",
+        "PaintBEVFusion.0.conv2.weight",
+        "PaintBEVFusion.0.bn2.weight",
+        "PaintBEVFusion.0.bn2.bias",
+        "PaintBEVFusion.0.bn2.running_mean",
+        "PaintBEVFusion.0.bn2.running_var",
+        "PaintBEVFusion.0.bn2.num_batches_tracked",
+        "PaintBEVFusion.0.downsample.weight",
+        "PaintBEVFusion.0.downsample.bias",
+        "PaintBEVFusion.1.conv1.weight",
+        "PaintBEVFusion.1.bn1.weight",
+        "PaintBEVFusion.1.bn1.bias",
+        "PaintBEVFusion.1.bn1.running_mean",
+        "PaintBEVFusion.1.bn1.running_var",
+        "PaintBEVFusion.1.bn1.num_batches_tracked",
+        "PaintBEVFusion.1.conv2.weight",
+        "PaintBEVFusion.1.bn2.weight",
+        "PaintBEVFusion.1.bn2.bias",
+        "PaintBEVFusion.1.bn2.running_mean",
+        "PaintBEVFusion.1.bn2.running_var",
+        "PaintBEVFusion.1.bn2.num_batches_tracked"
+      ],
+      "new_residual_projection_nonzero_counts": null,
+      "fresh_optimizer_state_entries": 0,
+      "trainable_parameters": 57061016,
+      "uncovered_trainable_parameters": []
+    },
+    "arm": {
+      "state_entries": 1186,
+      "pretrained_entries_loaded": 1069,
+      "pretrained_tensor_mismatches": [],
+      "shape_errors": [
+        "pts_bbox_head.conv_cls.weight",
+        "pts_bbox_head.conv_cls.bias",
+        "pts_bbox_head.conv_reg.weight",
+        "pts_bbox_head.conv_reg.bias",
+        "pts_bbox_head.conv_dir_cls.weight",
+        "pts_bbox_head.conv_dir_cls.bias"
+      ],
+      "missing_from_pretrained": [
+        "pts_bbox_head.conv_iou.weight",
+        "pts_bbox_head.conv_iou.bias",
+        "cross_attention.level_rad_bias",
+        "cross_attention.level_img_bias",
+        "cross_attention.gamma_raw",
+        "cross_attention.null_rad",
+        "cross_attention.null_img",
+        "cross_attention.fusion_conv.conv.weight",
+        "cross_attention.fusion_conv.bn.weight",
+        "cross_attention.fusion_conv.bn.bias",
+        "cross_attention.fusion_conv.bn.running_mean",
+        "cross_attention.fusion_conv.bn.running_var",
+        "cross_attention.fusion_conv.bn.num_batches_tracked",
+        "cross_attention.proj_cam.weight",
+        "cross_attention.proj_cam.bias",
+        "cross_attention.proj_rad.weight",
+        "cross_attention.proj_rad.bias",
+        "cross_attention.proj_rad_levels.0.weight",
+        "cross_attention.proj_rad_levels.0.bias",
+        "cross_attention.proj_rad_levels.1.weight",
+        "cross_attention.proj_rad_levels.1.bias",
+        "cross_attention.proj_rad_levels.2.weight",
+        "cross_attention.proj_rad_levels.2.bias",
+        "cross_attention.proj_img_levels.0.weight",
+        "cross_attention.proj_img_levels.0.bias",
+        "cross_attention.proj_img_levels.1.weight",
+        "cross_attention.proj_img_levels.1.bias",
+        "cross_attention.proj_img_levels.2.weight",
+        "cross_attention.proj_img_levels.2.bias",
+        "cross_attention.norm_cam.weight",
+        "cross_attention.norm_cam.bias",
+        "cross_attention.norm_rad.weight",
+        "cross_attention.norm_rad.bias",
+        "cross_attention.offset_conv.0.weight",
+        "cross_attention.offset_conv.0.bias",
+        "cross_attention.offset_conv.2.weight",
+        "cross_attention.offset_conv.2.bias",
+        "cross_attention.key_rad.0.weight",
+        "cross_attention.key_rad.0.bias",
+        "cross_attention.key_rad.1.weight",
+        "cross_attention.key_rad.1.bias",
+        "cross_attention.key_rad.2.weight",
+        "cross_attention.key_rad.2.bias",
+        "cross_attention.key_rad.3.weight",
+        "cross_attention.key_rad.3.bias",
+        "cross_attention.key_img.0.weight",
+        "cross_attention.key_img.0.bias",
+        "cross_attention.key_img.1.weight",
+        "cross_attention.key_img.1.bias",
+        "cross_attention.key_img.2.weight",
+        "cross_attention.key_img.2.bias",
+        "cross_attention.key_img.3.weight",
+        "cross_attention.key_img.3.bias",
+        "cross_attention.geom_score.0.weight",
+        "cross_attention.geom_score.0.bias",
+        "cross_attention.geom_score.2.weight",
+        "cross_attention.geom_score.2.bias",
+        "cross_attention.depth_score.0.weight",
+        "cross_attention.depth_score.0.bias",
+        "cross_attention.depth_score.2.weight",
+        "cross_attention.depth_score.2.bias",
+        "cross_attention.proj_r2c.weight",
+        "cross_attention.proj_r2c.bias",
+        "cross_attention.proj_i2r.weight",
+        "cross_attention.proj_i2r.bias",
+        "temporal_fusion.encoder.0.conv.weight",
+        "temporal_fusion.encoder.0.bn.weight",
+        "temporal_fusion.encoder.0.bn.bias",
+        "temporal_fusion.encoder.0.bn.running_mean",
+        "temporal_fusion.encoder.0.bn.running_var",
+        "temporal_fusion.encoder.0.bn.num_batches_tracked",
+        "temporal_fusion.encoder.1.conv.weight",
+        "temporal_fusion.encoder.1.bn.weight",
+        "temporal_fusion.encoder.1.bn.bias",
+        "temporal_fusion.encoder.1.bn.running_mean",
+        "temporal_fusion.encoder.1.bn.running_var",
+        "temporal_fusion.encoder.1.bn.num_batches_tracked",
+        "temporal_fusion.transition.reset_conv.weight",
+        "temporal_fusion.transition.reset_conv.bias",
+        "temporal_fusion.transition.update_conv.weight",
+        "temporal_fusion.transition.update_conv.bias",
+        "temporal_fusion.transition.candidate_conv.weight",
+        "temporal_fusion.transition.candidate_conv.bias",
+        "temporal_fusion.prior_mu.weight",
+        "temporal_fusion.prior_mu.bias",
+        "temporal_fusion.prior_logstd.weight",
+        "temporal_fusion.prior_logstd.bias",
+        "temporal_fusion.posterior_mu.weight",
+        "temporal_fusion.posterior_mu.bias",
+        "temporal_fusion.posterior_logstd.weight",
+        "temporal_fusion.posterior_logstd.bias",
+        "temporal_fusion.decoder.0.conv.weight",
+        "temporal_fusion.decoder.0.bn.weight",
+        "temporal_fusion.decoder.0.bn.bias",
+        "temporal_fusion.decoder.0.bn.running_mean",
+        "temporal_fusion.decoder.0.bn.running_var",
+        "temporal_fusion.decoder.0.bn.num_batches_tracked",
+        "temporal_fusion.decoder.1.conv.weight",
+        "temporal_fusion.decoder.1.bn.weight",
+        "temporal_fusion.decoder.1.bn.bias",
+        "temporal_fusion.decoder.1.bn.running_mean",
+        "temporal_fusion.decoder.1.bn.running_var",
+        "temporal_fusion.decoder.1.bn.num_batches_tracked",
+        "temporal_fusion.output_proj.weight",
+        "temporal_fusion.output_proj.bias",
+        "temporal_fusion.align_h_offset_mask.weight",
+        "temporal_fusion.align_h_offset_mask.bias",
+        "temporal_fusion.align_h_deform_conv.weight",
+        "temporal_fusion.align_z_offset_mask.weight",
+        "temporal_fusion.align_z_offset_mask.bias",
+        "temporal_fusion.align_z_deform_conv.weight"
+      ],
+      "unexpected_pretrained": [
+        "pts_bbox_head.cls_gamma_gen.weight",
+        "pts_bbox_head.cls_gamma_gen.bias",
+        "pts_bbox_head.cls_beta_gen.weight",
+        "pts_bbox_head.cls_beta_gen.bias",
+        "pts_bbox_head.reg_gamma_gen.weight",
+        "pts_bbox_head.reg_gamma_gen.bias",
+        "pts_bbox_head.reg_beta_gen.weight",
+        "pts_bbox_head.reg_beta_gen.bias",
+        "img_rpn_head.rpn_conv.weight",
+        "img_rpn_head.rpn_conv.bias",
+        "img_rpn_head.rpn_cls.weight",
+        "img_rpn_head.rpn_cls.bias",
+        "img_rpn_head.rpn_reg.weight",
+        "img_rpn_head.rpn_reg.bias",
+        "img_roi_head.bbox_head.fc_cls.weight",
+        "img_roi_head.bbox_head.fc_cls.bias",
+        "img_roi_head.bbox_head.fc_reg.weight",
+        "img_roi_head.bbox_head.fc_reg.bias",
+        "img_roi_head.bbox_head.shared_fcs.0.weight",
+        "img_roi_head.bbox_head.shared_fcs.0.bias",
+        "img_roi_head.bbox_head.shared_fcs.1.weight",
+        "img_roi_head.bbox_head.shared_fcs.1.bias",
+        "img_roi_head.mask_head.convs.0.conv.weight",
+        "img_roi_head.mask_head.convs.0.conv.bias",
+        "img_roi_head.mask_head.convs.1.conv.weight",
+        "img_roi_head.mask_head.convs.1.conv.bias",
+        "img_roi_head.mask_head.convs.2.conv.weight",
+        "img_roi_head.mask_head.convs.2.conv.bias",
+        "img_roi_head.mask_head.convs.3.conv.weight",
+        "img_roi_head.mask_head.convs.3.conv.bias",
+        "img_roi_head.mask_head.upsample.weight",
+        "img_roi_head.mask_head.upsample.bias",
+        "img_roi_head.mask_head.conv_logits.weight",
+        "img_roi_head.mask_head.conv_logits.bias",
+        "roi_head.bbox_head.fc_cls.weight",
+        "roi_head.bbox_head.fc_cls.bias",
+        "roi_head.bbox_head.fc_reg.weight",
+        "roi_head.bbox_head.fc_reg.bias",
+        "roi_head.bbox_head.shared_fcs.0.weight",
+        "roi_head.bbox_head.shared_fcs.0.bias",
+        "roi_head.bbox_head.shared_fcs.1.weight",
+        "roi_head.bbox_head.shared_fcs.1.bias",
+        "roi_head.mask_head.convs.0.conv.weight",
+        "roi_head.mask_head.convs.0.conv.bias",
+        "roi_head.mask_head.convs.1.conv.weight",
+        "roi_head.mask_head.convs.1.conv.bias",
+        "roi_head.mask_head.convs.2.conv.weight",
+        "roi_head.mask_head.convs.2.conv.bias",
+        "roi_head.mask_head.convs.3.conv.weight",
+        "roi_head.mask_head.convs.3.conv.bias",
+        "roi_head.mask_head.upsample.weight",
+        "roi_head.mask_head.upsample.bias",
+        "roi_head.mask_head.conv_logits.weight",
+        "roi_head.mask_head.conv_logits.bias",
+        "rpn_head.rpn_conv.weight",
+        "rpn_head.rpn_conv.bias",
+        "rpn_head.rpn_cls.weight",
+        "rpn_head.rpn_cls.bias",
+        "rpn_head.rpn_reg.weight",
+        "rpn_head.rpn_reg.bias",
+        "depth_net.radar_depth_volume_encoder.stem.0.weight",
+        "depth_net.radar_depth_volume_encoder.stem.1.weight",
+        "depth_net.radar_depth_volume_encoder.stem.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv1.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv2.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv3.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv4.0.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_mean",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.running_var",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv5.1.num_batches_tracked",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_mean",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.running_var",
+        "depth_net.radar_depth_volume_encoder.Unet.0.conv6.1.num_batches_tracked",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir1.1.bias",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.0.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.weight",
+        "depth_net.radar_depth_volume_encoder.Unet.0.redir2.1.bias",
+        "depth_net.radar_depth_volume_encoder.conv_out.weight",
+        "depth_net.radar_depth_volume_encoder.conv_out.bias",
+        "depth_net.radar_depth_aggregation.mapping_mono.weight",
+        "depth_net.radar_depth_aggregation.mapping_mono.bias",
+        "depth_net.radar_depth_aggregation.mapping_stereo.weight",
+        "depth_net.radar_depth_aggregation.mapping_stereo.bias",
+        "depth_net.radar_depth_aggregation.stem.weight",
+        "depth_net.radar_depth_aggregation.stem.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.gamma",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.rpb",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.q.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.kv.bias",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.weight",
+        "depth_net.radar_depth_aggregation.mono_stereo_attention.neighbor_atttention.proj.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.gamma",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.rpb",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.q.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.kv.bias",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.weight",
+        "depth_net.radar_depth_aggregation.stereo_mono_attention.neighbor_atttention.proj.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv1.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv2.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv3.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv4.0.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_mean",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.running_var",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv5.1.num_batches_tracked",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_mean",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.running_var",
+        "depth_net.radar_depth_aggregation.UNet_3D.conv6.1.num_batches_tracked",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir1.1.bias",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.0.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.1.weight",
+        "depth_net.radar_depth_aggregation.UNet_3D.redir2.1.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.layer_scale",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv1.2.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv2.2.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.0.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.0.bias",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.2.weight",
+        "depth_net.radar_depth_aggregation.channel_attention.conv.2.bias",
+        "depth_net.radar_depth_aggregation.out_conv.weight",
+        "depth_net.radar_depth_aggregation.out_conv.bias",
+        "depth_net.radar_depth_aggregation.mapping_out.weight",
+        "depth_net.radar_depth_aggregation.mapping_out.bias",
+        "cross_attention.att_img.0.weight",
+        "cross_attention.att_radar.0.weight",
+        "cross_attention.reduce_mixBEV.conv.weight",
+        "cross_attention.reduce_mixBEV.bn.weight",
+        "cross_attention.reduce_mixBEV.bn.bias",
+        "cross_attention.reduce_mixBEV.bn.running_mean",
+        "cross_attention.reduce_mixBEV.bn.running_var",
+        "cross_attention.reduce_mixBEV.bn.num_batches_tracked",
+        "proposal_layer_latter.mask_net.0.weight",
+        "proposal_layer_latter.mask_net.0.bias",
+        "proposal_layer_latter.mask_net.1.weight",
+        "proposal_layer_latter.mask_net.1.bias",
+        "proposal_layer_latter.mask_net.1.running_mean",
+        "proposal_layer_latter.mask_net.1.running_var",
+        "proposal_layer_latter.mask_net.1.num_batches_tracked",
+        "proposal_layer_latter.mask_net.3.weight",
+        "proposal_layer_latter.mask_net.3.bias",
+        "proposal_layer_latter.ce_loss.pos_weight",
+        "backward_projection.bev_embedding.weight",
+        "backward_projection.positional_encoding.row_embed.weight",
+        "backward_projection.positional_encoding.col_embed.weight",
+        "backward_projection.cross_transformer.level_embeds",
+        "backward_projection.cross_transformer.cams_embeds",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.0.norms.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.1.norms.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.attention_weights.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.value_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.deformable_attention.sampling_offsets_depth.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.attentions.0.output_proj.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.0.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.ffns.0.layers.1.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.0.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.0.bias",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.1.weight",
+        "backward_projection.cross_transformer.encoder.layers.2.norms.1.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.sampling_offsets.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.attention_weights.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.value_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.0.attentions.0.output_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.weight",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.0.0.bias",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.weight",
+        "backward_projection.self_transformer.encoder.layers.0.ffns.0.layers.1.bias",
+        "backward_projection.self_transformer.encoder.layers.0.norms.0.weight",
+        "backward_projection.self_transformer.encoder.layers.0.norms.0.bias",
+        "backward_projection.self_transformer.encoder.layers.0.norms.1.weight",
+        "backward_projection.self_transformer.encoder.layers.0.norms.1.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.sampling_offsets.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.attention_weights.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.value_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.weight",
+        "backward_projection.self_transformer.encoder.layers.1.attentions.0.output_proj.bias",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.weight",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.0.0.bias",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.weight",
+        "backward_projection.self_transformer.encoder.layers.1.ffns.0.layers.1.bias",
+        "backward_projection.self_transformer.encoder.layers.1.norms.0.weight",
+        "backward_projection.self_transformer.encoder.layers.1.norms.0.bias",
+        "backward_projection.self_transformer.encoder.layers.1.norms.1.weight",
+        "backward_projection.self_transformer.encoder.layers.1.norms.1.bias",
+        "backward_projection.mlp_prior.0.weight",
+        "backward_projection.mlp_prior.0.bias",
+        "backward_projection.mlp_prior.1.weight",
+        "backward_projection.mlp_prior.1.bias",
+        "backward_projection.mlp_prior.3.weight",
+        "backward_projection.mlp_prior.3.bias",
+        "temporal_fusion.offset_mask_generator.weight",
+        "temporal_fusion.offset_mask_generator.bias",
+        "temporal_fusion.deform_conv.weight",
+        "temporal_fusion.conv_z.conv.weight",
+        "temporal_fusion.conv_z.bn.weight",
+        "temporal_fusion.conv_z.bn.bias",
+        "temporal_fusion.conv_z.bn.running_mean",
+        "temporal_fusion.conv_z.bn.running_var",
+        "temporal_fusion.conv_z.bn.num_batches_tracked",
+        "temporal_fusion.conv_r.conv.weight",
+        "temporal_fusion.conv_r.bn.weight",
+        "temporal_fusion.conv_r.bn.bias",
+        "temporal_fusion.conv_r.bn.running_mean",
+        "temporal_fusion.conv_r.bn.running_var",
+        "temporal_fusion.conv_r.bn.num_batches_tracked",
+        "temporal_fusion.conv_h.conv.weight",
+        "temporal_fusion.conv_h.bn.weight",
+        "temporal_fusion.conv_h.bn.bias",
+        "temporal_fusion.conv_h.bn.running_mean",
+        "temporal_fusion.conv_h.bn.running_var",
+        "temporal_fusion.conv_h.bn.num_batches_tracked",
+        "temporal_fusion.output_layer.conv.weight",
+        "temporal_fusion.output_layer.bn.weight",
+        "temporal_fusion.output_layer.bn.bias",
+        "temporal_fusion.output_layer.bn.running_mean",
+        "temporal_fusion.output_layer.bn.running_var",
+        "temporal_fusion.output_layer.bn.num_batches_tracked",
+        "adaptive_collapse_conv.0.weight",
+        "adaptive_collapse_conv.0.bias",
+        "adaptive_collapse_conv.1.conv1.weight",
+        "adaptive_collapse_conv.1.bn1.weight",
+        "adaptive_collapse_conv.1.bn1.bias",
+        "adaptive_collapse_conv.1.bn1.running_mean",
+        "adaptive_collapse_conv.1.bn1.running_var",
+        "adaptive_collapse_conv.1.bn1.num_batches_tracked",
+        "adaptive_collapse_conv.1.conv2.weight",
+        "adaptive_collapse_conv.1.bn2.weight",
+        "adaptive_collapse_conv.1.bn2.bias",
+        "adaptive_collapse_conv.1.bn2.running_mean",
+        "adaptive_collapse_conv.1.bn2.running_var",
+        "adaptive_collapse_conv.1.bn2.num_batches_tracked",
+        "PaintBEVFusion.0.conv1.weight",
+        "PaintBEVFusion.0.bn1.weight",
+        "PaintBEVFusion.0.bn1.bias",
+        "PaintBEVFusion.0.bn1.running_mean",
+        "PaintBEVFusion.0.bn1.running_var",
+        "PaintBEVFusion.0.bn1.num_batches_tracked",
+        "PaintBEVFusion.0.conv2.weight",
+        "PaintBEVFusion.0.bn2.weight",
+        "PaintBEVFusion.0.bn2.bias",
+        "PaintBEVFusion.0.bn2.running_mean",
+        "PaintBEVFusion.0.bn2.running_var",
+        "PaintBEVFusion.0.bn2.num_batches_tracked",
+        "PaintBEVFusion.0.downsample.weight",
+        "PaintBEVFusion.0.downsample.bias",
+        "PaintBEVFusion.1.conv1.weight",
+        "PaintBEVFusion.1.bn1.weight",
+        "PaintBEVFusion.1.bn1.bias",
+        "PaintBEVFusion.1.bn1.running_mean",
+        "PaintBEVFusion.1.bn1.running_var",
+        "PaintBEVFusion.1.bn1.num_batches_tracked",
+        "PaintBEVFusion.1.conv2.weight",
+        "PaintBEVFusion.1.bn2.weight",
+        "PaintBEVFusion.1.bn2.bias",
+        "PaintBEVFusion.1.bn2.running_mean",
+        "PaintBEVFusion.1.bn2.running_var",
+        "PaintBEVFusion.1.bn2.num_batches_tracked"
+      ],
+      "new_residual_projection_nonzero_counts": {
+        "proj_r2c.weight": 0,
+        "proj_r2c.bias": 0,
+        "proj_i2r.weight": 0,
+        "proj_i2r.bias": 0
+      },
+      "fresh_optimizer_state_entries": 0,
+      "trainable_parameters": 57238742,
+      "uncovered_trainable_parameters": []
+    },
+    "shared_state_entries": 1129,
+    "shared_state_mismatches": [],
+    "new_missing_keys_relative_to_b0": [
+      "cross_attention.depth_score.0.bias",
+      "cross_attention.depth_score.0.weight",
+      "cross_attention.depth_score.2.bias",
+      "cross_attention.depth_score.2.weight",
+      "cross_attention.gamma_raw",
+      "cross_attention.geom_score.0.bias",
+      "cross_attention.geom_score.0.weight",
+      "cross_attention.geom_score.2.bias",
+      "cross_attention.geom_score.2.weight",
+      "cross_attention.key_img.0.bias",
+      "cross_attention.key_img.0.weight",
+      "cross_attention.key_img.1.bias",
+      "cross_attention.key_img.1.weight",
+      "cross_attention.key_img.2.bias",
+      "cross_attention.key_img.2.weight",
+      "cross_attention.key_img.3.bias",
+      "cross_attention.key_img.3.weight",
+      "cross_attention.key_rad.0.bias",
+      "cross_attention.key_rad.0.weight",
+      "cross_attention.key_rad.1.bias",
+      "cross_attention.key_rad.1.weight",
+      "cross_attention.key_rad.2.bias",
+      "cross_attention.key_rad.2.weight",
+      "cross_attention.key_rad.3.bias",
+      "cross_attention.key_rad.3.weight",
+      "cross_attention.level_img_bias",
+      "cross_attention.level_rad_bias",
+      "cross_attention.norm_cam.bias",
+      "cross_attention.norm_cam.weight",
+      "cross_attention.norm_rad.bias",
+      "cross_attention.norm_rad.weight",
+      "cross_attention.null_img",
+      "cross_attention.null_rad",
+      "cross_attention.offset_conv.0.bias",
+      "cross_attention.offset_conv.0.weight",
+      "cross_attention.offset_conv.2.bias",
+      "cross_attention.offset_conv.2.weight",
+      "cross_attention.proj_cam.bias",
+      "cross_attention.proj_cam.weight",
+      "cross_attention.proj_i2r.bias",
+      "cross_attention.proj_i2r.weight",
+      "cross_attention.proj_img_levels.0.bias",
+      "cross_attention.proj_img_levels.0.weight",
+      "cross_attention.proj_img_levels.1.bias",
+      "cross_attention.proj_img_levels.1.weight",
+      "cross_attention.proj_img_levels.2.bias",
+      "cross_attention.proj_img_levels.2.weight",
+      "cross_attention.proj_r2c.bias",
+      "cross_attention.proj_r2c.weight",
+      "cross_attention.proj_rad.bias",
+      "cross_attention.proj_rad.weight",
+      "cross_attention.proj_rad_levels.0.bias",
+      "cross_attention.proj_rad_levels.0.weight",
+      "cross_attention.proj_rad_levels.1.bias",
+      "cross_attention.proj_rad_levels.1.weight",
+      "cross_attention.proj_rad_levels.2.bias",
+      "cross_attention.proj_rad_levels.2.weight"
+    ],
+    "method": "Same seed0, build_model + init_weights + pretrained load; all parameters asserted CPU, no GPU forward, no live process access; CUDA device visible only for mandatory import-time check"
+  },
+  "historical_43_run_reference": {
+    "path": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_2x4_24e_seed1/epoch_16.pth",
+    "sha256": "5fef10ba79ae91505fdf539479f3538241dece1beb230276aa5432a159466283",
+    "epoch": 16,
+    "iter": 30432,
+    "fusion_keys": [
+      "cross_attention.fusion_conv.conv.weight",
+      "cross_attention.fusion_conv.bn.weight",
+      "cross_attention.fusion_conv.bn.bias",
+      "cross_attention.fusion_conv.bn.running_mean",
+      "cross_attention.fusion_conv.bn.running_var",
+      "cross_attention.fusion_conv.bn.num_batches_tracked"
+    ],
+    "val_curve": [
+      {
+        "epoch": 1,
+        "overall": 17.9825
+      },
+      {
+        "epoch": 2,
+        "overall": 25.1756
+      },
+      {
+        "epoch": 3,
+        "overall": 33.31
+      },
+      {
+        "epoch": 4,
+        "overall": 34.4331
+      },
+      {
+        "epoch": 5,
+        "overall": 36.2203
+      },
+      {
+        "epoch": 6,
+        "overall": 37.3254
+      },
+      {
+        "epoch": 7,
+        "overall": 38.5346
+      },
+      {
+        "epoch": 8,
+        "overall": 40.6789
+      },
+      {
+        "epoch": 9,
+        "overall": 41.0668
+      },
+      {
+        "epoch": 10,
+        "overall": 40.7542
+      },
+      {
+        "epoch": 11,
+        "overall": 40.6441
+      },
+      {
+        "epoch": 12,
+        "overall": 40.8126
+      },
+      {
+        "epoch": 13,
+        "overall": 41.5027
+      },
+      {
+        "epoch": 14,
+        "overall": 41.8418
+      },
+      {
+        "epoch": 15,
+        "overall": 43.1449
+      },
+      {
+        "epoch": 16,
+        "overall": 42.2904
+      },
+      {
+        "epoch": 17,
+        "overall": 41.4488
+      },
+      {
+        "epoch": 18,
+        "overall": 40.0608
+      },
+      {
+        "epoch": 19,
+        "overall": 41.0511
+      },
+      {
+        "epoch": 20,
+        "overall": 41.311
+      },
+      {
+        "epoch": 21,
+        "overall": 40.4423
+      }
+    ],
+    "window_ep12_16": 41.91848,
+    "window_n": 5,
+    "peak": {
+      "epoch": 15,
+      "overall": 43.1449
+    },
+    "existing_epoch_checkpoints": [
+      "epoch_16.pth",
+      "epoch_20.pth"
+    ]
+  },
+  "superseded_run": {
+    "work_dir": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_seed1ep16_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+    "checked_at_utc": "2026-10-14T15:07:47.729230+00:00",
+    "latest_train": {
+      "mode": "train",
+      "epoch": 1,
+      "iter": 200,
+      "lr": 0.00015,
+      "memory": 19630,
+      "data_time": 0.17068,
+      "loss_rssm_kl": 0.0,
+      "loss_rssm_recon": 0.00854,
+      "stat_kl_raw_mean": 1.31513,
+      "stat_kl_effective_mean": 1.50084,
+      "stat_clamped_ratio": 0.80798,
+      "stat_mu_diff_sq": 0.93275,
+      "stat_posterior_std": 0.10376,
+      "stat_prior_std": 0.32932,
+      "loss_cls": 0.84889,
+      "loss_bbox": 1.13711,
+      "loss_dir": 0.15018,
+      "loss_iou": 0.05282,
+      "depth_loss_prob": 0.0,
+      "depth_loss_abs": 0.0,
+      "depth_loss_sam2": 0.0,
+      "loss_depth_relative": 0.01782,
+      "bev_mask_ce_loss_former": 0.08089,
+      "bev_mask_dc_loss_former": 0.88819,
+      "range_loss_box": 0.02294,
+      "range_loss_seg": 0.02335,
+      "loss": 3.23073,
+      "grad_norm": 21.15277,
+      "time": 2.71368
+    },
+    "note": "This ep16-weight fine-tune was stopped at 15:15 UTC; it is not the current training"
+  },
+  "latest_train": {
+    "mode": "train",
+    "epoch": 1,
+    "iter": 400,
+    "lr": 0.00015,
+    "memory": 19632,
+    "data_time": 0.19642,
+    "loss_rssm_kl": 0.0,
+    "loss_rssm_recon": 0.02381,
+    "stat_kl_raw_mean": 19.53285,
+    "stat_kl_effective_mean": 19.7523,
+    "stat_clamped_ratio": 0.43398,
+    "stat_mu_diff_sq": 1.53532,
+    "stat_posterior_std": 0.10789,
+    "stat_prior_std": 0.20165,
+    "loss_cls": 0.89501,
+    "loss_bbox": 1.76117,
+    "loss_dir": 0.13186,
+    "loss_iou": 0.05683,
+    "depth_loss_prob": 0.0,
+    "depth_loss_abs": 0.0,
+    "depth_loss_sam2": 0.0,
+    "loss_depth_relative": 0.02453,
+    "bev_mask_ce_loss_former": 0.08258,
+    "bev_mask_dc_loss_former": 0.8906,
+    "range_loss_box": 0.02892,
+    "range_loss_seg": 0.02487,
+    "loss": 3.92018,
+    "grad_norm": 26.14675,
+    "time": 2.75405
+  },
+  "train_rows": 8,
+  "val_rows": 0,
+  "mean_steady_logged_time_s": 2.73843,
+  "errors": [],
+  "new_run_metrics": {
+    "window_ep12_16": null,
+    "window_n": 0,
+    "all_epoch_peak": null,
+    "best_saved": null
+  },
+  "limits": [
+    "CPU reconstruction proves startup key/shape/seed/zero-projection compatibility, not live GPU tensor identity or AP.",
+    "Current controller checks exceptions and numeric finiteness; it has no early AP deterioration gate.",
+    "Paired bs4/BPTT0 B0 AP control and first validation remain pending. This is not a single-variable comparison with historical 43.1449.",
+    "No GPU probes, training restart, or research source/config edits made during this audit."
+  ],
+  "reproduction": {
+    "script": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/ops_config_audit/gpmsf_current_deep_audit.py",
+    "sha256": "e81f4142b6f9be0bf630b44824825f3fc61ec7eef1c39c6850f9ec5a785138d1",
+    "log": "/data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/ops_config_audit/cpu_startup_audit.log",
+    "command": "source .envrc; CUDA_VISIBLE_DEVICES=5 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONWARNINGS=ignore python /data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0/ops_config_audit/gpmsf_current_deep_audit.py",
+    "cuda_context_initialized": false
+  },
+  "historical_pretrained_shape_mismatch_keys": [
+    "pts_bbox_head.conv_cls.bias",
+    "pts_bbox_head.conv_cls.weight",
+    "pts_bbox_head.conv_dir_cls.bias",
+    "pts_bbox_head.conv_dir_cls.weight",
+    "pts_bbox_head.conv_reg.bias",
+    "pts_bbox_head.conv_reg.weight"
+  ],
+  "historical_pretrained_shape_warnings_match": true,
+  "live_processes": [
+    {
+      "pid": 503491,
+      "argv": "/home/lurui/envs/miniforge3/envs/r4det/bin/python -u /home/lurui/workspace/R4Det/tools/train_vod_runtime.py --local-rank=0 --config me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py --seed 0 --launcher pytorch --detect-anomaly off --seed 0 --deterministic --work-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "CUDA_VISIBLE_DEVICES": "5,6,7",
+      "LOCAL_RANK": "0",
+      "WORLD_SIZE": "3",
+      "OMP_NUM_THREADS": "1"
+    },
+    {
+      "pid": 503492,
+      "argv": "/home/lurui/envs/miniforge3/envs/r4det/bin/python -u /home/lurui/workspace/R4Det/tools/train_vod_runtime.py --local-rank=1 --config me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py --seed 0 --launcher pytorch --detect-anomaly off --seed 0 --deterministic --work-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "CUDA_VISIBLE_DEVICES": "5,6,7",
+      "LOCAL_RANK": "1",
+      "WORLD_SIZE": "3",
+      "OMP_NUM_THREADS": "1"
+    },
+    {
+      "pid": 503493,
+      "argv": "/home/lurui/envs/miniforge3/envs/r4det/bin/python -u /home/lurui/workspace/R4Det/tools/train_vod_runtime.py --local-rank=2 --config me_rssm/configs/TJ4D-R4Det_fgfull_N4_2x4_24e_pretrained_v2_head_no2d_igdr_gpmsf_activecells_bptt0_bs4_fromscratch.py --seed 0 --launcher pytorch --detect-anomaly off --seed 0 --deterministic --work-dir /data/lurui/work_dirs/fgfull_N4_no2d_igdr_arch_gpmsf_active_bptt0_bs4_fromscratch_seed0",
+      "CUDA_VISIBLE_DEVICES": "5,6,7",
+      "LOCAL_RANK": "2",
+      "WORLD_SIZE": "3",
+      "OMP_NUM_THREADS": "1"
+    }
+  ],
+  "nonfinite_logged_numbers": [],
+  "final_process_check_utc": "2026-10-14T15:36:12.016900+00:00"
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1150" viewBox="0 0 2000 1150">
+<rect width="2000" height="1150" fill="white"/>
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/></marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4DB6AC"/></marker><marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#66BB6A"/></marker><marker id="arrPur" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#AB7CE0"/></marker><marker id="arrOrg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#E8722C"/></marker><marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/></marker><marker id="arrBus" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B8860B"/></marker><marker id="arrPred" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6A4C93"/></marker><marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#D64545"/></marker><marker id="arrRead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#00796B"/></marker><marker id="arrGP" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2A9D8F"/></marker></defs>
+<text x="1000.0" y="46" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#1A1A1A" text-anchor="middle">KL 是怎么救活的：预测式预训练（Stage A）＋ 消费者接回（Stage B PathC）</text>
+<text x="1000.0" y="76" font-family="Noto Sans CJK SC" font-size="17" font-weight="normal" fill="#666666" text-anchor="middle">全部数字为只读探针 / 训练日志实测（2026-12-19 ~ 12-22）</text>
+<rect x="100" y="130" width="520" height="700" rx="16" fill="#FDECEC" stroke="#D64545" stroke-width="3.5"/>
+<text x="146" y="182" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#D64545" text-anchor="start">①</text>
+<text x="192" y="182" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#1A1A1A" text-anchor="start">旧形态：KL 惰死</text>
+<text x="140" y="230" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">free-bits 地板压死 KL：</text>
+<text x="140" y="270" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  M1 臂放开地板，KL 反而塌得更深</text>
+<text x="140" y="310" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start"></text>
+<text x="140" y="350" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">消费者全破产：</text>
+<text x="140" y="390" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  recon ≈ 0.002 · pred_loss ≈ 0</text>
+<text x="140" y="430" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  检测侧梯度 = 0（完全旁路）</text>
+<text x="140" y="470" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start"></text>
+<text x="140" y="510" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">状态不被任何下游拉动，</text>
+<text x="140" y="550" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">KL 没有内容可对齐 —— 怎么调权重都没用</text>
+<rect x="140" y="680" width="440" height="74" rx="12" fill="white" stroke="#D64545" stroke-width="2.5"/>
+<text x="360.0" y="712" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#D64545" text-anchor="middle">教训：问题不在 KL 权重</text>
+<text x="360.0" y="740" font-family="Noto Sans CJK SC" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="middle">在没人给 RSSM 分配正经工作</text>
+<text x="360" y="880" font-family="Noto Sans CJK SC" font-size="23" font-weight="bold" fill="#C9793A" text-anchor="middle">↓  不是调权重，是给工作</text>
+<rect x="700" y="130" width="600" height="700" rx="16" fill="#ECF6F1" stroke="#3E7A5E" stroke-width="3.5"/>
+<text x="746" y="182" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#3E7A5E" text-anchor="start">②</text>
+<text x="792" y="182" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#1A1A1A" text-anchor="start">Stage A：预测式预训练（3ep，检测器冻结）</text>
+<text x="740" y="226" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">辅助监督教 RSSM 预测未来占据：</text>
+<text x="740" y="266" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  forecast_occ · posterior_occ · prior_occ(v5c 防泄漏)</text>
+<text x="740" y="306" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start"></text>
+<text x="740" y="346" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">探针实测（v4/v5 valdiag）：</text>
+<text x="740" y="386" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  aligned prior 未来 occ IoU .935 ≈ posterior .933</text>
+<text x="740" y="426" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  corr(μ_q, μ_p) = .898 · dead = 0 · 样本相关 .976</text>
+<text x="740" y="466" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  prior / transition 梯度非零</text>
+<text x="740" y="506" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  KL raw .042 · free-bits clamp 全程 = 0</text>
+<rect x="740" y="610" width="520" height="74" rx="12" fill="white" stroke="#3E7A5E" stroke-width="2.5"/>
+<text x="1000.0" y="642" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#3E7A5E" text-anchor="middle">KL 被真预测内容养活：prior 学会了只有 posterior</text>
+<text x="1000.0" y="670" font-family="Noto Sans CJK SC" font-size="19" font-weight="normal" fill="#1A1A1A" text-anchor="middle">才会的预测 —— 地板不再需要，clamp 全程 0</text>
+<text x="1000" y="880" font-family="Noto Sans CJK SC" font-size="23" font-weight="bold" fill="#C9793A" text-anchor="middle">↓  把养好的状态接入检测</text>
+<rect x="1380" y="130" width="520" height="700" rx="16" fill="#EDF3FC" stroke="#3F6AA6" stroke-width="3.5"/>
+<text x="1426" y="182" font-family="Noto Sans CJK SC" font-size="30" font-weight="bold" fill="#3F6AA6" text-anchor="start">③</text>
+<text x="1472" y="182" font-family="Noto Sans CJK SC" font-size="25" font-weight="bold" fill="#1A1A1A" text-anchor="start">Stage B PathC：消费者接回（18e）</text>
+<text x="1420" y="226" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">history_consumer + aligned_prior_consumer</text>
+<text x="1420" y="266" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">+ prior_occ 全开（PathB 只留 posterior）</text>
+<text x="1420" y="306" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start"></text>
+<text x="1420" y="346" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">检测梯度真实流入 RSSM（8-seed 份额）：</text>
+<text x="1420" y="386" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  transition 15.8% · encoder 9.2%</text>
+<text x="1420" y="426" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  posterior_mu 8.3% · prior_mu 1.4%</text>
+<text x="1420" y="466" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start"></text>
+<text x="1420" y="506" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">branch-off 反事实：关掉 RSSM 分支 →</text>
+<text x="1420" y="546" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  L_det_box 1.417→1.435 / 1.333→1.424</text>
+<text x="1420" y="586" font-family="Noto Sans CJK SC" font-size="21.5" font-weight="normal" fill="#1A1A1A" text-anchor="start">  （分支不是摆设）· clamp 全程 = 0</text>
+<rect x="1420" y="690" width="440" height="74" rx="12" fill="white" stroke="#3F6AA6" stroke-width="2.5"/>
+<text x="1640.0" y="722" font-family="Noto Sans CJK SC" font-size="22" font-weight="bold" fill="#3F6AA6" text-anchor="middle">RSSM 进入检测梯度回路 —— 按设计工作</text>
+<rect x="100" y="950" width="1800" height="130" rx="16" fill="#ECF6F1" stroke="#3E7A5E" stroke-width="3.5"/>
+<text x="1000" y="1006" font-family="Noto Sans CJK SC" font-size="26" font-weight="bold" fill="#3E7A5E" text-anchor="middle">② + ③ 兑现为 AP：PathC ep9 = 47.03 —— 完整 18e run 的家族最高单点（同卡 dkpdet 基线 45.07，+1.96）</text>
+<text x="1000" y="1048" font-family="Noto Sans CJK SC" font-size="20" font-weight="normal" fill="#666666" text-anchor="middle">PathB（posterior-only 消费者）同点 46.20@ep9 且 ep12 止损 —— 消费者接全与否直接决定收益</text>
+</svg>

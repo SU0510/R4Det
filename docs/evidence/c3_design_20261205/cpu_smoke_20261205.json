@@ -1,0 +1,138 @@
+{
+ "base_config": "/data/lurui/source/r4det_c3_20261205/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e.py",
+ "arm_config": "/data/lurui/source/r4det_c3_20261205/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb_decodedkp_18e_c3_local_region_20261205.py",
+ "ckpt": "/home/lurui/workspace/R4Det/checkpoints/pretrained_tj4d.pth",
+ "s1_contract": "PASS",
+ "s2_ckpt_load": {
+  "unexpected": 38,
+  "missing": 74
+ },
+ "s2_parity": {
+  "shared_tensors": 1439,
+  "mismatched": 0,
+  "shared_fresh_synced_from_base": true,
+  "new_keys": [
+   "pts_voxel_encoder.local_region.head.bias",
+   "pts_voxel_encoder.local_region.head.weight",
+   "pts_voxel_encoder.local_region.interaction.0.bias",
+   "pts_voxel_encoder.local_region.interaction.0.weight",
+   "pts_voxel_encoder.local_region.interaction.2.bias",
+   "pts_voxel_encoder.local_region.interaction.2.weight",
+   "pts_voxel_encoder.local_region.interaction.4.bias",
+   "pts_voxel_encoder.local_region.interaction.4.weight",
+   "pts_voxel_encoder.local_region.interaction.6.bias",
+   "pts_voxel_encoder.local_region.interaction.6.weight",
+   "pts_voxel_encoder.local_region.scale_dws.0.bias",
+   "pts_voxel_encoder.local_region.scale_dws.0.weight",
+   "pts_voxel_encoder.local_region.scale_dws.1.bias",
+   "pts_voxel_encoder.local_region.scale_dws.1.weight",
+   "pts_voxel_encoder.local_region.scale_dws.2.bias",
+   "pts_voxel_encoder.local_region.scale_dws.2.weight",
+   "pts_voxel_encoder.local_region.scale_lifts.0.bias",
+   "pts_voxel_encoder.local_region.scale_lifts.0.weight",
+   "pts_voxel_encoder.local_region.scale_lifts.1.bias",
+   "pts_voxel_encoder.local_region.scale_lifts.1.weight",
+   "pts_voxel_encoder.local_region.scale_lifts.2.bias",
+   "pts_voxel_encoder.local_region.scale_lifts.2.weight"
+  ],
+  "removed": [],
+  "local_region_params": 14840,
+  "unexpected_keys": 0
+ },
+ "s3_delta": {
+  "calls": 4,
+  "shapes": [
+   [
+    817,
+    64
+   ],
+   [
+    817,
+    64
+   ],
+   [
+    824,
+    64
+   ],
+   [
+    847,
+    64
+   ]
+  ],
+  "all_exact_zero": true,
+  "all_finite": true,
+  "max_abs": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "s3_outputs": {
+  "frames": 2,
+  "samples": [
+   {
+    "base_vs_base": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.0002269744873046875,
+     "sorted_score_max_diff": 2.2444874048233032e-07
+    },
+    "arm_vs_arm": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.00020599365234375,
+     "sorted_score_max_diff": 2.123415470123291e-07
+    },
+    "arm_vs_base": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.0002269744873046875,
+     "sorted_score_max_diff": 2.2444874048233032e-07
+    },
+    "arm_sorted_scores_within_noise": true
+   },
+   {
+    "base_vs_base": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.00018215179443359375,
+     "sorted_score_max_diff": 2.1420419216156006e-07
+    },
+    "arm_vs_arm": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.000125885009765625,
+     "sorted_score_max_diff": 3.501772880554199e-07
+    },
+    "arm_vs_base": {
+     "n_boxes_x": 300,
+     "n_boxes_y": 300,
+     "bit_equal": false,
+     "max_abs_diff": 0.00028228759765625,
+     "sorted_score_max_diff": 3.5762786865234375e-07
+    },
+    "arm_sorted_scores_within_noise": true
+   }
+  ],
+  "gpu_forward_bit_deterministic": false,
+  "contract": "delta-exact-zero + sorted scores within same-model noise"
+ },
+ "s4_nonzero_path": {
+  "delta_nonzero": true,
+  "delta_max_abs": 0.05077193304896355,
+  "delta_finite": true,
+  "full_model_output_differs_from_base": true
+ },
+ "s4_gradient": {
+  "head_weight_grad_abs_sum": 203771.484375,
+  "head_bias_grad_abs_sum": 52288.0,
+  "input_grad_abs_sum": null,
+  "grad_finite": true
+ }
+}

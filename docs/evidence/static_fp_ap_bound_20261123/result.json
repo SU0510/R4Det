@@ -1,0 +1,2426 @@
+{
+ "meta": {
+  "started_utc8": "2026-11-24 01:57:49 UTC+8",
+  "script": "tools/probe_static_fp_ap_bound_20261123.py",
+  "protocol": "docs/evidence/static_fp_ap_bound_20261123/PROTOCOL.md",
+  "cuda_visible_devices": "",
+  "torch_cuda_available": false,
+  "numpy": "1.24.4",
+  "torch": "2.0.1+cu118",
+  "repo_head": "bee8e20",
+  "finished_utc8": "2026-11-24 02:06:13 UTC+8",
+  "wall_seconds": 504.5
+ },
+ "evaluator": {
+  "working_tree_rotate_iou_cpu__identity_box_iou": 0.0,
+  "working_tree_d3_box_overlap_on_cpu": "AssertionError: local attention needs cuda!",
+  "substitute_d3_box_overlap": {
+   "identical_box_iou": 1.0,
+   "quarter_turn_same_dims_iou": 0.2698412835597992,
+   "quarter_turn_reference": 0.26984126984126977
+  },
+  "substitute_convention_self_test_iou": 0.3333333432674408,
+  "detection_export": {
+   "copy_only": false,
+   "dataset_class_used": true,
+   "dataset_class_instantiated": false,
+   "dataset_default_pcd_limit_range": [
+    0,
+    -40,
+    -3,
+    70.4,
+    40,
+    0.0
+   ],
+   "values_compared_bit_exact": 2386375,
+   "rows_in": 143643,
+   "rows_visible_to_evaluator": 140375,
+   "rows_dropped_by_export_filter": 3268,
+   "filter": "image-FOV + pcd_limit_range [0, -40, -3, 70.4, 40, 0.0] (convert_valid_bboxes)"
+  },
+  "kernel_cross_check": {
+   "reference": "shapely 1.8.5 / GEOS",
+   "n_pairs": 624280,
+   "max_abs_diff_m2": 1.9065291354536384e-06,
+   "mean_abs_diff_m2": 3.891279286419096e-09,
+   "n_pairs_diff_gt_0p01_m2": 0,
+   "kernel_area_sum_m2": 116698.640625,
+   "geos_area_sum_m2": 116698.66005864787,
+   "scope": "every (detection, GT) BEV pair of V0 on these frames; intersection area in m^2; substitute kernel vs shapely/GEOS"
+  },
+  "not_validated": [
+   "equality with the official CUDA rotated-IoU kernel (mmdet3d.ops boxes_overlap_bev): cannot run in a CPU-only process",
+   "equality with any recorded official AP: no official per-frame predictions exist for these 480 frames",
+   "the 2D / BEV / AOS metrics of the evaluator: not used"
+  ]
+ },
+ "inputs": {
+  "dump": "/data/lurui/source/r4det_laca_sgcb_20261105/diagnostics_20261108/probe5_death_chain/probe5_dump.npz",
+  "dump_meta": "/data/lurui/source/r4det_laca_sgcb_20261105/diagnostics_20261108/probe5_death_chain/probe5_dump_meta.json",
+  "subsample_txt": "/data/lurui/source/r4det_laca_sgcb_20261105/diagnostics_20261108/probe5_death_chain/probe5_subsample_idx.txt",
+  "info_pkl": "/home/lurui/workspace/R4Det/data/TJ4D/TJ4D_infos_val.pkl",
+  "radar_raw": "/home/lurui/workspace/R4Det/data/TJ4D/training/velodyne",
+  "radar_reduced": "/home/lurui/workspace/R4Det/data/TJ4D/training/velodyne_reduced",
+  "ego_lookup": "/home/lurui/workspace/R4Det/data/TJ4D/tj4d_temporal_motion_lookup.json",
+  "autopsy_script": "/home/lurui/workspace/R4Det/tools/probe_dear_fp_autopsy_v2_20261117.py",
+  "autopsy_result_json": "/home/lurui/workspace/R4Det/dear_fp_autopsy_v2_result.json",
+  "autopsy_thresholds_json": "/home/lurui/workspace/R4Det/dear_fp_autopsy_thresholds.json",
+  "checkpoint_named_by_dump_meta": "/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105/epoch_16.pth",
+  "config_named_by_dump_meta": "configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_laca_sgcb.py",
+  "dump_meta_test_cfg": {
+   "nms_pre": 1000,
+   "max_num": 300,
+   "nms_post": 300,
+   "score_thr": 0.0,
+   "nms_thr": 0.5,
+   "use_rotate_nms": true
+  },
+  "dump_meta_gt_per_class_480": {
+   "Pedestrian": 227,
+   "Cyclist": 483,
+   "Car": 1017,
+   "Truck": 327
+  },
+  "dump_file_mtime_utc8": "2026-11-10 18:50:19 UTC+8",
+  "facts": {
+   "frames": 480,
+   "detection_rows": 143643,
+   "det_size_medians": {
+    "Pedestrian": {
+     "all": [
+      0.683,
+      0.684
+     ],
+     "hi": [
+      0.802,
+      0.762
+     ]
+    },
+    "Cyclist": {
+     "all": [
+      0.762,
+      1.815
+     ],
+     "hi": [
+      0.759,
+      1.775
+     ]
+    },
+    "Car": {
+     "all": [
+      1.655,
+      4.156
+     ],
+     "hi": [
+      1.8,
+      4.49
+     ]
+    },
+    "Truck": {
+     "all": [
+      0.864,
+      1.998
+     ],
+     "hi": [
+      2.619,
+      12.064
+     ]
+    }
+   },
+   "detections_Pedestrian": 50300,
+   "detections_score_ge_0p3_Pedestrian": 209,
+   "gt_dump_Pedestrian": 227,
+   "detections_Cyclist": 67490,
+   "detections_score_ge_0p3_Cyclist": 588,
+   "gt_dump_Cyclist": 483,
+   "detections_Car": 15276,
+   "detections_score_ge_0p3_Car": 848,
+   "gt_dump_Car": 1017,
+   "detections_Truck": 10577,
+   "detections_score_ge_0p3_Truck": 231,
+   "gt_dump_Truck": 327,
+   "rows_with_score_le_0": 0,
+   "score_min": 1.3295492863107938e-05,
+   "score_max": 0.9837889671325684,
+   "frames_with_fewer_than_300_rows": 9,
+   "subsample_strictly_increasing": true,
+   "gt_pkl_difficulty_hist": {
+    "0": 1041,
+    "1": 593,
+    "2": 505
+   },
+   "gt_pkl_names": {
+    "Car": 1028,
+    "Cyclist": 506,
+    "Other": 39,
+    "Pedestrian": 236,
+    "Truck": 330
+   },
+   "frames_without_ego_motion_entry": {
+    "n": 50,
+    "sample_idx": [
+     0,
+     10000,
+     230000,
+     340000,
+     370000,
+     410002,
+     410006,
+     410010,
+     410014,
+     410019,
+     410023,
+     410027,
+     410031,
+     410036,
+     410040,
+     410044,
+     410049,
+     410053,
+     410057,
+     410061,
+     410066,
+     410070,
+     410074,
+     410078,
+     410083,
+     410087,
+     410091,
+     410095,
+     410100,
+     410104,
+     410108,
+     410112,
+     410117,
+     410121,
+     410125,
+     410129,
+     410134,
+     410138,
+     410142,
+     410146,
+     410151,
+     410155,
+     410159,
+     410163,
+     410168,
+     410172,
+     410176,
+     410180,
+     410185,
+     410189
+    ]
+   },
+   "detections_in_frames_without_ego_motion": 15000,
+   "gt_dump_vs_dataset_conversion_max_abs_diff": 0.0,
+   "gt_4class_in_info_pkl": 2100,
+   "gt_4class_in_dump": 2054,
+   "gt_in_info_pkl_but_not_in_dump": 46
+  }
+ },
+ "labels": {
+  "geo": {
+   "footprint": "geo",
+   "radar": "/home/lurui/workspace/R4Det/data/TJ4D/training/velodyne",
+   "per_class": {
+    "Pedestrian": {
+     "detections": 49651,
+     "static_major": 11974,
+     "radar_empty": 32706,
+     "evaluable": 16945,
+     "det_score_ge_0p3": 209,
+     "static_major_score_ge_0p3": 47,
+     "static_major_share_of_evaluable": 0.7066
+    },
+    "Cyclist": {
+     "detections": 66285,
+     "static_major": 13574,
+     "radar_empty": 43007,
+     "evaluable": 23278,
+     "det_score_ge_0p3": 588,
+     "static_major_score_ge_0p3": 41,
+     "static_major_share_of_evaluable": 0.5831
+    },
+    "Car": {
+     "detections": 14434,
+     "static_major": 5103,
+     "radar_empty": 4658,
+     "evaluable": 9776,
+     "det_score_ge_0p3": 845,
+     "static_major_score_ge_0p3": 283,
+     "static_major_share_of_evaluable": 0.522
+    },
+    "Truck": {
+     "detections": 10005,
+     "static_major": 4029,
+     "radar_empty": 2882,
+     "evaluable": 7123,
+     "det_score_ge_0p3": 223,
+     "static_major_score_ge_0p3": 80,
+     "static_major_share_of_evaluable": 0.5656
+    }
+   }
+  },
+  "aut": {
+   "footprint": "aut",
+   "radar": "/home/lurui/workspace/R4Det/data/TJ4D/training/velodyne",
+   "per_class": {
+    "Pedestrian": {
+     "detections": 49651,
+     "static_major": 12016,
+     "radar_empty": 32684,
+     "evaluable": 16967,
+     "det_score_ge_0p3": 209,
+     "static_major_score_ge_0p3": 49,
+     "static_major_share_of_evaluable": 0.7082
+    },
+    "Cyclist": {
+     "detections": 66285,
+     "static_major": 13693,
+     "radar_empty": 42924,
+     "evaluable": 23361,
+     "det_score_ge_0p3": 588,
+     "static_major_score_ge_0p3": 45,
+     "static_major_share_of_evaluable": 0.5861
+    },
+    "Car": {
+     "detections": 14434,
+     "static_major": 5160,
+     "radar_empty": 4936,
+     "evaluable": 9498,
+     "det_score_ge_0p3": 845,
+     "static_major_score_ge_0p3": 286,
+     "static_major_share_of_evaluable": 0.5433
+    },
+    "Truck": {
+     "detections": 10005,
+     "static_major": 4048,
+     "radar_empty": 2952,
+     "evaluable": 7053,
+     "det_score_ge_0p3": 223,
+     "static_major_score_ge_0p3": 92,
+     "static_major_share_of_evaluable": 0.5739
+    }
+   }
+  },
+  "geo_red": {
+   "footprint": "geo",
+   "radar": "/home/lurui/workspace/R4Det/data/TJ4D/training/velodyne_reduced",
+   "per_class": {
+    "Pedestrian": {
+     "detections": 49651,
+     "static_major": 11776,
+     "radar_empty": 33030,
+     "evaluable": 16621,
+     "det_score_ge_0p3": 209,
+     "static_major_score_ge_0p3": 45,
+     "static_major_share_of_evaluable": 0.7085
+    },
+    "Cyclist": {
+     "detections": 66285,
+     "static_major": 13228,
+     "radar_empty": 43529,
+     "evaluable": 22756,
+     "det_score_ge_0p3": 588,
+     "static_major_score_ge_0p3": 40,
+     "static_major_share_of_evaluable": 0.5813
+    },
+    "Car": {
+     "detections": 14434,
+     "static_major": 4830,
+     "radar_empty": 5115,
+     "evaluable": 9319,
+     "det_score_ge_0p3": 845,
+     "static_major_score_ge_0p3": 279,
+     "static_major_share_of_evaluable": 0.5183
+    },
+    "Truck": {
+     "detections": 10005,
+     "static_major": 3836,
+     "radar_empty": 3201,
+     "evaluable": 6804,
+     "det_score_ge_0p3": 223,
+     "static_major_score_ge_0p3": 79,
+     "static_major_share_of_evaluable": 0.5638
+    }
+   }
+  }
+ },
+ "baseline": {
+  "v0_480_frames": {
+   "Pedestrian": 30.8458,
+   "Cyclist": 59.3948,
+   "Car": 59.1007,
+   "Truck": 32.4171
+  },
+  "v0_overall": 45.4396,
+  "v0_all_difficulties": {
+   "Pedestrian": {
+    "moderate": 30.84581210335064,
+    "moderate_strict": 0.4389425873818882,
+    "moderate_loose": 30.84581210335064,
+    "easy": 35.91780241236487,
+    "hard": 30.84581210335064
+   },
+   "Cyclist": {
+    "moderate": 59.3947834863214,
+    "moderate_strict": 31.868361422518937,
+    "moderate_loose": 59.3947834863214,
+    "easy": 65.14727813554548,
+    "hard": 59.25807752635568
+   },
+   "Car": {
+    "moderate": 59.100716339315206,
+    "moderate_strict": 59.100716339315206,
+    "moderate_loose": 75.26354231706426,
+    "easy": 58.128961926733545,
+    "hard": 56.76070450731038
+   },
+   "Truck": {
+    "moderate": 32.41712702675926,
+    "moderate_strict": 32.41712702675926,
+    "moderate_loose": 52.83696994549902,
+    "easy": 36.00371388918807,
+    "hard": 28.662946498381597
+   }
+  },
+  "v0_bev_and_2d_for_reference": {
+   "Pedestrian": {
+    "bev_moderate": 32.91124864695918,
+    "bbox_moderate": 43.576953068246354,
+    "bev_overall": 50.49805730303569,
+    "bbox_overall": 52.50711620640786
+   },
+   "Cyclist": {
+    "bev_moderate": 60.48803107651989,
+    "bbox_moderate": 65.47438055028988,
+    "bev_overall": 50.49805730303569,
+    "bbox_overall": 52.50711620640786
+   },
+   "Car": {
+    "bev_moderate": 67.1624272803899,
+    "bbox_moderate": 64.54005578637432,
+    "bev_overall": 50.49805730303569,
+    "bbox_overall": 52.50711620640786
+   },
+   "Truck": {
+    "bev_moderate": 41.43052220827378,
+    "bbox_moderate": 36.43707542072089,
+    "bev_overall": 50.49805730303569,
+    "bbox_overall": 52.50711620640786
+   }
+  },
+  "no_class_at_zero": true,
+  "v0_with_working_tree_wl_convention": {
+   "note": "V0 recomputed with eval.py's own along-angle convention (no column swap) after repairing only the vertex order; shown to quantify the second defect of the working-tree CPU kernel, not used anywhere else",
+   "values": {
+    "Pedestrian": 30.333,
+    "Cyclist": 54.1264,
+    "Car": 36.7107,
+    "Truck": 10.416
+   },
+   "overall": 32.8965
+  },
+  "full_val_reference_of_named_checkpoint": {
+   "log": "/data/lurui/work_dirs/sgcb_laca_sgcb_12e_gpu4_20261105/20261105_183556.log.json",
+   "epoch": 16,
+   "values": {
+    "Pedestrian": 29.102,
+    "Cyclist": 60.7044,
+    "Car": 61.6815,
+    "Truck": 34.5114,
+    "Overall": 46.4998
+   },
+   "note": "recorded training-time val of that work_dir on all 2040 frames with the official CUDA kernel; different frame set, so plausibility reference only, NOT a validation of V0"
+  }
+ },
+ "tp_counts_moderate": {
+  "Pedestrian": {
+   "iou": 0.25,
+   "tp": 139,
+   "fp": 49512,
+   "fn": 97,
+   "num_valid_gt": 236,
+   "reimplementation_matches_every_frame": true
+  },
+  "Cyclist": {
+   "iou": 0.25,
+   "tp": 408,
+   "fp": 65877,
+   "fn": 97,
+   "num_valid_gt": 505,
+   "reimplementation_matches_every_frame": true
+  },
+  "Car": {
+   "iou": 0.5,
+   "tp": 683,
+   "fp": 13750,
+   "fn": 303,
+   "num_valid_gt": 986,
+   "reimplementation_matches_every_frame": true
+  },
+  "Truck": {
+   "iou": 0.5,
+   "tp": 121,
+   "fp": 9879,
+   "fn": 162,
+   "num_valid_gt": 283,
+   "reimplementation_matches_every_frame": true
+  }
+ },
+ "tp_casualties": {
+  "definition": {
+   "tp_evaluator": "detections the evaluator itself counts as TP for that class at moderate difficulty (one-to-one matching, IoU > class threshold, score > 0): the detections whose removal can cost AP",
+   "tp_loose_moderate": "detections with 3D IoU >= class threshold and >= 1 same-class moderate-range (d <= 70 m) GT",
+   "static_major": "hit by the inference-time rule (V3 / V4)"
+  },
+  "per_label_set": {
+   "geo": {
+    "Pedestrian": {
+     "tp_evaluator": 139,
+     "tp_evaluator_static_major": 32,
+     "tp_evaluator_static_major_share": 0.2302,
+     "tp_evaluator_radar_empty": 16,
+     "tp_loose_moderate": 397,
+     "tp_loose_moderate_static_major": 79,
+     "tp_loose_moderate_static_major_share": 0.199
+    },
+    "Cyclist": {
+     "tp_evaluator": 408,
+     "tp_evaluator_static_major": 15,
+     "tp_evaluator_static_major_share": 0.0368,
+     "tp_evaluator_radar_empty": 53,
+     "tp_loose_moderate": 2639,
+     "tp_loose_moderate_static_major": 82,
+     "tp_loose_moderate_static_major_share": 0.0311
+    },
+    "Car": {
+     "tp_evaluator": 683,
+     "tp_evaluator_static_major": 247,
+     "tp_evaluator_static_major_share": 0.3616,
+     "tp_evaluator_radar_empty": 53,
+     "tp_loose_moderate": 815,
+     "tp_loose_moderate_static_major": 286,
+     "tp_loose_moderate_static_major_share": 0.3509
+    },
+    "Truck": {
+     "tp_evaluator": 121,
+     "tp_evaluator_static_major": 50,
+     "tp_evaluator_static_major_share": 0.4132,
+     "tp_evaluator_radar_empty": 1,
+     "tp_loose_moderate": 133,
+     "tp_loose_moderate_static_major": 53,
+     "tp_loose_moderate_static_major_share": 0.3985
+    }
+   },
+   "aut": {
+    "Pedestrian": {
+     "tp_evaluator": 139,
+     "tp_evaluator_static_major": 31,
+     "tp_evaluator_static_major_share": 0.223,
+     "tp_evaluator_radar_empty": 16,
+     "tp_loose_moderate": 397,
+     "tp_loose_moderate_static_major": 80,
+     "tp_loose_moderate_static_major_share": 0.2015
+    },
+    "Cyclist": {
+     "tp_evaluator": 408,
+     "tp_evaluator_static_major": 23,
+     "tp_evaluator_static_major_share": 0.0564,
+     "tp_evaluator_radar_empty": 89,
+     "tp_loose_moderate": 2639,
+     "tp_loose_moderate_static_major": 106,
+     "tp_loose_moderate_static_major_share": 0.0402
+    },
+    "Car": {
+     "tp_evaluator": 683,
+     "tp_evaluator_static_major": 252,
+     "tp_evaluator_static_major_share": 0.369,
+     "tp_evaluator_radar_empty": 81,
+     "tp_loose_moderate": 815,
+     "tp_loose_moderate_static_major": 294,
+     "tp_loose_moderate_static_major_share": 0.3607
+    },
+    "Truck": {
+     "tp_evaluator": 121,
+     "tp_evaluator_static_major": 56,
+     "tp_evaluator_static_major_share": 0.4628,
+     "tp_evaluator_radar_empty": 5,
+     "tp_loose_moderate": 133,
+     "tp_loose_moderate_static_major": 59,
+     "tp_loose_moderate_static_major_share": 0.4436
+    }
+   },
+   "geo_red": {
+    "Pedestrian": {
+     "tp_evaluator": 139,
+     "tp_evaluator_static_major": 32,
+     "tp_evaluator_static_major_share": 0.2302,
+     "tp_evaluator_radar_empty": 16,
+     "tp_loose_moderate": 397,
+     "tp_loose_moderate_static_major": 79,
+     "tp_loose_moderate_static_major_share": 0.199
+    },
+    "Cyclist": {
+     "tp_evaluator": 408,
+     "tp_evaluator_static_major": 14,
+     "tp_evaluator_static_major_share": 0.0343,
+     "tp_evaluator_radar_empty": 56,
+     "tp_loose_moderate": 2639,
+     "tp_loose_moderate_static_major": 80,
+     "tp_loose_moderate_static_major_share": 0.0303
+    },
+    "Car": {
+     "tp_evaluator": 683,
+     "tp_evaluator_static_major": 245,
+     "tp_evaluator_static_major_share": 0.3587,
+     "tp_evaluator_radar_empty": 57,
+     "tp_loose_moderate": 815,
+     "tp_loose_moderate_static_major": 283,
+     "tp_loose_moderate_static_major_share": 0.3472
+    },
+    "Truck": {
+     "tp_evaluator": 121,
+     "tp_evaluator_static_major": 50,
+     "tp_evaluator_static_major_share": 0.4132,
+     "tp_evaluator_radar_empty": 2,
+     "tp_loose_moderate": 133,
+     "tp_loose_moderate_static_major": 53,
+     "tp_loose_moderate_static_major_share": 0.3985
+    }
+   }
+  }
+ },
+ "variants": {
+  "geo": {
+   "V0": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4396,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": 0.0,
+    "hit_detections": null
+   },
+   "V1_oracle_remove": {
+    "absolute": {
+     "Pedestrian": 32.0917,
+     "Cyclist": 60.0441,
+     "Car": 61.5962,
+     "Truck": 33.7471
+    },
+    "overall_absolute": 46.8698,
+    "delta": {
+     "Pedestrian": 1.2459,
+     "Cyclist": 0.6494,
+     "Car": 2.4955,
+     "Truck": 1.33
+    },
+    "overall_delta": 1.4302,
+    "hit_detections": {
+     "Pedestrian": 11895,
+     "Cyclist": 13492,
+     "Car": 4817,
+     "Truck": 3971
+    }
+   },
+   "V2_oracle_remove_radar0": {
+    "absolute": {
+     "Pedestrian": 36.9792,
+     "Cyclist": 61.8169,
+     "Car": 62.8819,
+     "Truck": 34.0363
+    },
+    "overall_absolute": 48.9286,
+    "delta": {
+     "Pedestrian": 6.1334,
+     "Cyclist": 2.4221,
+     "Car": 3.7812,
+     "Truck": 1.6192
+    },
+    "overall_delta": 3.489,
+    "hit_detections": {
+     "Pedestrian": 44545,
+     "Cyclist": 56039,
+     "Car": 9408,
+     "Truck": 6849
+    }
+   },
+   "V3_rule_remove[all]": {
+    "absolute": {
+     "Pedestrian": 29.2989,
+     "Cyclist": 59.3357,
+     "Car": 39.5406,
+     "Truck": 18.7807
+    },
+    "overall_absolute": 36.739,
+    "delta": {
+     "Pedestrian": -1.5469,
+     "Cyclist": -0.0591,
+     "Car": -19.5601,
+     "Truck": -13.6364
+    },
+    "overall_delta": -8.7006,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 13574,
+     "Car": 5103,
+     "Truck": 4029
+    }
+   },
+   "V3_rule_remove[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.2989,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.0529,
+    "delta": {
+     "Pedestrian": -1.5469,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.3867,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3357,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4248,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.0591,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.0148,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13574,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 39.5406,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 40.5496,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -19.5601,
+     "Truck": 0.0
+    },
+    "overall_delta": -4.89,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5103,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 18.7807
+    },
+    "overall_absolute": 42.0305,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -13.6364
+    },
+    "overall_delta": -3.4091,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4029
+    }
+   },
+   "V4_rule_downweight_f0.5[all]": {
+    "absolute": {
+     "Pedestrian": 29.8763,
+     "Cyclist": 59.4526,
+     "Car": 56.1437,
+     "Truck": 27.6367
+    },
+    "overall_absolute": 43.2773,
+    "delta": {
+     "Pedestrian": -0.9695,
+     "Cyclist": 0.0579,
+     "Car": -2.957,
+     "Truck": -4.7804
+    },
+    "overall_delta": -2.1623,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 13574,
+     "Car": 5103,
+     "Truck": 4029
+    }
+   },
+   "V4_rule_downweight_f0.5[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.8763,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.1972,
+    "delta": {
+     "Pedestrian": -0.9695,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.2424,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.4526,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4541,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0579,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": 0.0145,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13574,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 56.1437,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 44.7004,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -2.957,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.7393,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5103,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 27.6367
+    },
+    "overall_absolute": 44.2445,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -4.7804
+    },
+    "overall_delta": -1.1951,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4029
+    }
+   },
+   "V4_rule_downweight_f0.1[all]": {
+    "absolute": {
+     "Pedestrian": 29.3515,
+     "Cyclist": 59.3412,
+     "Car": 46.5494,
+     "Truck": 23.4282
+    },
+    "overall_absolute": 39.6676,
+    "delta": {
+     "Pedestrian": -1.4943,
+     "Cyclist": -0.0536,
+     "Car": -12.5513,
+     "Truck": -8.9889
+    },
+    "overall_delta": -5.772,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 13574,
+     "Car": 5103,
+     "Truck": 4029
+    }
+   },
+   "V4_rule_downweight_f0.1[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.3515,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.066,
+    "delta": {
+     "Pedestrian": -1.4943,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.3736,
+    "hit_detections": {
+     "Pedestrian": 11974,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3412,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4262,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.0536,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.0134,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13574,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 46.5494,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 42.3018,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -12.5513,
+     "Truck": 0.0
+    },
+    "overall_delta": -3.1378,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5103,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 23.4282
+    },
+    "overall_absolute": 43.1924,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -8.9889
+    },
+    "overall_delta": -2.2472,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4029
+    }
+   }
+  },
+  "aut": {
+   "V0": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4396,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": 0.0,
+    "hit_detections": null
+   },
+   "V1_oracle_remove": {
+    "absolute": {
+     "Pedestrian": 32.1367,
+     "Cyclist": 60.0596,
+     "Car": 61.4988,
+     "Truck": 34.17
+    },
+    "overall_absolute": 46.9663,
+    "delta": {
+     "Pedestrian": 1.2908,
+     "Cyclist": 0.6648,
+     "Car": 2.3981,
+     "Truck": 1.7529
+    },
+    "overall_delta": 1.5267,
+    "hit_detections": {
+     "Pedestrian": 11936,
+     "Cyclist": 13587,
+     "Car": 4866,
+     "Truck": 3984
+    }
+   },
+   "V2_oracle_remove_radar0": {
+    "absolute": {
+     "Pedestrian": 36.9561,
+     "Cyclist": 61.816,
+     "Car": 63.6283,
+     "Truck": 34.7251
+    },
+    "overall_absolute": 49.2814,
+    "delta": {
+     "Pedestrian": 6.1103,
+     "Cyclist": 2.4212,
+     "Car": 4.5276,
+     "Truck": 2.3079
+    },
+    "overall_delta": 3.8418,
+    "hit_detections": {
+     "Pedestrian": 44569,
+     "Cyclist": 55944,
+     "Car": 9698,
+     "Truck": 6928
+    }
+   },
+   "V3_rule_remove[all]": {
+    "absolute": {
+     "Pedestrian": 29.2818,
+     "Cyclist": 58.7843,
+     "Car": 39.2034,
+     "Truck": 17.7939
+    },
+    "overall_absolute": 36.2658,
+    "delta": {
+     "Pedestrian": -1.564,
+     "Cyclist": -0.6105,
+     "Car": -19.8974,
+     "Truck": -14.6232
+    },
+    "overall_delta": -9.1738,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 13693,
+     "Car": 5160,
+     "Truck": 4048
+    }
+   },
+   "V3_rule_remove[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.2818,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.0486,
+    "delta": {
+     "Pedestrian": -1.564,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.391,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 58.7843,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.287,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.6105,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.1526,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13693,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 39.2034,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 40.4653,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -19.8974,
+     "Truck": 0.0
+    },
+    "overall_delta": -4.9743,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5160,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 17.7939
+    },
+    "overall_absolute": 41.7838,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -14.6232
+    },
+    "overall_delta": -3.6558,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4048
+    }
+   },
+   "V4_rule_downweight_f0.5[all]": {
+    "absolute": {
+     "Pedestrian": 29.8932,
+     "Cyclist": 59.2461,
+     "Car": 56.0464,
+     "Truck": 27.5845
+    },
+    "overall_absolute": 43.1926,
+    "delta": {
+     "Pedestrian": -0.9527,
+     "Cyclist": -0.1487,
+     "Car": -3.0543,
+     "Truck": -4.8326
+    },
+    "overall_delta": -2.2471,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 13693,
+     "Car": 5160,
+     "Truck": 4048
+    }
+   },
+   "V4_rule_downweight_f0.5[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.8932,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.2014,
+    "delta": {
+     "Pedestrian": -0.9527,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.2382,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.2461,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4024,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.1487,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.0372,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13693,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 56.0464,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 44.676,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -3.0543,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.7636,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5160,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 27.5845
+    },
+    "overall_absolute": 44.2315,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -4.8326
+    },
+    "overall_delta": -1.2081,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4048
+    }
+   },
+   "V4_rule_downweight_f0.1[all]": {
+    "absolute": {
+     "Pedestrian": 29.334,
+     "Cyclist": 58.8239,
+     "Car": 46.3049,
+     "Truck": 23.0055
+    },
+    "overall_absolute": 39.3671,
+    "delta": {
+     "Pedestrian": -1.5118,
+     "Cyclist": -0.5709,
+     "Car": -12.7958,
+     "Truck": -9.4116
+    },
+    "overall_delta": -6.0725,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 13693,
+     "Car": 5160,
+     "Truck": 4048
+    }
+   },
+   "V4_rule_downweight_f0.1[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.334,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.0617,
+    "delta": {
+     "Pedestrian": -1.5118,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.378,
+    "hit_detections": {
+     "Pedestrian": 12016,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 58.8239,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.2969,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.5709,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.1427,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13693,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 46.3049,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 42.2407,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -12.7958,
+     "Truck": 0.0
+    },
+    "overall_delta": -3.1989,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 5160,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 23.0055
+    },
+    "overall_absolute": 43.0867,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -9.4116
+    },
+    "overall_delta": -2.3529,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 4048
+    }
+   }
+  },
+  "geo_red": {
+   "V0": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4396,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": 0.0,
+    "hit_detections": null
+   },
+   "V1_oracle_remove": {
+    "absolute": {
+     "Pedestrian": 32.07,
+     "Cyclist": 60.0367,
+     "Car": 61.5112,
+     "Truck": 33.6434
+    },
+    "overall_absolute": 46.8153,
+    "delta": {
+     "Pedestrian": 1.2242,
+     "Cyclist": 0.6419,
+     "Car": 2.4105,
+     "Truck": 1.2263
+    },
+    "overall_delta": 1.3757,
+    "hit_detections": {
+     "Pedestrian": 11697,
+     "Cyclist": 13148,
+     "Car": 4547,
+     "Truck": 3778
+    }
+   },
+   "V2_oracle_remove_radar0": {
+    "absolute": {
+     "Pedestrian": 37.0099,
+     "Cyclist": 61.8411,
+     "Car": 63.0026,
+     "Truck": 34.1019
+    },
+    "overall_absolute": 48.9889,
+    "delta": {
+     "Pedestrian": 6.1641,
+     "Cyclist": 2.4463,
+     "Car": 3.9019,
+     "Truck": 1.6848
+    },
+    "overall_delta": 3.5493,
+    "hit_detections": {
+     "Pedestrian": 44671,
+     "Cyclist": 56212,
+     "Car": 9586,
+     "Truck": 6974
+    }
+   },
+   "V3_rule_remove[all]": {
+    "absolute": {
+     "Pedestrian": 29.2841,
+     "Cyclist": 59.3752,
+     "Car": 39.7006,
+     "Truck": 18.7408
+    },
+    "overall_absolute": 36.7752,
+    "delta": {
+     "Pedestrian": -1.5617,
+     "Cyclist": -0.0196,
+     "Car": -19.4001,
+     "Truck": -13.6763
+    },
+    "overall_delta": -8.6644,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 13228,
+     "Car": 4830,
+     "Truck": 3836
+    }
+   },
+   "V3_rule_remove[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.2841,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.0492,
+    "delta": {
+     "Pedestrian": -1.5617,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.3904,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3752,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4347,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.0196,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.0049,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13228,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 39.7006,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 40.5896,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -19.4001,
+     "Truck": 0.0
+    },
+    "overall_delta": -4.85,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 4830,
+     "Truck": 0
+    }
+   },
+   "V3_rule_remove[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 18.7408
+    },
+    "overall_absolute": 42.0205,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -13.6763
+    },
+    "overall_delta": -3.4191,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 3836
+    }
+   },
+   "V4_rule_downweight_f0.5[all]": {
+    "absolute": {
+     "Pedestrian": 29.8631,
+     "Cyclist": 59.6496,
+     "Car": 56.101,
+     "Truck": 27.5474
+    },
+    "overall_absolute": 43.2903,
+    "delta": {
+     "Pedestrian": -0.9827,
+     "Cyclist": 0.2548,
+     "Car": -2.9997,
+     "Truck": -4.8698
+    },
+    "overall_delta": -2.1493,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 13228,
+     "Car": 4830,
+     "Truck": 3836
+    }
+   },
+   "V4_rule_downweight_f0.5[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.8631,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.1939,
+    "delta": {
+     "Pedestrian": -0.9827,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.2457,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.6496,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.5033,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.2548,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": 0.0637,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13228,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 56.101,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 44.6897,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -2.9997,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.7499,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 4830,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.5[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 27.5474
+    },
+    "overall_absolute": 44.2222,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -4.8698
+    },
+    "overall_delta": -1.2174,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 3836
+    }
+   },
+   "V4_rule_downweight_f0.1[all]": {
+    "absolute": {
+     "Pedestrian": 29.3366,
+     "Cyclist": 59.3809,
+     "Car": 46.5434,
+     "Truck": 23.1314
+    },
+    "overall_absolute": 39.5981,
+    "delta": {
+     "Pedestrian": -1.5093,
+     "Cyclist": -0.0139,
+     "Car": -12.5573,
+     "Truck": -9.2857
+    },
+    "overall_delta": -5.8415,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 13228,
+     "Car": 4830,
+     "Truck": 3836
+    }
+   },
+   "V4_rule_downweight_f0.1[Pedestrian]": {
+    "absolute": {
+     "Pedestrian": 29.3366,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.0623,
+    "delta": {
+     "Pedestrian": -1.5093,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.3773,
+    "hit_detections": {
+     "Pedestrian": 11776,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Cyclist]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3809,
+     "Car": 59.1007,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 45.4361,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": -0.0139,
+     "Car": 0.0,
+     "Truck": 0.0
+    },
+    "overall_delta": -0.0035,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 13228,
+     "Car": 0,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Car]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 46.5434,
+     "Truck": 32.4171
+    },
+    "overall_absolute": 42.3003,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": -12.5573,
+     "Truck": 0.0
+    },
+    "overall_delta": -3.1393,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 4830,
+     "Truck": 0
+    }
+   },
+   "V4_rule_downweight_f0.1[Truck]": {
+    "absolute": {
+     "Pedestrian": 30.8458,
+     "Cyclist": 59.3948,
+     "Car": 59.1007,
+     "Truck": 23.1314
+    },
+    "overall_absolute": 43.1182,
+    "delta": {
+     "Pedestrian": 0.0,
+     "Cyclist": 0.0,
+     "Car": 0.0,
+     "Truck": -9.2857
+    },
+    "overall_delta": -2.3214,
+    "hit_detections": {
+     "Pedestrian": 0,
+     "Cyclist": 0,
+     "Car": 0,
+     "Truck": 3836
+    }
+   }
+  }
+ },
+ "checks": {
+  "aut_vectorised_equals_verbatim_autopsy_rows": 15965,
+  "autopsy_headcount": {
+   "definition": "score >= thr; same-class poly_iou > 0.1 = matched (the autopsy matching is kept in BOTH columns); FP split into radar-empty / evaluable; static-major among evaluable",
+   "footprint_aut_verbatim": {
+    "0.05": {
+     "recomputed": {
+      "total": {
+       "det": 34642,
+       "fp": 30610,
+       "fp_radar0": 17970,
+       "fp_eval": 12640,
+       "static_major": 8042,
+       "static_any": 8182,
+       "far": 11738,
+       "static_major_share_of_all_fp": 0.2627,
+       "static_major_share_of_evaluable": 0.6362
+      },
+      "per_class": {
+       "Pedestrian": {
+        "fp": 10202,
+        "radar0": 6599,
+        "static_major": 2867,
+        "eval": 3603,
+        "static_major_share_of_evaluable": 0.7957
+       },
+       "Cyclist": {
+        "fp": 16967,
+        "radar0": 10061,
+        "static_major": 3992,
+        "eval": 6906,
+        "static_major_share_of_evaluable": 0.578
+       },
+       "Car": {
+        "fp": 2666,
+        "radar0": 1187,
+        "static_major": 766,
+        "eval": 1479,
+        "static_major_share_of_evaluable": 0.5179
+       },
+       "Truck": {
+        "fp": 775,
+        "radar0": 123,
+        "static_major": 417,
+        "eval": 652,
+        "static_major_share_of_evaluable": 0.6396
+       }
+      }
+     },
+     "vs_archived": {
+      "total": {
+       "det": [
+        34642,
+        34642
+       ],
+       "fp": [
+        30610,
+        33622
+       ],
+       "fp_radar0": [
+        17970,
+        18459
+       ],
+       "fp_eval": [
+        12640,
+        15163
+       ],
+       "static_major": [
+        8042,
+        8622
+       ],
+       "static_any": [
+        8182,
+        8814
+       ],
+       "far": [
+        11738,
+        12403
+       ]
+      },
+      "per_class": {
+       "Pedestrian": {
+        "fp": [
+         10202,
+         10549
+        ],
+        "radar0": [
+         6599,
+         6654
+        ],
+        "eval": [
+         3603,
+         3895
+        ],
+        "static_major": [
+         2867,
+         2925
+        ]
+       },
+       "Cyclist": {
+        "fp": [
+         16967,
+         18550
+        ],
+        "radar0": [
+         10061,
+         10361
+        ],
+        "eval": [
+         6906,
+         8189
+        ],
+        "static_major": [
+         3992,
+         4044
+        ]
+       },
+       "Car": {
+        "fp": [
+         2666,
+         3576
+        ],
+        "radar0": [
+         1187,
+         1308
+        ],
+        "eval": [
+         1479,
+         2268
+        ],
+        "static_major": [
+         766,
+         1138
+        ]
+       },
+       "Truck": {
+        "fp": [
+         775,
+         947
+        ],
+        "radar0": [
+         123,
+         136
+        ],
+        "eval": [
+         652,
+         811
+        ],
+        "static_major": [
+         417,
+         515
+        ]
+       }
+      },
+      "equal": false
+     }
+    },
+    "0.10": {
+     "recomputed": {
+      "total": {
+       "det": 9647,
+       "fp": 7045,
+       "fp_radar0": 3223,
+       "fp_eval": 3822,
+       "static_major": 2226,
+       "static_any": 2290,
+       "far": 2397,
+       "static_major_share_of_all_fp": 0.316,
+       "static_major_share_of_evaluable": 0.5824
+      },
+      "per_class": {
+       "Pedestrian": {
+        "fp": 2327,
+        "radar0": 1214,
+        "static_major": 873,
+        "eval": 1113,
+        "static_major_share_of_evaluable": 0.7844
+       },
+       "Cyclist": {
+        "fp": 3456,
+        "radar0": 1660,
+        "static_major": 891,
+        "eval": 1796,
+        "static_major_share_of_evaluable": 0.4961
+       },
+       "Car": {
+        "fp": 902,
+        "radar0": 304,
+        "static_major": 262,
+        "eval": 598,
+        "static_major_share_of_evaluable": 0.4381
+       },
+       "Truck": {
+        "fp": 360,
+        "radar0": 45,
+        "static_major": 200,
+        "eval": 315,
+        "static_major_share_of_evaluable": 0.6349
+       }
+      }
+     },
+     "vs_archived": {
+      "recomputed": {
+       "fp": 7045,
+       "radar0": 3223,
+       "eval": 3822,
+       "static_major": 2226
+      },
+      "archived": {
+       "fp": 8625,
+       "radar0": 3404,
+       "eval": 5221,
+       "static_major": 2578
+      },
+      "equal": false
+     }
+    },
+    "0.20": {
+     "recomputed": {
+      "total": {
+       "det": 3013,
+       "fp": 1379,
+       "fp_radar0": 419,
+       "fp_eval": 960,
+       "static_major": 434,
+       "static_any": 458,
+       "far": 409,
+       "static_major_share_of_all_fp": 0.3147,
+       "static_major_share_of_evaluable": 0.4521
+      },
+      "per_class": {
+       "Pedestrian": {
+        "fp": 331,
+        "radar0": 151,
+        "static_major": 117,
+        "eval": 180,
+        "static_major_share_of_evaluable": 0.65
+       },
+       "Cyclist": {
+        "fp": 567,
+        "radar0": 182,
+        "static_major": 147,
+        "eval": 385,
+        "static_major_share_of_evaluable": 0.3818
+       },
+       "Car": {
+        "fp": 302,
+        "radar0": 69,
+        "static_major": 82,
+        "eval": 233,
+        "static_major_share_of_evaluable": 0.3519
+       },
+       "Truck": {
+        "fp": 179,
+        "radar0": 17,
+        "static_major": 88,
+        "eval": 162,
+        "static_major_share_of_evaluable": 0.5432
+       }
+      }
+     },
+     "vs_archived": {
+      "recomputed": {
+       "fp": 1379,
+       "radar0": 419,
+       "eval": 960,
+       "static_major": 434
+      },
+      "archived": {
+       "fp": 2400,
+       "radar0": 511,
+       "eval": 1889,
+       "static_major": 717
+      },
+      "equal": false
+     }
+    },
+    "0.30": {
+     "recomputed": {
+      "total": {
+       "det": 1876,
+       "fp": 573,
+       "fp_radar0": 135,
+       "fp_eval": 438,
+       "static_major": 162,
+       "static_any": 175,
+       "far": 176,
+       "static_major_share_of_all_fp": 0.2827,
+       "static_major_share_of_evaluable": 0.3699
+      },
+      "per_class": {
+       "Pedestrian": {
+        "fp": 100,
+        "radar0": 40,
+        "static_major": 35,
+        "eval": 60,
+        "static_major_share_of_evaluable": 0.5833
+       },
+       "Cyclist": {
+        "fp": 189,
+        "radar0": 54,
+        "static_major": 38,
+        "eval": 135,
+        "static_major_share_of_evaluable": 0.2815
+       },
+       "Car": {
+        "fp": 178,
+        "radar0": 33,
+        "static_major": 47,
+        "eval": 145,
+        "static_major_share_of_evaluable": 0.3241
+       },
+       "Truck": {
+        "fp": 106,
+        "radar0": 8,
+        "static_major": 42,
+        "eval": 98,
+        "static_major_share_of_evaluable": 0.4286
+       }
+      }
+     },
+     "vs_archived": {
+      "recomputed": {
+       "fp": 573,
+       "radar0": 135,
+       "eval": 438,
+       "static_major": 162
+      },
+      "archived": {
+       "fp": 1391,
+       "radar0": 200,
+       "eval": 1191,
+       "static_major": 412
+      },
+      "equal": false
+     }
+    }
+   },
+   "footprint_geo_recount": {
+    "0.05": {
+     "total": {
+      "det": 34642,
+      "fp": 30610,
+      "fp_radar0": 17917,
+      "fp_eval": 12693,
+      "static_major": 7973,
+      "static_any": 8099,
+      "far": 11738,
+      "static_major_share_of_all_fp": 0.2605,
+      "static_major_share_of_evaluable": 0.6281
+     },
+     "per_class": {
+      "Pedestrian": {
+       "fp": 10202,
+       "radar0": 6607,
+       "static_major": 2862,
+       "eval": 3595,
+       "static_major_share_of_evaluable": 0.7961
+      },
+      "Cyclist": {
+       "fp": 16967,
+       "radar0": 10159,
+       "static_major": 3983,
+       "eval": 6808,
+       "static_major_share_of_evaluable": 0.585
+      },
+      "Car": {
+       "fp": 2666,
+       "radar0": 1070,
+       "static_major": 727,
+       "eval": 1596,
+       "static_major_share_of_evaluable": 0.4555
+      },
+      "Truck": {
+       "fp": 775,
+       "radar0": 81,
+       "static_major": 401,
+       "eval": 694,
+       "static_major_share_of_evaluable": 0.5778
+      }
+     }
+    },
+    "0.10": {
+     "total": {
+      "det": 9647,
+      "fp": 7045,
+      "fp_radar0": 3140,
+      "fp_eval": 3905,
+      "static_major": 2240,
+      "static_any": 2292,
+      "far": 2397,
+      "static_major_share_of_all_fp": 0.318,
+      "static_major_share_of_evaluable": 0.5736
+     },
+     "per_class": {
+      "Pedestrian": {
+       "fp": 2327,
+       "radar0": 1221,
+       "static_major": 869,
+       "eval": 1106,
+       "static_major_share_of_evaluable": 0.7857
+      },
+      "Cyclist": {
+       "fp": 3456,
+       "radar0": 1646,
+       "static_major": 920,
+       "eval": 1810,
+       "static_major_share_of_evaluable": 0.5083
+      },
+      "Car": {
+       "fp": 902,
+       "radar0": 246,
+       "static_major": 257,
+       "eval": 656,
+       "static_major_share_of_evaluable": 0.3918
+      },
+      "Truck": {
+       "fp": 360,
+       "radar0": 27,
+       "static_major": 194,
+       "eval": 333,
+       "static_major_share_of_evaluable": 0.5826
+      }
+     }
+    },
+    "0.20": {
+     "total": {
+      "det": 3013,
+      "fp": 1379,
+      "fp_radar0": 402,
+      "fp_eval": 977,
+      "static_major": 409,
+      "static_any": 426,
+      "far": 409,
+      "static_major_share_of_all_fp": 0.2966,
+      "static_major_share_of_evaluable": 0.4186
+     },
+     "per_class": {
+      "Pedestrian": {
+       "fp": 331,
+       "radar0": 156,
+       "static_major": 112,
+       "eval": 175,
+       "static_major_share_of_evaluable": 0.64
+      },
+      "Cyclist": {
+       "fp": 567,
+       "radar0": 186,
+       "static_major": 137,
+       "eval": 381,
+       "static_major_share_of_evaluable": 0.3596
+      },
+      "Car": {
+       "fp": 302,
+       "radar0": 49,
+       "static_major": 78,
+       "eval": 253,
+       "static_major_share_of_evaluable": 0.3083
+      },
+      "Truck": {
+       "fp": 179,
+       "radar0": 11,
+       "static_major": 82,
+       "eval": 168,
+       "static_major_share_of_evaluable": 0.4881
+      }
+     }
+    },
+    "0.30": {
+     "total": {
+      "det": 1876,
+      "fp": 573,
+      "fp_radar0": 114,
+      "fp_eval": 459,
+      "static_major": 154,
+      "static_any": 160,
+      "far": 176,
+      "static_major_share_of_all_fp": 0.2688,
+      "static_major_share_of_evaluable": 0.3355
+     },
+     "per_class": {
+      "Pedestrian": {
+       "fp": 100,
+       "radar0": 42,
+       "static_major": 33,
+       "eval": 58,
+       "static_major_share_of_evaluable": 0.569
+      },
+      "Cyclist": {
+       "fp": 189,
+       "radar0": 45,
+       "static_major": 36,
+       "eval": 144,
+       "static_major_share_of_evaluable": 0.25
+      },
+      "Car": {
+       "fp": 178,
+       "radar0": 22,
+       "static_major": 46,
+       "eval": 156,
+       "static_major_share_of_evaluable": 0.2949
+      },
+      "Truck": {
+       "fp": 106,
+       "radar0": 5,
+       "static_major": 39,
+       "eval": 101,
+       "static_major_share_of_evaluable": 0.3861
+      }
+     }
+    }
+   }
+  },
+  "footprint": {
+   "what": "for each detection with score >= 0.3: BEV IoU with the best same-class GT box, computed with the footprint of the box class used by the evaluator and GT (slot 3 along yaw) and with the autopsy footprint for the detection (slot 4 along yaw)",
+   "per_class": {
+    "Pedestrian": {
+     "detections_score_ge_0p3": 197,
+     "box_class_footprint": {
+      "iou_gt_0.1": 0.6802,
+      "iou_gt_0.25": 0.5178,
+      "iou_gt_0.5": 0.066,
+      "mean_iou": 0.2346
+     },
+     "autopsy_footprint": {
+      "iou_gt_0.1": 0.6751,
+      "iou_gt_0.25": 0.5076,
+      "iou_gt_0.5": 0.066,
+      "mean_iou": 0.2303
+     }
+    },
+    "Cyclist": {
+     "detections_score_ge_0p3": 497,
+     "box_class_footprint": {
+      "iou_gt_0.1": 0.8531,
+      "iou_gt_0.25": 0.7887,
+      "iou_gt_0.5": 0.4386,
+      "mean_iou": 0.4286
+     },
+     "autopsy_footprint": {
+      "iou_gt_0.1": 0.8974,
+      "iou_gt_0.25": 0.7465,
+      "iou_gt_0.5": 0.0684,
+      "mean_iou": 0.2795
+     }
+    },
+    "Car": {
+     "detections_score_ge_0p3": 841,
+     "box_class_footprint": {
+      "iou_gt_0.1": 0.8323,
+      "iou_gt_0.25": 0.7872,
+      "iou_gt_0.5": 0.61,
+      "mean_iou": 0.5054
+     },
+     "autopsy_footprint": {
+      "iou_gt_0.1": 0.8549,
+      "iou_gt_0.25": 0.4923,
+      "iou_gt_0.5": 0.0071,
+      "mean_iou": 0.2199
+     }
+    },
+    "Truck": {
+     "detections_score_ge_0p3": 197,
+     "box_class_footprint": {
+      "iou_gt_0.1": 0.6954,
+      "iou_gt_0.25": 0.5939,
+      "iou_gt_0.5": 0.3096,
+      "mean_iou": 0.3363
+     },
+     "autopsy_footprint": {
+      "iou_gt_0.1": 0.5685,
+      "iou_gt_0.25": 0.0,
+      "iou_gt_0.5": 0.0,
+      "mean_iou": 0.1073
+     }
+    }
+   }
+  }
+ },
+ "gate": {
+  "text": [
+   "GO: V1 Overall delta >= +1.0, OR the best single V3/V4 variant has Overall delta >= +0.3 with no class AP dropping more than 0.5.",
+   "NO-GO: V1 Overall delta < +0.5.",
+   "IN-BETWEEN: anything else."
+  ],
+  "primary_label_set": "geo",
+  "branch_primary": "GO",
+  "per_label_set": {
+   "geo": {
+    "is_primary": true,
+    "V1_overall_delta": 1.4302,
+    "V1_go_condition_holds": true,
+    "best_V3_V4_variant": {
+     "name": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": 0.0145,
+     "worst_class_delta": 0.0,
+     "no_class_drops_more_than_0p5": true,
+     "go_condition_holds": false
+    },
+    "branch": "GO",
+    "literal_single_class_gated_only": {
+     "best_variant": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": 0.0145,
+     "worst_class_delta": 0.0,
+     "go_condition_holds": false,
+     "branch": "GO"
+    }
+   },
+   "aut": {
+    "is_primary": false,
+    "V1_overall_delta": 1.5267,
+    "V1_go_condition_holds": true,
+    "best_V3_V4_variant": {
+     "name": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": -0.0372,
+     "worst_class_delta": -0.1487,
+     "no_class_drops_more_than_0p5": true,
+     "go_condition_holds": false
+    },
+    "branch": "GO",
+    "literal_single_class_gated_only": {
+     "best_variant": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": -0.0372,
+     "worst_class_delta": -0.1487,
+     "go_condition_holds": false,
+     "branch": "GO"
+    }
+   },
+   "geo_red": {
+    "is_primary": false,
+    "V1_overall_delta": 1.3757,
+    "V1_go_condition_holds": true,
+    "best_V3_V4_variant": {
+     "name": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": 0.0637,
+     "worst_class_delta": 0.0,
+     "no_class_drops_more_than_0p5": true,
+     "go_condition_holds": false
+    },
+    "branch": "GO",
+    "literal_single_class_gated_only": {
+     "best_variant": "V4_rule_downweight_f0.5[Cyclist]",
+     "overall_delta": 0.0637,
+     "worst_class_delta": 0.0,
+     "go_condition_holds": false,
+     "branch": "GO"
+    }
+   }
+  },
+  "single_class_gating_equals_all_class_gating_max_abs_diff": 0.0
+ }
+}

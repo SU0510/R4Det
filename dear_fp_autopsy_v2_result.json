@@ -1,0 +1,37 @@
+{
+  "stats": {
+    "det": 34642,
+    "fp": 33622,
+    "fp_radar0": 18459,
+    "fp_eval": 15163,
+    "static_major": 8622,
+    "static_any": 8814,
+    "far": 12403
+  },
+  "per_class": {
+    "Pedestrian": {
+      "fp": 10549,
+      "radar0": 6654,
+      "static_major": 2925,
+      "eval": 3895
+    },
+    "Cyclist": {
+      "fp": 18550,
+      "radar0": 10361,
+      "static_major": 4044,
+      "eval": 8189
+    },
+    "Car": {
+      "fp": 3576,
+      "radar0": 1308,
+      "static_major": 1138,
+      "eval": 2268
+    },
+    "Truck": {
+      "fp": 947,
+      "radar0": 136,
+      "static_major": 515,
+      "eval": 811
+    }
+  }
+}
