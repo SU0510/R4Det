@@ -1,0 +1,62 @@
+{
+  "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_18.pth",
+  "generalization_gap": {
+    "overall": 0.08174029342796629,
+    "per_class": {
+      "Car": 0.0648188047887106,
+      "Cyclist": 0.07537060870394208,
+      "Pedestrian": 0.1547328060290224,
+      "Truck": 0.18741503954522976
+    }
+  },
+  "note": "gap = train_auc - val_auc (per class filled below)",
+  "probe": "P1ext_train_vs_val_auc",
+  "schema": "fw_v1_autopsy_p1ext_v1",
+  "train_auc_overall": 0.935554984017342,
+  "train_auc_per_class": {
+    "Car": {
+      "auc": 0.936591209517515,
+      "n": 746
+    },
+    "Cyclist": {
+      "auc": 0.9523809523809524,
+      "n": 403
+    },
+    "Pedestrian": {
+      "auc": 0.8794117647058823,
+      "n": 267
+    },
+    "Truck": {
+      "auc": 0.9436974789915966,
+      "n": 253
+    }
+  },
+  "train_n_candidates": 1669,
+  "val_auc_overall": 0.8538146905893758,
+  "val_auc_per_class": {
+    "Car": {
+      "auc": 0.8717724047288044,
+      "n": 4190,
+      "n_neg": 219,
+      "n_pos": 3971
+    },
+    "Cyclist": {
+      "auc": 0.8770103436770104,
+      "n": 2062,
+      "n_neg": 37,
+      "n_pos": 2025
+    },
+    "Pedestrian": {
+      "auc": 0.7246789586768599,
+      "n": 974,
+      "n_neg": 21,
+      "n_pos": 953
+    },
+    "Truck": {
+      "auc": 0.7562824394463669,
+      "n": 1236,
+      "n_neg": 80,
+      "n_pos": 1156
+    }
+  }
+}

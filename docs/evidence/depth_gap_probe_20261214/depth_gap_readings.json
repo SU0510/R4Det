@@ -1,0 +1,54 @@
+{
+ "pretrained_tj4d": {
+  "train": {
+   "losses": {
+    "depth_loss_prob": 0.132334,
+    "depth_loss_abs": 0.035836,
+    "depth_loss_sam2": 0.057901,
+    "loss_depth_relative": 0.040469
+   },
+   "n_batches": 500
+  },
+  "val": {
+   "losses": {
+    "depth_loss_prob": 0.154589,
+    "depth_loss_abs": 0.034681,
+    "depth_loss_sam2": 0.073239,
+    "loss_depth_relative": 0.065021
+   },
+   "n_batches": 500
+  },
+  "gap_train_minus_val": {
+   "depth_loss_prob": -0.022255,
+   "depth_loss_abs": 0.001155,
+   "depth_loss_sam2": -0.015338,
+   "loss_depth_relative": -0.024552
+  }
+ },
+ "epoch_13": {
+  "train": {
+   "losses": {
+    "depth_loss_prob": 0.115821,
+    "depth_loss_abs": 0.029676,
+    "depth_loss_sam2": 0.050529,
+    "loss_depth_relative": 0.033448
+   },
+   "n_batches": 500
+  },
+  "val": {
+   "losses": {
+    "depth_loss_prob": 0.155429,
+    "depth_loss_abs": 0.037365,
+    "depth_loss_sam2": 0.063568,
+    "loss_depth_relative": 0.056264
+   },
+   "n_batches": 500
+  },
+  "gap_train_minus_val": {
+   "depth_loss_prob": -0.039608,
+   "depth_loss_abs": -0.007689,
+   "depth_loss_sam2": -0.013039,
+   "loss_depth_relative": -0.022816
+  }
+ }
+}

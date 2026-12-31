@@ -1,0 +1,68 @@
+{
+  "retrieved_on_local_date": "2026-11-04",
+  "api_url": "https://export.arxiv.org/api/query?id_list=2603.11566%2C2411.03013%2C2409.04979%2C2507.04587%2C2607.04098%2C2609.27671&max_results=10",
+  "response_sha256": "00c0684bbb55fab6a54528cd7a932cb595c859e40b430639e05226b4ce4fa148",
+  "exhaustive": false,
+  "entries": [
+    {
+      "id": "2507.04587v1",
+      "url": "https://arxiv.org/abs/2507.04587v1",
+      "title": "CVFusion: Cross-View Fusion of 4D Radar and Camera for 3D Object Detection",
+      "published": "2025-07-07T00:45:53Z",
+      "updated": "2025-07-07T00:45:53Z",
+      "author_comment": null,
+      "positioning": "高召回 proposal + 多视图实例级 refinement 已有先例，不能仅以二阶段几何修正为创新。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    },
+    {
+      "id": "2609.27671v1",
+      "url": "https://arxiv.org/abs/2609.27671v1",
+      "title": "SGDet3D++: Geometry-Grounded Semantics for 4D Radar and Camera 3D Object Detection",
+      "published": "2026-09-23T10:42:13Z",
+      "updated": "2026-09-23T10:42:13Z",
+      "author_comment": "9 pages, 7 table, 5 figures",
+      "positioning": "hypothesis-conditioned evidence grounding 与 Doppler-verified history 已被明确提出；必须比较概率 belief 的独立任务价值，而非只改门控名称。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    },
+    {
+      "id": "2607.04098v1",
+      "url": "https://arxiv.org/abs/2607.04098v1",
+      "title": "Sparse4D-Radar: An Efficient and Robust Framework for Surround-View 3D Object Detection via 4D Radar-Camera Fusion",
+      "published": "2026-07-05T03:34:20Z",
+      "updated": "2026-07-05T03:34:20Z",
+      "author_comment": "13 pages, 6 figures",
+      "positioning": "速度一致性采样与自适应模态门控已有先例；本条仅确认 arXiv 预印本，不据此认定会议录用。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    },
+    {
+      "id": "2409.04979v1",
+      "url": "https://arxiv.org/abs/2409.04979v1",
+      "title": "RCBEVDet++: Toward High-accuracy Radar-Camera Fusion 3D Perception Network",
+      "published": "2024-09-08T05:14:27Z",
+      "updated": "2024-09-08T05:14:27Z",
+      "author_comment": "The extended work of RCBEVDet (CVPR2024)",
+      "positioning": "BEV 与稀疏 query 跨模态融合已有先例，换成局部特征读出不自动构成创新。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    },
+    {
+      "id": "2603.11566v2",
+      "url": "https://arxiv.org/abs/2603.11566v2",
+      "title": "R4Det: 4D Radar-Camera Fusion for High-Performance 3D Object Detection",
+      "published": "2026-03-12T05:41:05Z",
+      "updated": "2026-05-11T07:32:51Z",
+      "author_comment": "Accepted to CVPR 2026",
+      "positioning": "基座已包含深度增强、无位姿时序对齐、实例引导；这些不能再当作本项目新贡献。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    },
+    {
+      "id": "2411.03013v3",
+      "url": "https://arxiv.org/abs/2411.03013v3",
+      "title": "CRT-Fusion: Camera, Radar, Temporal Fusion Using Motion Information for 3D Object Detection",
+      "published": "2024-11-05T11:25:19Z",
+      "updated": "2024-12-11T01:54:12Z",
+      "author_comment": "Accepted at NeurIPS2024",
+      "positioning": "速度与占据驱动的递归时序融合已有先例，不能声称首次引入运动感知时序融合。",
+      "verification_scope": "Primary author-supplied arXiv metadata/abstract only; not a full-text novelty clearance."
+    }
+  ]
+}

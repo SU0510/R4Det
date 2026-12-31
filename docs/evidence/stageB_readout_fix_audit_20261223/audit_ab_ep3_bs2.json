@@ -1,0 +1,2540 @@
+{
+  "config": "configs/r4det/TJ4D-R4Det_rssmpretrain_stageB_pathC_v5c_18e.py",
+  "ckpt": "/data/lurui/work_dirs/predpretrain_stageA_v5d_AB_sample_logstd_seed0_gpu5_20261222/epoch_3.pth",
+  "config_sha256": "4efe9db0337cdcfd07ce49ba885230041749ded3f8b7cfb8d243018660156336",
+  "ckpt_sha256": "c648876926bdc919dfbaae2dce2cd4bd68fd32c1f980cabc9c0b147b077f7ffe",
+  "seed": 0,
+  "overrides": {
+    "prior_occ": {
+      "loss_weight": 0.5,
+      "occ_weight": 0.7,
+      "vel_weight": 1.8,
+      "z_weight": 2.6,
+      "rcs_weight": 1.5,
+      "fg_alpha": 5.0,
+      "vel_scale": 20.0,
+      "rcs_scale": 15.0,
+      "masked_l1_norm": "global",
+      "head_hidden_dim": 64,
+      "use_logstd": true,
+      "use_prior_sample": true,
+      "separate_continuous_head": false,
+      "prior_std_weight": 0.0
+    },
+    "forecast_occ": {
+      "enabled": true,
+      "loss_weight": 1.8,
+      "fg_alpha": 5.0,
+      "head_hidden_dim": 64,
+      "use_prev_z": false
+    },
+    "align_offset_mode": "state_only",
+    "align_mode": "deform"
+  },
+  "load": {
+    "n_missing": 11,
+    "missing": [
+      "pts_bbox_head.prior_readout.0.weight",
+      "pts_bbox_head.prior_readout.0.bias",
+      "pts_bbox_head.prior_readout.2.weight",
+      "pts_bbox_head.prior_readout.2.bias",
+      "temporal_fusion.history_gate.weight",
+      "temporal_fusion.history_gate.bias",
+      "temporal_fusion.aligned_prior_readout.weight",
+      "temporal_fusion.aligned_prior_readout.bias",
+      "temporal_fusion.aligned_prior_gate.s_conv.weight",
+      "temporal_fusion.aligned_prior_gate.s_conv.bias",
+      "temporal_fusion.aligned_prior_gate.stat_conv.weight"
+    ],
+    "n_unexpected": 1,
+    "unexpected": [
+      "pts_bbox_head.sgcb_refiner._kpt_units"
+    ],
+    "n_disallowed_missing": 0,
+    "disallowed_missing": [],
+    "critical_prior_occ_head_missing": [],
+    "critical_forecast_head_missing": []
+  },
+  "module_checks": {
+    "prior_readout_type": "Sequential",
+    "prior_readout_activation": "LeakyReLU",
+    "prior_readout_last_weight_abs_max": 0.0,
+    "prior_occ_head_in_channels": 768,
+    "has_prior_occ_cont_head": false,
+    "occ_pred_head_in_channels": 256,
+    "prior_occ_use_logstd": true,
+    "prior_occ_use_prior_sample": true,
+    "prior_occ_separate_cont": false,
+    "history_consumer_enabled": true,
+    "aligned_prior_consumer_enabled": true,
+    "aligned_prior_consumer_mode": "sgcb_readout"
+  },
+  "env": {
+    "python": "3.8.20",
+    "torch": "2.0.1+cu118",
+    "cuda_device": "NVIDIA GeForce RTX 4090 D",
+    "gpu_uuid": "GPU-a29849fe-add2-351c-878e-b6b103bb091e"
+  },
+  "model": {
+    "fusion_class": "MotionAlignedRSSMFusion",
+    "seq_len": 3,
+    "rssm_bptt_steps": 2,
+    "use_box3d_supervision": true,
+    "free_nats": 0.0,
+    "kl_scale": 1.0,
+    "kl_beta_dyn": 0.225,
+    "kl_beta_rep": 0.0225
+  },
+  "scanned": 4,
+  "batch_indices": [
+    [
+      10188,
+      5281
+    ],
+    [
+      3144,
+      2476
+    ]
+  ],
+  "batch_size": 2,
+  "groups_numel": {
+    "output_proj": 590080,
+    "posterior_mu": 1179904,
+    "posterior_logstd": 1179904,
+    "encoder": 590592,
+    "transition": 3539712,
+    "prior_mu": 590080,
+    "prior_logstd": 590080,
+    "decoder": 885504,
+    "occ_pred_head": 148161,
+    "posterior_occ_head": 297348,
+    "prior_occ_head": 444804,
+    "aligned_prior_readout": 590080,
+    "aligned_prior_gate": 66304,
+    "history_gate": 65792,
+    "align_h_deform_conv": 589824,
+    "align_z_deform_conv": 589824,
+    "align_h_offset_mask": 124443,
+    "align_z_offset_mask": 124443,
+    "pts_bbox_head_prior_readout": 154392,
+    "rssm_all": 12186879
+  },
+  "batches": [
+    {
+      "sample_indices": [
+        10188,
+        5281
+      ],
+      "losses": {
+        "L_KL": 0.016575392335653305,
+        "L_forecast": 0.23175634443759918,
+        "L_post_recon": 0.005325895734131336,
+        "L_prior_recon": 0.038034841418266296,
+        "L_det_box": 3.736936330795288,
+        "L_det_sgcb": 0.09065916389226913
+      },
+      "stats": {
+        "stat_kl_effective_mean": 0.016575392335653305,
+        "stat_posterior_std": 0.950603723526001,
+        "stat_kl_raw_mean": 0.06697128713130951,
+        "stat_kl_dyn_clamped_ratio": 0.0,
+        "stat_mu_diff_sq": 0.06582455337047577,
+        "stat_kl_rep_mean": 0.06697128713130951,
+        "stat_kl_rep_clamped_ratio": 0.0,
+        "stat_kl_rep_raw_mean": 0.06697128713130951,
+        "stat_kl_dyn_raw_mean": 0.06697128713130951,
+        "stat_prior_std": 0.9808040857315063,
+        "stat_kl_dyn_mean": 0.06697128713130951,
+        "stat_clamped_ratio": 0.0,
+        "stat_arch_aligned_prior_s_raw_norm": 5187.26806640625,
+        "stat_arch_aligned_prior_s_norm_norm": 5237.06201171875,
+        "stat_arch_aligned_prior_s_raw_rms": 0.9904919862747192,
+        "stat_arch_aligned_prior_s_norm_rms": 0.9999999403953552,
+        "stat_arch_aligned_prior_reliability_mean": 0.5106285810470581,
+        "stat_arch_aligned_prior_reliability_min": 0.5,
+        "stat_arch_aligned_prior_consistency_mean": 0.9999999403953552,
+        "stat_arch_aligned_prior_consistency_min": 1.0,
+        "stat_arch_history_s_raw_norm": 6570.2880859375,
+        "stat_arch_history_s_norm_norm": 5237.06201171875,
+        "stat_arch_history_gate_abs_mean": 0.0,
+        "stat_arch_history_gate_abs_max": 0.0,
+        "stat_arch_history_gate_saturated_ratio": 0.0,
+        "stat_arch_history_gate_active_ratio": 0.0,
+        "stat_arch_history_residual_norm": 0.0,
+        "stat_arch_prior_readout_evidence_abs_mean": 0.8259828686714172,
+        "stat_arch_prior_readout_evidence_norm": 5219.73291015625,
+        "stat_arch_prior_readout_cls_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_cls_res_abs_max": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_max": 0.0,
+        "stat_arch_prior_readout_residual_norm": 0.0,
+        "stat_arch_prior_readout_residual_rms": 0.0,
+        "stat_arch_prior_readout_residual_active_ratio": 0.0
+      },
+      "plain_losses": {
+        "loss_rssm_kl": 0.016575392335653305,
+        "stat_kl_effective_mean": 0.016575392335653305,
+        "stat_posterior_std": 0.950603723526001,
+        "stat_kl_raw_mean": 0.06697128713130951,
+        "stat_kl_dyn_clamped_ratio": 0.0,
+        "stat_mu_diff_sq": 0.06582455337047577,
+        "stat_kl_rep_mean": 0.06697128713130951,
+        "stat_kl_rep_clamped_ratio": 0.0,
+        "stat_kl_rep_raw_mean": 0.06697128713130951,
+        "stat_kl_dyn_raw_mean": 0.06697128713130951,
+        "stat_prior_std": 0.9808040857315063,
+        "stat_kl_dyn_mean": 0.06697128713130951,
+        "stat_clamped_ratio": 0.0,
+        "loss_rssm_forecast": 0.23175634443759918,
+        "loss_rssm_post_recon": 0.005325895734131336,
+        "loss_rssm_prior_recon": 0.038034841418266296,
+        "loss_mask": 0.12201393395662308,
+        "loss_sgcb_gate": 0.0001805778156267479,
+        "bev_mask_ce_loss_former": 0.0006870309007354081,
+        "bev_mask_dc_loss_former": 0.014081750996410847,
+        "bev_mask_ce_loss_latter": 0.0004819032037630677,
+        "bev_mask_dc_loss_latter": 0.012905566953122616,
+        "range_loss_box": 0.01010062638670206,
+        "range_loss_seg": 0.016014382243156433,
+        "stat_arch_aligned_prior_s_raw_norm": 5187.26806640625,
+        "stat_arch_aligned_prior_s_norm_norm": 5237.06201171875,
+        "stat_arch_aligned_prior_s_raw_rms": 0.9904919862747192,
+        "stat_arch_aligned_prior_s_norm_rms": 0.9999999403953552,
+        "stat_arch_aligned_prior_reliability_mean": 0.5106285810470581,
+        "stat_arch_aligned_prior_reliability_min": 0.5,
+        "stat_arch_aligned_prior_consistency_mean": 0.9999999403953552,
+        "stat_arch_aligned_prior_consistency_min": 1.0,
+        "stat_arch_history_s_raw_norm": 6570.2880859375,
+        "stat_arch_history_s_norm_norm": 5237.06201171875,
+        "stat_arch_history_gate_abs_mean": 0.0,
+        "stat_arch_history_gate_abs_max": 0.0,
+        "stat_arch_history_gate_saturated_ratio": 0.0,
+        "stat_arch_history_gate_active_ratio": 0.0,
+        "stat_arch_history_residual_norm": 0.0,
+        "stat_arch_prior_readout_evidence_abs_mean": 0.8259828686714172,
+        "stat_arch_prior_readout_evidence_norm": 5219.73291015625,
+        "stat_arch_prior_readout_cls_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_cls_res_abs_max": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_max": 0.0,
+        "stat_arch_prior_readout_residual_norm": 0.0,
+        "stat_arch_prior_readout_residual_rms": 0.0,
+        "stat_arch_prior_readout_residual_active_ratio": 0.0
+      },
+      "fusion_stats": {
+        "history_consumer": {
+          "s_raw_norm": 6570.2880859375,
+          "s_norm_norm": 5237.06201171875,
+          "gate_abs_mean": 0.0,
+          "gate_abs_max": 0.0,
+          "gate_saturated_ratio": 0.0,
+          "gate_active_ratio": 0.0,
+          "residual_norm": 0.0
+        },
+        "aligned_prior": {
+          "s_raw_norm": 5187.26806640625,
+          "s_norm_norm": 5237.06201171875,
+          "s_raw_rms": 0.9904919862747192,
+          "s_norm_rms": 0.9999999403953552,
+          "reliability_mean": 0.5106285810470581,
+          "reliability_min": 0.5,
+          "consistency_mean": 0.9999999403953552,
+          "consistency_min": 1.0
+        }
+      },
+      "shapes": {
+        "prior_recon_logits": [
+          2,
+          4,
+          216,
+          248
+        ],
+        "prior_recon_logstd": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "posterior_recon_logstd": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "pred_occ": [
+          2,
+          1,
+          216,
+          248
+        ],
+        "aligned_prior_mu": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "aligned_prior_logstd": [
+          2,
+          256,
+          216,
+          248
+        ]
+      },
+      "terms": {
+        "L_det_box": {
+          "loss": 3.736936330795288,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.843383792539352,
+              "grad_rms": 0.001097917742317632,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 1.1999375353854562,
+              "grad_rms": 0.0011046769750658572,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.13206207464449582,
+              "grad_rms": 0.00012157793954861169,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 1.551603999366549,
+              "grad_rms": 0.0020190036795922728,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.3506739808970547,
+              "grad_rms": 0.00018638870008112144,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 1.472310609003325,
+              "grad_rms": 0.005740013279857345,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.10120978663641804,
+              "grad_rms": 0.00013178357634950266,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.2908770687949305,
+              "grad_rms": 0.00037874618332673244,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.32564971398802495,
+              "grad_rms": 0.0009231355264966832,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.8652549634465739,
+              "grad_rms": 0.00245278150701675,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 4.262839225978259,
+              "grad_rms": 0.010848921252955758,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 4
+            },
+            "rssm_all": {
+              "grad_norm": 2.7957645145948407,
+              "grad_rms": 0.0008008558248873603,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 47
+            }
+          }
+        },
+        "L_det_sgcb": {
+          "loss": 0.09065916389226913,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.07143975074033093,
+              "grad_rms": 9.300032860294592e-05,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.11150775246456314,
+              "grad_rms": 0.00010265538251487137,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0120632804374499,
+              "grad_rms": 1.1105601541777393e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.12214990205529319,
+              "grad_rms": 0.00015894590489078214,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.03306247299860279,
+              "grad_rms": 1.7573220995503035e-05,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.13047140070761945,
+              "grad_rms": 0.0005086613980254443,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.009833275447959573,
+              "grad_rms": 1.2803744072864027e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.029635220570828548,
+              "grad_rms": 3.8587526784933005e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.024592889975273535,
+              "grad_rms": 6.971469483997144e-05,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.08718628079261642,
+              "grad_rms": 0.0002471513094150584,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.41497607548839377,
+              "grad_rms": 0.0010561136665437002,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 4
+            },
+            "rssm_all": {
+              "grad_norm": 0.24474649961963235,
+              "grad_rms": 7.010842966850511e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 47
+            }
+          }
+        },
+        "L_KL": {
+          "loss": 0.016575392335653305,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.023150448139089574,
+              "grad_rms": 2.1312581919935865e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0004900131022430768,
+              "grad_rms": 4.511119750534638e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.010270949868150456,
+              "grad_rms": 1.3364934342248134e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.0040785802753523556,
+              "grad_rms": 2.167829143624419e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0013623922824515112,
+              "grad_rms": 1.7735634382970851e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.00042591865026059874,
+              "grad_rms": 5.544612631185588e-07,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0016091387231181515,
+              "grad_rms": 2.0952327123934264e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0023945291526093018,
+              "grad_rms": 3.1178765007933617e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0022684926089357863,
+              "grad_rms": 6.430609421572465e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.009581274604157674,
+              "grad_rms": 2.716051817734329e-05,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.027669804636381686,
+              "grad_rms": 7.926105400101231e-06,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_forecast": {
+          "loss": 0.23175634443759918,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.05346372303852964,
+              "grad_rms": 4.921934859133297e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.002048245289149115,
+              "grad_rms": 1.8856393299533756e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.12490482582053375,
+              "grad_rms": 0.0001625307121104643,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.03999111678294565,
+              "grad_rms": 2.125590342601938e-05,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.09320368465134606,
+              "grad_rms": 0.00024213977331824055,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0012066436080712675,
+              "grad_rms": 1.5711505313427962e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.03836256846557892,
+              "grad_rms": 4.995126102288922e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.00043959367418125396,
+              "grad_rms": 1.2461381675736582e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.13397231308632054,
+              "grad_rms": 0.00037977801442646707,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.21948100902280443,
+              "grad_rms": 6.28710478334192e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_post_recon": {
+          "loss": 0.005325895734131336,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.014093888606171577,
+              "grad_rms": 1.2975003925833083e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0004029467601839017,
+              "grad_rms": 3.7095764989929417e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.017825443324682683,
+              "grad_rms": 2.3195116587473885e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.001996914082855943,
+              "grad_rms": 1.061391036555031e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.34574156222246494,
+              "grad_rms": 0.000634043535740406,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0005053901094143417,
+              "grad_rms": 6.580600382999241e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0015057562809009865,
+              "grad_rms": 1.9606201574231595e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.00028269498402181846,
+              "grad_rms": 8.013696057554323e-07,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.0011311278274514435,
+              "grad_rms": 3.2064646080660627e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.3464991256749391,
+              "grad_rms": 9.9255799859584e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_prior_recon": {
+          "loss": 0.038034841418266296,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.010108385504487682,
+              "grad_rms": 9.305901676215167e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0003113450325658151,
+              "grad_rms": 2.866279940697937e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.02098979600065011,
+              "grad_rms": 2.731268762938546e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.007484407843272972,
+              "grad_rms": 3.978079711577243e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.002264686386736126,
+              "grad_rms": 2.948170674819775e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.002951041388870184,
+              "grad_rms": 3.841668203510164e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.09094897128230447,
+              "grad_rms": 0.0001363683070950346,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0011562858212635007,
+              "grad_rms": 1.5055804964368498e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.006397936748936763,
+              "grad_rms": 8.33064680851141e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0011107858100029243,
+              "grad_rms": 3.1488000741182944e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.028494596921538804,
+              "grad_rms": 8.077505860313078e-05,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.0986907473249091,
+              "grad_rms": 2.827028508482736e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        }
+      },
+      "readout_opening": {
+        "lr": 0.05,
+        "step0": {
+          "output_proj": {
+            "grad_norm": 0.8433838438624762,
+            "grad_rms": 0.001097917809130119,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "posterior_mu": {
+            "grad_norm": 1.199939566304381,
+            "grad_rms": 0.0011046788447543273,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "posterior_logstd": {
+            "grad_norm": 0.1320621363561261,
+            "grad_rms": 0.00012157799636108322,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "encoder": {
+            "grad_norm": 1.5515891514767306,
+            "grad_rms": 0.0020189843589768393,
+            "numel": 590592,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "transition": {
+            "grad_norm": 0.3506737313590141,
+            "grad_rms": 0.00018638856744775386,
+            "numel": 3539712,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "prior_mu": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "prior_logstd": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "decoder": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 885504,
+            "n_params": 6,
+            "n_grad_params": 0
+          },
+          "occ_pred_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 148161,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "posterior_occ_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 297348,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "prior_occ_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 444804,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "aligned_prior_readout": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "aligned_prior_gate": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 66304,
+            "n_params": 3,
+            "n_grad_params": 0
+          },
+          "history_gate": {
+            "grad_norm": 1.4723107635447967,
+            "grad_rms": 0.005740013882359354,
+            "numel": 65792,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "align_h_deform_conv": {
+            "grad_norm": 0.10120991797876647,
+            "grad_rms": 0.0001317837473681855,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "align_z_deform_conv": {
+            "grad_norm": 0.2908769760947849,
+            "grad_rms": 0.00037874606262341785,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "align_h_offset_mask": {
+            "grad_norm": 0.32565084217334633,
+            "grad_rms": 0.0009231387246200223,
+            "numel": 124443,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "align_z_offset_mask": {
+            "grad_norm": 0.8652460853207502,
+            "grad_rms": 0.0024527563397495774,
+            "numel": 124443,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "pts_bbox_head_prior_readout": {
+            "grad_norm": 4.262839225978259,
+            "grad_rms": 0.010848921252955758,
+            "numel": 154392,
+            "n_params": 4,
+            "n_grad_params": 4
+          },
+          "rssm_all": {
+            "grad_norm": 2.7957545932924335,
+            "grad_rms": 0.0008008529828980648,
+            "numel": 12186879,
+            "n_params": 56,
+            "n_grad_params": 47
+          }
+        },
+        "step1": {
+          "output_proj": {
+            "grad_norm": 0.708910084852551,
+            "grad_rms": 0.0009228597546605062,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "posterior_mu": {
+            "grad_norm": 1.0057611464652283,
+            "grad_rms": 0.0009259158482437813,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "posterior_logstd": {
+            "grad_norm": 0.11367103472920491,
+            "grad_rms": 0.00010464692627264742,
+            "numel": 1179904,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "encoder": {
+            "grad_norm": 1.1194008337187347,
+            "grad_rms": 0.0014566051667432357,
+            "numel": 590592,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "transition": {
+            "grad_norm": 0.33599659640102275,
+            "grad_rms": 0.00017858744088929875,
+            "numel": 3539712,
+            "n_params": 6,
+            "n_grad_params": 6
+          },
+          "prior_mu": {
+            "grad_norm": 0.38871933460481556,
+            "grad_rms": 0.0005060351621881774,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "prior_logstd": {
+            "grad_norm": 1.588175793427368e-05,
+            "grad_rms": 2.0674886059562617e-08,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "decoder": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 885504,
+            "n_params": 6,
+            "n_grad_params": 0
+          },
+          "occ_pred_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 148161,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "posterior_occ_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 297348,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "prior_occ_head": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 444804,
+            "n_params": 5,
+            "n_grad_params": 5
+          },
+          "aligned_prior_readout": {
+            "grad_norm": 1.0811276428715442,
+            "grad_rms": 0.0014074128899783478,
+            "numel": 590080,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "aligned_prior_gate": {
+            "grad_norm": 0.0,
+            "grad_rms": 0.0,
+            "numel": 66304,
+            "n_params": 3,
+            "n_grad_params": 0
+          },
+          "history_gate": {
+            "grad_norm": 1.031242915403937,
+            "grad_rms": 0.004020447854535588,
+            "numel": 65792,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "align_h_deform_conv": {
+            "grad_norm": 0.14112147492379862,
+            "grad_rms": 0.0001837519204736961,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "align_z_deform_conv": {
+            "grad_norm": 0.29968923731831537,
+            "grad_rms": 0.0003902203610915565,
+            "numel": 589824,
+            "n_params": 1,
+            "n_grad_params": 1
+          },
+          "align_h_offset_mask": {
+            "grad_norm": 0.11373343371360863,
+            "grad_rms": 0.0003224058511390204,
+            "numel": 124443,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "align_z_offset_mask": {
+            "grad_norm": 0.598687810415722,
+            "grad_rms": 0.0016971302701515264,
+            "numel": 124443,
+            "n_params": 2,
+            "n_grad_params": 2
+          },
+          "pts_bbox_head_prior_readout": {
+            "grad_norm": 4.450807927316583,
+            "grad_rms": 0.011327301396033253,
+            "numel": 154392,
+            "n_params": 4,
+            "n_grad_params": 4
+          },
+          "rssm_all": {
+            "grad_norm": 2.399473897677942,
+            "grad_rms": 0.000687337090655877,
+            "numel": 12186879,
+            "n_params": 56,
+            "n_grad_params": 47
+          }
+        }
+      },
+      "seconds": 24.43691372871399
+    },
+    {
+      "sample_indices": [
+        3144,
+        2476
+      ],
+      "losses": {
+        "L_KL": 0.016080141067504883,
+        "L_forecast": 0.2526759207248688,
+        "L_post_recon": 0.0074097765609622,
+        "L_prior_recon": 0.041576024144887924,
+        "L_det_box": 3.2798540592193604,
+        "L_det_sgcb": 0.9731501340866089
+      },
+      "stats": {
+        "stat_kl_effective_mean": 0.016080141067504883,
+        "stat_posterior_std": 0.9535017013549805,
+        "stat_kl_raw_mean": 0.06497026979923248,
+        "stat_kl_dyn_clamped_ratio": 0.0,
+        "stat_mu_diff_sq": 0.06376852095127106,
+        "stat_kl_rep_mean": 0.06497026979923248,
+        "stat_kl_rep_clamped_ratio": 0.0,
+        "stat_kl_rep_raw_mean": 0.06497026979923248,
+        "stat_kl_dyn_raw_mean": 0.06497026979923248,
+        "stat_prior_std": 0.9823645353317261,
+        "stat_kl_dyn_mean": 0.06497026979923248,
+        "stat_clamped_ratio": 0.0,
+        "stat_arch_aligned_prior_s_raw_norm": 5276.6923828125,
+        "stat_arch_aligned_prior_s_norm_norm": 5237.06201171875,
+        "stat_arch_aligned_prior_s_raw_rms": 1.007567286491394,
+        "stat_arch_aligned_prior_s_norm_rms": 1.0,
+        "stat_arch_aligned_prior_reliability_mean": 0.5101732611656189,
+        "stat_arch_aligned_prior_reliability_min": 0.5,
+        "stat_arch_aligned_prior_consistency_mean": 0.9999999403953552,
+        "stat_arch_aligned_prior_consistency_min": 1.0,
+        "stat_arch_history_s_raw_norm": 6668.1044921875,
+        "stat_arch_history_s_norm_norm": 5237.06201171875,
+        "stat_arch_history_gate_abs_mean": 0.0,
+        "stat_arch_history_gate_abs_max": 0.0,
+        "stat_arch_history_gate_saturated_ratio": 0.0,
+        "stat_arch_history_gate_active_ratio": 0.0,
+        "stat_arch_history_residual_norm": 0.0,
+        "stat_arch_prior_readout_evidence_abs_mean": 0.8194819092750549,
+        "stat_arch_prior_readout_evidence_norm": 5225.00244140625,
+        "stat_arch_prior_readout_cls_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_cls_res_abs_max": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_max": 0.0,
+        "stat_arch_prior_readout_residual_norm": 0.0,
+        "stat_arch_prior_readout_residual_rms": 0.0,
+        "stat_arch_prior_readout_residual_active_ratio": 0.0
+      },
+      "plain_losses": {
+        "loss_rssm_kl": 0.016080141067504883,
+        "stat_kl_effective_mean": 0.016080141067504883,
+        "stat_posterior_std": 0.9535017013549805,
+        "stat_kl_raw_mean": 0.06497026979923248,
+        "stat_kl_dyn_clamped_ratio": 0.0,
+        "stat_mu_diff_sq": 0.06376852095127106,
+        "stat_kl_rep_mean": 0.06497026979923248,
+        "stat_kl_rep_clamped_ratio": 0.0,
+        "stat_kl_rep_raw_mean": 0.06497026979923248,
+        "stat_kl_dyn_raw_mean": 0.06497026979923248,
+        "stat_prior_std": 0.9823645353317261,
+        "stat_kl_dyn_mean": 0.06497026979923248,
+        "stat_clamped_ratio": 0.0,
+        "loss_rssm_forecast": 0.2526759207248688,
+        "loss_rssm_post_recon": 0.0074097765609622,
+        "loss_rssm_prior_recon": 0.041576024144887924,
+        "loss_mask": 0.18755905330181122,
+        "loss_sgcb_gate": 0.00018057474517263472,
+        "bev_mask_ce_loss_former": 0.0030239038169384003,
+        "bev_mask_dc_loss_former": 0.013187875039875507,
+        "bev_mask_ce_loss_latter": 0.0010700799757614732,
+        "bev_mask_dc_loss_latter": 0.005513361189514399,
+        "range_loss_box": 0.03544081375002861,
+        "range_loss_seg": 0.017861686646938324,
+        "stat_arch_aligned_prior_s_raw_norm": 5276.6923828125,
+        "stat_arch_aligned_prior_s_norm_norm": 5237.06201171875,
+        "stat_arch_aligned_prior_s_raw_rms": 1.007567286491394,
+        "stat_arch_aligned_prior_s_norm_rms": 1.0,
+        "stat_arch_aligned_prior_reliability_mean": 0.5101732611656189,
+        "stat_arch_aligned_prior_reliability_min": 0.5,
+        "stat_arch_aligned_prior_consistency_mean": 0.9999999403953552,
+        "stat_arch_aligned_prior_consistency_min": 1.0,
+        "stat_arch_history_s_raw_norm": 6668.1044921875,
+        "stat_arch_history_s_norm_norm": 5237.06201171875,
+        "stat_arch_history_gate_abs_mean": 0.0,
+        "stat_arch_history_gate_abs_max": 0.0,
+        "stat_arch_history_gate_saturated_ratio": 0.0,
+        "stat_arch_history_gate_active_ratio": 0.0,
+        "stat_arch_history_residual_norm": 0.0,
+        "stat_arch_prior_readout_evidence_abs_mean": 0.8194819092750549,
+        "stat_arch_prior_readout_evidence_norm": 5225.00244140625,
+        "stat_arch_prior_readout_cls_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_mean": 0.0,
+        "stat_arch_prior_readout_cls_res_abs_max": 0.0,
+        "stat_arch_prior_readout_bbox_res_abs_max": 0.0,
+        "stat_arch_prior_readout_residual_norm": 0.0,
+        "stat_arch_prior_readout_residual_rms": 0.0,
+        "stat_arch_prior_readout_residual_active_ratio": 0.0
+      },
+      "fusion_stats": {
+        "history_consumer": {
+          "s_raw_norm": 6668.1044921875,
+          "s_norm_norm": 5237.06201171875,
+          "gate_abs_mean": 0.0,
+          "gate_abs_max": 0.0,
+          "gate_saturated_ratio": 0.0,
+          "gate_active_ratio": 0.0,
+          "residual_norm": 0.0
+        },
+        "aligned_prior": {
+          "s_raw_norm": 5276.6923828125,
+          "s_norm_norm": 5237.06201171875,
+          "s_raw_rms": 1.007567286491394,
+          "s_norm_rms": 1.0,
+          "reliability_mean": 0.5101732611656189,
+          "reliability_min": 0.5,
+          "consistency_mean": 0.9999999403953552,
+          "consistency_min": 1.0
+        }
+      },
+      "shapes": {
+        "prior_recon_logits": [
+          2,
+          4,
+          216,
+          248
+        ],
+        "prior_recon_logstd": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "posterior_recon_logstd": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "pred_occ": [
+          2,
+          1,
+          216,
+          248
+        ],
+        "aligned_prior_mu": [
+          2,
+          256,
+          216,
+          248
+        ],
+        "aligned_prior_logstd": [
+          2,
+          256,
+          216,
+          248
+        ]
+      },
+      "terms": {
+        "L_det_box": {
+          "loss": 3.2798540592193604,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.8920675174943126,
+              "grad_rms": 0.0011612942570941697,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 1.3499843945096488,
+              "grad_rms": 0.0012428119242340245,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.10596154594020743,
+              "grad_rms": 9.754947786088645e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 1.7929848917709887,
+              "grad_rms": 0.0023330972950681246,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.5881414227024065,
+              "grad_rms": 0.0003126063557978779,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 1.5679501344862483,
+              "grad_rms": 0.0061128776353773125,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.17145323462073875,
+              "grad_rms": 0.0002232463992457536,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.621323700225362,
+              "grad_rms": 0.0008090152346684401,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.12484023886623824,
+              "grad_rms": 0.00035389086703756294,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.6921282277634329,
+              "grad_rms": 0.0019620104931617048,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 6.21017959674531,
+              "grad_rms": 0.01580490040563074,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 4
+            },
+            "rssm_all": {
+              "grad_norm": 3.0917161691995187,
+              "grad_rms": 0.0008856321374980655,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 47
+            }
+          }
+        },
+        "L_det_sgcb": {
+          "loss": 0.9731501340866089,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.6018001515033697,
+              "grad_rms": 0.0007834239518352603,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_mu": {
+              "grad_norm": 0.7809642959864785,
+              "grad_rms": 0.0007189651550050481,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.05716945752141604,
+              "grad_rms": 5.263089247443784e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 1.044679027266873,
+              "grad_rms": 0.0013593744285950475,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.2489878657806904,
+              "grad_rms": 0.00013234094106474213,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 1.091349850885646,
+              "grad_rms": 0.004254783330872402,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.06921127955178374,
+              "grad_rms": 9.011885358305175e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.20163408536765542,
+              "grad_rms": 0.0002625443819891347,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0723043080991327,
+              "grad_rms": 0.00020496463733275604,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.2184732463856408,
+              "grad_rms": 0.000619317035036808,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 4.38999899160609,
+              "grad_rms": 0.01117254271994272,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 4
+            },
+            "rssm_all": {
+              "grad_norm": 1.8488200840344238,
+              "grad_rms": 0.0005296005174034766,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 47
+            }
+          }
+        },
+        "L_KL": {
+          "loss": 0.016080141067504883,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.02067889879693416,
+              "grad_rms": 1.903724377065361e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0005295285700438716,
+              "grad_rms": 4.874903915553461e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.009482772516900813,
+              "grad_rms": 1.233932924391506e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.002681668348724762,
+              "grad_rms": 1.4253486280586892e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0014739521275501928,
+              "grad_rms": 1.9187921400430153e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.00030824521712722973,
+              "grad_rms": 4.0127388724125305e-07,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0010711671166171535,
+              "grad_rms": 1.3947488497619187e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0017887572524529557,
+              "grad_rms": 2.329111005798119e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.001456780648061831,
+              "grad_rms": 4.129608941060486e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.0066305541733980245,
+              "grad_rms": 1.8795963438339296e-05,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.024035653427590214,
+              "grad_rms": 6.885090983869587e-06,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_forecast": {
+          "loss": 0.2526759207248688,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.022821646330141224,
+              "grad_rms": 2.100988300687239e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0014935731621847392,
+              "grad_rms": 1.3750014764825085e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.034553491064702894,
+              "grad_rms": 4.496226204036292e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.034592227240181864,
+              "grad_rms": 1.838630927710899e-05,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.09264171484439655,
+              "grad_rms": 0.00024067979625643795,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0007503343523393235,
+              "grad_rms": 9.76997854608494e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.014516936520419814,
+              "grad_rms": 1.8902261094296634e-05,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0005104898750832606,
+              "grad_rms": 1.4471111730303594e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.06100621341469409,
+              "grad_rms": 0.0001729373634340535,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.12421527556707418,
+              "grad_rms": 3.558186909468529e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_post_recon": {
+          "loss": 0.0074097765609622,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.0200642371074498,
+              "grad_rms": 1.847137880201561e-05,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0005522051785734552,
+              "grad_rms": 5.083667510128125e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.026368559053308916,
+              "grad_rms": 3.431173016820764e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.0027309256691834156,
+              "grad_rms": 1.451529663521548e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.283278048249398,
+              "grad_rms": 0.000519493850132257,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.0006159317695442164,
+              "grad_rms": 8.019944915940319e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0016417187296065296,
+              "grad_rms": 2.1376545958418356e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0006390992938708612,
+              "grad_rms": 1.8116867228473322e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.0014244296486570981,
+              "grad_rms": 4.037901945520855e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.28523254036465256,
+              "grad_rms": 8.170578752465316e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        },
+        "L_prior_recon": {
+          "loss": 0.041576024144887924,
+          "grads": {
+            "output_proj": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "posterior_mu": {
+              "grad_norm": 0.005402689085574306,
+              "grad_rms": 4.9737807679767035e-06,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "posterior_logstd": {
+              "grad_norm": 0.0002404843168373299,
+              "grad_rms": 2.2139276407359286e-07,
+              "numel": 1179904,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "encoder": {
+              "grad_norm": 0.008401762038790624,
+              "grad_rms": 1.0932679007209484e-05,
+              "numel": 590592,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "transition": {
+              "grad_norm": 0.004281051762818069,
+              "grad_rms": 2.275445902802523e-06,
+              "numel": 3539712,
+              "n_params": 6,
+              "n_grad_params": 6
+            },
+            "prior_mu": {
+              "grad_norm": 0.0011065081570827333,
+              "grad_rms": 1.4404532650817253e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "prior_logstd": {
+              "grad_norm": 0.0013723771793067597,
+              "grad_rms": 1.7865617855614799e-06,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "decoder": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 885504,
+              "n_params": 6,
+              "n_grad_params": 0
+            },
+            "occ_pred_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 148161,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "posterior_occ_head": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 297348,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "prior_occ_head": {
+              "grad_norm": 0.029464709986868388,
+              "grad_rms": 4.4179198107512564e-05,
+              "numel": 444804,
+              "n_params": 5,
+              "n_grad_params": 5
+            },
+            "aligned_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 590080,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "aligned_prior_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 66304,
+              "n_params": 3,
+              "n_grad_params": 0
+            },
+            "history_gate": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 65792,
+              "n_params": 2,
+              "n_grad_params": 0
+            },
+            "align_h_deform_conv": {
+              "grad_norm": 0.000661208231421111,
+              "grad_rms": 8.609482179962383e-07,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_z_deform_conv": {
+              "grad_norm": 0.0028790190397048137,
+              "grad_rms": 3.748722707948976e-06,
+              "numel": 589824,
+              "n_params": 1,
+              "n_grad_params": 1
+            },
+            "align_h_offset_mask": {
+              "grad_norm": 0.0007560702268283403,
+              "grad_rms": 2.143270074965619e-06,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "align_z_offset_mask": {
+              "grad_norm": 0.016955435715760483,
+              "grad_rms": 4.8064421383231415e-05,
+              "numel": 124443,
+              "n_params": 2,
+              "n_grad_params": 2
+            },
+            "pts_bbox_head_prior_readout": {
+              "grad_norm": 0.0,
+              "grad_rms": 0.0,
+              "numel": 154392,
+              "n_params": 4,
+              "n_grad_params": 0
+            },
+            "rssm_all": {
+              "grad_norm": 0.03586398186348134,
+              "grad_rms": 1.0273354078673548e-05,
+              "numel": 12186879,
+              "n_params": 56,
+              "n_grad_params": 41
+            }
+          }
+        }
+      },
+      "readout_opening": null,
+      "seconds": 17.258517265319824
+    }
+  ],
+  "leak": {
+    "strict_history_residual": {
+      "available": true,
+      "current_feat_swap_max_abs": 0.0,
+      "residual_norm": 0.0,
+      "stats": {
+        "s_raw_norm": 45.10050582885742,
+        "s_norm_norm": 64.0,
+        "gate_abs_mean": 0.0,
+        "gate_abs_max": 0.0,
+        "gate_saturated_ratio": 0.0,
+        "gate_active_ratio": 0.0,
+        "residual_norm": 0.0
+      }
+    },
+    "aligned_prior_state_only": {
+      "mu_zero_rel_l2": 0.0,
+      "mu_rand_rel_l2": 0.0,
+      "mu_zero_max_abs": 0.0,
+      "mu_rand_max_abs": 0.0,
+      "evidence_zero_rel_l2": 0.0,
+      "evidence_rand_rel_l2": 0.0,
+      "evidence_zero_max_abs": 0.0,
+      "evidence_rand_max_abs": 0.0
+    }
+  },
+  "branchoff_step0": {
+    "0": {
+      "sample_indices": [
+        10188,
+        5281
+      ],
+      "L_det_box": {
+        "both_on": 3.736936330795288,
+        "both_off": 3.736936330795288,
+        "history_off": 3.736936330795288,
+        "aligned_off": 3.736936330795288
+      },
+      "both_on_minus_both_off": 0.0,
+      "history_on_minus_off": 0.0,
+      "aligned_on_minus_off": 0.0
+    },
+    "1": {
+      "sample_indices": [
+        3144,
+        2476
+      ],
+      "L_det_box": {
+        "both_on": 3.2798540592193604,
+        "both_off": 3.2798540592193604,
+        "history_off": 3.2798540592193604,
+        "aligned_off": 3.2798540592193604
+      },
+      "both_on_minus_both_off": 0.0,
+      "history_on_minus_off": 0.0,
+      "aligned_on_minus_off": 0.0
+    }
+  },
+  "elapsed_sec": 55.153422355651855,
+  "peak_memory_gib": 19.577080249786377
+}

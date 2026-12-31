@@ -1,0 +1,76 @@
+{
+  "title": "GPU6 UUID short A/B: no-2D vs speedcpu components",
+  "date_utc8": "2026-11-25 22:14:52",
+  "gpu_uuid": "GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2",
+  "checkpoint": "/data/lurui/work_dirs/writeback_concat_3card_seed0_20261113/epoch_18.pth",
+  "protocol": {
+    "device_binding": "CUDA_VISIBLE_DEVICES=GPU-31dee648-2a5f-3d6e-72a8-4a58361751d2",
+    "batch_size": 2,
+    "same_real_batch": true,
+    "optimizer_step_included": true,
+    "deterministic": true,
+    "anomaly": false,
+    "note": "Single-process real-model benchmark; DDP and dataloader time are excluded. Repeat baseline/no-2D runs control for clock drift."
+  },
+  "arms": {
+    "baseline_repeat": {
+      "iters": 40,
+      "time_median_s": 0.9603136498481035,
+      "memory_peak_allocated_GiB": 16.768033981323242,
+      "memory_peak_reserved_GiB": 20.33203125,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_baseline_repeat.json"
+    },
+    "no2d_repeat": {
+      "iters": 40,
+      "time_median_s": 0.9119027983397245,
+      "memory_peak_allocated_GiB": 16.658835887908936,
+      "memory_peak_reserved_GiB": 19.73046875,
+      "speed_delta_pct": -5.0411499946956155,
+      "peak_allocated_delta_GiB": -0.10919809341430664,
+      "peak_reserved_delta_GiB": -0.6015625,
+      "parameter_count_M": 78.110963,
+      "parameter_delta_M_vs_baseline": -17.134888,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_no2d_repeat.json"
+    },
+    "speedcpu_combined": {
+      "iters": 80,
+      "time_median_s": 0.951190453954041,
+      "memory_peak_allocated_GiB": 16.771981716156006,
+      "memory_peak_reserved_GiB": 20.03515625,
+      "speed_delta_vs_same_length_baseline_pct": -0.16916894182888997,
+      "peak_allocated_delta_GiB": 0.00009843364931013,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_speedcpu.json"
+    },
+    "stateonly_plus_parse": {
+      "iters": 40,
+      "time_median_s": 0.9609411377459764,
+      "memory_peak_allocated_GiB": 16.56800079345703,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_stateonly.json"
+    },
+    "batch_plus_parse": {
+      "iters": 40,
+      "time_median_s": 0.9632885288447142,
+      "memory_peak_allocated_GiB": 16.773913383483887,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_batch.json"
+    },
+    "bf16_backbone_plus_parse": {
+      "iters": 40,
+      "time_median_s": 0.9628540752455592,
+      "memory_peak_allocated_GiB": 16.56555229615157,
+      "evidence": "docs/evidence/speed_arm_ab_20261125_bf16.json"
+    }
+  },
+  "findings": [
+    "No-2D gives a repeatable ~5% speedup and removes 17.135M parameters, but peak allocated memory falls only ~0.11 GiB; it is not a major memory solution.",
+    "History state-only, frozen ResNet batching and backbone bf16 each show no measurable speedup in this real-model short benchmark.",
+    "The combined speedcpu arm is within noise of baseline for both time and peak allocated memory.",
+    "The first speedcpu attempt failed because this PyTorch build does not implement bf16 nearest2d in FPN; bf16 was narrowed to the frozen ResNet backbone and FPN remains fp32.",
+    "Total loss and grad norm are not compared across no-2D/baseline because no-2D removes auxiliary loss terms; they are retained only as finite/health diagnostics."
+  ],
+  "decision": {
+    "speedcpu_12e": "not launched: no speed or memory benefit",
+    "no2d_12e": "launched on GPU6 UUID as the only candidate with measurable speedup",
+    "work_dir": "/data/lurui/work_dirs/writeback_concat_no2d_gpu6_12e_seed0_20261125",
+    "config": "/data/lurui/source/r4det_e271dbe_writeback_20261113_no2d_20261125/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_no2d_gpu6_12e.py"
+  }
+}

@@ -1,0 +1,653 @@
+--- a/mmdet3d/models/detectors/R4Det.py
++++ b/mmdet3d/models/detectors/R4Det.py
+@@ -2,7 +2,8 @@
+ import Pyro4
+ import uuid
+ import traceback
+-from contextlib import contextmanager
++from collections import OrderedDict
++from contextlib import contextmanager, nullcontext
+ from mmdet.models import HEADS
+ import warnings
+ import torch.distributed as dist
+@@ -452,6 +453,9 @@
+                  ped_center_head=None,
+                  seq_len=2,
+                  rssm_bptt_steps=1,
++                 rssm_history_state_only=False,
++                 batch_frozen_image_frontend=False,
++                 frozen_image_frontend_bf16=False,
+                  dense_head_only=False,
+                  ped_stage1=False,
+                  ped_stage2_dim=False,
+@@ -499,6 +503,9 @@
+         self.freeze_images = freeze_images
+         self.freeze_depths = freeze_depths
+         self.freeze_radars = freeze_radars
++        self.rssm_history_state_only = bool(rssm_history_state_only)
++        self.batch_frozen_image_frontend = bool(batch_frozen_image_frontend)
++        self.frozen_image_frontend_bf16 = bool(frozen_image_frontend_bf16)
+         self.lift_method = camera_stream
+         if self.lift_method != 'LSS':
+             raise NotImplementedError(
+@@ -508,6 +515,16 @@
+         self.grid_config = grid_config
+         self.img_norm_cfg = img_norm_cfg
+         self.use_grid_mask = use_grid_mask
++        if self.frozen_image_frontend_bf16 and not self.freeze_images:
++            raise ValueError(
++                'frozen_image_frontend_bf16 requires freeze_images=True')
++        if self.batch_frozen_image_frontend:
++            if not self.freeze_images:
++                raise ValueError(
++                    'batch_frozen_image_frontend requires freeze_images=True')
++            if self.use_grid_mask:
++                raise ValueError(
++                    'batch_frozen_image_frontend does not support grid mask')
+         self.use_depth_supervision = use_depth_supervision
+         self.use_props_supervision = use_props_supervision
+         self.use_box3d_supervision = use_box3d_supervision
+@@ -628,6 +645,11 @@
+         self.init_flexible_modules()
+         self.init_weights()
+         if self.freeze_images: self.freeze_img_model()
++        if self.batch_frozen_image_frontend and self.with_img_backbone:
++            if not getattr(self.img_backbone, 'norm_eval', False):
++                raise ValueError(
++                    'batch_frozen_image_frontend requires an eval-mode '
++                    'image backbone (norm_eval=True)')
+         if self.freeze_radars: self.freeze_pts_model()
+         self._frozen_eval_modules = []
+         if self.dense_head_only:
+@@ -666,6 +688,44 @@
+         """bool: whether the detector has a RoI head"""
+         return hasattr(self, 'img_roi_head') and self.img_roi_head is not None
+ 
++    def _parse_losses(self, losses):
++        """Match BaseDetector logging while transferring scalars in one batch."""
++        log_vars = OrderedDict()
++        for loss_name, loss_value in losses.items():
++            if isinstance(loss_value, torch.Tensor):
++                log_vars[loss_name] = loss_value.mean()
++            elif isinstance(loss_value, list):
++                log_vars[loss_name] = sum(value.mean() for value in loss_value)
++            else:
++                raise TypeError(
++                    f'{loss_name} is not a tensor or list of tensors')
++
++        loss = sum(value for key, value in log_vars.items() if 'loss' in key)
++
++        distributed = dist.is_available() and dist.is_initialized()
++        if distributed:
++            log_var_length = torch.tensor(
++                len(log_vars), device=loss.device)
++            dist.all_reduce(log_var_length)
++            message = (f'rank {dist.get_rank()}' +
++                       f' len(log_vars): {len(log_vars)}' + ' keys: ' +
++                       ','.join(log_vars.keys()))
++            assert log_var_length == len(log_vars) * dist.get_world_size(), \
++                'loss log variables are different across GPUs!\n' + message
++
++        log_vars['loss'] = loss
++        names = list(log_vars)
++        values = torch.stack([
++            log_vars[name].detach().reshape(()) for name in names
++        ])
++        if distributed:
++            values.div_(dist.get_world_size())
++            dist.all_reduce(values)
++        scalar_values = values.tolist()
++        return loss, {
++            name: value for name, value in zip(names, scalar_values)
++        }
++
+ 
+     @torch.no_grad()
+     @master_only
+@@ -1109,15 +1169,47 @@
+             x = self.pts_neck(x)
+         return x
+ 
+-    def extract_img_feat(self, img, img_metas):
++    def _frontend_autocast(self, img):
++        if not self.frozen_image_frontend_bf16:
++            return nullcontext()
++        return torch.autocast(
++            device_type=img.device.type, dtype=torch.bfloat16)
++
++    def _extract_frame_backbone_feats(self, frame_img, frame_img_metas):
++        """Batch the frozen eval-mode backbone across all sequence frames."""
++        if not self.batch_frozen_image_frontend:
++            return None
++        if not self.with_img_backbone:
++            return None
++        batch_size = frame_img[0].shape[0]
++        input_shape = frame_img[0].shape[-2:]
++        for frame_metas in frame_img_metas:
++            for img_meta in frame_metas:
++                img_meta.update(input_shape=input_shape)
++        flat_img = torch.cat(frame_img, dim=0)
++        with torch.no_grad(), self._frontend_autocast(flat_img):
++            backbone_feats = self.img_backbone(flat_img)
++        backbone_feats = (
++            [feat.float() for feat in backbone_feats]
++            if self.frozen_image_frontend_bf16 else backbone_feats)
++        num_frames = len(frame_img)
++        return [
++            [feat[t * batch_size:(t + 1) * batch_size]
++             for feat in backbone_feats]
++            for t in range(num_frames)
++        ]
++
++    def extract_img_feat(self, img, img_metas,
++                         precomputed_backbone_feats=None):
+         self.instance_feature_cache = {}
+         """Extract features of images."""
+-        if self.with_img_backbone and img is not None:
+-            input_shape = img.shape[-2:]
+-            # update real input shape of each single img
+-            for img_meta in img_metas:
+-                img_meta.update(input_shape=input_shape)
++        if not self.with_img_backbone or img is None:
++            return None
++        input_shape = img.shape[-2:]
++        for img_meta in img_metas:
++            img_meta.update(input_shape=input_shape)
+ 
++        if precomputed_backbone_feats is None:
+             if img.dim() == 5 and img.size(0) == 1:
+                 img.squeeze_()
+             elif img.dim() == 5 and img.size(0) > 1:
+@@ -1126,9 +1218,14 @@
+ 
+             if self.use_grid_mask:
+                 img = self.grid_mask(img)
+-            img_feats = self.img_backbone(img)
++            grad_context = torch.no_grad() if self.freeze_images else nullcontext()
++            with grad_context, self._frontend_autocast(img):
++                img_feats = self.img_backbone(img)
++            img_feats = (
++                [feat.float() for feat in img_feats]
++                if self.frozen_image_frontend_bf16 else img_feats)
+         else:
+-            return None
++            img_feats = precomputed_backbone_feats
+         if self.with_img_neck:
+             img_feats = self.img_neck(img_feats)
+         return img_feats
+@@ -1160,7 +1257,8 @@
+ 
+     def extract_feat(self, points, img, img_metas, is_valid_mask=None, feat_or_dict=0,
+                      rssm_detach_state=True, rssm_deterministic=None,
+-                     rssm_history_losses=None, curr_frame_supervision=True):
++                     rssm_history_losses=None, curr_frame_supervision=True,
++                     precomputed_backbone_feats=None):
+         """Extract features from images and points.
+ 
+         curr_frame_supervision=False is used for history frames during
+@@ -1186,7 +1284,9 @@
+         matrix[1, 1] = matrix[1, 1] / self.downsample
+         projection = matrix @ final_lidar2img
+         start_time = time.time()
+-        img_feats = self.extract_img_feat(img, img_metas)
++        img_feats = self.extract_img_feat(
++            img, img_metas,
++            precomputed_backbone_feats=precomputed_backbone_feats)
+         end_time = time.time()
+         step1_time = end_time - start_time
+         if self.lift_method == 'LSS':
+@@ -1331,6 +1431,13 @@
+             # unmasked loss would exclude the sample only partially.
+             rssm_fusion_kwargs = _rssm_forward_kwargs(
+                 points, is_valid_mask, self.temporal_fusion)
++            if (self.rssm_history_state_only
++                    and feat_or_dict == 0
++                    and not curr_frame_supervision
++                    and rssm_history_losses is None
++                    and getattr(self.temporal_fusion,
++                                'supports_state_only', False)):
++                rssm_fusion_kwargs['state_only'] = True
+             # A2-R hook: the ``anchor_slot`` readout arm broadcasts each class
+             # logit over every anchor slot, so the fusion needs the detection
+             # head's own ``num_anchors``. Bind it BEFORE any fusion forward --
+@@ -2010,6 +2117,9 @@
+             if getattr(self, 'dvc_manager', None) is not None:
+                 self.dvc_manager.reset()
+ 
++        precomputed_frame_backbone_feats = (
++            self._extract_frame_backbone_feats(frame_img, frame_img_metas))
++
+         if self.temporal_fusion is not None:
+             # Older frames serve as burn-in state without gradient.
+             history_steps = N - 1
+@@ -2026,7 +2136,11 @@
+                             self.extract_feat(
+                                 frame_points[t], frame_img[t],
+                                 frame_img_metas[t], is_valid_mask=valid_t,
+-                                feat_or_dict=0)
++                                feat_or_dict=0,
++                                precomputed_backbone_feats=(
++                                    precomputed_frame_backbone_feats[t]
++                                    if precomputed_frame_backbone_feats
++                                    is not None else None))
+                 if (~valid_t).any():
+                     self.temporal_fusion.reset_for_samples(~valid_t)
+ 
+@@ -2054,7 +2168,11 @@
+                                     self.temporal_fusion,
+                                     'latent_loss_is_primary', False)
+                                 else None),
+-                            curr_frame_supervision=False)
++                            curr_frame_supervision=False,
++                            precomputed_backbone_feats=(
++                                precomputed_frame_backbone_feats[t]
++                                if precomputed_frame_backbone_feats
++                                is not None else None))
+                 if (~valid_t).any():
+                     self.temporal_fusion.reset_for_samples(~valid_t)
+ 
+@@ -2096,7 +2214,11 @@
+             self.temporal_fusion.set_object_gt(
+                 gt_bboxes_3d, gt_labels_3d, self.point_cloud_range)
+         feature_dict = self.extract_feat(frame_points[N - 1], img=frame_img[N - 1], img_metas=frame_img_metas[N - 1],
+-                                               is_valid_mask=last_hist_valid, feat_or_dict=1)
++                                               is_valid_mask=last_hist_valid, feat_or_dict=1,
++                                               precomputed_backbone_feats=(
++                                                   precomputed_frame_backbone_feats[N - 1]
++                                                   if precomputed_frame_backbone_feats
++                                                   is not None else None))
+         # feature_dict = torch.load(load_path)
+ 
+         img_feats = feature_dict['img_feats']
+--- a/mmdet3d/models/fusion_layers/rssm_fusion.py
++++ b/mmdet3d/models/fusion_layers/rssm_fusion.py
+@@ -543,6 +543,8 @@
+             RECORD readout-path evidence: concat vs add differs 5.4).
+     """
+ 
++    supports_state_only = True
++
+     def __init__(
+         self,
+         in_channels,
+@@ -681,13 +683,18 @@
+ 
+     @auto_fp16(apply_to=['feat', 'velocity'])
+     def forward(self, feat, velocity=None, use_posterior=True,
+-                deterministic=True, detach_state=True):
++                deterministic=True, detach_state=True, state_only=False):
+         """Process ONE frame through the motion-aligned RSSM.
+ 
+         Same interface as BEVRSSMTemporalFusion.forward().
+         The only difference: h_{t-1} and z_{t-1} are deformably aligned
+         to the current feat before the ConvGRU transition.
+ 
++        ``state_only`` is for no-grad burn-in frames whose detection output,
++        KL and reconstruction are unused. It preserves h_t/z_t but skips the
++        prior, KL, decoder and readout; decoder BatchNorm buffers therefore
++        receive fewer updates than the full path.
++
+         Returns:
+             output, reconstruction, kl, h_t, z_t, stats
+         """
+@@ -729,16 +736,22 @@
+             x = z_aligned
+         h_t = self.transition(x, h_aligned)
+ 
+-        # ---- 2. Prior ---------------------------------------------------
+-        mu_p = self.prior_mu(h_t)
+-        logstd_p = self.prior_logstd(h_t)
++        # ---- 2. Prior (only needed for a prior-state z or the KL loss) ----
++        mu_p = logstd_p = None
++        if not state_only or not use_posterior:
++            mu_p = self.prior_mu(h_t)
++            logstd_p = self.prior_logstd(h_t)
+ 
+         # ---- 3. Encode observation --------------------------------------
+         e_t = self.encoder(feat)
+ 
+         # ---- 4. Posterior -----------------------------------------------
+-        mu_q = self.posterior_mu(torch.cat([h_t, e_t], dim=1))
+-        logstd_q = self.posterior_logstd(torch.cat([h_t, e_t], dim=1))
++        posterior_input = torch.cat([h_t, e_t], dim=1)
++        mu_q = self.posterior_mu(posterior_input)
++        if state_only and deterministic and use_posterior:
++            logstd_q = None
++        else:
++            logstd_q = self.posterior_logstd(posterior_input)
+ 
+         # ---- 5. Select z_t ----------------------------------------------
+         if use_posterior:
+@@ -746,27 +759,30 @@
+         else:
+             z_t = mu_p if deterministic else self.sample(mu_p, logstd_p)
+ 
+-        # ---- 6. KL divergence -------------------------------------------
++        # ---- 6. Store state for the next frame --------------------------
++        if detach_state:
++            self.h_state = h_t.detach()
++            self.z_state = z_t.detach()
++        else:
++            self.h_state = h_t
++            self.z_state = z_t
++
++        if state_only:
++            return (feat, None, None, h_t, z_t, None)
++
++        # ---- 7. KL divergence -------------------------------------------
+         kl, stats = self.kl_loss(mu_q, logstd_q, mu_p, logstd_p)
+ 
+-        # ---- 7. Reconstruction ------------------------------------------
++        # ---- 8. Reconstruction ------------------------------------------
+         reconstruction = self.decoder(torch.cat([h_t, z_t], dim=1))
+ 
+-        # ---- 8. Output --------------------------------------------------
++        # ---- 9. Output --------------------------------------------------
+         output = self.output_proj(z_t)
+         if getattr(self, 'writeback_mode', 'add') == 'concat':
+             output = self.writeback_conv(torch.cat([output, feat], dim=1))
+         else:
+             output = output + feat
+ 
+-        # ---- 9. Store state for next frame -------------------------------
+-        if detach_state:
+-            self.h_state = h_t.detach()
+-            self.z_state = z_t.detach()
+-        else:
+-            self.h_state = h_t
+-            self.z_state = z_t
+-
+         latent_loss = kl * self.kl_scale
+         self._last_latent_loss_per_sample = (
+             self._last_kl_per_sample * self.kl_scale)
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py
+@@ -0,0 +1,18 @@
++# CPU-prepared speed candidate for the writeback-concat mainline.
++#
++# Changes vs writeback concat:
++#   - no-grad history RSSM updates h/z only (no unused prior/KL/recon/readout);
++#   - frozen eval-mode ResNet backbone is batched across all N frames;
++#   - frozen ResNet backbone runs in bf16 and casts outputs back to fp32;
++#     FPN stays fp32 because this PyTorch build lacks bf16 nearest2d;
++#   - R4Det logs all scalar losses with one host transfer.
++# FPN remains per-frame so its BatchNorm update schedule is unchanged.
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat.py'
++
++model = dict(
++    rssm_history_state_only=True,
++    batch_frozen_image_frontend=True,
++    frozen_image_frontend_bf16=True,
++    temporal_fusion=dict(
++        type='MotionAlignedWritebackConcatRSSMFusion'),
++)
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_stateonly.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_stateonly.py
+@@ -0,0 +1,7 @@
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py'
++
++model = dict(
++    rssm_history_state_only=True,
++    batch_frozen_image_frontend=False,
++    frozen_image_frontend_bf16=False,
++)
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_batch.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_batch.py
+@@ -0,0 +1,7 @@
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py'
++
++model = dict(
++    rssm_history_state_only=False,
++    batch_frozen_image_frontend=True,
++    frozen_image_frontend_bf16=False,
++)
+--- a/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_bf16.py
++++ b/configs/r4det/TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu_bf16.py
+@@ -0,0 +1,7 @@
++_base_ = './TJ4D-R4Det_official_parity_N3_18e_rssm_bptt0_writeback_concat_speedcpu.py'
++
++model = dict(
++    rssm_history_state_only=False,
++    batch_frozen_image_frontend=False,
++    frozen_image_frontend_bf16=True,
++)
+--- a/tests/test_speedcpu_history_state.py
++++ b/tests/test_speedcpu_history_state.py
+@@ -0,0 +1,90 @@
++import copy
++
++import torch
++
++from mmdet3d.models.fusion_layers.rssm_fusion import (
++    MotionAlignedWritebackConcatRSSMFusion,
++)
++
++
++def _fusion():
++    return MotionAlignedWritebackConcatRSSMFusion(
++        in_channels=8,
++        out_channels=8,
++        latent_dim=8,
++        hidden_dim=4,
++        action_dim=0,
++        align_kernel_size=3,
++        align_deform_groups=1,
++        norm_cfg=dict(type='BN', requires_grad=True),
++        act_cfg=dict(type='ReLU', inplace=True),
++    )
++
++
++def test_state_only_preserves_h_z_and_skips_unused_branches():
++    torch.manual_seed(7)
++    full = _fusion().train()
++    state_only = copy.deepcopy(full)
++    feat = torch.randn(2, 8, 8, 8)
++
++    calls = {'prior': 0, 'decoder': 0, 'output': 0}
++    handles = [
++        state_only.prior_mu.register_forward_hook(
++            lambda *args: calls.__setitem__('prior', calls['prior'] + 1)),
++        state_only.decoder.register_forward_hook(
++            lambda *args: calls.__setitem__('decoder', calls['decoder'] + 1)),
++        state_only.output_proj.register_forward_hook(
++            lambda *args: calls.__setitem__('output', calls['output'] + 1)),
++    ]
++    decoder_bn = state_only.decoder[0].norm
++    bn_before = decoder_bn.num_batches_tracked.clone()
++
++    torch.manual_seed(11)
++    full_out = full(
++        feat, deterministic=False, detach_state=True)
++    torch.manual_seed(11)
++    fast_out = state_only(
++        feat, deterministic=False, detach_state=True, state_only=True)
++
++    assert torch.equal(full_out[3], fast_out[3])
++    assert torch.equal(full_out[4], fast_out[4])
++    assert fast_out[0] is feat
++    assert fast_out[1] is None and fast_out[2] is None and fast_out[5] is None
++    assert calls == {'prior': 0, 'decoder': 0, 'output': 0}
++    assert torch.equal(decoder_bn.num_batches_tracked, bn_before)
++    assert full.decoder[0].norm.num_batches_tracked.item() == 1
++
++    for handle in handles:
++        handle.remove()
++
++
++def test_state_only_deterministic_prior_path_matches_full_state():
++    torch.manual_seed(13)
++    full = _fusion().eval()
++    state_only = copy.deepcopy(full)
++    feat = torch.randn(2, 8, 8, 8)
++
++    full_out = full(
++        feat, use_posterior=False, deterministic=True, detach_state=True)
++    fast_out = state_only(
++        feat, use_posterior=False, deterministic=True,
++        detach_state=True, state_only=True)
++
++    assert torch.equal(full_out[3], fast_out[3])
++    assert torch.equal(full_out[4], fast_out[4])
++
++
++def test_full_deterministic_posterior_path_still_computes_kl():
++    torch.manual_seed(23)
++    full = _fusion().eval()
++    state_only = copy.deepcopy(full)
++    feat = torch.randn(2, 8, 8, 8)
++
++    full_out = full(feat, deterministic=True, detach_state=True)
++    fast_out = state_only(
++        feat, deterministic=True, detach_state=True, state_only=True)
++
++    assert full_out[1] is not None
++    assert torch.isfinite(full_out[2])
++    assert torch.equal(full_out[3], fast_out[3])
++    assert torch.equal(full_out[4], fast_out[4])
+--- a/tests/test_speedcpu_frontend.py
++++ b/tests/test_speedcpu_frontend.py
+@@ -0,0 +1,88 @@
++import copy
++
++import torch
++import torch.nn as nn
++
++from mmdet3d.models.detectors.R4Det import R4Det
++
++
++class _Backbone(nn.Module):
++    norm_eval = True
++
++    def __init__(self):
++        super().__init__()
++        self.conv = nn.Conv2d(3, 4, 3, padding=1)
++        self.calls = 0
++
++    def forward(self, x):
++        self.calls += 1
++        y = torch.relu(self.conv(x))
++        return [y, torch.nn.functional.avg_pool2d(y, 2)]
++
++
++class _Neck(nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.conv = nn.Conv2d(4, 4, 1)
++        self.calls = 0
++
++    def forward(self, feats):
++        self.calls += 1
++        return [self.conv(feat) for feat in feats]
++
++
++def _detector():
++    detector = R4Det.__new__(R4Det)
++    nn.Module.__init__(detector)
++    detector.freeze_images = True
++    detector.frozen_image_frontend_bf16 = False
++    detector.batch_frozen_image_frontend = True
++    detector.use_grid_mask = False
++    detector.img_backbone = _Backbone()
++    detector.img_neck = _Neck()
++    return detector
++
++
++def test_batched_backbone_matches_sequential_and_keeps_neck_per_frame():
++    torch.manual_seed(17)
++    detector = _detector()
++    frames = [torch.randn(2, 3, 16, 16) for _ in range(3)]
++    metas = [[{} for _ in range(2)] for _ in range(3)]
++
++    sequential = [
++        detector.extract_img_feat(frame, frame_metas)
++        for frame, frame_metas in zip(frames, metas)
++    ]
++    assert detector.img_backbone.calls == 3
++    assert detector.img_neck.calls == 3
++
++    detector.img_backbone.calls = 0
++    detector.img_neck.calls = 0
++    precomputed = detector._extract_frame_backbone_feats(frames, metas)
++    assert detector.img_backbone.calls == 1
++    assert detector.img_neck.calls == 0
++
++    for frame, frame_metas, backbone_feats, expected in zip(
++            frames, metas, precomputed, sequential):
++        actual = detector.extract_img_feat(
++            frame, frame_metas, precomputed_backbone_feats=backbone_feats)
++        for actual_feat, expected_feat in zip(actual, expected):
++            assert torch.equal(actual_feat, expected_feat)
++    assert detector.img_backbone.calls == 1
++    assert detector.img_neck.calls == 3
++
++
++def test_bf16_frontend_casts_backs_to_float32():
++    torch.manual_seed(19)
++    fp32_detector = _detector()
++    bf16_detector = copy.deepcopy(fp32_detector)
++    bf16_detector.frozen_image_frontend_bf16 = True
++    frame = torch.randn(2, 3, 16, 16)
++
++    expected = fp32_detector.extract_img_feat(frame, [{}, {}])
++    actual = bf16_detector.extract_img_feat(frame, [{}, {}])
++
++    for actual_feat, expected_feat in zip(actual, expected):
++        assert actual_feat.dtype == torch.float32
++        torch.testing.assert_close(
++            actual_feat, expected_feat, rtol=0.08, atol=0.08)
+--- a/tests/test_speedcpu_loss_parse.py
++++ b/tests/test_speedcpu_loss_parse.py
+@@ -0,0 +1,53 @@
++import torch
++import torch.nn as nn
++
++from mmdet.models.detectors.base import BaseDetector
++from mmdet3d.models.detectors.R4Det import R4Det
++
++
++def _detector():
++    detector = R4Det.__new__(R4Det)
++    nn.Module.__init__(detector)
++    return detector
++
++
++def _losses():
++    return {
++        'loss_cls': torch.tensor(1.5, requires_grad=True),
++        'loss_bbox': [torch.tensor(2.0, requires_grad=True),
++                      torch.tensor(3.0, requires_grad=True)],
++        'stat_quality': torch.tensor(4.0),
++    }
++
++
++def test_batched_loss_parse_matches_mmdet_values_and_gradients():
++    detector = _detector()
++    candidate_inputs = _losses()
++    reference_inputs = _losses()
++    candidate_loss, candidate_logs = detector._parse_losses(candidate_inputs)
++    reference_loss, reference_logs = BaseDetector._parse_losses(
++        detector, reference_inputs)
++
++    assert list(candidate_logs) == list(reference_logs)
++    for key in reference_logs:
++        assert candidate_logs[key] == reference_logs[key]
++    assert torch.equal(candidate_loss, reference_loss)
++
++    candidate_loss.backward()
++    reference_loss.backward()
++
++    def scalar_tensors(values):
++        result = []
++        for value in values.values():
++            if isinstance(value, torch.Tensor):
++                if value.requires_grad:
++                    result.append(value)
++            else:
++                result.extend(
++                    item for item in value if item.requires_grad)
++        return result
++
++    for candidate, reference in zip(
++            scalar_tensors(candidate_inputs),
++            scalar_tensors(reference_inputs)):
++        assert torch.equal(candidate.grad, reference.grad)

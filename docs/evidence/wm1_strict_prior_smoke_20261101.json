@@ -1,0 +1,103 @@
+{
+  "alignment_state_dict_keys": [],
+  "arm": "WM-1 strict causal prior + PPR",
+  "checks": {
+    "aligned_params_absent": true,
+    "all_required_stats_present_finite": true,
+    "anomaly_off": true,
+    "feature_rms_nonzero": true,
+    "floor_below_half": true,
+    "kl_nonnegative": true,
+    "peak_gpu_below_24gib": true,
+    "raw_rms_nonzero": true,
+    "receipt_completed": true,
+    "receipt_exit0": true,
+    "residual_rms_exact": true,
+    "train_rows_found": true
+  },
+  "config": "me_rssm/sanity/strict_prior_readout_smoke_100iter.py",
+  "config_sha256": "22fb75fa813746c8a7a562e8c8a65724c0b3a1c15a98aff4b6514cede133736a",
+  "date": "2026-11-01",
+  "missing_or_nonfinite_counts": {
+    "grad_norm": 0,
+    "loss": 0,
+    "loss_rssm_latent": 0,
+    "loss_rssm_recon": 0,
+    "memory": 0,
+    "stat_kl_dyn_mean": 0,
+    "stat_kl_rep_mean": 0,
+    "stat_prior_readout_feature_rms": 0,
+    "stat_prior_readout_floor_frac": 0,
+    "stat_prior_readout_ratio": 0,
+    "stat_prior_readout_raw_rms": 0,
+    "stat_prior_readout_residual_rms": 0
+  },
+  "receipt": "/data/lurui/work_dirs/wm1_strict_prior_smoke_gpu4_20261101/runtime_receipts/rank_0_pid_319781.json",
+  "required_stats": {
+    "grad_norm": {
+      "last": 10.23634,
+      "max": 13.90976,
+      "min": 10.23634
+    },
+    "loss": {
+      "last": 4.90597,
+      "max": 8.24125,
+      "min": 4.90597
+    },
+    "loss_rssm_latent": {
+      "last": 0.60009,
+      "max": 3.14412,
+      "min": 0.60009
+    },
+    "loss_rssm_recon": {
+      "last": 0.63033,
+      "max": 0.95113,
+      "min": 0.63033
+    },
+    "memory": {
+      "last": 15732.0,
+      "max": 15732.0,
+      "min": 15732.0
+    },
+    "stat_kl_dyn_mean": {
+      "last": 0.54494,
+      "max": 2.85574,
+      "min": 0.54494
+    },
+    "stat_kl_rep_mean": {
+      "last": 0.54494,
+      "max": 2.85574,
+      "min": 0.54494
+    },
+    "stat_prior_readout_feature_rms": {
+      "last": 0.63505,
+      "max": 0.64864,
+      "min": 0.63505
+    },
+    "stat_prior_readout_floor_frac": {
+      "last": 0.0,
+      "max": 0.0,
+      "min": 0.0
+    },
+    "stat_prior_readout_ratio": {
+      "last": 0.09486,
+      "max": 0.09486,
+      "min": 0.08566
+    },
+    "stat_prior_readout_raw_rms": {
+      "last": 0.34597,
+      "max": 0.39983,
+      "min": 0.34597
+    },
+    "stat_prior_readout_residual_rms": {
+      "last": 0.05,
+      "max": 0.05,
+      "min": 0.05
+    }
+  },
+  "runtime_seconds": 139.66,
+  "temporal_fusion_type": "StrictPriorReadoutRSSMFusion",
+  "train_rows": 2,
+  "verdict": "S0_PASS",
+  "work_dir": "/data/lurui/work_dirs/wm1_strict_prior_smoke_gpu4_20261101"
+}

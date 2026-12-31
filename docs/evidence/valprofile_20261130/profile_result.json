@@ -1,0 +1,201 @@
+{
+ "n_profiled": 39,
+ "wall_mean_s": 1.0605539175180287,
+ "wall_all": [
+  1.056,
+  1.013,
+  1.033,
+  1.074,
+  1.043,
+  1.035,
+  1.043,
+  1.119,
+  1.078,
+  1.044,
+  1.029,
+  1.032,
+  1.077,
+  1.082,
+  1.063,
+  1.097,
+  1.055,
+  1.017,
+  1.158,
+  1.063,
+  1.065,
+  1.046,
+  1.026,
+  1.037,
+  1.023,
+  1.05,
+  1.129,
+  1.072,
+  1.019,
+  1.033,
+  1.029,
+  1.028,
+  1.101,
+  1.149,
+  1.065,
+  1.005,
+  1.115,
+  1.134,
+  1.025
+ ],
+ "module_wall_s": {
+  "depth_net": 9.493,
+  "temporal_fusion": 7.35,
+  "pts_bbox_head": 6.255,
+  "PaintBEVFusion": 4.345,
+  "backward_projection": 2.622,
+  "img_view_transformer": 1.765,
+  "adaptive_collapse_conv": 1.682,
+  "rangeview_foreground": 1.231,
+  "cross_attention": 0.926,
+  "img_backbone": 0.869,
+  "pts_backbone": 0.369,
+  "img_neck": 0.228,
+  "pts_neck": 0.19,
+  "pts_voxel_encoder": 0.185,
+  "pts_voxel_layer": 0.148,
+  "pts_middle_encoder": 0.108,
+  "img_rpn_head": 0.084,
+  "proposal_layer_former": 0.072,
+  "proposal_layer_latter": 0.071
+ },
+ "modules_cuda_us_total": [
+  [
+   "DataParallel.forward",
+   40379103,
+   40
+  ]
+ ],
+ "top_cuda_kernels": [
+  [
+   "aten::cudnn_convolution",
+   13669414,
+   26480
+  ],
+  [
+   "sm86_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage3_",
+   5968876,
+   6276
+  ],
+  [
+   "aten::native_group_norm",
+   3867982,
+   1800
+  ],
+  [
+   "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float",
+   3706018,
+   1800
+  ],
+  [
+   "cudaLaunchKernel",
+   2858553,
+   385435
+  ],
+  [
+   "aten::copy_",
+   2361026,
+   41312
+  ],
+  [
+   "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl<at::native::direct",
+   2116179,
+   18640
+  ],
+  [
+   "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_",
+   1881233,
+   484
+  ],
+  [
+   "aten::grid_sampler_2d",
+   1842009,
+   16880
+  ],
+  [
+   "void at::native::(anonymous namespace)::grid_sampler_2d_kernel<float, int>(int, at::cuda::",
+   1842009,
+   16880
+  ],
+  [
+   "aten::mean",
+   1733513,
+   15371
+  ],
+  [
+   "aten::cat",
+   1677830,
+   20600
+  ],
+  [
+   "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+   1656146,
+   14880
+  ],
+  [
+   "void cudnn::ops::nchwToNhwcKernel<float, float, float, false, true, (cudnnKernelDataType_t",
+   1535948,
+   25640
+  ],
+  [
+   "aten::addmm",
+   1535501,
+   23880
+  ],
+  [
+   "sm86_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage2_w",
+   1456287,
+   960
+  ],
+  [
+   "ampere_sgemm_128x64_tn",
+   1362368,
+   10120
+  ],
+  [
+   "sm86_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage3_",
+   1061626,
+   680
+  ],
+  [
+   "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, at::",
+   901890,
+   8160
+  ],
+  [
+   "aten::add_",
+   727739,
+   13040
+  ],
+  [
+   "aten::add",
+   719885,
+   13812
+  ],
+  [
+   "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launc",
+   681349,
+   24760
+  ],
+  [
+   "aten::cudnn_convolution_transpose",
+   671141,
+   880
+  ],
+  [
+   "void at::native::(anonymous namespace)::CatArrayBatchedCopy<float, unsigned int, 4, 128, 1",
+   667828,
+   7560
+  ],
+  [
+   "aten::mul",
+   657654,
+   24506
+  ]
+ ],
+ "cuda_time_total_us": 75554215
+}

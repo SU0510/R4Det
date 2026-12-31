@@ -1,0 +1,85 @@
+===== bgp_per_seq_val_zero.log
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_per_seq_val_zero.json
+===== bgp_train0.log
+[infer] 4800/5706 frames (2696s, 1.78 f/s)
+[infer] 5000/5706 frames (2803s, 1.78 f/s)
+[infer] 5200/5706 frames (2908s, 1.79 f/s)
+[infer] 5400/5706 frames (3012s, 1.79 f/s)
+[infer] 5600/5706 frames (3119s, 1.80 f/s)
+[infer] 5706/5706 frames (3174s, 1.80 f/s)
+[metrics] {"Overall_3D_moderate": 78.2491, "Pedestrian_3D_moderate_strict": 26.047, "Pedestrian_3D_moderate_loose": 45.6241, "Cyclist_3D_moderate_strict": 55.2965, "Cyclist_3D_moderate_loose": 74.6393, "Car_3D_moderate_strict": 94.7536, "Car_3D_moderate_loose": 98.5611, "Truck_3D_moderate_strict": 97.9795, "Truck_3D_moderate_loose": 98.2088}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_train0_meta.json 3251s
+===== bgp_train2b.log
+[infer] 4800/5706 frames (2697s, 1.78 f/s)
+[infer] 5000/5706 frames (2810s, 1.78 f/s)
+[infer] 5200/5706 frames (2920s, 1.78 f/s)
+[infer] 5400/5706 frames (3030s, 1.78 f/s)
+[infer] 5600/5706 frames (3144s, 1.78 f/s)
+[infer] 5706/5706 frames (3202s, 1.78 f/s)
+[metrics] {"Overall_3D_moderate": 44.3441, "Pedestrian_3D_moderate_strict": 13.3561, "Pedestrian_3D_moderate_loose": 23.6612, "Cyclist_3D_moderate_strict": 30.8394, "Cyclist_3D_moderate_loose": 41.1214, "Car_3D_moderate_strict": 54.8127, "Car_3D_moderate_loose": 57.1836, "Truck_3D_moderate_strict": 57.7811, "Truck_3D_moderate_loose": 60.5351}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_train2b_meta.json 3288s
+===== bgp_train2b_merged.log
+===== bgp_train2c.log
+[infer] 1800/2506 frames (1009s, 1.78 f/s)
+[infer] 2000/2506 frames (1122s, 1.78 f/s)
+[infer] 2200/2506 frames (1233s, 1.78 f/s)
+[infer] 2400/2506 frames (1342s, 1.79 f/s)
+[infer] 2506/2506 frames (1403s, 1.79 f/s)
+[metrics] skipped (--no-eval shard run)
+[metrics] {"Overall_3D_moderate": null, "Pedestrian_3D_moderate_strict": null, "Pedestrian_3D_moderate_loose": null, "Cyclist_3D_moderate_strict": null, "Cyclist_3D_moderate_loose": null, "Car_3D_moderate_strict": null, "Car_3D_moderate_loose": null, "Truck_3D_moderate_strict": null, "Truck_3D_moderate_loose": null}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_train2c_meta.json 1404s
+===== bgp_train2d.log
+[infer] 600/1256 frames (348s, 1.72 f/s)
+[infer] 800/1256 frames (459s, 1.74 f/s)
+[infer] 1000/1256 frames (572s, 1.75 f/s)
+[infer] 1200/1256 frames (684s, 1.76 f/s)
+[infer] 1256/1256 frames (714s, 1.76 f/s)
+[metrics] skipped (--no-eval shard run)
+[metrics] {"Overall_3D_moderate": null, "Pedestrian_3D_moderate_strict": null, "Pedestrian_3D_moderate_loose": null, "Cyclist_3D_moderate_strict": null, "Cyclist_3D_moderate_loose": null, "Car_3D_moderate_strict": null, "Car_3D_moderate_loose": null, "Truck_3D_moderate_strict": null, "Truck_3D_moderate_loose": null}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_train2d_meta.json 714s
+===== bgp_train2.log
+[infer] 4800/5706 frames (3408s, 1.41 f/s)
+[infer] 5000/5706 frames (3513s, 1.42 f/s)
+[infer] 5200/5706 frames (3617s, 1.44 f/s)
+[infer] 5400/5706 frames (3720s, 1.45 f/s)
+[infer] 5600/5706 frames (3825s, 1.46 f/s)
+[infer] 5706/5706 frames (3879s, 1.47 f/s)
+[metrics] {"Overall_3D_moderate": 77.1416, "Pedestrian_3D_moderate_strict": 25.0819, "Pedestrian_3D_moderate_loose": 44.0343, "Cyclist_3D_moderate_strict": 53.8994, "Cyclist_3D_moderate_loose": 73.3037, "Car_3D_moderate_strict": 93.8205, "Car_3D_moderate_loose": 97.691, "Truck_3D_moderate_strict": 97.408, "Truck_3D_moderate_loose": 97.3837}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_train2_meta.json 3965s
+===== bgp_val1.log
+[infer] 1200/2040 frames (1289s, 0.93 f/s)
+[infer] 1400/2040 frames (1568s, 0.89 f/s)
+[infer] 1600/2040 frames (1738s, 0.92 f/s)
+[infer] 1800/2040 frames (1842s, 0.98 f/s)
+[infer] 2000/2040 frames (1947s, 1.03 f/s)
+[infer] 2040/2040 frames (1968s, 1.04 f/s)
+[metrics] {"Overall_3D_moderate": 49.558, "Pedestrian_3D_moderate_strict": 0.3165, "Pedestrian_3D_moderate_loose": 32.2045, "Cyclist_3D_moderate_strict": 30.0424, "Cyclist_3D_moderate_loose": 59.1639, "Car_3D_moderate_strict": 66.6716, "Car_3D_moderate_loose": 80.1164, "Truck_3D_moderate_strict": 40.1921, "Truck_3D_moderate_loose": 56.2515}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_val1_meta.json 2001s
+===== bgp_val3b.log
+[infer] 1200/2040 frames (676s, 1.78 f/s)
+[infer] 1400/2040 frames (785s, 1.78 f/s)
+[infer] 1600/2040 frames (896s, 1.79 f/s)
+[infer] 1800/2040 frames (1005s, 1.79 f/s)
+[infer] 2000/2040 frames (1117s, 1.79 f/s)
+[infer] 2040/2040 frames (1139s, 1.79 f/s)
+[metrics] {"Overall_3D_moderate": 28.2942, "Pedestrian_3D_moderate_strict": 0.1048, "Pedestrian_3D_moderate_loose": 16.5037, "Cyclist_3D_moderate_strict": 18.2501, "Cyclist_3D_moderate_loose": 34.4441, "Car_3D_moderate_strict": 40.5479, "Car_3D_moderate_loose": 48.8157, "Truck_3D_moderate_strict": 21.6812, "Truck_3D_moderate_loose": 30.5858}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_val3b_meta.json 1173s
+===== bgp_val3.log
+[infer] 1200/2040 frames (1293s, 0.93 f/s)
+[infer] 1400/2040 frames (1570s, 0.89 f/s)
+[infer] 1600/2040 frames (1739s, 0.92 f/s)
+[infer] 1800/2040 frames (1843s, 0.98 f/s)
+[infer] 2000/2040 frames (1949s, 1.03 f/s)
+[infer] 2040/2040 frames (1970s, 1.04 f/s)
+[metrics] {"Overall_3D_moderate": 46.8579, "Pedestrian_3D_moderate_strict": 0.1613, "Pedestrian_3D_moderate_loose": 29.3411, "Cyclist_3D_moderate_strict": 28.3696, "Cyclist_3D_moderate_loose": 55.5135, "Car_3D_moderate_strict": 64.0597, "Car_3D_moderate_loose": 76.5443, "Truck_3D_moderate_strict": 38.5174, "Truck_3D_moderate_loose": 53.0588}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_val3_meta.json 2005s
+===== bgp_val_fgzero.log
+[infer] 1200/2040 frames (649s, 1.85 f/s)
+[infer] 1400/2040 frames (753s, 1.86 f/s)
+[infer] 1600/2040 frames (859s, 1.86 f/s)
+[infer] 1800/2040 frames (964s, 1.87 f/s)
+[infer] 2000/2040 frames (1071s, 1.87 f/s)
+[infer] 2040/2040 frames (1092s, 1.87 f/s)
+[metrics] {"Overall_3D_moderate": 13.7563, "Pedestrian_3D_moderate_strict": 0.0, "Pedestrian_3D_moderate_loose": 0.0, "Cyclist_3D_moderate_strict": 0.0, "Cyclist_3D_moderate_loose": 0.1477, "Car_3D_moderate_strict": 18.3988, "Car_3D_moderate_loose": 47.1281, "Truck_3D_moderate_strict": 36.4789, "Truck_3D_moderate_loose": 51.2007}
+[done] /data/lurui/work_dirs/generalization_gap_20261212/bgp_val_fgzero_meta.json 1126s
+===== smoke_bgp_val_zero.log

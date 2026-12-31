@@ -1,0 +1,76 @@
+{
+  "boundary_band_m": 3.0,
+  "ckpt": "/data/lurui/work_dirs/future_write_v1_18e_20261129/epoch_18.pth",
+  "flag_overlap_per_class": {
+    "near_range_edge": {
+      "Car": 36,
+      "Cyclist": 2,
+      "Pedestrian": 0,
+      "Truck": 8
+    },
+    "occluded_ge2": {
+      "Car": 25,
+      "Cyclist": 7,
+      "Pedestrian": 2,
+      "Truck": 40
+    },
+    "truncated_ge08": {
+      "Car": 27,
+      "Cyclist": 3,
+      "Pedestrian": 0,
+      "Truck": 12
+    }
+  },
+  "n_candidates": 8462,
+  "n_neg": 357,
+  "neg_mode_x_class": {
+    "flags_unknown": {
+      "Car": 15,
+      "Cyclist": 5,
+      "Pedestrian": 6,
+      "Truck": 5
+    },
+    "near_range_edge": {
+      "Car": 36,
+      "Cyclist": 2,
+      "Pedestrian": 0,
+      "Truck": 8
+    },
+    "occluded_ge2": {
+      "Car": 10,
+      "Cyclist": 5,
+      "Pedestrian": 2,
+      "Truck": 36
+    },
+    "true_disappear": {
+      "Car": 154,
+      "Cyclist": 25,
+      "Pedestrian": 13,
+      "Truck": 27
+    },
+    "truncated_ge08": {
+      "Car": 4,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Truck": 4
+    }
+  },
+  "note": "out-of-FOV proxy = prev GT bottom-center xy within 3 m of point_cloud_range edge (builder pre-filters in-range, so the original out-of-range class is empty by construction); flags from raw annos of the prev frame via image_idx join",
+  "pc_range": [
+    0,
+    -39.68,
+    -4,
+    69.12,
+    39.68,
+    2
+  ],
+  "pos_per_class": {
+    "Car": 3971,
+    "Cyclist": 2025,
+    "Pedestrian": 953,
+    "Truck": 1156
+  },
+  "precedence": "near_range_edge > occluded_ge2 > truncated_ge08 > true_disappear",
+  "probe": "P2_negative_autopsy",
+  "schema": "fw_v1_autopsy_p2_v1"
+}

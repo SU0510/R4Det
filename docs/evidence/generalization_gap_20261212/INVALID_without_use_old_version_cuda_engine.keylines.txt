@@ -1,0 +1,3 @@
+[stats] 16.6s
+[eval] actual: {'Overall_3D_moderate': 45.0429, 'Pedestrian_3D_moderate_loose': 29.6165, 'Cyclist_3D_moderate_loose': 55.458, 'Car_3D_moderate_strict': 61.0114, 'Truck_3D_moderate_strict': 34.0859} (29.4s)
+[eval] near_all7: {'Overall_3D_moderate': 50.8828, 'Pedestrian_3D_moderate_loose': 30.399, 'Cyclist_3D_moderate_loose': 55.5626, 'Car_3D_moderate_strict': 71.535, 'Truck_3D_moderate_strict': 46.0347} (24.6s)

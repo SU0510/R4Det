@@ -1,0 +1,23 @@
+{
+  "alignment_bad": 0,
+  "auc_overall": null,
+  "auc_per_edge": {
+    "old": {
+      "auc": null,
+      "n": 6,
+      "n_pos": 6
+    },
+    "recent": {
+      "auc": null,
+      "n": 6,
+      "n_pos": 6
+    }
+  },
+  "ckpt": "/data/lurui/work_dirs/n3v3_fix_18e_seed0_20261204/epoch_18.pth",
+  "n_candidates": 12,
+  "n_neg": 0,
+  "n_pos": 12,
+  "note": "n3 labels = median-split ego-removed relative-motion residual on MATCHED pairs (not persistence); negatives are near-flow matched objects. Cross-card diagnostic: n3/control train on GPU6, capture on GPU5.",
+  "probe": "P1-n3 dual-edge head AUC",
+  "schema": "fw_v1_autopsy_p1n3_v1"
+}
